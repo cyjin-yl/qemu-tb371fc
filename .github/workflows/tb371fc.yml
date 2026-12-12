@@ -1082,7 +1082,7 @@ jobs:
               "primary_sources_sha256": result["primary_sources_sha256"],
               **{field: False for field in scope}}, sort_keys=True))
           PYGPUCC
-      - name: Check source-shaped GMU 200 MHz and explicit CXO boundary
+      - name: Check source-shaped GMU startup and RPMh vote withdrawal
         timeout-minutes: 5
         run: |
           set -euo pipefail
@@ -1115,17 +1115,20 @@ jobs:
               "gmu_200mhz_uses_branch_demand_without_root_force",
               "unknown_cxo_parent_keeps_mainline_halt_condition_unsatisfied",
               "authored_cxo_carrier_obeys_local_gate_and_withdrawal",
+              "rpmh_second_voter_preserves_gcc_and_gmu_carriers",
+              "rpmh_last_vote_withdrawal_stops_gcc_and_gmu_carriers",
+              "rpmh_reacquire_obeys_gcc_pll_deadline_with_cxo_unknown",
           ]
           checks, children = result.get("checks"), result.get("owned_children")
           require(type(checks) is list and [row.get("name") for row in checks] == names and
                   all(row.get("passed") is True for row in checks), "ordered check inventory differs")
-          directories = ["00-unknown-cxo", "01-authored-cxo"]
+          directories = ["00-unknown-cxo", "01-authored-cxo", "02-rpmh-parent"]
           require(type(children) is list and [row.get("directory") for row in children] == directories and
                   all(row.get("exit_verified") is True and type(row.get("actual_exit")) is int and
                       type(row.get("expected_exit")) is int and row["actual_exit"] == row["expected_exit"] == 0
                       for row in children), "owned process inventory or exits differ")
-          required_counts = {"expected_checks": 4, "expected_owned_children": 2,
-              "expected_exit_zero": 2, "expected_exit_one": 0,
+          required_counts = {"expected_checks": 7, "expected_owned_children": 3,
+              "expected_exit_zero": 3, "expected_exit_one": 0,
               "expected_completed_migrations": 0, "expected_rejected_migrations": 0}
           require(all(type(result.get(key)) is int and result[key] == value
                       for key, value in required_counts.items()) and
@@ -1142,13 +1145,25 @@ jobs:
               "gcc_gpll0_reference_hz": 600000000, "gcc_gpu_div_reference_hz": 300000000,
               "cxo_carrier_positive_hz": 12000000, "cxo_carrier_physical_identity_known": False}
           require(result.get("authored_inputs") == authored, "authored input disclosure differs")
-          require(result.get("base_source_commit") == "2af1ff34b7898e4849bcfe3591f5fceff978926a" and
+          rpmh_inputs = {
+              "rpmh_profile": "reference", "rpmh_boot_configured": False,
+              "gcc_boot_configured": False, "voters": [2, 0], "vote_values": [3, 1],
+              "command_latency_ns": 1000, "gcc_pll_lock_delay_ns": 5000,
+              "cxo_parent_connected": False, "power_domains_requested": False,
+              "clock_fixture_injection": False, "reference_command_db_is_physical": False}
+          require(result.get("rpmh_parent_child_inputs") == rpmh_inputs and
+                  all(result["rpmh_parent_child_inputs"][key] is False for key in (
+                      "rpmh_boot_configured", "gcc_boot_configured", "cxo_parent_connected",
+                      "power_domains_requested", "clock_fixture_injection",
+                      "reference_command_db_is_physical")),
+                  "reference RPMh child input disclosure differs")
+          require(result.get("base_source_commit") == "57ec9c5b00cac4a8c6d950b3176d79ac19ccf927" and
                   result.get("primary_source_commit") == "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e" and
                   result.get("primary_sources_downloaded_by_test") is False, "source declaration differs")
           binary = identity(binary_path)
           script = identity(Path("tb371fc/tests/test_gpucc_gmu_startup.py"))
-          require(script == {"bytes": 18448,
-                  "sha256": "54dc0751e3fc776fcb7c80ab4054a885e3526383e4c9182213d4105cd3c588d3"} and
+          require(script == {"bytes": 28938,
+                  "sha256": "1fe01c295e35cca0f50b25d130062fc44d23964fee534b3e3b81fe79f1921780"} and
                   result.get("script_before") == result.get("script_after") == script,
                   "executed new test source differs")
           helpers = {name: identity(Path("tb371fc/tests") / name) for name in (
@@ -1169,18 +1184,142 @@ jobs:
           source_identity = {path: identity(Path(path)) for path in (
               "tb371fc/tests/test_gpucc_gmu_startup.py", "tb371fc/docs/gpucc-gmu-startup-reference.md",
               "hw/misc/qcom-sm8250-gpucc.c", "hw/misc/qcom-gpu-cx-gdsc.c", "hw/misc/qcom-gdsc.c",
+              "hw/misc/qcom-sm8250-rpmh.c", "hw/misc/qcom-sm8250-gcc.c",
               "hw/arm/lenovo-tb371fc.c")}
           print(json.dumps({
               "schema": "tb371fc-gpucc-gmu-startup-qualified-v1", "all_passed": True,
-              "checks": checks, "child_count": 2, "exit0": 2, "exit1": 0,
+              "checks": checks, "child_count": 3, "exit0": 3, "exit1": 0,
               "migration_count": 0, "rejected_migration_count": 0,
               "processes": children, "observations": result["observations"],
               "qemu": binary, "report": identity(report_path), "source_identity": source_identity,
               "helper_identity": helpers, "retained_files": retained,
-              "authored_inputs": authored, "primary_source_commit": result["primary_source_commit"],
+              "authored_inputs": authored, "rpmh_parent_child_inputs": rpmh_inputs,
+              "primary_source_commit": result["primary_source_commit"],
               "primary_sources_sha256": result["primary_sources_sha256"],
               **{key: False for key in scope}}, sort_keys=True))
           PYGMUSTARTUP
+      - name: Check both source-backed GMU AHB fence words and migration
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          gmu_fence_elf_sha=$(sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" | cut -d ' ' -f 1)
+          python3 -B tb371fc/tests/test_gmu_ahb_fence.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --qemu-sha256 "$gmu_fence_elf_sha" \
+            --out "$RUNNER_TEMP/tb371fc-results/gmu-ahb-fence" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/gmu-ahb-fence.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/gmu-ahb-fence/result.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" <<'PYGMUFENCE'
+          import hashlib, json, stat, sys
+          from pathlib import Path
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("GMU AHB fence qualification: " + reason)
+
+          def identity(path):
+              require(path.is_file() and not path.is_symlink(), "expected regular owned file")
+              before = path.stat()
+              with path.open("rb") as source:
+                  digest = hashlib.file_digest(source, "sha256").hexdigest()
+              after = path.stat()
+              fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+              require(stat.S_ISREG(after.st_mode) and
+                      all(getattr(before, key) == getattr(after, key) for key in fields),
+                      "file changed while hashing")
+              return {"bytes": after.st_size, "sha256": digest,
+                      "device": after.st_dev, "inode": after.st_ino,
+                      "mtime_ns": after.st_mtime_ns, "ctime_ns": after.st_ctime_ns}
+
+          report_path, binary_path = map(Path, sys.argv[1:])
+          report_identity = identity(report_path)
+          require(report_identity["bytes"] <= 256 * 1024, "report size exceeds bound")
+          result = json.loads(report_path.read_text())
+          require(result.get("schema") == "tb371fc-gmu-ahb-fence-v1" and
+                  result.get("passed") is True and
+                  result.get("retained_inputs_verified") is True and
+                  result.get("retained_files_verified") is True and
+                  not any(key in result for key in ("error", "cleanup_errors", "retention_errors")),
+                  "component or final retention failed")
+          checks = [
+              "explicit_reset_unconfigured_allow", "vendor_range_exact_readback_no_completion",
+              "mainline_range_exact_readback_no_completion", "allow_commit_and_status_clear_unchanged",
+              "unsupported_writes_preserve_functional_state", "reset_clears_range_without_firmware_release",
+              "mainline_range_migrates_without_replay", "mainline_restored_state_rejects_invalid_writes",
+              "vendor_range_migrates_without_replay", "vendor_restored_state_rejects_invalid_writes",
+          ]
+          require(type(result.get("checks")) is list and
+                  [row.get("name") for row in result["checks"]] == checks and
+                  all(row.get("passed") is True for row in result["checks"]),
+                  "check inventory differs")
+          for name, expected in (("check_count", 10), ("child_count", 4), ("migration_count", 2)):
+              require(type(result.get(name)) is int and result[name] == expected, "count differs: " + name)
+          scope = ("firmware_loaded", "gmu_firmware_executed", "non_allow_fence_modes_implemented",
+                   "address_range_units_measured", "native_linux_gmu_started", "physical_hardware_tested",
+                   "full_board_verified", "macos_verified", "legacy_binary_migration_tested")
+          require(type(result.get("scope")) is dict and set(result["scope"]) == set(scope) and
+                  all(result["scope"][name] is False for name in scope), "scope changed")
+          binary = identity(binary_path)
+          require(result.get("qemu_elf") == result.get("qemu_elf_after") == binary,
+                  "actual QEMU ELF retention differs")
+          expected_sources = {
+              "test_gmu_ahb_fence.py": (18851, "f0de4a3445a4453b6aaf4f2fa4f65c4455ad4c3525ca641a4755ff720e15a948"),
+              "test_gmu_lm_migration.py": (8404, "d5bc54f89d1ff709f40fefd2762fa2a50f9a5acdb48a9400e4d032d66ed023e0"),
+              "test_gmu_core_fw_start.py": (17314, "02ee7505d88b52feead11c42da437c7903caf57324ce32ac88eaf597dfdf15f1"),
+          }
+          source_files = {name: identity(Path("tb371fc/tests") / name) for name in expected_sources}
+          require(result.get("source_files") == result.get("source_files_after") == source_files and
+                  all((source_files[name]["bytes"], source_files[name]["sha256"]) == wanted
+                      for name, wanted in expected_sources.items()), "executed source identity differs")
+          children = result.get("children")
+          names = ("mainline-source", "mainline-target", "vendor-source", "vendor-target")
+          require(type(children) is list and [child.get("name") for child in children] == list(names),
+                  "owned child inventory differs")
+          retained = []
+          for child in children:
+              require(child.get("normal_quit_exit0") is True and type(child.get("qemu_exit")) is int and
+                      child["qemu_exit"] == 0 and child.get("cleanup_errors") == [],
+                      "child did not complete explicit QMP quit and zero exit")
+              directory = report_path.parent / child["name"]
+              command = [str(binary_path), "-M",
+                  "tb371fc,rpmh-profile=reference,rpmh-boot-configured=off,ufs-enabled=off",
+                  "-accel", "qtest", "-m", "128M", "-display", "none", "-serial", "none", "-monitor", "none",
+                  "-S", "-qtest", f"unix:{directory}/qtest.sock,server=on,wait=off",
+                  "-qtest-log", "/dev/null", "-qmp", f"unix:{directory}/qmp.sock,server=on,wait=off",
+                  "-d", "unimp,guest_errors", "-D", str(directory / "trace.log")]
+              if child["name"].endswith("-target"):
+                  command += ["-incoming", "defer"]
+              require(child.get("command") == command, "component command differs")
+              files = child.get("retained_files")
+              require(type(files) is dict and set(files) == {"stderr.log", "trace.log", "qmp.json"},
+                      "child file inventory differs")
+              for filename in ("stderr.log", "trace.log", "qmp.json"):
+                  require(files[filename] == identity(directory / filename), "retained child file changed")
+                  retained.append(child["name"] + "/" + filename)
+          migrations = result.get("migrations")
+          require(type(migrations) is list and [item.get("name") for item in migrations] == ["mainline", "vendor"],
+                  "migration inventory differs")
+          for item, value in zip(migrations, (0x802800a0, 0x80a008a0)):
+              require(item.get("status") == "completed" and item.get("range0") == value and
+                      item.get("source") == item["name"] + "-source" and
+                      item.get("target") == item["name"] + "-target" and item["before"] == item["after"],
+                      "migration did not retain the exact source state")
+          source_identity = {}
+          for path, expected in (
+              ("hw/arm/tb371fc-gmu.c", (38072, "16959022d17d825f7f471e330878d87b864ffeaae9a7c1c8558d94ecb284b73b")),
+              ("tb371fc/docs/gmu-ahb-fence-reference.md", (10765, "650281d806e54e2e7fa79f6daef0d24137e41540e4c01867a4c2289e97de9499")),
+          ):
+              actual = identity(Path(path))
+              require((actual["bytes"], actual["sha256"]) == expected, "reviewed model/document differs")
+              source_identity[path] = actual
+          require(identity(report_path) == report_identity, "component report changed")
+          print(json.dumps({
+              "schema": "tb371fc-gmu-ahb-fence-qualified-v1", "all_passed": True,
+              "checks": checks, "child_count": 4, "normal_quit_exit0": 4, "migration_count": 2,
+              "retained_file_count": len(retained), "report": report_identity, "qemu": binary,
+              "source_identity": source_identity, "result": result,
+              **{name: False for name in scope}}, sort_keys=True))
+          PYGMUFENCE
       - name: Upload the passed RSC and Lucid component build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
