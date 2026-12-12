@@ -126,6 +126,12 @@ TRACE_FORMAT_SOURCES = {
         "sha256": "76981e7ec02d80502473d44aaac37be7501d9b25064ea57f09197fb0b50d852c"},
     "scripts/tracetool/backend/log.py": {"bytes": 1691,
         "sha256": "9fe110b96a385766a34deb584239ff4a4e603de97f9d5dc14fe3a54667746965"},
+    "hw/intc/trace-events": {"bytes": 33058,
+        "sha256": "cb256390d48293793eeccaf5c1287734b7a647a4f0f0f20df0e15515e4b15d21"},
+    "hw/intc/arm_gicv3_cpuif.c": {"bytes": 102390,
+        "sha256": "f03eb9faa69e40be3a2aaa080f15104b265f75206c2c85aa4e9ad35a48bec6f1"},
+    "hw/intc/gicv3_internal.h": {"bytes": 29144,
+        "sha256": "bcfcfe95e8d58defeccb359b7cc3a434dc6c31bfbb6606356fef637c05d11f58"},
 }
 DIAGNOSTIC_PATCH_SOURCE = {
     "repository": LINUX_REPOSITORY, "commit": "69fa0bae3fe1440a32c9e9bf9f7811e836de5517",
@@ -137,6 +143,22 @@ MMIO_LINE = re.compile(
     rb"memory_region_ops_(read|write) cpu (-?[0-9]{1,10}) mr 0x[0-9a-f]{1,16} "
     rb"addr 0x([0-9a-f]{1,16}) value 0x([0-9a-f]{1,16}) size ([0-9]{1,10}) "
     rb"name '([^'\x00-\x20\x7f-\xff]{1,160})'")
+# Exact fixed 4409 formats selected by the consumer's ADC5_GIC_TRACE.
+# The cpu argument is gicv3_redist_affid(cs), not the generic MMIO vCPU index.
+GIC_TRACE_LINES = (
+    ("gicv3_icc_ctlr_write", "write", re.compile(
+        rb"gicv3_icc_ctlr_write GICv3 ICC_CTLR write cpu 0x(?P<affinity>[0-9a-f]{1,8}) "
+        rb"value 0x(?P<value>[0-9a-f]{1,16})")),
+    ("gicv3_icc_iar1_read", "read", re.compile(
+        rb"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x(?P<affinity>[0-9a-f]{1,8}) "
+        rb"value 0x(?P<value>[0-9a-f]{1,16})")),
+    ("gicv3_icc_eoir_write", "write", re.compile(
+        rb"gicv3_icc_eoir_write GICv3 ICC_EOIR(?P<eoir>[01]) write "
+        rb"cpu 0x(?P<affinity>[0-9a-f]{1,8}) value 0x(?P<value>[0-9a-f]{1,16})")),
+    ("gicv3_icc_dir_write", "write", re.compile(
+        rb"gicv3_icc_dir_write GICv3 ICC_DIR write cpu 0x(?P<affinity>[0-9a-f]{1,8}) "
+        rb"value 0x(?P<value>[0-9a-f]{1,16})")),
+)
 PRINTK_PREFIX = rb"(?:<[0-7]>)?(?:\[[ ]{0,12}[0-9]{1,10}\.[0-9]{1,9}\] )?"
 BEFORE_LINE = re.compile(
     rb"phase=before units=kBps call=([0-9]{1,10}) src=(-?[0-9]{1,10}) dst=(-?[0-9]{1,10}) "
@@ -687,9 +709,10 @@ def last_physical_lines(raw, limit):
 def trace_tail(raw):
     require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "trace-observation-budget")
     total, selected = last_physical_lines(raw, TRACE_TAIL_LINES)
+    gic_names = tuple(name for name, _operation, _pattern in GIC_TRACE_LINES)
     counts = dict.fromkeys(("mmio_read", "mmio_write", "unknown", "oversized",
                            "unterminated_fragment", "non_ascii_or_control",
-                           "malformed_mmio", "tail_cr"), 0)
+                           "malformed_mmio", "tail_cr", "malformed_gic", *gic_names), 0)
     samples, unknown = [], []
     for number, wire in selected:
         row = {"lf_line": number, **identity(wire)}
@@ -712,15 +735,39 @@ def trace_tail(raw):
                     if -(2**31) <= cpu < 2**31 and 0 <= size < 2**32:
                         operation = match[1].decode("ascii")
                         counts["mmio_" + operation] += 1
-                        samples.append({**row, "operation": operation, "cpu": cpu,
-                                        "address_hex": hex(int(match[3], 16)),
-                                        "value_hex": hex(int(match[4], 16)), "size": size,
-                                        "region": match[6].decode("ascii")})
+                        samples.append(("mmio", {
+                            **row, "operation": operation, "cpu": cpu,
+                            "address_hex": hex(int(match[3], 16)),
+                            "value_hex": hex(int(match[4], 16)), "size": size,
+                            "region": match[6].decode("ascii")}))
                         continue
-                kind = "malformed_mmio" if b"memory_region_ops_" in body else "unknown"
+                for event, operation, pattern in GIC_TRACE_LINES:
+                    match = pattern.fullmatch(body)
+                    if match is not None:
+                        sample = {
+                            **row, "event": event, "operation": operation,
+                            "redist_affinity_hex": hex(int(match["affinity"], 16)),
+                            "value_hex": hex(int(match["value"], 16)),
+                        }
+                        if event == "gicv3_icc_eoir_write":
+                            sample["eoir_register"] = int(match["eoir"])
+                        counts[event] += 1
+                        samples.append(("gic", sample))
+                        break
+                else:
+                    kind = ("malformed_mmio" if b"memory_region_ops_" in body else
+                            "malformed_gic" if any(name.encode("ascii") in body for name in gic_names)
+                            else "unknown")
+                if kind is None:
+                    continue
         counts[kind] += 1
         unknown.append({**row, "status": kind})
+    # One shared budget, selected before separating the two output families.
     emitted = edge_samples(samples, TRACE_SAMPLE_LIMIT // 2)
+    mmio_emitted = [row for family, row in emitted if family == "mmio"]
+    gic_emitted = [row for family, row in emitted if family == "gic"]
+    mmio_count = counts["mmio_read"] + counts["mmio_write"]
+    gic_count = sum(counts[name] for name in gic_names)
     return {
         "schema": "tb371fc-timeout-mmio-tail-v1", "trace_identity": observation_identity(raw),
         "line_numbering": "physical LF; original line hashes include terminators",
@@ -730,16 +777,31 @@ def trace_tail(raw):
         "selected_line_count": len(selected), "omitted_earlier_physical_lines": total - len(selected),
         "line_bytes_limit": TRACE_LINE_LIMIT, "counts": counts,
         "mmio_sample_limit": TRACE_SAMPLE_LIMIT,
-        "sample_policy": "first eight and last eight matched tail events, overlap once",
-        "mmio_samples": emitted, "mmio_samples_omitted": len(samples) - len(emitted),
-        "all_matched_tail_mmio_emitted": len(samples) == len(emitted),
+        "sample_limit_shared_by_mmio_and_gic": True,
+        "sample_policy": "first eight and last eight classified tail events, overlap once",
+        "classified_event_samples_emitted": len(emitted),
+        "classified_event_samples_omitted": len(samples) - len(emitted),
+        "mmio_samples": mmio_emitted, "mmio_samples_omitted": mmio_count - len(mmio_emitted),
+        "all_matched_tail_mmio_emitted": mmio_count == len(mmio_emitted),
+        "gic_samples": gic_emitted, "gic_samples_omitted": gic_count - len(gic_emitted),
+        "all_matched_tail_gic_emitted": gic_count == len(gic_emitted),
         "non_mmio_samples": edge_samples(unknown, 4),
         "non_mmio_samples_omitted": len(unknown) - min(len(unknown), 8),
+        "non_mmio_samples_scope": "unclassified or malformed lines; classified GIC events excluded",
+        "gic_cpu_field_meaning": "32-bit redistributor affinity: GICR_TYPER high word",
+        "gic_affinity_is_generic_mmio_vcpu_index": False,
+        "gic_eoir_register_meaning": "EOIR0 or EOIR1 register selector, not security group",
+        "gic_write_trace_precedes_acceptance_or_commit": True,
+        "gic_write_acceptance_or_completion_proven": False,
+        "gic_iar1_special_or_spurious_value_possible": True,
+        "gic_virtualized_accesses_fully_observed": False,
+        "interrupt_transaction_completion_proven": False,
         "tail_cr_removed_only_for_format_matching": True,
         "trace_at_original_size_cap": len(raw) == TRACE_LIMIT,
         "trace_has_final_lf": raw.endswith(b"\n"),
         "full_trace_semantically_scanned": False, "transaction_completeness_proven": False,
         "read_event_after_callback": True, "write_event_before_callback": True,
+        "read_write_callback_order_scope": "generic memory_region_ops_read/write events only",
         "memtx_result_observed": False, "qom_counters_observed": False,
         "mr_pointer_or_raw_line_emitted": False, "absence_excludes_issue": False,
         "hardware_or_hang_cause_proven": False,

@@ -649,6 +649,114 @@ class TimeoutTriageTests(unittest.TestCase):
         self.assertNotIn(b"never-export-me", raw)
 
 
+    def test_gic_four_fixed_event_formats_and_value_semantics(self):
+        raw = (
+            b"gicv3_icc_ctlr_write GICv3 ICC_CTLR write cpu 0x500 value 0x1\n"
+            b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x3ff\r\n"
+            b"gicv3_icc_eoir_write GICv3 ICC_EOIR0 write cpu 0xffffffff value 0xffffffffffffffff\n"
+            b"gicv3_icc_eoir_write GICv3 ICC_EOIR1 write cpu 0x0 value 0x0\n"
+            b"gicv3_icc_dir_write GICv3 ICC_DIR write cpu 0x500 value 0x80\n"
+        )
+        result = READER.trace_tail(raw)
+        self.assertEqual(result["counts"]["gicv3_icc_ctlr_write"], 1)
+        self.assertEqual(result["counts"]["gicv3_icc_iar1_read"], 1)
+        self.assertEqual(result["counts"]["gicv3_icc_eoir_write"], 2)
+        self.assertEqual(result["counts"]["gicv3_icc_dir_write"], 1)
+        self.assertEqual(result["counts"]["tail_cr"], 1)
+        self.assertEqual(result["classified_event_samples_emitted"], 5)
+        self.assertEqual(result["mmio_samples"], [])
+        self.assertEqual(result["mmio_samples_omitted"], 0)
+        self.assertEqual(result["gic_samples_omitted"], 0)
+        rows = result["gic_samples"]
+        self.assertEqual(rows[0]["redist_affinity_hex"], "0x500")
+        self.assertEqual(rows[1]["value_hex"], "0x3ff")
+        self.assertEqual(rows[1]["sha256"], READER.identity(raw.splitlines(keepends=True)[1])["sha256"])
+        self.assertEqual(rows[2]["redist_affinity_hex"], "0xffffffff")
+        self.assertEqual(rows[2]["value_hex"], "0xffffffffffffffff")
+        self.assertEqual([row["eoir_register"] for row in rows if "eoir_register" in row], [0, 1])
+        self.assertEqual(rows[3]["value_hex"], "0x0")
+        self.assertTrue(all("cpu" not in row and "irq" not in row for row in rows))
+        self.assertFalse(result["gic_affinity_is_generic_mmio_vcpu_index"])
+        self.assertTrue(result["gic_write_trace_precedes_acceptance_or_commit"])
+        self.assertFalse(result["gic_write_acceptance_or_completion_proven"])
+        self.assertTrue(result["gic_iar1_special_or_spurious_value_possible"])
+        self.assertFalse(result["gic_virtualized_accesses_fully_observed"])
+        self.assertFalse(result["interrupt_transaction_completion_proven"])
+        self.assertFalse(result["hardware_or_hang_cause_proven"])
+
+    def test_gic_requires_exact_selected_format_and_bounded_numeric_fields(self):
+        good = b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x3ff\n"
+        eoir = b"gicv3_icc_eoir_write GICv3 ICC_EOIR1 write cpu 0x500 value 0x80\n"
+        cases = (
+            (good.replace(b"ICC_IAR1", b"ICC_DIR"), "malformed_gic"),
+            (good.replace(b" read cpu ", b" write cpu "), "malformed_gic"),
+            (good.replace(b"0x500", b"0x100000000"), "malformed_gic"),
+            (good.replace(b"0x3ff", b"0x10000000000000000"), "malformed_gic"),
+            (good.replace(b"0x500", b"0xABC"), "malformed_gic"),
+            (good.replace(b"0x3ff", b"-1"), "malformed_gic"),
+            (eoir.replace(b"EOIR1", b"EOIR2"), "malformed_gic"),
+            (b"ordinary-prefix " + good, "malformed_gic"),
+            (good[:-1] + b" trailing-text\n", "malformed_gic"),
+            (good.replace(b"0x500", b"0x5\r00"), "non_ascii_or_control"),
+            (good[:-1] + b"\r\r\n", "non_ascii_or_control"),
+            (good[:-1], "unterminated_fragment"),
+            (good[:-1] + b"x" * 512 + b"\n", "oversized"),
+            (good.replace(b"gicv3_icc_iar1_read", b"gicv3_icc_iar0_read")
+                 .replace(b"ICC_IAR1", b"ICC_IAR0"), "unknown"),
+            (b"GICv3 ICC_IAR1 read cpu 0x500 value 0x3ff\n", "unknown"),
+        )
+        for raw, kind in cases:
+            with self.subTest(kind=kind, line_identity=READER.identity(raw)):
+                result = READER.trace_tail(raw)
+                self.assertEqual(result["counts"][kind], 1)
+                self.assertEqual(result["gic_samples"], [])
+                self.assertEqual(result["mmio_samples"], [])
+                self.assertEqual(result["classified_event_samples_emitted"], 0)
+                self.assertEqual(result["non_mmio_samples"][0]["status"], kind)
+                self.assertEqual(result["non_mmio_samples"][0]["sha256"], READER.identity(raw)["sha256"])
+                self.assertFalse(result["absence_excludes_issue"])
+
+    def test_mmio_and_gic_share_sample_budget_without_merging_duplicate_lines(self):
+        lines = [
+            mmio("write", value=index, cpu=5) if index % 2 == 0 else
+            ("gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value "
+             + hex(index) + "\n").encode("ascii")
+            for index in range(128)
+        ]
+        raw = b"excluded-earlier-line\n" + b"".join(lines)
+        result = READER.trace_tail(raw)
+        self.assertEqual(result["retained_physical_line_count"], 129)
+        self.assertEqual(result["tail_first_lf_line"], 2)
+        self.assertEqual(result["selected_line_count"], 128)
+        self.assertEqual(result["counts"]["mmio_write"], 64)
+        self.assertEqual(result["counts"]["gicv3_icc_iar1_read"], 64)
+        self.assertEqual(result["counts"]["unknown"], 0)
+        self.assertTrue(result["sample_limit_shared_by_mmio_and_gic"])
+        self.assertEqual(result["classified_event_samples_emitted"], 16)
+        self.assertEqual(result["classified_event_samples_omitted"], 112)
+        self.assertEqual(len(result["mmio_samples"]), 8)
+        self.assertEqual(len(result["gic_samples"]), 8)
+        self.assertEqual(result["mmio_samples_omitted"], 56)
+        self.assertEqual(result["gic_samples_omitted"], 56)
+        self.assertFalse(result["all_matched_tail_mmio_emitted"])
+        self.assertFalse(result["all_matched_tail_gic_emitted"])
+        combined = result["mmio_samples"] + result["gic_samples"]
+        self.assertEqual(sorted(row["lf_line"] for row in combined),
+                         list(range(2, 10)) + list(range(122, 130)))
+        self.assertEqual(result["mmio_samples"][0]["cpu"], 5)
+        self.assertEqual(result["gic_samples"][0]["redist_affinity_hex"], "0x500")
+        repeated = READER.trace_tail(lines[1] + lines[1])
+        self.assertEqual(repeated["counts"]["gicv3_icc_iar1_read"], 2)
+        self.assertEqual([row["lf_line"] for row in repeated["gic_samples"]], [1, 2])
+        self.assertEqual(repeated["gic_samples"][0]["sha256"], repeated["gic_samples"][1]["sha256"])
+        status, report, _ = self.run_owned(self.owned(trace=raw))
+        self.assertEqual(status, 0)
+        self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+        self.assertEqual(report["legacy184"]["comparison_by_record_index"], ["equal"] * 184)
+        self.assertEqual(report["trace_tail"], result)
+        self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parser-source", type=Path, required=True)
