@@ -570,6 +570,139 @@ def finite_ends(rows, limit):
     return rows if len(rows) <= limit else rows[:limit // 2] + rows[-(limit // 2):]
 
 
+# Fixed public Linux 6.12.114 message formats. These are source references, not
+# runtime source bytes re-read by this eight-member data review.
+VENUS_MESSAGE_SOURCE_COMMIT = "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e"
+VENUS_MESSAGE_SOURCES = {
+    "drivers/base/dd.c": {"bytes": 38838, "sha256": "d7321d96a19b4dbf2fdea8bae5ac3cbd1956a775668c70f34845c6594cab6689"},
+    "drivers/base/firmware_loader/main.c": {"bytes": 43901, "sha256": "3978495072e91a47c362f0af8f122860ce6f4ee3a980f7f3ccf32d6b443b5bea"},
+    "drivers/media/platform/qcom/venus/pm_helpers.c": {"bytes": 25726, "sha256": "04e8647f7886696f892db754529c722341336f87a4959708a5a8d1278a0a410c"},
+    "drivers/media/platform/qcom/venus/firmware.c": {"bytes": 8426, "sha256": "faf2f558e6a3c559f37783956c699a578580e2f8ee30a0bd45514bc4909bb8a6"},
+    "drivers/soc/qcom/mdt_loader.c": {"bytes": 13187, "sha256": "135cca918b03f795d31cd12831aa84cab03a21ee39cda8665d09218d2cca5567"},
+    "drivers/media/platform/qcom/venus/hfi_venus.c": {"bytes": 41698, "sha256": "89e0dbeac4cf94d200eb9ebfc6a7798079408935cb3f5bdc4109e0c73f634b43"},
+}
+VENUS_MESSAGE_LINE_LIMIT = 512  # Includes LF and an optional single preceding CR.
+VENUS_MESSAGE_SCAN_LIMIT = 1_000_000
+VENUS_MESSAGE_SAMPLE_LIMIT = 16
+VENUS_MESSAGE_PREFIX = re.compile(
+    rb"(?:<[0-7]>)?(?:\[[ ]*[0-9]{1,12}(?:\.[0-9]{1,9})?\][ ]+)?"
+    rb"(?:(?P<driver>[A-Za-z0-9_.-]{1,64}) "
+    rb"(?P<device>[A-Za-z0-9_.:@+-]{1,96}): )?(?P<message>[ -~]+)")
+VENUS_MESSAGE_RC = rb"(?P<rc>0|-?[1-9][0-9]{0,9})"
+VENUS_MESSAGE_TOKEN = rb"[!-~]{1,192}"  # Matched but never emitted, including paths.
+VENUS_MESSAGE_FORMATS = (
+    ("probe-error", rb"probe with driver qcom-venus failed with error " + VENUS_MESSAGE_RC),
+    ("probe-defer", rb"Driver qcom-venus requests probe deferral"),
+    ("probe-reject", rb"probe with driver qcom-venus rejects match " + VENUS_MESSAGE_RC),
+    ("nonlegacy-binding", rb"non legacy binding"),
+    ("opp-table-error", rb"invalid OPP table in device tree"),
+    ("firmware-load-error", rb"fail to load video firmware"),
+    ("firmware-direct-error", rb"Direct firmware load for " + VENUS_MESSAGE_TOKEN
+     + rb" failed with error " + VENUS_MESSAGE_RC),
+    ("firmware-memory-region-missing", rb"no memory-region specified"),
+    ("firmware-memory-region-lookup-error", rb"failed to lookup reserved memory-region"),
+    ("mdt-metadata-error", rb"error " + VENUS_MESSAGE_RC + rb" reading firmware "
+     + VENUS_MESSAGE_TOKEN + rb" metadata"),
+    ("mdt-init-error", rb"error " + VENUS_MESSAGE_RC + rb" initializing firmware " + VENUS_MESSAGE_TOKEN),
+    ("mdt-setup-error", rb"error " + VENUS_MESSAGE_RC + rb" setting up firmware " + VENUS_MESSAGE_TOKEN),
+    ("mdt-segment-load-error", rb"error " + VENUS_MESSAGE_RC + rb" loading " + VENUS_MESSAGE_TOKEN),
+    ("mdt-segment-range-error", rb"segment outside memory range"),
+    ("hfi-uc-region-error", rb"invalid setting for UC_REGION"),
+    ("hfi-core-reset-error", rb"failed to reset venus core"),
+    ("hfi-command-queue-error", rb"write to iface cmd queue failed \(" + VENUS_MESSAGE_RC + rb"\)"),
+)
+
+
+def observe_venus_source_messages(raw):
+    """Project listed formats in physical LF order; no probe/errno causality."""
+    require(type(raw) is bytes and len(raw) <= MEMBER_LIMITS["guest/serial.log"],
+            "venus-message-input-budget")
+    cursor = lines = matched = other_device = unattributed = 0
+    overlong = controls = rc_out_of_range = 0
+    categories, samples, fragment = {}, [], None
+    while cursor < len(raw) and lines < VENUS_MESSAGE_SCAN_LIMIT:
+        end = raw.find(b"\n", cursor)
+        if end < 0:
+            fragment = {"physical_lf": lines + 1, "identity": identity(raw[cursor:])}
+            cursor = len(raw)
+            break
+        lines += 1
+        wire = raw[cursor:end + 1]
+        cursor = end + 1
+        if len(wire) > VENUS_MESSAGE_LINE_LIMIT:
+            overlong += 1
+            continue
+        body = wire[:-1]
+        if body.endswith(b"\r"):
+            body = body[:-1]
+        if any(value < 32 or value > 126 for value in body):
+            controls += 1
+            continue
+        prefix = VENUS_MESSAGE_PREFIX.fullmatch(body)
+        if prefix is None:
+            continue
+        for category, pattern in VENUS_MESSAGE_FORMATS:
+            message = re.fullmatch(pattern, prefix["message"])
+            if message is None:
+                continue
+            rc = message.groupdict().get("rc")
+            rc = None if rc is None else int(rc)
+            if rc is not None and not -(2**31) <= rc <= 0:
+                rc_out_of_range += 1
+                break
+            if prefix["driver"] is None:
+                unattributed += 1
+                break
+            if prefix["driver"] != b"qcom-venus" or prefix["device"] != b"aa00000.video-codec":
+                other_device += 1
+                break
+            matched += 1
+            row = categories.setdefault(category, {"count": 0, "first_physical_lf": lines,
+                                                   "last_physical_lf": lines})
+            row["count"] += 1
+            row["last_physical_lf"] = lines
+            samples.append({"category": category, "physical_lf": lines, "message_errno": rc,
+                            "target_driver_matched": True, "target_device_token_matched": True,
+                            "line_identity": identity(wire)})
+            samples = finite_ends(samples, VENUS_MESSAGE_SAMPLE_LIMIT)
+            break
+    return {
+        "schema": "tb371fc-venus-source-message-observation-v1",
+        "serial_identity": identity(raw),
+        "source_format_references": {"repository": "gregkh/linux",
+                                     "commit": VENUS_MESSAGE_SOURCE_COMMIT,
+                                     "files": VENUS_MESSAGE_SOURCES},
+        "target": {"driver": "qcom-venus", "device": "aa00000.video-codec"},
+        "line_identity_includes_lf_and_any_terminal_cr": True,
+        "physical_lf_lines_scanned": lines, "physical_lf_limit": VENUS_MESSAGE_SCAN_LIMIT,
+        "line_bytes_limit": VENUS_MESSAGE_LINE_LIMIT,
+        "scan_reached_end": cursor == len(raw),
+        "format_coverage_complete": cursor == len(raw) and fragment is None
+                                    and overlong == controls == rc_out_of_range == 0,
+        "unterminated_fragment": fragment,
+        "overlong_line_count": overlong, "control_or_nonascii_line_count": controls,
+        "out_of_range_errno_line_count": rc_out_of_range,
+        "known_message_other_device_count": other_device,
+        "known_message_without_device_prefix_count": unattributed,
+        "target_message_count": matched,
+        "observation_status": "observed" if matched else "not-observed",
+        "categories": categories, "samples": samples,
+        "sample_limit": VENUS_MESSAGE_SAMPLE_LIMIT, "emitted_sample_count": len(samples),
+        "omitted_target_message_count": matched - len(samples),
+        "sample_selection": "first eight and last eight target matches in the scanned LF prefix",
+        "scope": {
+            "physical_serial_order_only": True, "only_listed_formats_recognized": True,
+            "other_device_messages_counted_as_target": False, "raw_lines_or_paths_emitted": False,
+            "source_bytes_reobserved": False, "complete_capture_proven": False,
+            "single_probe_attempt_associated": False, "probe_callback_entry_proven": False,
+            "probe_success_proven": False, "message_errno_is_probe_errno": False,
+            "firmware_or_hfi_success_proven": False, "failure_cause_inferred": False,
+            "seq0_associated": False, "runtime_qualified": False, "physical_qualified": False,
+        },
+    }
+
+
+
 def observe_snapshot_payload(snapshot, snapshot_format, *, native_venus_v2=False):
     """Observe source-format records in one decoded prefix, not a live time window."""
     require(type(native_venus_v2) is bool, "venus-v2-payload-selector")
@@ -1868,6 +2001,8 @@ def review_members(archive, decoder, report, *, census_decoder=None, native_vide
     report["unselected_archive_payloads_read"] = False
     if census_error is not None:
         raise census_error
+    if native_venus_v2:
+        report["venus_source_messages"] = observe_venus_source_messages(raw["guest/serial.log"])
 
 
 def error_summary(error):

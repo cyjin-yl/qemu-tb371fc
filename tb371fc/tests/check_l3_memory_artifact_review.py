@@ -2643,6 +2643,169 @@ class NativeVenusV2Contracts(unittest.TestCase):
 
 
 
+    def test_venus_source_messages_fixed_formats_target_and_no_disclosure(self):
+        bodies = [
+            ("probe-error", b"probe with driver qcom-venus failed with error 0"),
+            ("probe-defer", b"Driver qcom-venus requests probe deferral"),
+            ("probe-reject", b"probe with driver qcom-venus rejects match -19"),
+            ("nonlegacy-binding", b"non legacy binding"),
+            ("opp-table-error", b"invalid OPP table in device tree"),
+            ("firmware-load-error", b"fail to load video firmware"),
+            ("firmware-direct-error", b"Direct firmware load for /do-not-emit/a.mbn failed with error -2"),
+            ("firmware-memory-region-missing", b"no memory-region specified"),
+            ("firmware-memory-region-lookup-error", b"failed to lookup reserved memory-region"),
+            ("mdt-metadata-error", b"error -22 reading firmware /do-not-emit/a.mbn metadata"),
+            ("mdt-init-error", b"error -5 initializing firmware /do-not-emit/a.mbn"),
+            ("mdt-setup-error", b"error -22 setting up firmware /do-not-emit/a.mbn"),
+            ("mdt-segment-load-error", b"error -2 loading /do-not-emit/a.b01"),
+            ("mdt-segment-range-error", b"segment outside memory range"),
+            ("hfi-uc-region-error", b"invalid setting for UC_REGION"),
+            ("hfi-core-reset-error", b"failed to reset venus core"),
+            ("hfi-command-queue-error", b"write to iface cmd queue failed (-2147483648)"),
+        ]
+        rows = [b"<3>[    1.234567] qcom-venus aa00000.video-codec: " + body
+                + (b"\r\n" if index == 0 else b"\n") for index, (_, body) in enumerate(bodies)]
+        raw = b"".join(rows) + (
+            b"qcom-venus other-secret-device: non legacy binding\n"
+            b"other-secret-driver aa00000.video-codec: non legacy binding\n"
+            b"non legacy binding\n")
+        report = REVIEWER.observe_venus_source_messages(raw)
+        self.assertEqual(report["serial_identity"], identity(raw))
+        self.assertTrue(report["scan_reached_end"])
+        self.assertTrue(report["format_coverage_complete"])
+        self.assertEqual(report["physical_lf_lines_scanned"], 20)
+        self.assertEqual(report["target_message_count"], 17)
+        self.assertEqual(report["known_message_other_device_count"], 2)
+        self.assertEqual(report["known_message_without_device_prefix_count"], 1)
+        self.assertEqual(set(report["categories"]), {name for name, _ in bodies})
+        for line, (name, _) in enumerate(bodies, 1):
+            self.assertEqual(report["categories"][name],
+                             {"count": 1, "first_physical_lf": line, "last_physical_lf": line})
+        self.assertEqual([row["physical_lf"] for row in report["samples"]],
+                         list(range(1, 9)) + list(range(10, 18)))
+        self.assertEqual(report["omitted_target_message_count"], 1)
+        self.assertEqual(report["samples"][0]["message_errno"], 0)
+        self.assertEqual(report["samples"][-1]["message_errno"], -(2**31))
+        self.assertEqual(report["samples"][0]["line_identity"], identity(rows[0]))
+        self.assertNotEqual(report["samples"][0]["line_identity"], identity(rows[0][:-2] + b"\n"))
+        self.assertTrue(all(row["target_driver_matched"] and row["target_device_token_matched"]
+                            for row in report["samples"]))
+        encoded = json.dumps(report, sort_keys=True)
+        for forbidden in ("/do-not-emit", "other-secret-device", "other-secret-driver",
+                          "failed with error", "non legacy binding"):
+            self.assertNotIn(forbidden, encoded)
+        self.assertFalse(report["scope"]["message_errno_is_probe_errno"])
+        self.assertFalse(report["scope"]["probe_callback_entry_proven"])
+        self.assertFalse(report["scope"]["probe_success_proven"])
+        self.assertFalse(report["scope"]["failure_cause_inferred"])
+        self.assertFalse(report["scope"]["seq0_associated"])
+        self.assertEqual(report["source_format_references"]["commit"],
+                         "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e")
+
+    def test_venus_source_messages_repetition_order_and_incomplete_bounds(self):
+        wire = b"qcom-venus aa00000.video-codec: non legacy binding\n"
+        for raw in (b"", b"unrelated console line\n"):
+            report = REVIEWER.observe_venus_source_messages(raw)
+            self.assertEqual(report["observation_status"], "not-observed")
+            self.assertEqual(report["target_message_count"], 0)
+            self.assertEqual(report["samples"], [])
+            self.assertEqual(report["categories"], {})
+            self.assertTrue(report["scan_reached_end"])
+            self.assertTrue(report["format_coverage_complete"])
+            self.assertFalse(report["scope"]["probe_callback_entry_proven"])
+        rows = [wire] * 24
+        rows[8] = b"qcom-venus another-device: non legacy binding\n"
+        rows[9] = b"unrelated line\n"
+        report = REVIEWER.observe_venus_source_messages(b"".join(rows))
+        self.assertEqual(report["target_message_count"], 22)
+        self.assertEqual(report["emitted_sample_count"], 16)
+        self.assertEqual(report["omitted_target_message_count"], 6)
+        self.assertEqual([row["physical_lf"] for row in report["samples"]],
+                         list(range(1, 9)) + list(range(17, 25)))
+        self.assertEqual(report["categories"]["nonlegacy-binding"],
+                         {"count": 22, "first_physical_lf": 1, "last_physical_lf": 24})
+        self.assertTrue(all(row["line_identity"] == identity(wire) for row in report["samples"]))
+        base = b"[1.000] " + wire
+        exact = b"[" + b" " * (512 - len(base)) + base[1:]
+        self.assertEqual(len(exact), 512)
+        report = REVIEWER.observe_venus_source_messages(exact + b" " + exact)
+        self.assertEqual(report["target_message_count"], 1)
+        self.assertEqual(report["overlong_line_count"], 1)
+        self.assertFalse(report["format_coverage_complete"])
+        fragment = b"qcom-venus aa00000.video-codec: fail to load video firmware\r"
+        malformed = (wire + b"\xe2\x80\xa8not-an-LF\n" + b"interior\rcarriage\n"
+                     + b"qcom-venus aa00000.video-codec: probe with driver qcom-venus failed with error 1\n"
+                     + b"qcom-venus aa00000.video-codec: probe with driver qcom-venus failed with error -2147483649\n"
+                     + b"qcom-venus aa00000.video-codec: probe with driver qcom-venus failed with error -0\n"
+                     + fragment)
+        report = REVIEWER.observe_venus_source_messages(malformed)
+        self.assertEqual(report["physical_lf_lines_scanned"], 6)
+        self.assertEqual(report["target_message_count"], 1)
+        self.assertEqual(report["control_or_nonascii_line_count"], 2)
+        self.assertEqual(report["out_of_range_errno_line_count"], 2)
+        self.assertEqual(report["unterminated_fragment"],
+                         {"physical_lf": 7, "identity": identity(fragment)})
+        self.assertTrue(report["scan_reached_end"])
+        self.assertFalse(report["format_coverage_complete"])
+        with patch.object(REVIEWER, "VENUS_MESSAGE_SCAN_LIMIT", 2):
+            report = REVIEWER.observe_venus_source_messages(wire * 3)
+        self.assertEqual(report["physical_lf_lines_scanned"], 2)
+        self.assertEqual(report["target_message_count"], 2)
+        self.assertFalse(report["scan_reached_end"])
+        self.assertFalse(report["format_coverage_complete"])
+        self.assertIsNone(report["unterminated_fragment"])
+        self.assertEqual(report["physical_lf_limit"], 2)
+
+    def test_venus_source_messages_real_main_keeps_failure_and_retention(self):
+        members, anchors = venus_v2_members()
+        original_error = json.loads(members["guest/run.json"])["error"]
+        wire = b"[ 12.345] qcom-venus aa00000.video-codec: fail to load video firmware\r\n"
+        serial = members["guest/serial.log"] + wire + b"unrelated: " + b"x" * 512 + b"\n"
+        transport, recovered = V2_DECODER.decode_transport(serial)
+        self.assertEqual(recovered, members["guest/l3-icc-memory-snapshot.bin"])
+        serial_id = {**identity(serial), "line_count": serial.count(b"\n"),
+                     "ends_with_newline": True, "max_bytes": 64 * 1024 * 1024}
+        members["guest/serial.log"] = serial
+        def retain_serial(value):
+            value["observation_snapshot_identities"]["serial"] = copy.deepcopy(serial_id)
+            value["failure_observation_artifacts"]["serial"] = {"qualified": False, **serial_id}
+            value["serial"] = {"qualified": False, **serial_id}
+            value[REVIEWER.FIELDS[3]].update(serial_identity=copy.deepcopy(serial_id), transport=transport)
+            value["native_venus_observation"]["serial_identity"] = copy.deepcopy(serial_id)
+            value["native_venus_observation"]["observation"]["serial"] = identity(serial)
+        edit_json(members, "guest/run.json", retain_serial)
+        rc, report, emitted, _, reads = self.main_v2(members, anchors)
+        self.assertEqual(rc, 0)
+        self.assertTrue(report["diagnostic_completed"])
+        observed = report["venus_source_messages"]
+        self.assertEqual(observed["target_message_count"], 1)
+        self.assertEqual(observed["samples"][0]["line_identity"], identity(wire))
+        self.assertEqual(observed["samples"][0]["physical_lf"], serial.count(b"\n") - 1)
+        self.assertEqual(observed["overlong_line_count"], 1)
+        self.assertFalse(observed["format_coverage_complete"])
+        self.assertEqual(report["original_runtime_fields"]["error"]["value"], original_error)
+        self.assertEqual(report["transport"], transport)
+        self.assertEqual(report["native_venus_declarations"]["original_parser_declaration"]["record_count"], 41)
+        self.assertEqual(len(report["census_observation"]["nodes"]), 14)
+        self.assertEqual(report["selected_members"]["guest/serial.log"], identity(serial))
+        self.assertTrue(report["serial_decodes_to_exact_retained_snapshot"])
+        self.assertTrue(report["selected_member_payloads_reread"])
+        self.assertEqual(len(reads), 16)
+        self.assertTrue(all(reads.count(name) == 2 for name in members))
+        self.assertEqual(len(report["retained_inputs"]), 7)
+        self.assertLessEqual(len(emitted), 128 * 1024)
+        self.assertFalse(report["runtime_qualified"])
+        self.assertFalse(report["strict_l3_recomputed"])
+        self.assertNotIn(b"fail to load video firmware", emitted)
+        rc, failed, _, _, reads = self.main_v2(members, anchors, changed_second_read="guest/serial.log")
+        self.assertEqual(rc, 1)
+        self.assertEqual(failed["error"]["label"], "selected-member-changed")
+        self.assertEqual(failed["original_runtime_fields"]["error"]["value"], original_error)
+        self.assertNotIn("venus_source_messages", failed)
+        self.assertFalse(failed["diagnostic_completed"])
+
+
+
 def main(argv=None):
     global REVIEWER, DECODER, DECODER_BYTES, DECODER_FILE, CENSUS_DECODER, CENSUS_BYTES, CENSUS_FILE
     global V2_DECODER, V2_DECODER_BYTES, V2_DECODER_FILE, V2_CENSUS_FILE
@@ -2675,7 +2838,7 @@ def main(argv=None):
         unittest.defaultTestLoader.loadTestsFromTestCase(NativeVideoccCensusContracts),
         unittest.defaultTestLoader.loadTestsFromTestCase(NativeVenusV2Contracts),
     ])
-    if suite.countTestCases() != 40:
+    if suite.countTestCases() != 43:
         raise ValueError("owned data fixture inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     if (DECODER_FILE.read_bytes() != DECODER_BYTES or CENSUS_FILE.read_bytes() != CENSUS_BYTES or
