@@ -72,6 +72,24 @@ jobs:
           if [ "$build_rc" -ne 0 ]; then
             exit "$build_rc"
           fi
+          release_exe="$exe"
+          debug_build="$PWD/mesa-offline-debug-build"
+          debug_options=("${options[@]/--buildtype=release/--buildtype=debug}")
+          meson setup "$debug_build" "$mesa" "${debug_options[@]}" \
+            >diagnostic-logs/debug-configure.stdout 2>diagnostic-logs/debug-configure.stderr
+          debug_configure_rc=$?
+          printf 'debug_configure_rc=%s\n' "$debug_configure_rc" | tee -a diagnostic-logs/status.txt
+          if [ "$debug_configure_rc" -ne 0 ]; then
+            exit "$debug_configure_rc"
+          fi
+          ninja -C "$debug_build" -j8 src/gallium/drivers/freedreno/ir3_compiler \
+            >diagnostic-logs/debug-build.stdout 2>diagnostic-logs/debug-build.stderr
+          debug_build_rc=$?
+          printf 'debug_build_rc=%s\n' "$debug_build_rc" | tee -a diagnostic-logs/status.txt
+          if [ "$debug_build_rc" -ne 0 ]; then
+            exit "$debug_build_rc"
+          fi
+          debug_exe="$debug_build/src/gallium/drivers/freedreno/ir3_compiler"
 
           cat >diagnostic-logs/no-ssbo.comp <<'EOF'
           #version 310 es
@@ -113,6 +131,9 @@ jobs:
             } | tee -a diagnostic-logs/status.txt
           }
 
+          exe="$debug_exe"
+          run_case debug-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
+          exe="$release_exe"
           run_case baseline-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
           run_case split-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" -g 650
