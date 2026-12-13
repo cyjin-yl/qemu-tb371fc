@@ -2,6 +2,9 @@ name: TB371FC Mesa offline compiler diagnostic
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - codex/mesa-diag-20261214
 
 permissions:
   contents: read
