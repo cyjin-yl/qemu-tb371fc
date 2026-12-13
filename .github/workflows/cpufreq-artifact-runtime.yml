@@ -1,8 +1,8 @@
-name: Full-DT native Venus bounded ICC trace-window runtime
+name: Full-DT native Venus tracing-kernel runtime
 
 on:
   push:
-    branches: [codex/l3-icc-trace-runtime-20261213-847964cc]
+    branches: [codex/l3-icc-tracing-kernel-runtime-20261213-847964cc]
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
@@ -18,7 +18,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: l3-icc-trace-window-runtime-${{ github.ref }}
+  group: l3-icc-tracing-kernel-runtime-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -59,8 +59,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          # Fixed trace-window runtime plus the historical-mutation fixture correction.
-          ref: 352a1478c7d5c772cb9a1ffe4b738bbff9d8dd64
+          # Fixed whole-cohort trace-events reader; existing runtime observation API.
+          ref: 9925fb51b5155d7a00b8244fdb2d3a698d850ebf
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
@@ -145,9 +145,9 @@ jobs:
           }
           public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-repository.json"
-          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/49031390643 \
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/49087115373 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-source-run.json"
-          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16642506883 \
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16665119840 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-artifact.json"
           python3 -B - <<'PY'
           import importlib.util
@@ -158,33 +158,34 @@ jobs:
           module = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(module)
           module.pins_ready()
+          cohort = module.selected_bundle_cohort(native_venus=True, l3_icc_memory_snapshot_inputs=True)
           base = Path(os.environ["RUNNER_TEMP"]) / "cpufreq-fetch"
           module.public_repository(module.read_json(base / "bundle-repository.json"), "cyjin-yl/TB371FC-6.12")
           module.qualified_artifact(
               module.read_json(base / "bundle-artifact.json"),
               module.read_json(base / "bundle-source-run.json"), "cyjin-yl/TB371FC-6.12",
-              module.BUNDLE_HEAD_COMMIT, module.BUNDLE_RUN_ID, module.BUNDLE_ARTIFACT_ID,
-              module.BUNDLE_ZIP_ID, f"tb371fc-icc-kernel-{module.BUNDLE_RUN_ID}-1", module.BUNDLE_EVENT)
+              cohort["head_commit"], cohort["run_id"], cohort["artifact_id"],
+              cohort["zip"], f"tb371fc-icc-kernel-{cohort['run_id']}-1", cohort["event"])
           module.verify_json_snapshots()
           print("Public repository and original GitHub artifact metadata match the fixed successful producer.")
           PY
           if ! env -u GH_TOKEN -u GITHUB_TOKEN curl --disable --fail --silent --show-error \
             --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 300 \
-            --retry 2 --max-filesize 15958653 \
-            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16642506883.zip \
+            --retry 2 --max-filesize 17129714 \
+            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16665119840.zip \
             --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"; then
             printf '%s\n' 'Anonymous nightly.link transport failed; using the exact GitHub artifact API.'
             curl --disable --fail --silent --show-error \
               --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 300 \
-              --retry 2 --max-filesize 15958653 \
+              --retry 2 --max-filesize 17129714 \
               --header "Authorization: Bearer ${GITHUB_TOKEN:?GitHub token required for artifact fallback}" \
               --header 'Accept: application/vnd.github+json' \
-              https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16642506883/zip \
+              https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16665119840/zip \
               --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"
           fi
-          test "$(wc -c < "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip")" -eq 15958653
+          test "$(wc -c < "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip")" -eq 17129714
           printf '%s  %s\n' \
-            569b964cf520e5dcaab6fae12852bf6a26712616341cc5eb6d9ef0b612c7b2ea \
+            33ce0bd315a4e2936ba0752b1ae0e9362dc4cb64ef2a1267f25c8099c2657481 \
             "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip" | sha256sum -c -
       - name: Rejudge TSENS42 CPUFreq46 DF20 USB48 QN40 BW11 MDSS3 and qualify full Venus32 bundle bytes
         id: prepare
