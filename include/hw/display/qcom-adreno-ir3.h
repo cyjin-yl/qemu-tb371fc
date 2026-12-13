@@ -216,6 +216,12 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
 const char *adreno_ir3_status_name(AdrenoIR3Status status);
 
 /*
+ * Normal cat3 SEL.B16 selects raw half bits using a nonzero half condition.
+ * All three sources and the destination must be ordinary half GPRs, without
+ * SAT, DST_CONV, modifiers or non-GPR modes. LAST and repeat/SRC_R are accepted
+ * within the ordinary bank. Both arms are read; per-operand allocation checks,
+ * merged-half preservation and the existing staged instruction commit apply.
+ *
  * Full-source MULL.U multiplies the low 16 bits of each input. Normal cat3
  * MADSH.M16 adds src3 to the low16(src1) * high16(src2) product shifted by 16,
  * retaining the low 32 bits. Its new subset requires ordinary full GPRs,
