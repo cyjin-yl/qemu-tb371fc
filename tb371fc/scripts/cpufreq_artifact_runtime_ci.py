@@ -4048,6 +4048,7 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         "producer_same_inode_claim_independently_reverified": False,
         **{name: False for name in L3_MEMORY_RESULT_FALSE_FIELDS},
     }
+    decoder = None
     checked = dict(common_retained)
 
     def retain(path, wanted):
@@ -4267,6 +4268,29 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
     except Exception as error:
         child["diagnostic_available"] = False
         child["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
+        if decoder is not None and type(error) is decoder.TransportError:
+            # Only the fixed decoder's explicit extractor error has this shape.
+            # Keep malformed diagnostic details from replacing the original error.
+            try:
+                details = error.details
+                row = details.get("record_identity") if type(details) is dict else None
+                if (type(details) is dict and
+                        set(details) == {"code", "physical_lf", "record_identity", "stage", "rc"} and
+                        type(details["code"]) is str and details["code"] == "extractor-reported-error" and
+                        type(details["stage"]) is str and details["stage"] in ("mount", "read_all", "empty") and
+                        type(details["rc"]) is int and -(1 << 63) <= details["rc"] < (1 << 63) and
+                        type(details["physical_lf"]) is int and
+                        1 <= details["physical_lf"] <= decoder.PHYSICAL_LINE_LIMIT and
+                        type(row) is dict and set(row) == {"bytes", "sha256"} and
+                        type(row["bytes"]) is int and 0 < row["bytes"] <= decoder.PHYSICAL_RECORD_LIMIT and
+                        type(row["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", row["sha256"])):
+                    transport_error = {**details, "record_identity": dict(row)}
+                    encoded = (json.dumps({"transport": transport_error}, indent=2, sort_keys=True,
+                                          ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+                    if len(encoded) <= 1024:
+                        child["error"]["transport"] = transport_error
+            except Exception:
+                pass
     return child
 
 

@@ -234,8 +234,48 @@ unavailable producer status, malformed or missing claims, config mutations
 after the real strict validator, and the off path's absence of new projection
 or capture calls. The existing final completed_utc budget gate remains active.
 
-The six added methods are authored source until their own normal CI executes
-them. These fixtures do not run QEMU, compile the C fixture again, access live
-tracefs or devices, read actual firmware, or establish that the selected kernel
-supports the events. The workflow remains unchanged and will run the complete
-87-method entry point in both modes before the selected guest attempt.
+The configuration follow-up's 87 methods passed in both modes in the fixed
+parent run. These fixtures do not run QEMU, compile the C fixture again, access
+live tracefs or devices, read actual firmware, or establish that the selected
+kernel supports the events.
+
+## Finite memory extractor errors
+
+The memory child independently decodes the same original normal serial bytes.
+The fixed Linux decoder can reject an explicit extractor error with the code
+`extractor-reported-error`. Previously, outer finish retained only the exception
+type and that code as its message. It discarded the decoder's finite stage,
+return code and physical-line identity. The parent failure's stage and return
+code remain unknown; this change does not reconstruct that historical record.
+
+Only an exception of the exact `TransportError` class from the decoder loaded
+after its fixed source identity check can add `error.transport`. Its exact
+five-key object is `code`, `physical_lf`, `record_identity`, `stage` and `rc`.
+The stage is restricted to `mount`, `read_all` or `empty`; rc is an actual
+signed-64-bit integer. The physical line number and two-field bytes/SHA256
+identity are bounded. The identity includes the original LF, any preceding CR
+and any accepted printk prefix. The original line, path, address and hex
+payload are not included. The actual pretty JSON field envelope plus newline
+must fit in 1 KiB.
+
+The `read_all` stage still combines open/retry-sleep/read/limit/close failures
+from the existing C helper. Its rc alone does not identify a particular syscall.
+Other decoder errors keep their original type/message without a new projection.
+Malformed details, an unrelated exception with a details attribute, or a
+subclass cannot acquire this additional diagnostic or replace the original
+failure.
+
+The memory child's verification and diagnostic-availability flags remain
+false on this path. No snapshot is manufactured, no serial is reacquired as a
+substitute, and no final-retention, runtime or causal qualification is granted.
+The selected memory completion gate and the reproduced strict L3 error retain
+their original order and failure behavior.
+
+This follow-up preserves the prior 87 method bodies and order, and appends
+four owned methods for 91 per mode. They exercise the real decoder's three
+extractor stages and finite integer/line identities, its other rejection
+categories, forged or malformed details after a real decoder exception, and
+the real whole-finish strict validator followed by the unchanged selected
+memory failure gate. The new methods are authored and unexecuted until their
+normal CI runs. The existing workflow, Linux source pins, C, decoder, runtime
+selectors and all acceptance predicates are unchanged.

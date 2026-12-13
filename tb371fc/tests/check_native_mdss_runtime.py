@@ -4785,6 +4785,188 @@ def main():
                     with self.assertRaises((ValueError, TypeError)):
                         helper.verify_mdss_component(result, stdout, sources["qemu"]["files"])
 
+
+    class MemoryTransportErrorRuntimeFixtures(unittest.TestCase):
+        """Real retained decoder errors; authored bytes are not guest observations."""
+
+        def memory_case(self):
+            f = MemoryExtractRuntimeFixtures("runTest")
+            f.setUp()
+            self.addCleanup(f.doCleanups)
+            return f
+
+        def author_error(self, f, original_serial, wire):
+            marker = b"TB371FC_L3_ICC_MEMORY_HEX_V1 "
+            f.serial = b"".join(line for line in original_serial.splitlines(keepends=True)
+                                if marker not in line) + wire
+            # Re-author the owned normal snapshot and prior domains, then run
+            # the actual Linux error retainer rather than inventing its result.
+            MdssFinishFixtures.producer_observe(f)
+            snapshot = f.out / "guest" / helper.L3_MEMORY_SNAPSHOT_NAME
+            if snapshot.exists():
+                snapshot.unlink()
+            original = consumer.read_observation_snapshot(
+                f.serial_path, consumer.PDC_TRACE_MAX_BYTES, "owned error normal serial")
+            self.assertFalse(consumer.retain_l3_icc_memory_extract(
+                f.run, original, f.out / "guest", f.inputs, f.payload, f.extract_capture))
+            self.assertFalse(snapshot.exists())
+            return f.run[f.RESULT_KEY]["error"]
+
+        def assert_unqualified_error(self, child, code):
+            self.assertEqual(child["stage"], "original-serial-and-transport", child)
+            self.assertEqual(child["error"]["message"], code)
+            for key in ("passed", "verification_completed", "diagnostic_available",
+                        "runtime_fd_inode_independently_reverified",
+                        "runtime_pass_fds_independently_observed",
+                        *helper.L3_MEMORY_RESULT_FALSE_FIELDS):
+                self.assertIs(child[key], False, (key, child))
+
+        def test_memory_extractor_error_retains_real_finite_stage_rc_and_line_identity(self):
+            f = self.memory_case()
+            base = f.serial + b"authored unrelated /owned/secret-path 0xfeedface\n"
+            cases = (("mount", -19, b"", b"\n"),
+                     ("read_all", -11, b"<6>[    1.123456] ", b"\r\n"),
+                     ("empty", 0, b"", b"\n"),
+                     ("mount", -(1 << 63), b"", b"\n"),
+                     ("mount", (1 << 63) - 1, b"", b"\n"))
+            for stage, rc, prefix, ending in cases:
+                with self.subTest(stage=stage, rc=rc):
+                    wire = (prefix + b"TB371FC_L3_ICC_MEMORY_HEX_V1 record=error stage=" +
+                            stage.encode("ascii") + b" rc=" + str(rc).encode("ascii") + ending)
+                    producer_error = self.author_error(f, base, wire)
+                    child = f.invoke_extract()
+                    self.assert_unqualified_error(child, "extractor-reported-error")
+                    self.assertEqual(child["error"]["type"], "TransportError")
+                    expected = {"code": "extractor-reported-error",
+                                "physical_lf": f.serial.count(b"\n"),
+                                "record_identity": helper.raw_identity(wire), "stage": stage, "rc": rc}
+                    self.assertEqual(producer_error, expected)
+                    self.assertEqual(child["error"]["transport"], expected)
+                    encoded = (json.dumps({"transport": expected}, indent=2, sort_keys=True,
+                                          ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+                    self.assertLessEqual(len(encoded), 1024)
+                    report = json.dumps(child, sort_keys=True, allow_nan=False)
+                    self.assertNotIn("/owned/secret-path", report)
+                    self.assertNotIn("0xfeedface", report)
+                    self.assertNotIn(wire.decode("ascii").strip(), report)
+                    self.assertNotIn("snapshot", child)
+
+        def test_memory_other_real_decoder_errors_keep_their_original_rejection(self):
+            f = self.memory_case()
+            base = f.serial
+            marker = b"TB371FC_L3_ICC_MEMORY_HEX_V1 "
+            cases = (
+                (marker + b"record=error stage=unknown rc=-2\n", "transport-record-format"),
+                (marker + b"record=error stage=mount rc=9223372036854775808\n", "transport-error-range"),
+                (marker + b"record=begin bytes=1 chunks=1 chunk_bytes=384\n" +
+                 marker + b"record=error stage=empty rc=0\n", "transport-error-after-begin"),
+                (b"unrecognized-prefix " + marker + b"record=error stage=mount rc=-2\n",
+                 "transport-record-prefix"),
+                (b"", "transport-missing-envelope-or-end"),
+            )
+            for wire, code in cases:
+                with self.subTest(code=code):
+                    self.assertEqual(self.author_error(f, base, wire)["code"], code)
+                    child = f.invoke_extract()
+                    self.assert_unqualified_error(child, code)
+                    self.assertEqual(child["error"]["type"], "TransportError")
+                    self.assertNotIn("transport", child["error"])
+
+        def test_memory_forged_or_malformed_details_do_not_replace_the_original_error(self):
+            f = self.memory_case()
+            wire = b"TB371FC_L3_ICC_MEMORY_HEX_V1 record=error stage=read_all rc=-11\n"
+            valid = self.author_error(f, f.serial, wire)
+            real_load_guard = consumer.load_guard
+            mutations = (
+                ("not-dict", lambda d: []),
+                ("extra-key", lambda d: {**d, "raw": "/owned/not-for-report"}),
+                ("wrong-code", lambda d: {**d, "code": "not-a-decoder-code"}),
+                ("wrong-stage", lambda d: {**d, "stage": "/owned/not-for-report"}),
+                ("bool-rc", lambda d: {**d, "rc": False}),
+                ("large-rc", lambda d: {**d, "rc": 1 << 63}),
+                ("bool-line", lambda d: {**d, "physical_lf": True}),
+                ("large-line", lambda d: {**d, "physical_lf": 1000001}),
+                ("extra-identity", lambda d: {**d, "record_identity": {**d["record_identity"], "raw": "x"}}),
+                ("bool-size", lambda d: {**d, "record_identity": {**d["record_identity"], "bytes": True}}),
+                ("large-size", lambda d: {**d, "record_identity": {**d["record_identity"], "bytes": 1025}}),
+                ("bad-sha", lambda d: {**d, "record_identity": {**d["record_identity"], "sha256": "A" * 64}}),
+                ("wrong-class", None),
+                ("subclass", None),
+            )
+            for label, mutate in mutations:
+                seen = []
+                def loaded(name, raw, path):
+                    module = real_load_guard(name, raw, path)
+                    if name == "cpufreq_memory_finish_decoder":
+                        decode = module.decode_transport
+                        def changed(serial):
+                            try:
+                                return decode(serial)
+                            except module.TransportError as error:
+                                self.assertEqual(error.details, valid)
+                                seen.append(True)
+                                if label == "wrong-class":
+                                    other = ValueError(str(error))
+                                    other.details = dict(error.details)
+                                    raise other
+                                if label == "subclass":
+                                    class DerivedTransportError(module.TransportError):
+                                        pass
+                                    other = DerivedTransportError(str(error))
+                                    other.details = dict(error.details)
+                                    raise other
+                                error.details = mutate(copy.deepcopy(error.details))
+                                raise
+                        module.decode_transport = changed
+                    return module
+                with self.subTest(change=label), patch.object(consumer, "load_guard", side_effect=loaded):
+                    child = f.invoke_extract()
+                self.assertEqual(seen, [True])
+                self.assert_unqualified_error(child, "extractor-reported-error")
+                self.assertEqual(child["error"]["type"],
+                                 "ValueError" if label == "wrong-class" else
+                                 "DerivedTransportError" if label == "subclass" else "TransportError")
+                self.assertNotIn("transport", child["error"])
+                self.assertNotIn("/owned/not-for-report", json.dumps(child, sort_keys=True))
+
+        def test_memory_error_details_leave_reproduced_strict_failure_and_selected_gate_unchanged(self):
+            v = NativeVenusRuntimeFixtures("runTest")
+            v.setUp()
+            self.addCleanup(v.doCleanups)
+            v.strict_failure_fixture()
+            f = v.f
+            previous_error = v.strict_message
+            source_serial = v.owned.serial
+            wire = b"TB371FC_L3_ICC_MEMORY_HEX_V1 record=error stage=read_all rc=-11\n"
+            def failed_transport(*positional, **keywords):
+                raw = source_serial(*positional, **keywords)
+                return b"".join(line for line in raw.splitlines(keepends=True)
+                                if b"TB371FC_L3_ICC_MEMORY_HEX_V1 " not in line) + wire
+            with patch.object(v.owned, "serial", side_effect=failed_transport):
+                v.retain_strict_failure()
+            self.assertEqual(v.strict_message, previous_error)
+            actual_validator = consumer.validate_profile_run
+            with patch.object(consumer, "validate_profile_run", wraps=actual_validator) as validator:
+                with self.assertRaises(ValueError) as failure:
+                    helper.finish(f.call_args, f.report)
+            self.assertEqual(str(failure.exception), previous_error)
+            self.assertEqual(validator.call_count, 1)
+            self.assertEqual(validator.call_args.args[0].encode("ascii"), f.serial)
+            original = f.report["original_consumer_failure"]
+            self.assertTrue(original["same_observation_failure_reproduced"])
+            self.assertFalse(original["final_retention_verified"])
+            self.assertEqual(original["finish_verification_error"], {
+                "type": "ValueError",
+                "message": "Selected independent L3 memory transport verification did not complete"})
+            child = f.report["l3_icc_memory_snapshot_extract"]
+            self.assert_unqualified_error(child, "extractor-reported-error")
+            self.assertEqual(child["error"]["transport"], f.run[f.RESULT_KEY]["error"])
+            for name in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(f.report[name]["passed"], True, f.report[name])
+            v.assert_observation(f.report["native_venus_observation"])
+            self.assertEqual(f.run["error"], previous_error)
+            self.assertFalse(f.report["passed"])
+
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests),
@@ -4793,8 +4975,9 @@ def main():
                                loader.loadTestsFromTestCase(NativeVenusRuntimeFixtures),
                                loader.loadTestsFromTestCase(NativeVenusFirmwareRuntimeFixtures),
                                loader.loadTestsFromTestCase(TraceWindowRuntimeFixtures),
-                               loader.loadTestsFromTestCase(TraceKernelConfigRuntimeFixtures)))
-    helper.require(suite.countTestCases() == 87, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config fixture method inventory changed")
+                               loader.loadTestsFromTestCase(TraceKernelConfigRuntimeFixtures),
+                               loader.loadTestsFromTestCase(MemoryTransportErrorRuntimeFixtures)))
+    helper.require(suite.countTestCases() == 91, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
