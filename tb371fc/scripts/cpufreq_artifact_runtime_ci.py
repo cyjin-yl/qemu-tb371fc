@@ -28,19 +28,19 @@ import zipfile
 # full-DT guest still must pass its independent USB/UFS and strict CPU/L3 gates.
 PINS_READY = True
 PENDING_LINUX_PINS = ()
-# The Linux identities bind the reviewed 43b449e source/compile cohort. Guest
+# The Linux identities bind the reviewed 52ace76 source/compile cohort. Guest
 # qualification remains independent of these pins and the admitted V2 N32 bundle.
 QEMU_COMMIT = "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69"
 QEMU_TREE = "c3938c3b73080e52f644af818f2959f4a8b1da5a"
-LINUX_COMMIT = "43b449e43433ccdbd7dc69241b78a33ebf0d388c"
-LINUX_TREE = "1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc"
+LINUX_COMMIT = "52ace76cf705c8ecf2e24ef39c5a77c2ec8c56a1"
+LINUX_TREE = "bfc61f4b97f462b1e96f5d02405edffea913cafa"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "2950a87dc8432d543ea10dd04b4d97b01c2a60b41ba800539adb51748c3ce398",
+    ".github/workflows/mm8013-ktz-consumer.yml": "5b5826110b59791bcc85b3135c81ea4484fcd54454b05f48d636edb2cf916414",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "4c6ac3f6cc71d587f9e66022244b1207d44f32e90e13560c64c67d2bcbd3d76b",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "096c59e920603ceba033b91f3313fd10df10e149e15632ad66c425528b94dd96",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "79ec370dd85b426cb9ad982376cafba7aa54467e090a8ba86224b12eb0d2cbb6",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "05d6fd8bd74fa27e5ae363ad9bb4021762e276582aa0da3eb62f61e366b5d9c5",
@@ -62,18 +62,18 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py": "bf09df04eb6b302a59f7152d7801ec1873afb69389d861b5a947477ffa6971a2",
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-inputs.md": "a8753721f5eaf7fc341271d9b6e7135e6bb43aff4e40b2f60af938c961781e5b",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py": "04e676b4b848e162c049f1a91a0539015fe4a19cf730f0d915c51e3eb00a949a",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census.py": "6e87f6b113129e3e47a3175df070d2227ba25ab00f7c85903fec61b7edfe38b9",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census.py": "01956cb5b64e20b90817229c2b770d7a275e12543247e3c76b3b7a49327d7d47",
     "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_provider_census.py": "07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py": "be1305d89f176e01c583f97d9d3aa72a914fc0c8cf8d703912c64cc1ee1555bb",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py": "a3fbcae388e25351710cbd2de46c7ecc1c1d641d7c868e6635ddfd4abea31133",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "540279f019cc48223d051958bce0d0e188250f922ff5105f0ff636c1de0ecfe4",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "d8f1921aaca75aff53a1fb301ff78cec6de659157e7f16b201989371931ff89b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-extract.md": "5be031a1c928c1b3c43f2832956ef6fc693037610b873dd6a5734ef2b4847d41",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_runtime.py": "784150fdf915eb971b16ee7bfb77eefeedc857a8ae7cc50aa63bcc941b2fa6fb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-runtime.md": "d6b678f7480b5145937c77834ed36ce6a98484f6f25c36a9111cc0a9e4e0cb14",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_consumer.py": "0a1f25f8fb60d863f4b55ef54ad0512a0dbf8c501d9813928fa64f980781f636",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_consumer.py": "bc0e8f5c445c2e843922f0e99b6ec5e17b0e5cd91f1473df8dbd6cc4f18f67cf",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py": "7d70988485eed16ab0415f786c5c5c89db57f70b7f12baea7651976f8e75d7bc",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_compile_headers.py": "676fecd30b08788b04b31a93d3eb6bd5185395cf432bf3c3828ac1eaa153b957",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-consumer.md": "f3e81eee71e8979dcb38db2897d53843116ccc9233f043b2f420464bb5f78ae1",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-consumer.md": "a7fe7f39b2548c2a7765f341931b1ebd68fac852dbef4064a083bd14ef3965f4",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-compile-headers.md": "101a0ee815481a9d820827ab24a8eff96c865f8f6a899500e888aeeff5150c22",
     "scripts/research/system-kernel/research7-rpmh-clock/README-cpufreq-venus-core-bundle.md": "dc20625a32b6f49695d71c5b0b24c126f65877f1d7fab61ff0f25badc4c4c9aa",
     "scripts/research/system-kernel/research7-rpmh-clock/test_mm8013_ktz_consumer.py": "f1bc81306023a255e53b7cc9ed5ab24797b0f7069aa48a573c4c9491490e9664",
@@ -124,7 +124,7 @@ L3_MEMORY_INPUT_FALSE_FIELDS = (
 )
 L3_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 167435, "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"},
+        "bytes": 170003, "sha256": "35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3"},
     "l3_icc_memory_transport.py": {
         "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }

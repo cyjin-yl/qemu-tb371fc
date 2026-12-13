@@ -54,7 +54,7 @@ jobs:
         with:
           repository: cyjin-yl/TB371FC-6.12
           # Fixed V2 Linux source/compile cohort; guest qualification remains independent.
-          ref: 43b449e43433ccdbd7dc69241b78a33ebf0d388c
+          ref: 52ace76cf705c8ecf2e24ef39c5a77c2ec8c56a1
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
