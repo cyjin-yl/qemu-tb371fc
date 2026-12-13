@@ -7,6 +7,7 @@ on:
       - codex/adreno-stib-u16-20261213-847964cc
       - codex/adreno-ldib-u16-20261213-847964cc
       - codex/adreno-cov-u8-signed-20261213-847964cc
+      - codex/adreno-cov-u8-immediate-20261213-847964cc
     paths:
       - 'hw/display/qcom-adreno-ir3.c'
       - 'include/hw/display/qcom-adreno-ir3.h'
@@ -316,10 +317,10 @@ jobs:
                       require(not stderr, name + ' has unexpected stderr')
                   if name == 'ir3-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'IR3 native execution: 42 groups passed; original A6xx words, '
+                          'IR3 native execution: 43 groups passed; original A6xx words, '
                           'register results, bounded faults, no renderer claim'],
-                          'forty previous plus two signed-byte COV IR3 groups differ')
-                      report.update(ir3_verified=True, ir3_groups=42)
+                          'forty-two previous plus one canonical-immediate IR3 group differs')
+                      report.update(ir3_verified=True, ir3_groups=43)
                   if name == 'sp-c':
                       require(stdout.decode('utf-8').splitlines() == [
                           'SP/HLSQ compute: 24 groups passed; real register shapes, guest VA '
@@ -348,15 +349,18 @@ jobs:
               report['outputs'] = outputs
               raw, capture = snapshot(out / 'cov-u8-owned/report.json', 128 * 1024)
               cov = json.loads(raw)
-              cov_cases = ['merged-signed', 'unmerged-signed', 'unsigned-pair-denied']
+              cov_cases = ['merged-signed', 'unmerged-signed', 'unsigned-pair-denied',
+                           'canonical-immediate-split']
               require(cov.get('schema') == 'tb371fc-adreno-cov-u8-signed-owned-v1' and
                       cov.get('passed') is True and cov.get('source_and_elf_retained') is True and
                       cov['sources'] == before and cov['qemu'] == elfs['qemu-system-aarch64'] and
                       [row['name'] for row in cov['cases']] == cov_cases,
                       'signed-byte COV whole-run identity or case list differs')
-              cov_instructions, cov_reads, cov_writes = [32, 32, 3], [16, 16, 8], [32, 32, 0]
-              cov_controls = [0x80001000, 0x1020, 0x80001000]
+              cov_instructions, cov_reads, cov_writes = [32, 32, 3, 22], [16, 16, 8, 0], [32, 32, 0, 32]
+              cov_controls = [0x80001000, 0x1020, 0x80001000, 0x1000]
               cov_output = '000000007f00000080ffffffffffffff01000000feffffff80ffffff01000000'
+              cov_immediate_output = '000000007f00000080ffffffffffffff000000007f00000080ffffffffffffff'
+              cov_outputs = [cov_output, cov_output, 'a5' * 32, cov_immediate_output]
               for i, row in enumerate(cov['cases']):
                   require(row.get('passed') is True and row.get('qemu_exit') == 0 and
                           len(row['checks']) == 13 and
@@ -370,13 +374,13 @@ jobs:
                   counters, translation, fault = row['counters'], row['translation'], row['smmu_fault']
                   require(row['sp_register_control'] == cov_controls[i] and
                           row['committed_output_bytes'] == cov_writes[i] and
-                          row['output_view_hex'] == (cov_output if i < 2 else 'a5' * 32) and
+                          row['output_view_hex'] == cov_outputs[i] and
                           counters['sp-instructions'] == cov_instructions[i] and
                           counters['sp-global-bytes-read'] == cov_reads[i] and
                           counters['sp-global-bytes-written'] == cov_writes[i] and
-                          counters['sp-dispatches'] == (1 if i < 2 else 0) and
-                          counters['sp-invocations'] == (2 if i < 2 else 0) and
-                          counters['sp-faults'] == (0 if i < 2 else 1) and
+                          counters['sp-dispatches'] == (1 if i != 2 else 0) and
+                          counters['sp-invocations'] == (2 if i != 2 else 0) and
+                          counters['sp-faults'] == (0 if i != 2 else 1) and
                           counters['dma-faults'] == 0 and
                           translation['input_descriptor_element_bytes'] == 4 and
                           translation['input_descriptor_start_texels'] == 13 and
@@ -385,7 +389,7 @@ jobs:
                           translation['data_next_page_mapped'] is True and
                           translation['data_first_page_user_readable'] is True and
                           fault['fsr'] == 0x400 and
-                          (i < 2 or fault == {'fsr': 0x400, 'far': 0, 'fsynr0': 0}),
+                          (i != 2 or fault == {'fsr': 0x400, 'far': 0, 'fsynr0': 0}),
                           'signed-byte COV actual bank, counts, signed outputs or denial differs')
               for key in ('oem_firmware_used', 'host_gpu_used', 'physical_gpu_qualified',
                           'linux_gpu_boot_qualified', 'pm4_compute_handler_qualified',
@@ -394,7 +398,7 @@ jobs:
                           'byte_global_load_qualified', 'exact_read_prefix_observed'):
                   require(cov.get(key) is False, 'signed-byte COV scope grew: ' + key)
               report.update(owned_cov_u8_signed_verified=True, owned_cov_u8_signed_report=capture['identity'],
-                            owned_cov_u8_signed_cases=cov_cases, owned_cov_u8_signed_check_count=39,
+                            owned_cov_u8_signed_cases=cov_cases, owned_cov_u8_signed_check_count=52,
                             owned_cov_u8_signed_instruction_counts=cov_instructions,
                             owned_cov_u8_signed_read_bytes=cov_reads,
                             owned_cov_u8_signed_written_bytes=cov_writes,

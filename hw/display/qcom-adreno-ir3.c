@@ -560,12 +560,19 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
         (!signed_byte && (from > S32 || to > S32)) || form == 3) {
         return ADRENO_IR3_UNSUPPORTED;
     }
-    /* Only the normal ordinary-GPR subset is established for these pairs. */
-    if (signed_byte && (form || (source & 0x800) || field(word, 49, 1))) {
-        return ADRENO_IR3_UNSUPPORTED;
-    }
-    if (signed_byte && (source & ~0x4ffU)) {
-        return ADRENO_IR3_BAD_ENCODING;
+    if (signed_byte) {
+        if (form == 2) {
+            /* Fixed Mesa's canonical u8 literal; no mova (r) hazard form. */
+            if (source > UINT8_MAX || repeat || field(word, 43, 1) ||
+                field(word, 49, 1) || round) {
+                return ADRENO_IR3_UNSUPPORTED;
+            }
+        } else if (form || (source & 0x800) || field(word, 49, 1)) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (!form && (source & ~0x4ffU)) {
+            return ADRENO_IR3_BAD_ENCODING;
+        }
     }
     for (unsigned i = 0; i <= repeat; i++) {
         uint32_t value, result;
@@ -573,7 +580,7 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
         AdrenoIR3Status status = ADRENO_IR3_RUNNING;
         unsigned increment = field(word, 43, 1) ? i : 0;
         if (signed_byte &&
-            (!gpr_available(s, (source & 255) + increment, true) ||
+            ((!form && !gpr_available(s, (source & 255) + increment, true)) ||
              !gpr_available(s, field(word, 32, 8) + i, type_half(to)))) {
             return ADRENO_IR3_BAD_REGISTER;
         }

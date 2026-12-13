@@ -1,15 +1,16 @@
-# A650 ordinary-GPR signed low-byte COV
+# A650 ordinary-GPR and canonical-immediate signed low-byte COV
 
 This slice adds two finite conversion pairs to the software IR3 executor:
 encoded source type 6 (Mesa `TYPE_U8`) to destination type 4 (`S16`) or
 5 (`S32`). It interprets bit 7 as the sign and ignores bits 8 through 15
-of the source half register. The implementation is restricted to normal
-ordinary-GPR cat1 operands. It does not add byte memory loads, unsigned
-byte conversion, special-register conversions or a new GPU backend.
+of a source half register. The implemented forms are normal ordinary-GPR
+cat1 operands and canonical 0..255 immediate operands with an ordinary
+destination. It does not add byte memory loads, unsigned byte conversion,
+special-register conversions or a new GPU backend.
 
 The fixed parent is
-`077c26e8ab681a3fb72e8757b4b1ab54e833228c`, tree
-`81a2a720c4f042d052767cdba7c3185008ae2375`. That tree already implements
+`9d12c0cf19ce5f1961ba8b4b7793e50dcb350109`, tree
+`cf89398404ac23db47e6edf45be89d3d625b7684`. That tree already implements
 F16/U16/S16 global LDG/STG and U16 LDIB/STIB. Those paths are unchanged.
 This document describes authored code and checks; it is not an execution
 receipt for the new candidate.
@@ -31,6 +32,9 @@ All Mesa links below name the complete fixed commit
 | [src/freedreno/ir3/ir3_context.h](https://github.com/chaotic-cx/mesa-mirror/blob/4a433b82f7c88ebecda1af6b1da69440b2a6ceb4/src/freedreno/ir3/ir3_context.h) | 10926 | `23c2b7de5c19bc411f175250233852c100c9590b2249857ea7bb881b7adab5ec` |
 | [src/compiler/nir/nir_opcodes.py](https://github.com/chaotic-cx/mesa-mirror/blob/4a433b82f7c88ebecda1af6b1da69440b2a6ceb4/src/compiler/nir/nir_opcodes.py) | 68588 | `3ec7022e240fe9eb7e8febb8735f006ae3c85092262a2d443e7b9ccde88c0599` |
 | [src/freedreno/registers/adreno/a6xx.xml](https://github.com/chaotic-cx/mesa-mirror/blob/4a433b82f7c88ebecda1af6b1da69440b2a6ceb4/src/freedreno/registers/adreno/a6xx.xml) | 312896 | `89b78805aeb14c5717aefd9af9bb2fcee8353fe84ce00434b8f28496b146b115` |
+| [src/freedreno/ir3/ir3_cp.c](https://github.com/chaotic-cx/mesa-mirror/blob/4a433b82f7c88ebecda1af6b1da69440b2a6ceb4/src/freedreno/ir3/ir3_cp.c) | 20897 | `9df304cbc958a116f8d5f8b6012607ed0571104861fb3f2ffacd8e508b05de1e` |
+| [src/freedreno/isa/encode.c](https://github.com/chaotic-cx/mesa-mirror/blob/4a433b82f7c88ebecda1af6b1da69440b2a6ceb4/src/freedreno/isa/encode.c) | 7662 | `4a62b118c738dbef2a53dc3bc96c04c95c22eb69d9580c7dbbbb3ae644493789` |
+| [src/freedreno/ir3/ir3_validate.c](https://github.com/chaotic-cx/mesa-mirror/blob/4a433b82f7c88ebecda1af6b1da69440b2a6ceb4/src/freedreno/ir3/ir3_validate.c) | 23324 | `e0f718a237670c19602814597a967f01077195e9645a4747bd29487f1658f156` |
 
 The evidence chain is deliberately narrower than support for every opcode
 that Mesa can generate:
@@ -64,16 +68,18 @@ that Mesa can generate:
   comments about merged hardware registers are not treated as a new
   physical-hardware qualification.
 
-The compiler chain establishes a useful instruction family and signed
-interpretation. It does not establish all possible constant, relative,
-shared or special-register forms. Those remain rejected for the new pair.
+The compiler chain establishes the signed interpretation. The canonical
+immediate chain below establishes a second finite source form. It does
+not establish all possible constant, relative, shared or special-register
+forms; those remain rejected for the new pair.
 
 ## Production boundary and state semantics
 
-Only `convert()` and `cat1()` in
-`hw/display/qcom-adreno-ir3.c` change. The header documents this scope;
-the SP resolver, SP state layout, DMA callbacks, descriptor support and
-board are unchanged.
+The preceding ordinary-GPR slice added `convert()` and `cat1()` behavior
+in `hw/display/qcom-adreno-ir3.c`. This canonical-immediate increment
+changes only `cat1()`; `convert()` and `read_source()` are unchanged.
+The header documents the scope. The SP resolver, SP state layout, DMA
+callbacks, descriptor support and board are unchanged.
 
 `convert()` handles only source 6 with destination 4 or 5 before its old
 type-range guard. It computes `signed_value(value, 8)`, then masks the
@@ -92,10 +98,11 @@ The 0xff7f and 0x0080 cases distinguish bit-7 sign extension from an
 incorrect bit-15 sign extension. Bits above the low byte do not supply
 an additional sign or magnitude.
 
-For these two new pairs, cat1 requires normal source form, no source or
-destination relative addressing, and the established zero reserved bits.
+For the ordinary-GPR form of these pairs, cat1 requires normal source
+form, no source or destination relative addressing, and the established
+zero reserved bits.
 LAST remains permitted at bit 10 and is removed from the source index.
-Immediate and constant forms are not admitted. Each actual repeated
+Constant forms are not admitted. Each actual repeated
 source and destination must be an ordinary index below 192 and fit the
 configured half/full footprint. This also rejects a0, p0 and shared
 register indices for the new pairs. Old type-0-through-5 paths retain
@@ -108,6 +115,49 @@ iteration. The instruction is not changed into an all-sources snapshot.
 The existing outer step commits `next` only after the entire instruction
 succeeds. A later footprint or index error therefore commits no partial
 GPR, PC or executed-instruction change. Sticky fault reporting is retained.
+
+## Canonical immediate source: exact finite admission
+
+The second form uses source type 6, destination type 4 or 5, and source
+form bits 53..54 equal to 2. Its 32-bit encoded literal is accepted only
+when it is in 0..255. Repeat (40..41), SRC_R (43), destination-relative
+(49) and rounding (55..56) must all be zero. The destination must be an
+ordinary index below 192 and fit the actual half/full footprint. No
+source GPR is read or checked for this form.
+
+This is a supported subset, not a statement that values above 255 or
+other immediate forms are illegal in hardware. The XML defines a
+32-bit immediate field. The narrow range follows the exact emitter
+path below and avoids extending this slice to unproved high bits.
+
+* `ir3_compiler_nir.c` lines 3421–3429 passes `value.u8` into
+  `create_immed_typed(..., TYPE_U8)`; `ir3.h` lines 2525–2535 gives
+  that instruction matching U8 types and IMMED/HALF source flags.
+* The signed COV builder at `ir3.h` lines 2630–2643 keeps source 6 and
+  destination 4/5. `ir3_cp.c` lines 328–340 and 423–459 can fold a
+  same-type immediate producer into that COV after the real flags and
+  immediate validators accept it.
+* `ir3.c` lines 1400–1427 accepts IMMED for ordinary cat1, and
+  lines 1642–1645 accepts MOV immediates. `ir3_validate.c` lines
+  196–198 and 357–362 retains the operand type/HALF checks.
+  `ir3_compiler_nir.c` lines 5770 and 5786 invokes the actual CP pass.
+* The unsigned-only immediate rewrite in `ir3_cp.c` lines 542–557
+  does not match S16/S32 destinations. `encode.c` lines 67–80 selects
+  MOV_IMMED and lines 121–124 returns the literal unchanged.
+* `ir3-cat1.xml` lines 163–211 and 258–268 maps that literal into
+  bits 0..31 with form 2. Its note about immediate SRC_R concerns a mova
+  hazard, not normal repeat; this slice keeps that bit zero.
+
+The existing signed-low-byte conversion computes the result. It does
+not use the literal as a half-register index: a split bank with no
+half-register footprint can still produce an S32 destination. S16
+destinations continue to require an available destination half.
+
+The normal-GPR path retains its LAST/repeat/SRC_R and sequential
+temporary-state behavior. Other old conversion types retain their
+existing immediate handling. Packed half constants remain rejected
+by `read_source()`; this admission does not touch its layout guard.
+No U8_32, unsigned U8 COV, relative addressing or byte load is added.
 
 ## Actual SP bank configuration and the 16-word program
 
@@ -125,11 +175,14 @@ at bits 1–6; lines 325–326 calls
 |---|---|---:|---:|
 | 0x80001000 | yes | 128 | 192, after existing cap |
 | 0x00001020 | no | 128 | 64 separate halves |
+| 0x00001000 | no | 128 | 0 halves, canonical-immediate case |
 
-The C SP test checks those actual decoded counts. The owned QEMU test
-checks the actual register readback and the resulting shader behavior;
-its report labels the derived counts as expected, not as a second hidden
-state observation. Both configurations make half48 and half49 available.
+The unchanged C SP test checks decoded counts for the original first
+two layouts. The added IR3 C group separately checks a zero-half layout.
+The owned QEMU test checks the actual register readback and resulting
+shader behavior; its report labels derived counts as expected, not as a
+second hidden state observation. The first two layouts make half48 and
+half49 available. The new layout intentionally has no such halves.
 
 The two input workgroups each load four halfwords with the established
 U16 LDIB through a plain R32 descriptor. Descriptor element size stays
@@ -178,13 +231,51 @@ The negative case changes only word 3's destination-type field to U16,
 producing `2018803000000020`. That pair remains unsupported. It is not
 a page fault case: all the same descriptor/input mappings remain valid.
 
+### Additional literal-only workgroup
+
+The added `canonical-immediate-split` case selects actual CTRL0 0x1000.
+It executes the following eleven words per workgroup and pads the shader
+fetch unit with five zeros after END. Those padding words do not execute.
+
+| PC | Literal word | Meaning |
+|---:|---|---|
+| 0 | 2059400800000000 | U8 immediate 0 to S32 full8 |
+| 1 | 205940090000007f | U8 immediate 127 to S32 full9 |
+| 2 | 2059400a00000080 | U8 immediate 128 to S32 full10: −128 |
+| 3 | 2059400b000000ff | U8 immediate 255 to S32 full11: −1 |
+| 4 | 204cc00c00000000 OR output.low | Output low DWORD to full12 |
+| 5 | 204cc00d00000000 OR output.high | Output high DWORD to full13 |
+| 6 | 200cc00e000000d4 | Group x to full14 |
+| 7 | 5610000e2010000e | Group x × 16 output bytes |
+| 8 | 4210000c000e000c | Add output displacement |
+| 9 | c0c6190004800010 | Existing U32 STG of full8–11 |
+| 10 | 0300000000000000 | End |
+
+There is no LDIB or source-half scratch in this branch. Full8–11 results,
+full12/13 output address and full14 displacement are distinct. Two groups
+produce `0,127,-128,-1` twice, in 22 executed instructions, zero payload
+bytes read and 32 bytes written. The old descriptor/input pages are still
+authored and retained unchanged, but do not substitute for literals.
+
+```text
+000000007f00000080ffffffffffffff000000007f00000080ffffffffffffff
+```
+
+The existing three cases take their prior shader and outcome branches.
+The shared configuration helper has one additional mode, the shader has
+one early literal branch, and result checking has one additional success
+branch. No existing case or check is removed.
+
 ## Authored checks and finite expected results
 
-The old 40 IR3 groups and 23 SP groups retain all function bodies and
-their relative invocation order byte for byte. There is no replaced
-old unsupported example in this slice.
+The parent has 42 IR3 groups and 24 SP groups. Its old immediate128
+unsupported example, word `2059002000000080`, is deliberately moved
+to a positive case. That one negative-table entry becomes immediate256,
+`2059002000000100`, preserving a rejection at the new subset boundary.
+Apart from this literal and its comment, all parent IR3 group bodies
+and their invocation order are unchanged. The SP C test is unchanged.
 
-Two IR3 groups are appended:
+The preceding ordinary-GPR slice supplied two IR3 groups:
 
 1. `signed_byte_cov_values_and_aliases` checks signed values with
    deliberately conflicting high bytes in both register banks and
@@ -200,10 +291,15 @@ One SP group, `signed_byte_cov_dispatch`, exercises the real descriptor
 resolver and load/COV/store chain in merged and separate banks, then the
 single U8-to-U16 denial. It checks the actual decoded counts, input
 preservation, scratch halves, success counts and fault noncommit.
-The authored standalone totals are therefore 42 IR3 / 24 SP groups.
+A single new group, `signed_byte_cov_canonical_immediates`, covers both
+destination widths and banks, even/odd half siblings, the exact prior
+128 word as a success, boundary footprints, full-valid/half-zero success,
+half-zero destination failure, and noncanonical literal/flags/types or
+special destinations. The authored totals are now 43 IR3 / 24 SP groups.
 
-The new owned test uses three actual QEMU processes and 13 named checks
-per case, 39 checks in total. It supplies all input bytes, guards,
+The owned test now specifies four actual QEMU processes and 13 named
+checks per case, 52 checks in total. The original three cases keep their
+prior paths and 39 checks, including the corrected non-DMA CP assertion. It supplies all input bytes, guards,
 page tables, AFUC and IR3; output bytes come from actual SP stores.
 All input pages use the existing read-only user mappings. Input pages,
 descriptor pages, page tables, shader, AFUC and shadow are compared
@@ -215,6 +311,7 @@ guarded.
 | merged-signed | 0x80001000 | 32 | 16 B | 32 B | 1 / 2 | 0 / 0 |
 | unmerged-signed | 0x00001020 | 32 | 16 B | 32 B | 1 / 2 | 0 / 0 |
 | unsigned-pair-denied | 0x80001000 | 3 | 8 B | 0 B | 0 / 0 | 1 / 0 |
+| canonical-immediate-split | 0x00001000 | 22 | 0 B | 32 B | 1 / 2 | 0 / 0 |
 
 The denied case retains the three already completed instructions
 (group move, coordinate multiply, LDIB), faults before committing the
@@ -238,26 +335,28 @@ Consequently 0x6 above is a source-derived expectation, not an observed
 status value from that attempt. The corrected run must check the actual
 captured values; this source fix does not claim that it has passed.
 
-The 16-word sequence, counts and expected output are test assertions,
-not a claim that this unexecuted source candidate already passed them.
+The sequences, counts and expected outputs remain test assertions.
+This canonical-immediate extension has not been executed during authoring.
 
 ## Source closure, workflow and report budgets
 
-Seven leaves comprise this slice: IR3 C, its header, the existing IR3 and
-SP C tests, the new owned test, this document and the existing
-`tb371fc-adreno-ldib.yml`. No SP production file or model state changes.
+This increment changes six existing leaves: IR3 C, its header, the IR3
+C test, the signed-byte owned test, this document and the existing
+`tb371fc-adreno-ldib.yml`. It changes no SP C test, SP production file
+or model state and adds no file.
 
-The new owned capture extends the actual 45-file U16 LDIB source
-inventory with its own test and this document, giving 47 files.
+The existing owned capture still extends the actual 45-file U16 LDIB
+source inventory with the signed-byte test and this document: 47 files.
 The workflow separately captures and rechecks the unchanged inventory
 shapes for U16 LDIB (45), U16 STIB (43), original LDIB (41), local atomic
 (38), LDL (35) and ROQ (25). Each older report is compared to its own
 before-capture, never to the new 47-file map. The maps are of this
 selected source tree; they are not claimed to match historical binaries.
 
-All old eleven command tuples and their time limits remain literal and
-in order. One 300-second owned COV command is inserted. The four 30-second
-C commands and eight 300-second owned commands have a total command
+All twelve parent command tuples and their time limits remain literal
+and in order. The added case uses the existing 300-second owned COV
+command. The four 30-second C commands and eight 300-second owned commands
+have a total command
 ceiling of 2520 seconds; the execution step is 44 minutes and the job
 55 minutes. Each new case additionally uses a 60-second boundary and at
 most 32 SQE polls. There is no retry, dispatch trigger or host graphics
