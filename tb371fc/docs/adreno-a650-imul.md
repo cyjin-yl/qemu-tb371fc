@@ -1,9 +1,9 @@
 # A650 full32 integer multiplication
 
-This source change closes the ordinary-register path used by Mesa's 32-bit
-integer multiplication lowering. It corrects MULL.U to multiply the low 16 bits
-of each input and adds the normal cat3 MADSH.M16 form that supplies the two
-cross terms. The parent is
+The native slice at `03fe8cec0841e6dce90162bdff6a51f164c593fc` closes the
+ordinary-register path used by Mesa's 32-bit integer multiplication lowering.
+It corrects MULL.U to multiply the low 16 bits of each input and adds the normal
+cat3 MADSH.M16 form that supplies the two cross terms. Its parent is
 `c0c694aea4e5ce18fdf2ab44a13dfa99a7931724`.
 The new fixtures and workflow gates are authored expectations until a separate
 normal CI run records their results. No firmware, device capture, native Linux
@@ -73,7 +73,7 @@ source modifiers are outside this new MADSH subset. No new ALU state,
 scheduler, completion event, VMState, clock, or host GPU path is introduced.
 Existing scheduling hint handling does not establish physical pipeline timing.
 
-## Authored regression paths
+## Authored native regression paths
 
 The 45 old IR3 groups and 26 old SP groups retain their bodies and call order.
 One group is appended to each existing C entry point.
@@ -107,30 +107,148 @@ Three first-MADSH refusals run in both banks: SAT, DST_CONV and a shared source.
 Their expected prefix is four committed instructions, 16 payload bytes read
 and no output write. The preceding MULL result must survive, later registers
 must retain their canaries, group 1 must remain unacquired, and an extra step
-must remain stopped. These are C callback permissions and SP execution tests;
-they do not claim a new SMMU or board-level multiplication observation.
+must remain stopped. These native tests use C callback permissions; by
+themselves they do not establish a SMMU or board-level multiplication observation.
+The following owned slice adds separate assertions for that QEMU path.
 
-## Normal CI and retained scope
+## Native slice CI and retained scope
 
-The existing `.github/workflows/tb371fc-adreno-ldib.yml` uses only the
-normal push selector `codex/adreno-imul-20261213-847964cc` for this
-candidate. It retains the minimal AArch64 Werror build, sanitizer-enabled IR3/SP
+The native slice used the existing `.github/workflows/tb371fc-adreno-ldib.yml`
+with normal push selector `codex/adreno-imul-20261213-847964cc`.
+It retained the minimal AArch64 Werror build, sanitizer-enabled IR3/SP
 compilation, the same 12 commands and the same five complete ELF captures.
 The SP executable receives no firmware argument.
 
-Only the expected C inventories become 46 IR3 groups and 27 SP groups. The
-previous SQE eight-case TAP, register-stream, seven-case/84-check LDIB owned
-path, STIB, U16 LDIB, signed COV, atomic, LDL, ROQ and PM4 gates remain. Their
-programs, output oracles and command deadlines are unchanged. In particular,
-the old owned QEMU paths do not become a new board-level imul test by virtue
-of this patch.
+That slice changed the expected C inventories to 46 IR3 groups and 27 SP groups.
+The previous SQE eight-case TAP, register-stream, seven-case/84-check LDIB owned
+path, STIB, U16 LDIB, signed COV, atomic, LDL, ROQ and PM4 gates remained.
+Their programs, output oracles and command deadlines were unchanged at that
+stage. The native slice alone did not add a board-level imul test.
 
-The existing extended source map grows from 49 to 50 files solely for this
+The native slice extended the source map from 49 to 50 files solely for this
 document. The original independent 47-file COV chain and its smaller subsets
 remain separate. Complete source/ELF identities are checked initially and
 finally. The existing 300-second owned-command limit, 44-minute execution
 step, 55-minute job, bounded failure-log tails and report limits are unchanged.
 No result or runtime identity is prefilled.
+
+## Owned QEMU multiplication assertions
+
+The owned follow-on has fixed parent
+`03fe8cec0841e6dce90162bdff6a51f164c593fc`. It changes only the existing
+`test_adreno_a650_ldib.py`, this document and the existing LDIB workflow.
+The three new cases below are authored expectations until their own normal CI
+run records results; this source change does not report that they have run.
+The original seven cases retain their order, shader programs, input words,
+output oracles and acceptance branches.
+
+| Appended case | SP register control | First MADSH |
+|---|---:|---|
+| `imul-merged` | `0x80001000` | unchanged |
+| `imul-split` | `0x1000` | unchanged |
+| `imul-sat-denied` | `0x1000` | SAT bit 42 set |
+
+Each case reuses `EudRig` with the CPU SP backend, the owned SMC binding of
+context 2, `mapped_inputs`, `configuration` and `program`. Host writes supply
+the input data, shader, AFUC and page tables; observed output is written by STG.
+The real MMIO start runs the owned SQE register program, HLSQ/PC dispatch and
+SP interpreter through the existing SMMU DMA address space. No production
+instruction, host GPU backend, firmware image, capture framework or CLI is added.
+
+The native 14-word program is relocated only at LDIB and the output-address
+immediate: descriptor 0 becomes descriptor 3
+(`c02606080461b100`), and output low bits become `67890040`
+(`204cc00c67890040`). It retains the two MADSH operand orders and stores
+full16..19: low product, mixed intermediate, final product and input guard.
+Two zero padding words retain the complete 128-byte fetch under INSTRLEN=1.
+The rejected form changes only word 4 to `6184841100100008`; bit 42 here is
+normal cat3 SAT, not alternate-cat3 FULL. These are independently authored ISA
+words, not captured Mesa machine code or physical GPU observations.
+
+| Mapping | GPU virtual address | Guest physical address | Permission |
+|---|---|---|---|
+| Shader | `0x456780000` | `0x82003000` | user read-only |
+| Descriptor 3 | `0x6789a00c0` | `0x820060c0` | user read-only |
+| Input start | `0x789ab0fe8` | `0x82007fe8` | two user read-only pages |
+| Output start | `0x567890040` | `0x82004040` | two user read/write pages |
+
+The existing descriptor has a ten-DWORD start and eight elements. Group 0 reads
+the first four DWORDs; group 1's read crosses the two mapped input pages.
+Each one-invocation group writes four DWORDs with a 16-byte group stride, so the
+output intervals are `[64,80)` and `[80,96)` within the first output page.
+The script compares both complete output pages, all 8192 bytes, including
+`[0,64)` and `[96,8192)` guards. Input, descriptor, shader, AFUC, shadow and
+table snapshots are taken after setup and must remain byte-exact. Unlike the
+native callback fixture, these output page-table entries are read/write.
+
+The input pairs and stored DWORDs are fixed independently of the interpreter:
+
+| Group | Inputs a, b | Stored low, mixed, final, guard |
+|---|---|---|
+| 0 | `00010001, 00010001` | `00000001, 00010001, 00020001, 2468ace0` |
+| 1 | `ffffffff, ffffffff` | `fffe0001, ffff0001, 00000001, 76543210` |
+
+The successful 32-byte little-endian reference is:
+
+```text
+010000000100010001000200e0ac68240100feff0100ffff0100000010325476
+```
+
+Placed in `[64,96)` of two A5 pages, its statically calculated SHA-256 is
+`714684a53c4d22914e86ce8d6672554fad46f490003505299e488f12a2c56dce`.
+The denied output remains all A5, with SHA-256
+`2ef1444bc950050c92f373cd2f5442022af98aa900aefd82c749cff93d4c0037`.
+These are reference calculations, not measured output identities.
+
+Each new case retains the seven common owned checks: CPU backend, real SMC
+binding, translated user permissions, cold state, SQE register programming,
+unchanged input/table/shadow pages, and zero unknown-register/raster/cache
+shortcuts. Five branch checks then require:
+
+| Branch observation | Success | SAT denial |
+|---|---:|---:|
+| Complete output | exact 32-byte reference and all guards | both pages unchanged |
+| Dispatches / completed invocations | 1 / 2 | 0 / 0 |
+| Instructions / payload bytes read / bytes written | 28 / 32 / 32 | 4 / 16 / 0 |
+| SP faults / DMA faults | 0 / 0 | 1 / 0 |
+| CP interrupt / RBBM interrupt | 0 / 0 | `0x6` / `0x200` |
+| Busy and owned stop | zero, empty WAITIN reached | nonzero, success stop not reached |
+
+Both branches retain SMMU `fsr=0x400, far=0, fsynr0=0`.
+Payload counters do not count the separate shader or descriptor fetches.
+The unchanged AFUC contains 120 words in merged mode and 119 in split mode.
+Its authored stop reference is the final input instruction at PC 119 or 118,
+where the SQE waits after WAITIN. The new report labels this reference
+`authored_wait_pc` and compares it with the actual QOM `firmware-pc`;
+it is not an IR3 PC observation. Ring read pointer and ring-word count are
+read from the device and must both be zero on success.
+
+After denial, one extra `step(1000000)` must leave the separately captured
+counters, SMMU fault tuple and all 8192 output bytes unchanged. The finite
+`no_replay` projection records the second counters/fault tuple and complete
+output identity for an independent workflow comparison. Internal IR3 status,
+PC and register contents are not exposed by these QOM observations.
+
+The normal selector for this owned slice is
+`codex/adreno-imul-owned-20261213-847964cc`. The workflow keeps the original
+four LDIB cases and the exact three alternate-cat3 cases at `[4:7]`, then
+checks the new three separately at `[7:]`. It independently rebuilds all
+128 shader bytes and both complete output pages from literal references,
+checks the actual 32-byte output projection, bank, counters, faults,
+WAITIN state and denial replay projection, and requires all 36 new checks.
+The whole LDIB report requires ten cases and 120 checks. The native 46/27
+inventories, 12 commands, five ELF captures, independent 47-source COV map
+and extended 50-source map remain unchanged. No source path is added.
+
+The original four local windows remain 60 seconds, the three alternate-cat3
+windows remain 10 seconds, and each new multiplication case has a 10-second
+window. The outer command still has a hard 300-second timeout. Launch occurs
+before the local window; preparation, close and retention also consume outer
+time, and local checks do not interrupt blocking calls. The sum of local
+windows is not a total runtime guarantee: the outer timeout can expire first.
+Only a separate normal run can establish completion within this budget.
+The complete owned report stays capped at 128 KiB, command stdout/stderr and
+the complete workflow report at 64 KiB. No new case result is prefilled.
 
 ## Source identities
 
