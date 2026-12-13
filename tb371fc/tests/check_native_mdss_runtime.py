@@ -66,7 +66,7 @@ def main():
             (memory_fixture_path, {
                 "bytes": 43761, "sha256": "bf09df04eb6b302a59f7152d7801ec1873afb69389d861b5a947477ffa6971a2"}),
             (extract_fixture_path, {
-                "bytes": 36914, "sha256": "37c2927c91bb7002e796a317594c40fe58e8411329ea45d93c025fdae680cee9"})):
+                "bytes": 36914, "sha256": "66058abe4ba02f26f10598f7fbfcd114ae1cbb6e3d3fd0ada5b8186216bcb263"})):
         helper.require(helper.identity(path) == expected, "Reviewed memory authored fixture source differs")
     memory_fixtures = helper.import_pinned_module("memory_runtime_input_fixtures", memory_fixture_path)
     extract_fixtures = helper.import_pinned_module("memory_runtime_extract_fixtures", extract_fixture_path)

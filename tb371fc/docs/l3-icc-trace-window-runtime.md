@@ -1,17 +1,20 @@
 # Same-window ICC trace observation in the artifact runtime
 
-This follow-up selects the complete, publicly reviewed trace-events N32 kernel
-bundle through the existing native-Venus and memory selectors. It retains the
+The existing native-Venus and memory selectors retain the complete, publicly
+reviewed trace-events N32 kernel bundle. This follow-up binds the Linux consumer
+to the reviewed trace-buffer capacity correction. It retains the
 independent historical MSM28 memory delivery and the original non-memory
 bindings. There is no new CLI selector, per-file hash alternative, receipt-driven
 fallback or configuration-only repin.
 
 The same full-DT consumer still runs against the same QEMU 39d9 executable.
-Firmware inputs remain off. This source change does not modify a QEMU model,
-clock table, ICC aggregate, device link, strict CPU/L3 oracle or Linux trace
-decoder. The selected kernel is a different authenticated public build; the
-42-key configuration projection describes that Image's existing config.
-A successful public input review is not a successful runtime observation.
+Firmware inputs remain off. This outer source change modifies only fixed
+consumer identities and the normal-push source binding; the Linux C and decoder
+capacity correction is described below. The QEMU model, clock table, ICC
+aggregate, device links, strict CPU/L3 oracle and authenticated kernel delivery
+are unchanged. The 42-key configuration projection still describes that Image's
+existing config. A successful public input review is not a successful runtime
+observation.
 
 ## Fixed sources
 
@@ -20,21 +23,22 @@ A successful public input review is not a successful runtime observation.
 | Selector integration parent | QEMU 3cb777bcb0d2ba3f2e341195548a3d84ffe35724 |
 | Configuration diagnostic parent | QEMU 75b93d581908e8185cbcf965cb9c47869ec5c736 |
 | Complete-cohort integration parent | QEMU 9534ec4ce9c1b49dab2acdc5de396e079a59d741 |
+| Capacity-binding parent | QEMU fb09284945dc8fda78f302d220df9b8682c36362 |
 | Executed QEMU model | 39d9bd999c5f126e6cd4b30dad0ec7a556c32c69 |
 | Executed QEMU tree | c3938c3b73080e52f644af818f2959f4a8b1da5a |
-| Linux runtime and complete-cohort reader | 9925fb51b5155d7a00b8244fdb2d3a698d850ebf |
-| Linux runtime tree | ea7c6ac2849ff164405e2b3aa98631639b7f6a05 |
-| Consumer | 638041 bytes, 481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6 |
-| PID1 C | 190788 bytes, d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f |
-| Decoder | 30624 bytes, ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc |
+| Linux runtime and complete-cohort reader | a06df4561f2f9bdbebc9721fc127d865973c8fc0 |
+| Linux runtime tree | 8cd4770c9866e4fa8762b650678c12177b81ded5 |
+| Consumer | 638041 bytes, c1ca980af2276a4256383c452d690dc9d8398d596e646bf34d30c2cccf7e43f3 |
+| PID1 C | 191091 bytes, 500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e |
+| Decoder | 30865 bytes, 4f4e4cc2981ec25ec074ae733a3af68e1dc866371050d47ab4fc3b938cd5c1cf |
 
-The outer fixed commit/tree and source map authenticate these actual files.
-The ordinary inventory updates the complete-cohort reader, its test, its README
-and Linux workflow pins. PID1 C and both observation decoders remain unchanged.
-The existing firmware inventory updates its helper, bridge and bridge-test
-pins, but is still read only with the firmware selector. The additional
-trace inventory contains the decoder, its owned test and its short Linux
-document, and is read only with the trace selector.
+The outer fixed commit/tree and source maps authenticate these actual files.
+This correction updates the ten changed Linux leaves across the ordinary,
+firmware and trace inventories, including both complete C bytes/SHA256 bindings
+and the trace decoder bytes/SHA256 binding. The memory transport decoder is
+unchanged. The firmware inventory is still read only with its existing selector.
+The trace inventory contains the trace decoder, its owned test and its short
+Linux document, and is read only with the trace selector.
 
 The old 72 outer methods do not call the historical C projection function.
 Their Linux runtime fixture imports the Venus observer module and uses only
@@ -131,9 +135,64 @@ The workflow fetches the new fixed push run and artifact, checks that same
 selection through selected_bundle_cohort, and checks the exact ZIP length and
 digest. Its QEMU checkout, run 48926229045, artifact 16598391879 and executable
 70195368 bytes / ae90d9ac517f49c168f10d2f6e964f46aa76516366dbd72f73e6b85d791c2182
-remain unchanged. The runtime of this new combination is pending its own
-normal CI; the public reader result does not prove tracefs registration, event
+remain unchanged. The preceding runtime result and the pending capacity-fixed
+binding are distinguished below; the public reader result does not prove event
 capture, provider synchronization or a changed strict-L3 result.
+
+## Capacity binding and the preceding runtime
+
+The preceding [QEMU #222](https://github.com/cyjin-yl/qemu-tb371fc/pull/222)
+normal run 49094121395 used source
+fb09284945dc8fda78f302d220df9b8682c36362. Its 225 host checks passed
+(5 + 15 + 9 + 98 + 98). The actual guest still failed the original strict
+sequence-0 check for domain 0, executed on CPU 4: expected L3 index 1,
+observed index 3. The complete original validator reproduced that error and
+whole-finish final retention was true.
+
+The finite trace transport was complete, but capture setup was not. It had
+mounted tracefs and retained both before-format files, then stopped at
+`stage=control-value`, `control_id=2`, `rc=3`, with `setup_done=0`
+and `marker_writes=0`. The positive rc is the number of bytes returned by
+the control read, not an errno or the readback value. The retained finite
+report did not expose those bytes. In particular, it does not prove that
+the earlier value was `19\n`. No ICC marker window or sequence-0
+association can be inferred from this setup failure.
+
+The fixed [Linux capacity correction](https://github.com/cyjin-yl/TB371FC-6.12/commit/a06df4561f2f9bdbebc9721fc127d865973c8fc0)
+keeps the existing `buffer_size_kb` request `16\n`, and appends control
+id 27, `buffer_subbuf_size_kb`, as a read-only consumer access to the same
+owned instance. Both before and after control packets require exactly
+`4\n` for id 27 and `19\n` for id 2, with the new control included in
+the existing stability check. The kernel file itself also has a write
+operation; this consumer does not invoke it.
+
+This pair follows fixed [Linux 6.12.114 ring-buffer accounting](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/ring_buffer.c)
+and [tracefs control readback](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/trace.c).
+The AArch64 header occupies 16 bytes, leaving 4,080 usable bytes per
+four-KiB subbuffer. The 16,384-byte request therefore needs five subbuffers;
+Linux prints `(5 * 4080) >> 10 == 19`. The correction neither writes 19
+as the request nor accepts a capacity range. Two separate file reads before
+and after capture do not establish an atomic combined snapshot or exclude
+a change and restoration between observations.
+
+The outer uses those reviewed source files without duplicating their capacity
+policy. The kernel producer bf6038, complete public ZIP and all 38 payload
+identities, historical MSM memory cohort, and QEMU 39d9 executable remain
+exactly the prior selection. It changes four source leaves: this wrapper,
+workflow source checkout and branch, this document, and one independent
+test-entry SHA. That last SHA authenticates the Linux memory-extract fixture
+whose fixed C identity changed: 36914 bytes,
+`66058abe4ba02f26f10598f7fbfcd114ae1cbb6e3d3fd0ada5b8186216bcb263`.
+The test's 98 method bodies and suite order are unchanged; the independent
+entry check is retained.
+
+The new normal-push branch is
+`codex/l3-trace-buffer-runtime-20261213-847964cc`. All workflow commands
+from Rejudge through build, run, finish and upload remain byte-for-byte
+unchanged. Firmware stays off, with the original seven descriptors, full DT,
+184 checks, 600-second deadline, 64-MiB observation limit, strict error
+priority and final-retention gates. This capacity-fixed runtime has not
+executed at source authoring time; its result requires its own normal CI.
 
 ## One explicit selector
 
@@ -390,5 +449,6 @@ runs the real old strict validator to its original failure, then changes a
 sidecar field in the actual retained bundle.json. Whole finish must keep that
 strict message, record a final-verification error and leave final retention
 false. These are authored host fixtures, not a guest run, a producer build or
-fresh public-artifact evidence. No execution result is claimed for the seven
-new methods until their normal workflow has run.
+fresh public-artifact evidence. The seven additions passed as part of the
+preceding #222 host runs described above. This capacity binding preserves all
+98 methods and does not claim their new invocation or a corrected guest result.

@@ -33,15 +33,15 @@ PENDING_LINUX_PINS = ()
 # from any firmware/PAS/HFI or overall guest qualification.
 QEMU_COMMIT = "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69"
 QEMU_TREE = "c3938c3b73080e52f644af818f2959f4a8b1da5a"
-LINUX_COMMIT = "9925fb51b5155d7a00b8244fdb2d3a698d850ebf"
-LINUX_TREE = "ea7c6ac2849ff164405e2b3aa98631639b7f6a05"
+LINUX_COMMIT = "a06df4561f2f9bdbebc9721fc127d865973c8fc0"
+LINUX_TREE = "8cd4770c9866e4fa8762b650678c12177b81ded5"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "705aaa974d2a7de64937fd32eabce333f7dca971a832ea5bf0749bb8a7bcb0b7",
+    ".github/workflows/mm8013-ktz-consumer.yml": "5e0f44052ccec7372463d02dd15feb97b32ce17e994e4e0a18a324d9c88d920e",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "c1ca980af2276a4256383c452d690dc9d8398d596e646bf34d30c2cccf7e43f3",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "79ec370dd85b426cb9ad982376cafba7aa54467e090a8ba86224b12eb0d2cbb6",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "05d6fd8bd74fa27e5ae363ad9bb4021762e276582aa0da3eb62f61e366b5d9c5",
@@ -67,7 +67,7 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_provider_census.py": "07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py": "be1305d89f176e01c583f97d9d3aa72a914fc0c8cf8d703912c64cc1ee1555bb",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py": "a3fbcae388e25351710cbd2de46c7ecc1c1d641d7c868e6635ddfd4abea31133",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "37c2927c91bb7002e796a317594c40fe58e8411329ea45d93c025fdae680cee9",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "66058abe4ba02f26f10598f7fbfcd114ae1cbb6e3d3fd0ada5b8186216bcb263",
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-extract.md": "5be031a1c928c1b3c43f2832956ef6fc693037610b873dd6a5734ef2b4847d41",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_runtime.py": "784150fdf915eb971b16ee7bfb77eefeedc857a8ae7cc50aa63bcc941b2fa6fb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-runtime.md": "d6b678f7480b5145937c77834ed36ce6a98484f6f25c36a9111cc0a9e4e0cb14",
@@ -83,10 +83,10 @@ LINUX_FILES = {
 # The extra source inventory is read only when firmware inputs are selected.
 # Metadata hashes are the fixed public declarations in the frozen helper.
 LINUX_FIRMWARE_FILES = {
-    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": "62e41c38e58ec7ac681011e3921117384b00c59aa97cf98b5be4c38766da3e5d",
-    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": "e3b55fdb73c3a7a76d8977d077b330876825f16bc98bbd402aca6c5ddfa54017",
+    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": "9c72c460672fc862415a8d17a7b8f8aec21cdeef466c8e66dd6868246178409c",
+    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": "b8ae4927c8a0bb453698ee122be5d8b047d94f7521e8e49a07852894a9cf129e",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py": "b43ccba82663eb87c831a343f93060d79f54103e0562242e85d58238574a7f56",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": "edeefbae60b1b6cb34ae5e7b31cd1c3475bc628f5764eb0086c3b9821d849afc",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": "a3630633d2c1ea1dfac7d66a1b50550175ce81b1ad904e88124072ed9c481b64",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py": "0a4f97a7c68bcafe8f0c4f03b4fac1671b052d40d9ef555f9e8b77768cf8401f",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-firmware-inputs.md": "9f004ac6714abf479d5d4d357030724f960bad785ecfac8d8766f97f7d166da5",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-firmware-build.md": "24ddc30d0b0d0a519974a71847a7a038d36c79a2f1896fc5bcc793951e5c9b15",
@@ -97,9 +97,9 @@ LINUX_FIRMWARE_FILES = {
 }
 # Read this additional fixed inventory only for the explicit trace selector.
 LINUX_TRACE_WINDOW_FILES = {
-    "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_trace_window.py": "ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_trace_window.py": "52f771b0bc9bc3f8e7b375b5d9bddf2163c80d49ef7e3cd131819a77145f8a01",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-trace-window.md": "53c45a078417414b00f791aab752911dc9c42640bff9b6bc4729cf7ec36182d1",
+    "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_trace_window.py": "4f4e4cc2981ec25ec074ae733a3af68e1dc866371050d47ab4fc3b938cd5c1cf",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_trace_window.py": "c78f6be7be0a7f704d0aeca2aac4fee6f89e033b974d2ea4cd38bff076e20e91",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-trace-window.md": "66c92dfb7e4085947dc76eebf6cbc824bdd14f0a131e084c4898cf33672baf08",
 }
 RUN_ID = 48926229045
 ARTIFACT_ID = 16598391879
@@ -146,7 +146,7 @@ L3_MEMORY_INPUT_FALSE_FIELDS = (
 )
 L3_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 190788, "sha256": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"},
+        "bytes": 191091, "sha256": "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e"},
     "l3_icc_memory_transport.py": {
         "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }
@@ -185,7 +185,7 @@ L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS = (
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/l3-icc-tracing-kernel-runtime-20261213-847964cc"
+BRANCH_REF = "refs/heads/codex/l3-trace-buffer-runtime-20261213-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -1871,9 +1871,9 @@ L3_TRACE_WINDOW_FIELDS = (
 )
 L3_TRACE_WINDOW_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 190788, "sha256": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"},
+        "bytes": 191091, "sha256": "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e"},
     "l3_icc_trace_window.py": {
-        "bytes": 30624, "sha256": "ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc"},
+        "bytes": 30865, "sha256": "4f4e4cc2981ec25ec074ae733a3af68e1dc866371050d47ab4fc3b938cd5c1cf"},
 }
 L3_TRACE_WINDOW_OUTPUTS = {
     "l3-icc-trace-window.wire": 128 * 1024,
