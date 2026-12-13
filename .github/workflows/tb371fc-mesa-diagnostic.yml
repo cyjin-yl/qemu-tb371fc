@@ -91,6 +91,20 @@ jobs:
           fi
           debug_exe="$debug_build/src/gallium/drivers/freedreno/ir3_compiler"
 
+          gdb -q --batch \
+            -ex 'set pagination off' \
+            -ex 'break ../mesa-source/src/gallium/drivers/freedreno/ir3/ir3_cmdline.c:106' \
+            -ex run \
+            -ex 'print prog->data->LinkStatus' \
+            -ex 'print prog->data->InfoLog' \
+            -ex 'print prog->NumShaders' \
+            -ex 'print prog->Shaders[0]->CompileStatus' \
+            -ex 'print prog->Shaders[0]->InfoLog' \
+            -ex 'print prog->_LinkedShaders[stage]' \
+            -ex 'bt' \
+            --args "$debug_exe" --gpu=650 "$source/tb371fc/fixtures/mesa-u32.comp" \
+            >diagnostic-logs/glsl-link-inspect.stdout 2>diagnostic-logs/glsl-link-inspect.stderr || true
+
           cat >diagnostic-logs/no-ssbo.comp <<'EOF'
           #version 310 es
           precision highp int;
