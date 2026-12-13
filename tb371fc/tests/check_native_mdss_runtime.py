@@ -14,6 +14,7 @@ import argparse
 import contextlib
 import copy
 import gzip
+import hashlib
 import importlib.util
 import json
 import os
