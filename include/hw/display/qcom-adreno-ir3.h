@@ -217,8 +217,13 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status);
  * Synchronous per-fiber cat0/1/2/3 execution and 32-bit STL/LDL with actual A6xx
  * encodings, plus A6xx LDG/STG and LDG.A/STG.A through global_ops (1..4
  * components; 16/32-bit loads and 8/16/32-bit stores). Bindless immediate-index
- * STIB.B untyped 1D U32 stores resolve through ibo_ops and use the same real
- * global write callback. Typed/image, indirect-index and immediate-offset
+ * STIB.B untyped 1D U16/U32 stores resolve through ibo_ops and use the same
+ * real global write callback. U16 reads ordinary half GPRs and uses two-byte
+ * coordinate units; U32 keeps its existing full/shared sources and four-byte
+ * units. Coordinates are full32 for both. The complete payload is checked
+ * before descriptor access, but a later DMA fault retains its actual byte
+ * prefix without halfword rounding or rollback. Typed/image, indirect-index
+ * and immediate-offset
  * STIB forms remain unsupported. U8/U8_32 load extension
  * remains unsupported. BAR.G yields
  * until all explicitly bound workgroup fibers arrive; the caller drives this

@@ -1269,18 +1269,21 @@ static AdrenoIR3Status cat6_ibo_store(AdrenoIR3State *s, uint64_t word)
     unsigned coordinate_reg = field(word, 24, 8);
     unsigned data_reg = field(word, 32, 8);
     unsigned descriptor = field(word, 41, 8);
+    unsigned type = field(word, 49, 3);
+    unsigned component_bytes = type == U16 ? 2 : 4;
     uint32_t coordinate;
     uint8_t data[16];
 
     /*
      * Mesa ir3-cat6.xml: the A6xx IBO opcode is bits 14..19, not the
      * old LDG/STG bits 54..58. A650 has no SSBO immediate-offset form.
-     * Scope: STIB.B.untyped.1d.u32.{1..4}.imm, bindless bases 0..4.
+     * Scope: STIB.B.untyped.1d.{u16,u32}.{1..4}.imm, bases 0..4.
+     * TYPE selects the payload bank/width; the coordinate remains full32.
      */
     if (field(word, 0, 1) || field(word, 4, 4) || !field(word, 8, 1) ||
         field(word, 9, 3) || field(word, 14, 6) != 0x1d ||
         field(word, 20, 4) != 6 || field(word, 40, 1) ||
-        field(word, 49, 3) != U32 || field(word, 52, 2) != 2 ||
+        (type != U32 && type != U16) || field(word, 52, 2) != 2 ||
         field(word, 54, 5) || base_slot >= 5) {
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -1289,11 +1292,11 @@ static AdrenoIR3Status cat6_ibo_store(AdrenoIR3State *s, uint64_t word)
     }
     for (unsigned i = 0; i < count; i++) {
         uint32_t value;
-        if (!memory_source(s, data_reg + i, false, &value)) {
+        if (!memory_source(s, data_reg + i, type == U16, &value)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
-        for (unsigned j = 0; j < 4; j++) {
-            data[i * 4 + j] = value >> (j * 8);
+        for (unsigned j = 0; j < component_bytes; j++) {
+            data[i * component_bytes + j] = value >> (j * 8);
         }
     }
     s->global_fault_address = 0;
@@ -1303,9 +1306,9 @@ static AdrenoIR3Status cat6_ibo_store(AdrenoIR3State *s, uint64_t word)
         return ADRENO_IR3_GLOBAL_FAULT;
     }
     /* ir3_a6xx.c store_ssbo offsets are shifted by log2(bit_size / 8). */
-    size_t bytes = count * 4;
+    size_t bytes = count * component_bytes;
     AdrenoIR3Status status = s->ibo_ops->resolve_store(s->ibo_opaque,
-        base_slot, descriptor, (uint64_t)coordinate * 4, bytes,
+        base_slot, descriptor, (uint64_t)coordinate * component_bytes, bytes,
         &s->global_fault_address, &s->global_fault_write);
     if (status != ADRENO_IR3_RUNNING) {
         if (status == ADRENO_IR3_END || status == ADRENO_IR3_WAIT_BARRIER ||
