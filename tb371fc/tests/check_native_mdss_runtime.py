@@ -3945,6 +3945,8 @@ def main():
                     True, helper.PROFILE, native_venus=True)
                 f.before["sources"] = helper.source_snapshot(f.call_args)
                 f.before[helper.L3_TRACE_WINDOW_FIELDS[0]] = copy.deepcopy(config)
+                f.before[helper.L3_TRACE_KERNEL_CONFIG_FIELD] = helper.l3_icc_trace_window_kernel_configuration(
+                    consumer, f.payload["config"])
                 f.build[helper.L3_TRACE_WINDOW_FIELDS[0]] = copy.deepcopy(config)
                 f.build[helper.L3_TRACE_WINDOW_FIELDS[1]] = copy.deepcopy(f.build["artifacts"]["init"])
                 compiled = [row for row in f.build["commands"] if row["name"] == "compile-init"]
@@ -4436,6 +4438,248 @@ def main():
                 self.assertFalse(staged["firmware_or_archive_bytes_published"])
 
 
+    class TraceKernelConfigRuntimeFixtures(unittest.TestCase):
+        """Config projection uses owned bytes and the real admitted-bundle path."""
+
+        def setUp(self):
+            self.trace = TraceWindowRuntimeFixtures("runTest")
+            self.trace.setUp()
+            self.addCleanup(self.trace.doCleanups)
+            self.f = self.trace.f
+
+        def prepare(self, name, *, enabled=True):
+            actual = helper.prepare_bundle
+            def selected(*positional, **keywords):
+                return actual(*positional, **keywords, l3_icc_trace_window=enabled)
+            with patch.object(helper, "prepare_bundle", side_effect=selected):
+                return self.trace.v.prepare_owned(name)
+
+        def test_trace_kernel_config_literal_presence_disable_and_budget(self):
+            # This unit case substitutes only the external config pin with owned
+            # declarations. The separate prepare case keeps the real Image gate.
+            raw = (b"# CONFIG_TRACING is not set\nCONFIG_FTRACE=y\n"
+                   b"CONFIG_ENABLE_DEFAULT_TRACERS=n\nCONFIG_INTERCONNECT=m\n")
+            pins = {**helper.VENUS_PUBLIC_PINS, "config": helper.raw_identity(raw)}
+            with patch.object(helper, "VENUS_PUBLIC_PINS", pins), \
+                    patch.object(consumer, "hash_bundle_config_values",
+                                 wraps=consumer.hash_bundle_config_values) as parser:
+                result = helper.l3_icc_trace_window_kernel_configuration(consumer, raw)
+            self.assertEqual(parser.call_count, 1)
+            self.assertEqual(parser.call_args.args, (raw,))
+            self.assertEqual(result["config_identity"], helper.raw_identity(raw))
+            self.assertEqual(len(result["fields"]), 42)
+            self.assertEqual(set(result["fields"]), set(helper.L3_TRACE_KERNEL_CONFIG_KEYS))
+            expected = {
+                "CONFIG_TRACING": {"present": True, "value": "n", "explicit_disabled": True},
+                "CONFIG_FTRACE": {"present": True, "value": "y", "explicit_disabled": False},
+                "CONFIG_ENABLE_DEFAULT_TRACERS": {"present": True, "value": "n", "explicit_disabled": True},
+                "CONFIG_INTERCONNECT": {"present": True, "value": "m", "explicit_disabled": False},
+                "CONFIG_EVENT_TRACING": {"present": False, "value": None, "explicit_disabled": False},
+            }
+            self.assertEqual({key: result["fields"][key] for key in expected}, expected)
+            for key in ("configuration_changed", "kernel_event_availability_proven",
+                        "runtime_qualified", "strict_l3_qualified", "qualified"):
+                self.assertIs(result[key], False)
+            size = len((json.dumps({helper.L3_TRACE_KERNEL_CONFIG_FIELD: result}, indent=2,
+                                   sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n").encode("ascii"))
+            self.assertLessEqual(size, 16 * 1024)
+            with patch.object(helper, "VENUS_PUBLIC_PINS", pins), \
+                    patch.object(helper, "L3_TRACE_KERNEL_CONFIG_MAX", size):
+                self.assertEqual(helper.l3_icc_trace_window_kernel_configuration(consumer, raw), result)
+            with patch.object(helper, "VENUS_PUBLIC_PINS", pins), \
+                    patch.object(helper, "L3_TRACE_KERNEL_CONFIG_MAX", size - 1):
+                with self.assertRaisesRegex(ValueError, "projection exceeds"):
+                    helper.l3_icc_trace_window_kernel_configuration(consumer, raw)
+            for bad in (b"CONFIG_TRACING=y\nCONFIG_TRACING=n\n", b"CONFIG_TRACING=y",
+                        b"# non-ascii \xff\n", b'CONFIG_TRACING="unbounded-string"\n'):
+                with self.subTest(raw=bad), patch.object(
+                        helper, "VENUS_PUBLIC_PINS", {**pins, "config": helper.raw_identity(bad)}):
+                    with self.assertRaises((ValueError, UnicodeError)):
+                        helper.l3_icc_trace_window_kernel_configuration(consumer, bad)
+
+        def test_trace_kernel_config_prepare_and_child_preserve_original_unavailable_status(self):
+            self.trace.select()
+            f = self.f
+            _, prepared, _ = self.prepare("trace-config-prepare")
+            expected = prepared[helper.L3_TRACE_KERNEL_CONFIG_FIELD]
+            self.assertEqual(expected, f.before[helper.L3_TRACE_KERNEL_CONFIG_FIELD])
+            self.assertEqual(expected["config_identity"], f.before["bundle_leaves"]["config"])
+            child = self.trace.invoke()["trace"]
+            self.trace.assert_trace(child)
+            self.assertEqual(child[helper.L3_TRACE_KERNEL_CONFIG_FIELD], expected)
+            self.assertNotIn(helper.L3_TRACE_KERNEL_CONFIG_FIELD, child["input_verification"])
+            empty = {role: b"" for role in self.trace.fixture.FIXTURE_ROLES}
+            self.trace.select(blobs=empty,
+                returns={role: -125 for role in self.trace.fixture.FIXTURE_ROLES},
+                status=dict(setup_done=0, marker_writes=0, stop_done=0, trace_same=0,
+                            second_read_rc=-125, stage="mount-tracefs", rc=-19))
+            producer = copy.deepcopy(f.run[helper.L3_TRACE_WINDOW_FIELDS[3]])
+            child = self.trace.invoke()["trace"]
+            self.trace.assert_trace(child, complete=False)
+            self.assertEqual(child[helper.L3_TRACE_KERNEL_CONFIG_FIELD], expected)
+            self.assertEqual(child["observation"], producer["observation"])
+            self.assertEqual(child["observation"]["capture_status"]["stage"], "mount-tracefs")
+            self.assertEqual(child["observation"]["capture_status"]["rc"], -19)
+            self.assertEqual(child["observation"]["capture_status"]["marker_writes"], 0)
+            self.assertEqual(f.run[helper.L3_TRACE_WINDOW_FIELDS[3]], producer)
+            for record in (f.build, f.launch, f.run, producer, producer["observation"]):
+                self.assertNotIn(helper.L3_TRACE_KERNEL_CONFIG_FIELD, record)
+            stored, bounded = helper._l3_icc_trace_window_final_child(
+                copy.deepcopy(child), "2026-12-13T00:00:00.000000+00:00")
+            self.assertTrue(bounded)
+            self.assertEqual(stored[helper.L3_TRACE_KERNEL_CONFIG_FIELD], expected)
+            self.assertLessEqual(len(helper._l3_icc_trace_window_report_bytes(stored)), 128 * 1024)
+
+        def test_trace_kernel_config_authentication_and_real_image_binding_precede_projection(self):
+            f = self.f
+            with patch.object(consumer, "hash_bundle_config_values",
+                              side_effect=AssertionError("unadmitted config must not be parsed")):
+                with self.assertRaisesRegex(ValueError, "fixed public pin"):
+                    helper.l3_icc_trace_window_kernel_configuration(consumer, f.payload["config"] + b"\n")
+            original_payload = f.payload
+            bad = dict(original_payload)
+            image = original_payload["Image"]
+            start, end = image.index(b"IKCFG_ST") + 8, image.index(b"IKCFG_ED")
+            embedded = original_payload["config"] + b"# owned embedded mismatch\n"
+            bad["Image"] = image[:start] + gzip.compress(embedded, mtime=0) + image[end:]
+            self.assertNotEqual(bad["Image"], image)
+            record = json.loads(bad["bundle.json"])
+            record["public_files"]["Image"] = {**helper.raw_identity(bad["Image"]), "mode": "0644"}
+            bad["bundle.json"] = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("ascii")
+            f.payload = bad
+            try:
+                with patch.object(helper, "VENUS_BUNDLE_MANIFEST_ID", helper.raw_identity(bad["bundle.json"])), \
+                        patch.object(helper, "l3_icc_trace_window_kernel_configuration",
+                                     wraps=helper.l3_icc_trace_window_kernel_configuration) as projection:
+                    with self.assertRaisesRegex(ValueError, "new Image/config binding differs"):
+                        self.prepare("trace-config-image-mismatch")
+                projection.assert_not_called()
+            finally:
+                f.payload = original_payload
+
+        def test_trace_kernel_config_claim_errors_are_private_and_keep_the_real_strict_failure(self):
+            self.trace.v.strict_failure_fixture()
+            self.trace.select()
+            f = self.f
+            field = helper.L3_TRACE_KERNEL_CONFIG_FIELD
+            original = copy.deepcopy(f.before[field])
+            variants = []
+            for kind in ("identity", "value", "scope", "extra"):
+                value = copy.deepcopy(original)
+                if kind == "identity":
+                    value["config_identity"]["sha256"] = "0" * 64
+                elif kind == "value":
+                    value["fields"]["CONFIG_TRACING"] = {
+                        "present": True, "value": "y", "explicit_disabled": False}
+                    if value == original:
+                        value["fields"]["CONFIG_TRACING"]["value"] = "n"
+                elif kind == "scope":
+                    value["kernel_event_availability_proven"] = True
+                else:
+                    value["fields"]["CONFIG_TRACEFS"] = {
+                        "present": True, "value": "y", "explicit_disabled": False}
+                self.assertNotEqual(value, original)
+                variants.append((kind, value))
+            try:
+                for kind, value in variants:
+                    f.before[field] = value
+                    with self.subTest(claim=kind):
+                        child = self.trace.invoke()["trace"]
+                        f.assert_rejected(child)
+                        self.assertIn("prepared kernel config projection differs", child["error"]["message"])
+                f.before.pop(field)
+                children = self.trace.invoke("ufs", "usb", "native", "mdss", "memory", "venus", "trace")
+                self.assertEqual(len(children), 8)
+                for name in self.trace.v.OLD_CHILDREN:
+                    self.assertTrue(children[name]["passed"], children[name])
+                f.assert_extract_complete(children["memory"])
+                self.trace.v.assert_observation(children["venus"])
+                f.assert_rejected(children["trace"])
+                for name, child in children.items():
+                    if name != "trace":
+                        self.assertNotIn(field, child)
+                real_validator = consumer.validate_profile_run
+                with patch.object(consumer, "validate_profile_run", wraps=real_validator) as validator:
+                    with self.assertRaises(ValueError) as error:
+                        helper.finish(f.call_args, f.report)
+                self.assertEqual(validator.call_count, 1)
+                self.assertEqual(str(error.exception), self.trace.v.strict_message)
+                failure = f.report["original_consumer_failure"]
+                self.assertTrue(failure["same_observation_failure_reproduced"])
+                self.assertFalse(failure["final_retention_verified"])
+                self.assertIn("finish_verification_error", failure)
+                self.assertIn("kernel config projection", failure["finish_verification_error"]["message"])
+            finally:
+                f.before[field] = original
+
+        def test_trace_kernel_config_late_original_bytes_fail_after_strict_reproduction(self):
+            self.trace.v.strict_failure_fixture()
+            self.trace.select()
+            f = self.f
+            real_validator = consumer.validate_profile_run
+            for relative in ("icc-bundle/config", "inputs/icc-bundle/config"):
+                self.trace.refresh()
+                target = f.out / relative
+                original = target.read_bytes()
+                changed = []
+                def after_strict(*positional, **keywords):
+                    try:
+                        return real_validator(*positional, **keywords)
+                    except ValueError:
+                        child = f.report["l3_icc_trace_window"]
+                        self.assertTrue(child["retained_inputs_verified"])
+                        self.assertEqual(child[helper.L3_TRACE_KERNEL_CONFIG_FIELD],
+                                         f.before[helper.L3_TRACE_KERNEL_CONFIG_FIELD])
+                        target.write_bytes(original + b"# owned mutation after strict\n")
+                        changed.append(relative)
+                        raise
+                try:
+                    with self.subTest(path=relative), \
+                            patch.object(consumer, "validate_profile_run", side_effect=after_strict):
+                        with self.assertRaises(ValueError) as error:
+                            helper.finish(f.call_args, f.report)
+                    self.assertEqual(changed, [relative])
+                    self.assertEqual(str(error.exception), self.trace.v.strict_message)
+                    failure = f.report["original_consumer_failure"]
+                    self.assertTrue(failure["same_observation_failure_reproduced"])
+                    self.assertFalse(failure["final_retention_verified"])
+                    self.assertIn("finish_verification_error", failure)
+                    self.assertFalse(f.report["passed"])
+                    self.assertEqual(f.run["error"], self.trace.v.strict_message)
+                finally:
+                    target.write_bytes(original)
+
+        def test_trace_kernel_config_off_adds_no_projection_or_new_capture_reads(self):
+            f = self.f
+            with patch.object(helper, "l3_icc_trace_window_kernel_configuration",
+                              side_effect=AssertionError("off cannot project new config fields")), \
+                    patch.object(consumer, "l3_icc_trace_window_capture",
+                                 side_effect=AssertionError("off cannot capture new paths")):
+                _, prepared, _ = self.prepare("trace-config-off", enabled=False)
+                self.assertNotIn(helper.L3_TRACE_KERNEL_CONFIG_FIELD, prepared)
+                children = self.trace.v.invoke("ufs", "usb", "native", "mdss", "memory", "venus")
+                self.assertEqual(len(children), 7)
+                for name in self.trace.v.OLD_CHILDREN:
+                    self.assertTrue(children[name]["passed"], children[name])
+                f.assert_extract_complete(children["memory"])
+                self.trace.v.assert_observation(children["venus"])
+                for child in children.values():
+                    self.assertNotIn(helper.L3_TRACE_KERNEL_CONFIG_FIELD, child)
+                for phase in range(4):
+                    records = [{}, {}, {}, {}]
+                    records[phase][helper.L3_TRACE_KERNEL_CONFIG_FIELD] = {}
+                    with self.subTest(orphan=phase), self.assertRaises(ValueError):
+                        helper.verify_l3_icc_trace_window_inputs(
+                            SimpleNamespace(), None, *records)
+            for bad in (None, 0, 1, "true", []):
+                with self.subTest(private=bad), self.assertRaises(ValueError):
+                    helper.verify_l3_icc_diagnostic_inputs(
+                        SimpleNamespace(), None, {}, {}, {}, {}, _trace_kernel_configuration=bad)
+            with self.assertRaises(ValueError):
+                helper.verify_l3_icc_diagnostic_inputs(
+                    SimpleNamespace(), None, {}, {}, {}, {}, _trace_kernel_configuration=True)
+
+
     class MdssComponentReceiptTests(unittest.TestCase):
         def fixture(self):
             # These are authored report bytes, not a process/MMIO observation.
@@ -4548,8 +4792,9 @@ def main():
                                loader.loadTestsFromTestCase(VideoccRuntimeFixtures),
                                loader.loadTestsFromTestCase(NativeVenusRuntimeFixtures),
                                loader.loadTestsFromTestCase(NativeVenusFirmwareRuntimeFixtures),
-                               loader.loadTestsFromTestCase(TraceWindowRuntimeFixtures)))
-    helper.require(suite.countTestCases() == 81, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace fixture method inventory changed")
+                               loader.loadTestsFromTestCase(TraceWindowRuntimeFixtures),
+                               loader.loadTestsFromTestCase(TraceKernelConfigRuntimeFixtures)))
+    helper.require(suite.countTestCases() == 87, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 

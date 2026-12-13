@@ -1067,6 +1067,7 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
         module, l3_icc_trace_window, native_venus=native_venus)
     if trace_config is not None:
         report[L3_TRACE_WINDOW_FIELDS[0]] = trace_config
+        report[L3_TRACE_KERNEL_CONFIG_FIELD] = l3_icc_trace_window_kernel_configuration(module, payload["config"])
     report["icc_kernel_bundle"] = summary
     report["bundle_archive"] = {"path": str(args.bundle_archive), **BUNDLE_ZIP_ID}
     report["bundle_leaves"] = leaves
@@ -1718,6 +1719,31 @@ L3_TRACE_WINDOW_OUTPUTS = {
     "l3-icc-trace-window.txt": 16 * 1024,
 }
 L3_TRACE_WINDOW_REPORT_MAX = 128 * 1024
+L3_TRACE_KERNEL_CONFIG_FIELD = "l3_icc_trace_window_kernel_configuration"
+L3_TRACE_KERNEL_CONFIG_MAX = 16 * 1024
+L3_TRACE_KERNEL_CONFIG_KEYS = (
+    "CONFIG_TRACING", "CONFIG_FTRACE",
+    "CONFIG_ENABLE_DEFAULT_TRACERS", "CONFIG_GENERIC_TRACER",
+    "CONFIG_EVENT_TRACING", "CONFIG_TRACEPOINTS",
+    "CONFIG_NOP_TRACER", "CONFIG_RING_BUFFER",
+    "CONFIG_TRACE_CLOCK", "CONFIG_CONTEXT_SWITCH_TRACER",
+    "CONFIG_TRACING_SUPPORT", "CONFIG_TRACE_IRQFLAGS_SUPPORT",
+    "CONFIG_STACKTRACE_SUPPORT", "CONFIG_STACKTRACE",
+    "CONFIG_IRQ_WORK", "CONFIG_BINARY_PRINTF",
+    "CONFIG_GLOB", "CONFIG_NEED_TASKS_RCU",
+    "CONFIG_TASKS_RCU", "CONFIG_TASKS_RCU_GENERIC",
+    "CONFIG_PREEMPTION", "CONFIG_PREEMPT_AUTO",
+    "CONFIG_INTERCONNECT", "CONFIG_INTERCONNECT_QCOM",
+    "CONFIG_INTERCONNECT_QCOM_OSM_L3", "CONFIG_ARM_QCOM_CPUFREQ_HW",
+    "CONFIG_FUNCTION_TRACER", "CONFIG_FUNCTION_GRAPH_TRACER",
+    "CONFIG_DYNAMIC_FTRACE", "CONFIG_FTRACE_MCOUNT_RECORD",
+    "CONFIG_STACK_TRACER", "CONFIG_FTRACE_SYSCALLS",
+    "CONFIG_KPROBE_EVENTS", "CONFIG_UPROBE_EVENTS",
+    "CONFIG_BPF_EVENTS", "CONFIG_KPROBES",
+    "CONFIG_HAVE_REGS_AND_STACK_ACCESS_API", "CONFIG_PERF_EVENTS",
+    "CONFIG_MMU", "CONFIG_ARCH_SUPPORTS_UPROBES",
+    "CONFIG_BPF_SYSCALL", "CONFIG_UPROBES",
+)
 L3_TRACE_WINDOW_FALSE_FIELDS = (
     "qualified", "runtime_qualified", "physical_qualified", "icc_causality_proven",
     "icc_global_synced_observed", "provider_sync_callback_proven", "qemu_mmio_time_associated",
@@ -1761,6 +1787,29 @@ def reviewed_l3_icc_trace_window_configuration(module, enabled, *, native_venus=
     return actual
 
 
+def l3_icc_trace_window_kernel_configuration(module, raw):
+    """Project already admitted N32 config bytes; never infer event availability."""
+    require(type(raw) is bytes and same_json(raw_identity(raw), VENUS_PUBLIC_PINS["config"]),
+            "L3 ICC trace-window kernel config differs from the fixed public pin")
+    values, _ = module.hash_bundle_config_values(raw)
+    fields = {name: {"present": name in values, "value": values.get(name),
+                     "explicit_disabled": name in values and values[name] == "n"}
+              for name in L3_TRACE_KERNEL_CONFIG_KEYS}
+    require(all(row["value"] in (None, "n", "m", "y") for row in fields.values()),
+            "L3 ICC trace-window kernel config contains a non-boolean/tristate value")
+    result = {
+        "schema": "tb371fc-l3-icc-trace-kernel-configuration-v1",
+        "config_identity": raw_identity(raw), "fields": fields,
+        "configuration_changed": False, "kernel_event_availability_proven": False,
+        "runtime_qualified": False, "strict_l3_qualified": False, "qualified": False,
+    }
+    encoded = (json.dumps({L3_TRACE_KERNEL_CONFIG_FIELD: result}, indent=2, sort_keys=True,
+                          ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+    require(len(encoded) <= L3_TRACE_KERNEL_CONFIG_MAX,
+            "L3 ICC trace-window kernel config projection exceeds 16 KiB")
+    return result
+
+
 def _l3_icc_trace_window_capture_shape(capture):
     require(type(capture) is dict and set(capture) == {"identity", "stat"} and
             type(capture["stat"]) is dict and set(capture["stat"]) == L3_TRACE_WINDOW_STAT_FIELDS and
@@ -1780,7 +1829,7 @@ def verify_l3_icc_trace_window_inputs(module, out, before, build, launch, run, *
     if config is None:
         for _, record in records:
             if type(record) is dict:
-                require(not any(name in record for name in L3_TRACE_WINDOW_FIELDS),
+                require(not any(name in record for name in (*L3_TRACE_WINDOW_FIELDS, L3_TRACE_KERNEL_CONFIG_FIELD)),
                         "L3 ICC trace-window fields require their explicit selector")
         return None
     for label, record in records:
@@ -2196,8 +2245,12 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
                                     native_mdss=False, l3_icc_diagnostic_inputs=False,
                                     native_qfprom_word_reference=None,
                                     l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False,
-                                    native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False):
+                                    native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False,
+                                    _trace_kernel_configuration=False):
     """Re-read shared payloads; do not infer observed votes or a sync-floor cause."""
+    require(type(_trace_kernel_configuration) is bool and
+            (not _trace_kernel_configuration or (l3_icc_trace_window is True and native_venus is True)),
+            "Private trace kernel config projection requires its selected N32 observation")
     native_videocc_options(native_videocc, native_mdss=native_mdss)
     native_venus_options(native_venus, native_mdss=native_mdss)
     require(not native_venus or (native_videocc is True and l3_icc_memory_snapshot_inputs is True and
@@ -2271,6 +2324,8 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
             result["extraction_inputs"] = extraction
         if trace_window is not None:
             result["trace_window_inputs"] = trace_window
+        if _trace_kernel_configuration:
+            result[L3_TRACE_KERNEL_CONFIG_FIELD] = l3_icc_trace_window_kernel_configuration(module, payload["config"])
         return result
     return verify_l3_icc_diagnostic_summary(bundle, manifest)
 
@@ -4597,8 +4652,12 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
                        native_venus_firmware_directory=native_venus_firmware_directory,
                        l3_icc_trace_window=True)
         input_check = verify_l3_icc_diagnostic_inputs(
-            module, out, before, build, launch, run, **options)
+            module, out, before, build, launch, run, **options, _trace_kernel_configuration=True)
         trace_input = input_check["trace_window_inputs"]
+        kernel_configuration = input_check[L3_TRACE_KERNEL_CONFIG_FIELD]
+        require(same_json(before.get(L3_TRACE_KERNEL_CONFIG_FIELD), kernel_configuration) and
+                all(L3_TRACE_KERNEL_CONFIG_FIELD not in value for value in (build, launch, run)),
+                "L3 ICC trace-window prepared kernel config projection differs or has a producer field")
         inputs = verify_mdss_inputs(module, out, before, build, launch, run, retain,
                                    **{name: value for name, value in options.items() if name != "native_mdss"})
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
@@ -4723,6 +4782,7 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
                 "L3 ICC trace-window producer result differs from independently decoded originals")
         completed = {
             **child, "stage": "retention", "configuration": trace_input["configuration"],
+            L3_TRACE_KERNEL_CONFIG_FIELD: kernel_configuration,
             "input_verification": trace_input, "serial": serial_id, "serial_capture": initial_serial,
             "observation": observed, "outputs": output_ids, "output_capture": output_capture,
             "producer_result_identity": raw_identity(producer_raw),
@@ -4757,8 +4817,8 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
                 native_mdss=True, native_videocc=True), videocc),
             "Final L3 ICC trace-window selected model inputs changed")
         require(same_json(verify_l3_icc_diagnostic_inputs(
-            module, out, before, build, launch, run, **options), input_check),
-            "Final L3 ICC trace-window payload or five-role capture changed")
+            module, out, before, build, launch, run, **options, _trace_kernel_configuration=True), input_check),
+            "Final L3 ICC trace-window payload, kernel config or five-role capture changed")
         require(same_json(source_snapshot(args), before["sources"]),
                 "Final L3 ICC trace-window fixed sources changed")
         orchestration = Path(__file__).resolve().parents[2]
@@ -5237,15 +5297,22 @@ def finish(args, report):
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_videocc=native_videocc), videocc_input),
             "VIDEOCC source paths or selection changed during whole-profile finish")
-        require(same_json(verify_l3_icc_diagnostic_inputs(
+        final_diagnostic_input = verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=diagnostic,
                                         l3_icc_memory_snapshot_inputs=memory_inputs,
                                         l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss),
             native_venus_firmware_inputs=native_venus_firmware_inputs,
             native_venus_firmware_directory=native_venus_firmware_directory,
-            **l3_icc_trace_window_options(l3_icc_trace_window, native_venus=native_venus)), diagnostic_input),
-            "L3 diagnostic inputs changed during whole-profile finish")
+            **l3_icc_trace_window_options(l3_icc_trace_window, native_venus=native_venus),
+            **({"_trace_kernel_configuration": True} if l3_icc_trace_window else {}))
+        if l3_icc_trace_window:
+            final_kernel_configuration = final_diagnostic_input.pop(L3_TRACE_KERNEL_CONFIG_FIELD)
+            require(same_json(final_kernel_configuration, before.get(L3_TRACE_KERNEL_CONFIG_FIELD)) and
+                    same_json(final_kernel_configuration, report["l3_icc_trace_window"].get(L3_TRACE_KERNEL_CONFIG_FIELD)),
+                    "Final L3 ICC trace-window kernel config projection differs")
+        require(same_json(final_diagnostic_input, diagnostic_input),
+                "L3 diagnostic inputs changed during whole-profile finish")
         verify_json_snapshots()
         require(report["ufs_reference"].get("passed") is True, "Independent UFS qualification did not complete")
         require(report["usb_reference"].get("passed") is True, "Independent USB qualification did not complete")
