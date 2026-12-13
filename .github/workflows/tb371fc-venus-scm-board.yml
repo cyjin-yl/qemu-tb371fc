@@ -1,0 +1,215 @@
+name: Venus SCM board refusal smoke
+
+on:
+  push:
+    branches: [codex/venus-scm-board-20261212-847964cc]
+    paths:
+      - '.github/workflows/tb371fc-venus-scm-board.yml'
+      - 'hw/arm/lenovo-tb371fc.c'
+      - 'hw/arm/meson.build'
+      - 'hw/arm/qcom-venus-scm.c'
+      - 'include/hw/arm/qcom-venus-scm.h'
+      - 'tests/unit/test-qcom-venus-scm.c'
+      - 'tests/unit/meson.build'
+      - 'tb371fc/tests/test_venus_scm_board.py'
+      - 'tb371fc/docs/venus-scm-boundary.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: venus-scm-board-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  board-refusal:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Retain the triggering source and unchanged SCM component
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/venus-scm-board-results"
+          python3 -B - "$GITHUB_SHA" "$RUNNER_TEMP/venus-scm-board-results" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          expected, out = sys.argv[1], Path(sys.argv[2])
+          helper = runpy.run_path('tb371fc/tests/test_venus_scm_board.py', run_name='source_capture')
+          source = helper['source_snapshot'](Path.cwd())
+          if source['head'] != expected:
+              raise SystemExit('checkout differs from the triggering commit')
+          (out / 'source-before.json').write_text(json.dumps(source, indent=2, sort_keys=True) + '\n')
+          PY
+      - name: Install ordinary public build tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+            python3 python3-venv python3-distlib ninja-build meson pkg-config \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev \
+            binutils-aarch64-linux-gnu
+      - name: Build only AArch64 system QEMU and the SCM unit
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/venus-scm-board-build"
+          cd "$RUNNER_TEMP/venus-scm-board-build"
+          "$GITHUB_WORKSPACE/configure" \
+            --target-list=aarch64-softmmu --with-devices-aarch64=tb371fc \
+            --without-default-devices --without-default-features \
+            --enable-system --enable-tcg --enable-fdt --enable-gcrypt --enable-pixman \
+            --disable-docs --disable-tools --disable-guest-agent --enable-werror \
+            2>&1 | tee "$RUNNER_TEMP/venus-scm-board-results/configure.log"
+          ninja -j2 qemu-system-aarch64 tests/unit/test-qcom-venus-scm \
+            2>&1 | tee "$RUNNER_TEMP/venus-scm-board-results/build.log"
+      - name: Capture both complete executable identities before tests
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/venus-scm-board-build" "$RUNNER_TEMP/venus-scm-board-results" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          build, out = map(Path, sys.argv[1:])
+          helper = runpy.run_path('tb371fc/tests/test_venus_scm_board.py', run_name='elf_capture')
+          records = {}
+          for name, cap in (('qemu-system-aarch64', 256 * 1024 * 1024),
+                            ('tests/unit/test-qcom-venus-scm', 64 * 1024 * 1024)):
+              raw, record = helper['snapshot'](build / name, cap)
+              if raw[:6] != b'\x7fELF\x02\x01':
+                  raise SystemExit('expected a real 64-bit little-endian host ELF: ' + name)
+              records[name] = record
+          (out / 'executables-before.json').write_text(json.dumps(records, indent=2, sort_keys=True) + '\n')
+          PY
+      - name: Execute the unchanged six-case SCM unit
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=5s 60s \
+            "$RUNNER_TEMP/venus-scm-board-build/tests/unit/test-qcom-venus-scm" --tap \
+            > "$RUNNER_TEMP/venus-scm-board-results/unit.stdout" \
+            2> "$RUNNER_TEMP/venus-scm-board-results/unit.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/venus-scm-board-results/unit.exit"
+          for scm_log in unit.stdout unit.stderr; do
+            scm_bytes=$(wc -c < "$RUNNER_TEMP/venus-scm-board-results/$scm_log")
+            if (( scm_bytes > 65536 )); then
+              printf '%s\n' "$scm_log exceeds the 65536-byte print budget" >&2
+              exit 1
+            fi
+          done
+          cat "$RUNNER_TEMP/venus-scm-board-results/unit.stdout" "$RUNNER_TEMP/venus-scm-board-results/unit.stderr"
+          test "$rc" -eq 0
+      - name: Execute the real-board synthetic SMC mailbox and refusal gates
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=5s 240s \
+            python3 -B tb371fc/tests/test_venus_scm_board.py \
+              --repo "$GITHUB_WORKSPACE" \
+              --qemu "$RUNNER_TEMP/venus-scm-board-build/qemu-system-aarch64" \
+              --out "$RUNNER_TEMP/venus-scm-board-results/mailbox" \
+            > "$RUNNER_TEMP/venus-scm-board-results/mailbox.stdout" \
+            2> "$RUNNER_TEMP/venus-scm-board-results/mailbox.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/venus-scm-board-results/mailbox.exit"
+          for scm_log in mailbox.stdout mailbox.stderr; do
+            scm_bytes=$(wc -c < "$RUNNER_TEMP/venus-scm-board-results/$scm_log")
+            if (( scm_bytes > 65536 )); then
+              printf '%s\n' "$scm_log exceeds the 65536-byte print budget" >&2
+              exit 1
+            fi
+          done
+          cat "$RUNNER_TEMP/venus-scm-board-results/mailbox.stdout" "$RUNNER_TEMP/venus-scm-board-results/mailbox.stderr"
+          test "$rc" -eq 0
+      - name: Always recheck source and executable retention and save a finite verdict
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/venus-scm-board-build" "$RUNNER_TEMP/venus-scm-board-results" <<'PY'
+          import json, re, runpy, sys
+          from pathlib import Path
+          build, out = map(Path, sys.argv[1:])
+          out.mkdir(parents=True, exist_ok=True)
+          report = {
+              'schema': 'tb371fc-venus-scm-board-ci-v1', 'passed': False,
+              'source_retained': False, 'executables_retained': False,
+              'unit_cases_verified': False, 'mailbox_verified': False,
+              'linux_guest_executed': False, 'firmware_input_used': False,
+              'firmware_executed': False, 'pas_backend_present': False,
+              'memory_arguments_validated': False, 'native_probe_qualified': False,
+              'pas9_qualified': False, 'hfi_qualified': False,
+              'physical_or_guest_runtime_qualified': False,
+          }
+          try:
+              helper = runpy.run_path('tb371fc/tests/test_venus_scm_board.py', run_name='final_retention')
+              require, snapshot = helper['require'], helper['snapshot']
+              before = json.loads((out / 'source-before.json').read_bytes())
+              require(helper['source_snapshot'](Path.cwd()) == before, 'source final retention differs')
+              report['source_retained'] = True
+              report['source'] = before
+              elfs = json.loads((out / 'executables-before.json').read_bytes())
+              for name, cap in (('qemu-system-aarch64', 256 * 1024 * 1024),
+                                ('tests/unit/test-qcom-venus-scm', 64 * 1024 * 1024)):
+                  require(snapshot(build / name, cap)[1] == elfs[name], 'executable changed: ' + name)
+              report['executables_retained'] = True
+              report['executables'] = elfs
+              stdout, stdout_id = snapshot(out / 'unit.stdout', 65536)
+              stderr, stderr_id = snapshot(out / 'unit.stderr', 65536)
+              require((out / 'unit.exit').read_bytes() == b'0\n' and not stderr,
+                      'unit exit or stderr differs')
+              text = stdout.decode('utf-8', errors='strict')
+              expected = {'/venus-scm/known-abi', '/venus-scm/unhandled-domain',
+                          '/venus-scm/invalid-arginfo', '/venus-scm/unavailable-replies',
+                          '/venus-scm/opaque-memory-arguments', '/venus-scm/stateless-ownership'}
+              rows = re.findall(r'^ok ([0-9]+) (?:- )?(.+)$', text, re.MULTILINE)
+              require([int(n) for n, _ in rows] == list(range(1, 7)) and
+                      len(rows) == 6 and {name for _, name in rows} == expected and
+                      re.findall(r'^1\.\.([0-9]+)$', text, re.MULTILINE) == ['6'] and
+                      not re.search(r'(?im)^(?:not ok\b|Bail out!)|#\s*(?:SKIP|TODO)\b', text),
+                      'complete six-case TAP contract differs')
+              report.update(unit_cases_verified=True, unit_stdout=stdout_id['identity'],
+                            unit_stderr=stderr_id['identity'], unit_cases=[name for _, name in rows])
+              raw, receipt = snapshot(out / 'mailbox/report.json', 128 * 1024)
+              mailbox = json.loads(raw)
+              require((out / 'mailbox.exit').read_bytes() == b'0\n' and
+                      mailbox.get('schema') == 'tb371fc-venus-scm-board-smoke-v1' and
+                      mailbox.get('passed') is True and mailbox.get('source_and_qemu_retained') is True and
+                      mailbox.get('default_absent_equals_explicit_off') is True and
+                      len(mailbox['calls']) == 84 and all(item['passed'] is True for item in mailbox['calls']) and
+                      mailbox['sources'] == before and mailbox['qemu'] == elfs['qemu-system-aarch64'],
+                      'mailbox completion or same source/executable binding differs')
+              report.update(mailbox_verified=True, mailbox_report=receipt['identity'],
+                            synthetic_mailbox_calls=84, synthetic_guest_cpu_executed=True, passed=True)
+          except Exception as exc:
+              report['error'] = type(exc).__name__ + ': ' + str(exc)[:1024]
+          encoded = (json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + '\n').encode('utf-8')
+          if len(encoded) > 65536:
+              raise SystemExit('finite CI report exceeds 64 KiB')
+          (out / 'result.json').write_bytes(encoded)
+          print(encoded.decode('utf-8'), end='')
+          if not report['passed']:
+              raise SystemExit(1)
+          PY
+      - name: Retain finite results and the two tested executables
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: venus-scm-board-${{ github.sha }}-1
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/venus-scm-board-results/
+            ${{ runner.temp }}/venus-scm-board-build/qemu-system-aarch64
+            ${{ runner.temp }}/venus-scm-board-build/tests/unit/test-qcom-venus-scm
