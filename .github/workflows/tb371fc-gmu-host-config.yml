@@ -1,0 +1,306 @@
+name: GMU owned host configuration
+
+on:
+  push:
+    branches:
+      - codex/gmu-host-config-20261213-847964cc
+    paths:
+      - 'hw/arm/tb371fc-gmu.c'
+      - 'include/hw/arm/tb371fc-gmu.h'
+      - 'hw/arm/tb371fc-gmu-harness.c'
+      - 'hw/arm/lenovo-tb371fc.c'
+      - 'hw/arm/arm-smmuv2.c'
+      - 'include/hw/arm/arm-smmuv2.h'
+      - 'hw/arm/armv7m.c'
+      - 'hw/intc/armv7m_nvic.c'
+      - 'hw/core/generic-loader.c'
+      - 'target/arm/tcg/tlb_helper.c'
+      - 'hw/intc/arm_gicv3_dist.c'
+      - 'hw/misc/qcom-sm8250-gmu-rpmh-config.c'
+      - 'include/hw/misc/qcom-sm8250-gmu-rpmh-config.h'
+      - 'migration/vmstate.c'
+      - 'migration/migration.c'
+      - 'migration/savevm.c'
+      - 'hw/arm/meson.build'
+      - 'hw/misc/meson.build'
+      - 'meson.build'
+      - 'configs/devices/aarch64-softmmu/tb371fc.mak'
+      - 'tb371fc/scripts/build.sh'
+      - 'tb371fc/tests/test_venus_hfi_board.py'
+      - 'tb371fc/tests/test_venus_scm_board.py'
+      - 'tb371fc/tests/test_gmu_rpmh_config.py'
+      - 'tb371fc/tests/qce_bam_test_transport.py'
+      - 'tb371fc/tests/test_gmu_host_config.py'
+      - 'tb371fc/docs/gmu-host-config.md'
+      - '.github/workflows/tb371fc-gmu-host-config.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gmu-host-config-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  owned-host-config:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      GMU_IMAGE_TOOL: /usr/bin/qemu-img
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Capture the clean triggering commit and selected source files
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gmu-host-results"
+          python3 -B - "$GITHUB_SHA" "$RUNNER_TEMP/gmu-host-results" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          expected, out = sys.argv[1], Path(sys.argv[2])
+          helper = runpy.run_path('tb371fc/tests/test_gmu_host_config.py', run_name='source_capture')
+          source = helper['source_snapshot'](Path.cwd())
+          helper['require'](source['head'] == expected and len(source['files']) == 28,
+                            'triggering commit or selected source count differs')
+          (out / 'source-before.json').write_text(json.dumps(source, indent=2, sort_keys=True) + '\n')
+          PY
+      - name: Install established public build tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+            python3 python3-venv python3-distlib ninja-build meson pkg-config \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev \
+            binutils-aarch64-linux-gnu qemu-utils
+      - name: Build minimal AArch64 system QEMU with Werror
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gmu-host-build"
+          cd "$RUNNER_TEMP/gmu-host-build"
+          "$GITHUB_WORKSPACE/configure" \
+            --target-list=aarch64-softmmu --with-devices-aarch64=tb371fc \
+            --without-default-devices --without-default-features \
+            --enable-system --enable-tcg --enable-fdt --enable-gcrypt --enable-pixman \
+            --disable-docs --disable-tools --disable-guest-agent --enable-werror \
+            > "$RUNNER_TEMP/gmu-host-results/configure.log" 2>&1 || {
+              configure_rc=$?
+              tail -c 65536 "$RUNNER_TEMP/gmu-host-results/configure.log" || true
+              exit "$configure_rc"
+            }
+          ninja -j2 qemu-system-aarch64 \
+            > "$RUNNER_TEMP/gmu-host-results/build.log" 2>&1 || {
+              build_rc=$?
+              tail -c 65536 "$RUNNER_TEMP/gmu-host-results/build.log" || true
+              exit "$build_rc"
+            }
+      - name: Capture the real system executable and separate runner image tool
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/gmu-host-build" "$RUNNER_TEMP/gmu-host-results" "$GMU_IMAGE_TOOL" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          build, out, image_tool = map(Path, sys.argv[1:])
+          helper = runpy.run_path('tb371fc/tests/test_gmu_host_config.py', run_name='elf_capture')
+          records = {}
+          for name, path in (('qemu', build / 'qemu-system-aarch64'), ('qemu_img', image_tool)):
+              path = path.resolve()
+              raw, capture = helper['snapshot'](path, 256 * 1024 * 1024)
+              helper['require'](raw[:6] == b'\x7fELF\x02\x01', 'selected executable is not ELF64 little endian')
+              records[name] = {'path': str(path), 'capture': capture}
+          (out / 'programs-before.json').write_text(json.dumps(records, indent=2, sort_keys=True) + '\n')
+          PY
+      - name: Run owned CPU accesses and unchanged no-firmware RPMh regression
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/gmu-host-build" "$RUNNER_TEMP/gmu-host-results" "$GMU_IMAGE_TOOL" <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+          build, out, image_tool = map(Path, sys.argv[1:])
+          # The inherited RPMh entry intentionally requires assertions; no -O.
+          commands = (
+              ('owned', [sys.executable, '-B', 'tb371fc/tests/test_gmu_host_config.py',
+                         '--repo', str(Path.cwd()), '--qemu', str(build / 'qemu-system-aarch64'),
+                         '--out', str(out / 'owned')], 300),
+              ('rpmh', [sys.executable, '-B', 'tb371fc/tests/test_gmu_rpmh_config.py',
+                        '--qemu', str(build / 'qemu-system-aarch64'),
+                        '--qemu-img', str(image_tool), '--out', str(out / 'rpmh')], 300),
+          )
+          for name, argv, seconds in commands:
+              with (out / (name + '.stdout')).open('xb') as stdout, \
+                   (out / (name + '.stderr')).open('xb') as stderr:
+                  try:
+                      rc = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=stdout,
+                                          stderr=stderr, timeout=seconds).returncode
+                  except subprocess.TimeoutExpired:
+                      rc = 124
+              (out / (name + '.exit')).write_text(str(rc) + '\n')
+              for suffix in ('.stdout', '.stderr'):
+                  path = out / (name + suffix)
+                  with path.open('rb') as stream:
+                      stream.seek(0, 2)
+                      count = stream.tell()
+                      stream.seek(max(0, count - 65536))
+                      tail = stream.read(65536)
+                  print(tail.decode('utf-8', errors='replace'), end='')
+                  if count > 65536:
+                      raise SystemExit(name + suffix + ' exceeds the finite output budget')
+              if rc != 0:
+                  raise SystemExit(name + ' failed with exit ' + str(rc))
+          PY
+      - name: Verify exact behavior matrices and final named source executable and result retention
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 -B - "$GITHUB_SHA" "$RUNNER_TEMP/gmu-host-build" "$RUNNER_TEMP/gmu-host-results" "$GMU_IMAGE_TOOL" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          expected, build, out, image_tool = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
+          result = {'schema': 'tb371fc-gmu-host-config-ci-v1', 'passed': False,
+                    'firmware_input_used': False, 'native_gpu_initialization_qualified': False,
+                    'hardware_fence_ranges_qualified': False, 'non_allow_fencing_implemented': False,
+                    'clock_parent_wiring_qualified': False, 'physical_gpu_result_qualified': False,
+                    'source_and_executables_retained': False, 'finite_results_retained': False}
+          try:
+              helper = runpy.run_path('tb371fc/tests/test_gmu_host_config.py', run_name='final_capture')
+              need, snap = helper['require'], helper['snapshot']
+              retained = {}
+              def read(name, limit):
+                  raw, capture = snap(out / name, limit)
+                  retained[name] = (capture, limit)
+                  return raw
+              source = json.loads(read('source-before.json', 1024 * 1024))
+              need(source['head'] == expected and len(source['files']) == 28 and
+                   helper['source_snapshot'](Path.cwd()) == source, 'initial/final source identity differs')
+              programs = json.loads(read('programs-before.json', 65536))
+              need(set(programs) == {'qemu', 'qemu_img'}, 'program inventory differs')
+              for name, path in (('qemu', build / 'qemu-system-aarch64'), ('qemu_img', image_tool)):
+                  need(programs[name]['path'] == str(path.resolve()) and
+                       snap(path.resolve(), 256 * 1024 * 1024)[1] == programs[name]['capture'],
+                       'real executable changed: ' + name)
+              owned = json.loads(read('owned/report.json', 128 * 1024))
+              rpmh = json.loads(read('rpmh/result.json', 2 * 1024 * 1024))
+              need(owned['passed'] is True and owned['source_qemu_payload_outputs_retained'] is True and
+                   owned['sources'] == source and owned['qemu'] == programs['qemu']['capture'],
+                   'owned source or executable binding differs')
+              need([row['name'] for row in owned['checks']] == list(helper['CHECKS']) and
+                   len(owned['checks']) == 12 and all(row['passed'] is True for row in owned['checks']) and
+                   owned['access_count'] == 250 and owned['last_access']['passed'] is True and
+                   owned['access_samples'] == {'limit': 16, 'emitted': 16, 'omitted': 234,
+                                               'ordering': 'owned issue order only'},
+                   'owned check or real MMIO count differs')
+              false_fields = ('firmware_input_used', 'firmware_executed', 'linux_guest_executed',
+                              'native_gpu_initialization_qualified', 'hardware_fence_ranges_qualified',
+                              'non_allow_fencing_implemented', 'clock_parent_wiring_qualified',
+                              'firmware_ready_or_hfi_success_injected', 'dma_completion_injected',
+                              'physical_gpu_result_qualified', 'irq_output_intercepted',
+                              'qtest_ok_is_memtx_result', 'migration_stream_edited')
+              need(all(owned[name] is False for name in false_fields), 'owned scope was enlarged')
+              need(len(owned['processes']) == 3 and
+                   [row['mode'] for row in owned['processes']] == ['default', 'off', 'on'] and
+                   all(row['exit_code'] == 0 and not row.get('forced_cleanup') and
+                       not row.get('cleanup_error') and row['stdout']['bytes'] == 0 and
+                       row['stderr']['bytes'] == 0 for row in owned['processes']),
+                   'owned process cleanup differs')
+              files = owned['payload']['files']
+              need(set(files) == {'mmio-mailbox.S', 'mmio-mailbox.o', 'mmio-mailbox.elf', 'mmio-mailbox.bin'} and
+                   all(snap(out / 'owned' / name, 65536)[1] == capture for name, capture in files.items()),
+                   'actual generated payload changed')
+              owned_outputs = {mode + '/' + suffix for mode in
+                               ('default-source', 'off-receiver', 'selected-rpmh-profile')
+                               for suffix in ('qemu.stdout', 'qemu.stderr')}
+              need(set(owned['output_files']) == owned_outputs and
+                   all(snap(out / 'owned' / name, 65536)[1] == capture
+                       for name, capture in owned['output_files'].items()), 'owned QEMU output changed')
+              legacy = runpy.run_path('tb371fc/tests/test_gmu_rpmh_config.py', run_name='legacy_contract')
+              need(rpmh['passed'] is True and rpmh['checks'] == list(legacy['EXPECTED']) and
+                   rpmh['check_count'] == rpmh['expected_check_count'] == 25 and
+                   rpmh['access_rejection_count'] == rpmh['expected_access_rejections'] == 104 and
+                   rpmh['legacy_comparison_count'] == 0 and rpmh['legacy_comparisons'] == [] and
+                   rpmh['genuine_legacy_binary_tested'] is False and
+                   rpmh['input_before'] == rpmh['input_after'], 'existing RPMh contract differs')
+              need(len(rpmh['processes']) == rpmh['expected_qemu_process_count'] == 9 and
+                   {row['fixture'] for row in rpmh['processes']} == legacy['EXPECTED_PROCESS_NAMES'] and
+                   all(row['actually_waited_and_reaped'] is True and row['wait_calls'] and
+                       row['exit_code'] == int(row['fixture'] in legacy['EXIT1_NAMES']) and
+                       not row['forced_terminate'] and not row['forced_kill'] and
+                       row['signals_to_preexisting_processes'] is False and
+                       row['unexpected_qtest_drain_lines'] == [] and
+                       row['counters']['cont'] == row['counters']['ram'] == 0
+                       for row in rpmh['processes']), 'existing RPMh process matrix differs')
+              for role, name in (('binary', 'qemu'), ('qemu_img', 'qemu_img')):
+                  observed, current = rpmh['input_before'][role], programs[name]
+                  need(observed['path'] == current['path'] and
+                       {key: observed[key] for key in ('bytes', 'sha256')} == current['capture']['identity'],
+                       'old regression used a different executable: ' + role)
+              need(all(rpmh[name] is False for name in (
+                   'guest_cpu_executed', 'native_kernel_executed', 'irq_injected',
+                   'ack_or_sequencer_completion_injected', 'firmware_ready_or_gpu_frame_proven',
+                   'qtest_ok_is_memtx_result', 'autonomous_dma_semantics_tested')),
+                   'old regression scope differs')
+              for name in ('owned', 'rpmh'):
+                  need(read(name + '.exit', 32) == b'0\n' and read(name + '.stderr', 65536) == b'',
+                       'command exit or stderr differs: ' + name)
+              owned_stdout = json.loads(read('owned.stdout', 65536))
+              expected_owned = {key: owned[key] for key in
+                                ('passed', 'access_count', 'source_qemu_payload_outputs_retained', 'last_access')}
+              expected_owned.update(checks=12, qemu_processes=3)
+              need(owned_stdout == expected_owned, 'owned stdout differs from retained report')
+              need(json.loads(read('rpmh.stdout', 65536)) ==
+                   {'passed': True, 'checks': 25, 'legacy_comparisons': 0, 'qemu_processes': 9,
+                    'result': str(out / 'rpmh/result.json')}, 'old RPMh stdout differs')
+              need(helper['source_snapshot'](Path.cwd()) == source and
+                   all(snap(Path(row['path']), 256 * 1024 * 1024)[1] == row['capture']
+                       for row in programs.values()) and
+                   all(snap(out / name, limit)[1] == capture for name, (capture, limit) in retained.items()) and
+                   all(snap(out / 'owned' / name, 65536)[1] == capture for name, capture in files.items()) and
+                   all(snap(out / 'owned' / name, 65536)[1] == capture
+                       for name, capture in owned['output_files'].items()), 'final named retention differs')
+              executables = {name: row['capture']['identity'] for name, row in programs.items()}
+              executables['owned_aarch64_mailbox'] = files['mmio-mailbox.elf']['identity']
+              result.update(passed=True, source_and_executables_retained=True, finite_results_retained=True,
+                            source_commit=source['head'], source_tree=source['tree'], selected_source_count=28,
+                            source_files={name: capture['identity'] for name, capture in source['files'].items()},
+                            executables=executables, runner_qemu_img_built_from_this_commit=False,
+                            owned_checks=12, owned_device_accesses=250, owned_qemu_processes=3,
+                            rpmh_checks=25, rpmh_access_rejections=104, rpmh_qemu_processes=9,
+                            complete_reports={name: retained[name][0]['identity'] for name in
+                                              ('owned/report.json', 'rpmh/result.json')},
+                            command_outputs={name: capture['identity'] for name, (capture, _) in retained.items()
+                                             if name.endswith(('.stdout', '.stderr', '.exit'))})
+          except Exception as exc:
+              result['error'] = type(exc).__name__ + ': ' + str(exc)[:1024]
+          encoded = (json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + '\n').encode('utf-8')
+          if len(encoded) > 65536:
+              raise SystemExit('complete CI result exceeds 64 KiB')
+          out.mkdir(parents=True, exist_ok=True)
+          (out / 'result.json').write_bytes(encoded)
+          print(encoded.decode('utf-8'), end='')
+          if not result['passed']:
+              raise SystemExit(1)
+          PY
+      - name: Preserve finite results and tested QEMU and owned payload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gmu-host-config-${{ github.sha }}-1
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/gmu-host-results/*.json
+            ${{ runner.temp }}/gmu-host-results/*.log
+            ${{ runner.temp }}/gmu-host-results/*.stdout
+            ${{ runner.temp }}/gmu-host-results/*.stderr
+            ${{ runner.temp }}/gmu-host-results/*.exit
+            ${{ runner.temp }}/gmu-host-results/owned/**/*.json
+            ${{ runner.temp }}/gmu-host-results/owned/**/*.stdout
+            ${{ runner.temp }}/gmu-host-results/owned/**/*.stderr
+            ${{ runner.temp }}/gmu-host-results/owned/mmio-mailbox.*
+            ${{ runner.temp }}/gmu-host-results/rpmh/**/*.json
+            ${{ runner.temp }}/gmu-host-build/qemu-system-aarch64

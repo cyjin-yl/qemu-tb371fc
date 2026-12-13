@@ -100,7 +100,6 @@
 #define GMU_AHB_FENCE_STATUS_CLR     0x23b14
 #define GMU_AHB_FENCE_ALLOW          0
 #define GMU_AHB_FENCE_MODE_COMMITTED (1U << 4)
-#define GMU_AHB_FENCE_A650_RANGE_0   0x80a008a0U
 
 typedef struct GMURegisterWindow {
     MemoryRegion mr;
@@ -288,6 +287,7 @@ static bool gmu_shared_register(uint32_t reg)
     case 0x1f8e9: /* RPMH_HYST_CTRL */
     case 0x1f8ec: /* RPMH_POWER_STATE, firmware publication */
     case 0x1f8f0: /* CX_FAL_INTF */
+    case 0x1f8f1: /* CX_FALNEXT_INTF, host FAL10 veto configuration */
     case 0x1f900: /* PWR_COL_CP_MSG */
     case 0x1f901: /* PWR_COL_CP_RESP */
     case 0x1f94d: /* PWR_THRESHOLD */
@@ -581,13 +581,14 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
         return MEMTX_OK;
     case GMU_AHB_FENCE_RANGE_0:
         /*
-         * a6xx_gmu_fw_start() supplies this exact A650 configuration.
-         * Retain it only in ALLOW mode. The range's field units have not
-         * been established, so this does not invent address comparisons
-         * or silently enable an unimplemented fenced mode.
+         * Mainline and downstream A6xx drivers supply different range
+         * configurations. In ALLOW mode, retain the complete 32-bit
+         * configuration word rather than requiring one driver's recipe.
+         * Field units and valid hardware ranges are not established here:
+         * storage does not apply address filtering, commit a fence mode,
+         * or publish a dropped-write, interrupt or firmware completion.
          */
-        if (*gmu_reg(s, GMU_AO_AHB_FENCE_CTRL) != GMU_AHB_FENCE_ALLOW ||
-            value != GMU_AHB_FENCE_A650_RANGE_0) {
+        if (*gmu_reg(s, GMU_AO_AHB_FENCE_CTRL) != GMU_AHB_FENCE_ALLOW) {
             return gmu_unknown(s, reg, true, value);
         }
         *gmu_reg(s, reg) = value;
