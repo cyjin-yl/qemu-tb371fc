@@ -1352,18 +1352,21 @@ static AdrenoIR3Status cat6_ibo_load(AdrenoIR3State *s, uint64_t word)
     unsigned coordinate_reg = field(word, 24, 8);
     unsigned data_reg = field(word, 32, 8);
     unsigned descriptor = field(word, 41, 8);
+    unsigned type = field(word, 49, 3);
+    unsigned component_bytes = type == U16 ? 2 : 4;
     uint32_t coordinate;
     uint8_t data[16];
-    size_t bytes = count * 4;
+    size_t bytes = count * component_bytes;
 
     /*
-     * Mesa 25.1.9 ir3-cat6.xml: LDIB.B untyped 1D U32, immediate
+     * Mesa 25.1.9 ir3-cat6.xml: LDIB.B untyped 1D U16/U32, immediate
      * descriptor index, no immediate coordinate offset. Bit 0 is x,
-     * unlike STIB. Coordinate and destinations are ordinary full GPRs.
+     * unlike STIB. The coordinate is full32; TYPE selects the destination
+     * bank and component width. All operands remain ordinary GPRs.
      */
     if (field(word, 4, 4) || !field(word, 8, 1) || field(word, 9, 3) ||
         field(word, 14, 6) != 6 || field(word, 20, 4) != 6 ||
-        field(word, 40, 1) || field(word, 49, 3) != U32 ||
+        field(word, 40, 1) || (type != U32 && type != U16) ||
         field(word, 52, 2) != 2 || field(word, 54, 5) || base_slot >= 5) {
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -1372,7 +1375,7 @@ static AdrenoIR3Status cat6_ibo_load(AdrenoIR3State *s, uint64_t word)
         return ADRENO_IR3_BAD_REGISTER;
     }
     for (unsigned i = 0; i < count; i++) {
-        if (!gpr_available(s, data_reg + i, false)) {
+        if (!gpr_available(s, data_reg + i, type == U16)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -1385,7 +1388,7 @@ static AdrenoIR3Status cat6_ibo_load(AdrenoIR3State *s, uint64_t word)
         return ADRENO_IR3_GLOBAL_FAULT;
     }
     AdrenoIR3Status status = s->ibo_ops->resolve_load(s->ibo_opaque,
-        base_slot, descriptor, (uint64_t)coordinate * 4, bytes,
+        base_slot, descriptor, (uint64_t)coordinate * component_bytes, bytes,
         &s->global_fault_address);
     if (status != ADRENO_IR3_RUNNING) {
         return status == ADRENO_IR3_END || status == ADRENO_IR3_WAIT_BARRIER ||
@@ -1403,10 +1406,10 @@ static AdrenoIR3Status cat6_ibo_load(AdrenoIR3State *s, uint64_t word)
     /* Every destination was checked before either descriptor or payload DMA. */
     for (unsigned i = 0; i < count; i++) {
         uint32_t value = 0;
-        for (unsigned j = 0; j < 4; j++) {
-            value |= (uint32_t)data[i * 4 + j] << (j * 8);
+        for (unsigned j = 0; j < component_bytes; j++) {
+            value |= (uint32_t)data[i * component_bytes + j] << (j * 8);
         }
-        adreno_ir3_reg_write(s, data_reg + i, false, value);
+        adreno_ir3_reg_write(s, data_reg + i, type == U16, value);
     }
     s->global_load_instructions++;
     s->global_bytes_read += bytes;

@@ -1,10 +1,11 @@
-name: A650 owned bindless LDIB and U16 STIB execution
+name: A650 owned U16/U32 bindless load and store execution
 
 on:
   push:
     branches:
       - codex/adreno-ldib-20261213-847964cc
       - codex/adreno-stib-u16-20261213-847964cc
+      - codex/adreno-ldib-u16-20261213-847964cc
     paths:
       - 'hw/display/qcom-adreno-ir3.c'
       - 'include/hw/display/qcom-adreno-ir3.h'
@@ -39,6 +40,8 @@ on:
       - 'tb371fc/docs/adreno-a650-ldib.md'
       - 'tb371fc/tests/test_adreno_a650_stib_u16.py'
       - 'tb371fc/docs/adreno-a650-stib-u16.md'
+      - 'tb371fc/tests/test_adreno_a650_ldib_u16.py'
+      - 'tb371fc/docs/adreno-a650-ldib-u16.md'
       - '.github/workflows/tb371fc-adreno-ldib.yml'
 
 permissions:
@@ -56,7 +59,7 @@ jobs:
   owned-ldib:
     if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 50
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -73,10 +76,17 @@ jobs:
           expected, out = sys.argv[1], Path(sys.argv[2])
           helper = runpy.run_path('tb371fc/tests/test_adreno_a650_ldib.py', run_name='source_capture')
           stib_helper = runpy.run_path('tb371fc/tests/test_adreno_a650_stib_u16.py', run_name='stib_source_capture')
-          source = stib_helper['source_snapshot'](Path.cwd())
-          helper['require'](source['head'] == expected and len(source['files']) == 43,
+          ldib_u16_helper = runpy.run_path('tb371fc/tests/test_adreno_a650_ldib_u16.py', run_name='ldib_u16_source_capture')
+          source = ldib_u16_helper['source_snapshot'](Path.cwd())
+          helper['require'](source['head'] == expected and len(source['files']) == 45,
                             'triggering commit or selected source count differs')
           (out / 'source-before.json').write_text(json.dumps(source, sort_keys=True, indent=2) + '\n')
+          stib = stib_helper['source_snapshot'](Path.cwd())
+          helper['require'](stib['head'] == source['head'] and stib['tree'] == source['tree'] and
+                            len(stib['files']) == 43 and
+                            all(source['files'].get(k) == v for k, v in stib['files'].items()),
+                            'independent U16 STIB source subset differs')
+          (out / 'stib-source-before.json').write_text(json.dumps(stib, sort_keys=True, indent=2) + '\n')
           ldib = helper['source_snapshot'](Path.cwd())
           helper['require'](ldib['head'] == source['head'] and ldib['tree'] == source['tree'] and
                             len(ldib['files']) == 41 and
@@ -166,7 +176,7 @@ jobs:
           (out / 'executables-before.json').write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
           PY
       - name: Execute bounded bindless loads and stores with owned regressions
-        timeout-minutes: 34
+        timeout-minutes: 39
         run: |
           set -euo pipefail
           python3 -B - "$RUNNER_TEMP/adreno-ldib-build" "$RUNNER_TEMP/adreno-ldib-results" <<'PY'
@@ -184,6 +194,9 @@ jobs:
               ('stib-u16-qemu', [sys.executable, '-B', 'tb371fc/tests/test_adreno_a650_stib_u16.py',
                                   '--repo', str(Path.cwd()), '--qemu', str(build / 'qemu-system-aarch64'),
                                   '--out', str(out / 'stib-u16-owned')], 300),
+              ('ldib-u16-qemu', [sys.executable, '-B', 'tb371fc/tests/test_adreno_a650_ldib_u16.py',
+                                  '--repo', str(Path.cwd()), '--qemu', str(build / 'qemu-system-aarch64'),
+                                  '--out', str(out / 'ldib-u16-owned')], 300),
               ('atomic-qemu', [sys.executable, '-B', 'tb371fc/tests/test_adreno_a650_local_atomic.py',
                                '--repo', str(Path.cwd()), '--qemu', str(build / 'qemu-system-aarch64'),
                                '--out', str(out / 'atomic-owned')], 300),
@@ -227,7 +240,8 @@ jobs:
               'source_retained': False, 'executables_retained': False,
               'ir3_verified': False, 'sp_verified': False, 'owned_ldl_verified': False,
               'owned_local_atomic_verified': False, 'owned_ldib_verified': False,
-              'owned_stib_u16_verified': False, 'physical_halfword_atomicity_qualified': False,
+              'owned_stib_u16_verified': False, 'owned_ldib_u16_verified': False,
+              'physical_halfword_atomicity_qualified': False,
               'write_only_page_table_used': False,
               'roq_c_verified': False, 'register_stream_verified': False,
               'owned_roq_verified': False, 'owned_pm4_verified': False,
@@ -247,7 +261,11 @@ jobs:
               require, snapshot = helper['require'], helper['snapshot']
               before = json.loads((out / 'source-before.json').read_bytes())
               stib_helper = runpy.run_path('tb371fc/tests/test_adreno_a650_stib_u16.py', run_name='stib_final_retention')
-              require(stib_helper['source_snapshot'](Path.cwd()) == before, 'source final retention differs')
+              ldib_u16_helper = runpy.run_path('tb371fc/tests/test_adreno_a650_ldib_u16.py', run_name='ldib_u16_final_retention')
+              require(ldib_u16_helper['source_snapshot'](Path.cwd()) == before, 'source final retention differs')
+              stib_before = json.loads((out / 'stib-source-before.json').read_bytes())
+              require(stib_helper['source_snapshot'](Path.cwd()) == stib_before,
+                      'U16 STIB selected sources changed')
               ldib_before = json.loads((out / 'ldib-source-before.json').read_bytes())
               require(helper['source_snapshot'](Path.cwd()) == ldib_before,
                       'LDIB selected sources changed')
@@ -269,7 +287,7 @@ jobs:
                           'executable final retention differs: ' + name)
               report.update(executables_retained=True, executables=elfs)
               outputs = {}
-              for name in ('ir3-c', 'sp-c', 'roq-c', 'register-stream', 'ldib-qemu', 'stib-u16-qemu', 'atomic-qemu', 'ldl-qemu', 'roq-qemu', 'pm4'):
+              for name in ('ir3-c', 'sp-c', 'roq-c', 'register-stream', 'ldib-qemu', 'stib-u16-qemu', 'ldib-u16-qemu', 'atomic-qemu', 'ldl-qemu', 'roq-qemu', 'pm4'):
                   require((out / (name + '.exit')).read_bytes() == b'0\n', name + ' exit differs')
                   stdout, stdout_id = snapshot(out / (name + '.stdout'), 65536)
                   stderr, stderr_id = snapshot(out / (name + '.stderr'), 65536)
@@ -278,16 +296,16 @@ jobs:
                       require(not stderr, name + ' has unexpected stderr')
                   if name == 'ir3-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'IR3 native execution: 36 groups passed; original A6xx words, '
+                          'IR3 native execution: 40 groups passed; original A6xx words, '
                           'register results, bounded faults, no renderer claim'],
-                          'thirty-two previous plus four U16 store IR3 groups differ')
-                      report.update(ir3_verified=True, ir3_groups=36)
+                          'thirty-six previous plus four U16 load IR3 groups differ')
+                      report.update(ir3_verified=True, ir3_groups=40)
                   if name == 'sp-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'SP/HLSQ compute: 20 groups passed; real register shapes, guest VA '
+                          'SP/HLSQ compute: 23 groups passed; real register shapes, guest VA '
                           'reads, persistent results and bounded faults'],
-                          'seventeen previous plus three U16 store SP groups differ')
-                      report.update(sp_verified=True, sp_groups=20)
+                          'twenty previous plus three U16 load SP groups differ')
+                      report.update(sp_verified=True, sp_groups=23)
                   if name == 'roq-c':
                       expected = ['cold-invalid', 'ib-ownership-progress', 'five-word-preflight',
                                   'failed-prefix-retention', 'halt-reset-start',
@@ -308,12 +326,67 @@ jobs:
                           'unchanged register-stream regression differs')
                       report['register_stream_verified'] = True
               report['outputs'] = outputs
+              raw, capture = snapshot(out / 'ldib-u16-owned/report.json', 128 * 1024)
+              ldib_u16 = json.loads(raw)
+              ldib_u16_cases = ['readonly-inputs', 'descriptor-unmapped', 'payload-user-denied',
+                                'payload-unmapped-prefix']
+              require(ldib_u16.get('schema') == 'tb371fc-adreno-ldib-u16-owned-v1' and
+                      ldib_u16.get('passed') is True and
+                      ldib_u16.get('source_and_elf_retained') is True and
+                      ldib_u16['sources'] == before and
+                      ldib_u16['qemu'] == elfs['qemu-system-aarch64'] and
+                      [row['name'] for row in ldib_u16['cases']] == ldib_u16_cases,
+                      'U16 LDIB whole-run identity or case list differs')
+              load_instructions = [30, 2, 2, 17]
+              load_bytes = [16, 0, 0, 8]
+              output_bytes = [32, 0, 0, 16]
+              load_output_hex = [
+                  '3512000000800000ffff0000ab000000ffff000010000000ff7f000001800000',
+                  'a5' * 32, 'a5' * 32,
+                  '3512000000800000ffff0000ab000000' + 'a5' * 16]
+              load_fsr = [0x400, 0x402, 0x408, 0x402]
+              load_far = [None, 0x6789A00C0, 0x789AB0FF4, 0x789AB1000]
+              for i, row in enumerate(ldib_u16['cases']):
+                  require(row.get('passed') is True and row.get('qemu_exit') == 0 and
+                          len(row['checks']) == 13 and
+                          all(x.get('passed') is True for x in row['checks']) and
+                          len({x['name'] for x in row['checks']}) == 13 and
+                          type(row['poll_count']) is int and 0 < row['poll_count'] <= 32 and
+                          row.get('qtest_write_bus_return_observed') is False and
+                          row.get('cpu_irq_delivery_observed') is False and
+                          row.get('exact_read_prefix_observed') is False,
+                          'U16 LDIB case did not execute its complete predicates')
+                  counters, translation, fault = row['counters'], row['translation'], row['smmu_fault']
+                  require(row['committed_output_bytes'] == output_bytes[i] and
+                          row['output_view_hex'] == load_output_hex[i] and
+                          counters['sp-instructions'] == load_instructions[i] and
+                          counters['sp-global-bytes-read'] == load_bytes[i] and
+                          counters['sp-global-bytes-written'] == output_bytes[i] and
+                          counters['sp-dispatches'] == (1 if i == 0 else 0) and
+                          counters['sp-invocations'] == (2 if i == 0 else 0) and
+                          counters['sp-faults'] == counters['dma-faults'] == (0 if i == 0 else 1) and
+                          translation['input_descriptor_element_bytes'] == 4 and
+                          translation['input_descriptor_start_texels'] == 13 and
+                          translation['input_view_bytes'] == 16 and fault['fsr'] == load_fsr[i] and
+                          (i == 0 or (fault['far'] == load_far[i] and not (fault['fsynr0'] & 16))),
+                          'U16 LDIB actual counts, units, output or read fault differs')
+              for key in ('oem_firmware_used', 'host_gpu_used', 'physical_gpu_qualified',
+                          'linux_gpu_boot_qualified', 'pm4_compute_handler_qualified',
+                          'cpu_irq_delivery_observed', 'qtest_write_bus_return_observed',
+                          'physical_buffer_read_atomicity_qualified',
+                          'robust_out_of_range_behavior_qualified', 'exact_read_prefix_observed'):
+                  require(ldib_u16.get(key) is False, 'U16 LDIB scope grew: ' + key)
+              report.update(owned_ldib_u16_verified=True, owned_ldib_u16_report=capture['identity'],
+                            owned_ldib_u16_cases=ldib_u16_cases, owned_ldib_u16_check_count=52,
+                            owned_ldib_u16_instruction_counts=load_instructions,
+                            owned_ldib_u16_read_bytes=load_bytes,
+                            owned_ldib_u16_written_bytes=output_bytes)
               raw, capture = snapshot(out / 'stib-u16-owned/report.json', 128 * 1024)
               stib = json.loads(raw)
               stib_cases = ['r16-buffer', 'r32-buffer', 'output-readonly', 'output-unmapped-prefix']
               require(stib.get('schema') == 'tb371fc-adreno-stib-u16-owned-v1' and
                       stib.get('passed') is True and stib.get('source_and_elf_retained') is True and
-                      stib['sources'] == before and stib['qemu'] == elfs['qemu-system-aarch64'] and
+                      stib['sources'] == stib_before and stib['qemu'] == elfs['qemu-system-aarch64'] and
                       [row['name'] for row in stib['cases']] == stib_cases,
                       'U16 STIB whole-run identity or case list differs')
               expected_bytes = [16, 16, 0, 12]
