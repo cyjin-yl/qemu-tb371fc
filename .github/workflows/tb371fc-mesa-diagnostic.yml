@@ -120,6 +120,13 @@ jobs:
           PROPERTY CS_FIXED_BLOCK_DEPTH 1
           END
           EOF
+          cat >diagnostic-logs/desktop.comp <<'EOF'
+          #version 430
+          layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+          void main() {
+              uint value = gl_WorkGroupID.x;
+          }
+          EOF
 
           run_case() {
             name="$1"
@@ -158,6 +165,7 @@ jobs:
           run_case debug-split-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" -g 650
           run_case debug-long-no-ssbo 650 "$PWD/diagnostic-logs/no-ssbo.comp" --gpu=650
           run_case debug-tgsi 650 "$PWD/diagnostic-logs/noop.tgsi" --gpu=650
+          run_case debug-desktop 650 "$PWD/diagnostic-logs/desktop.comp" --gpu=650
           exe="$release_exe"
           run_case baseline-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
