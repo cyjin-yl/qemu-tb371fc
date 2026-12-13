@@ -220,8 +220,23 @@ The denied case retains the three already completed instructions
 (group move, coordinate multiply, LDIB), faults before committing the
 first COV, publishes no output, and remains stopped on an additional
 bounded step. CP/RBBM error-status checks are separate from CPU interrupt
-delivery. Descriptor DMA is not counted as a payload read or described
-as a new single-DMA guarantee.
+delivery. For this non-DMA encoding denial, the board first records
+CP_HW_FAULT (bit 2); the failed GPU register write then faults the SQE,
+whose return records CP_UCODE_ERROR (bit 1). The status is their OR,
+0x6, rather than the DMA AHB-error bit 5. Both layers retain RBBM bit 9
+and busy state; the SQE stops on the failed dispatch write before the
+success events and final wait. The bounded stdout includes the already
+captured CP/RBBM/busy values for checking this contract in an actual run.
+Descriptor DMA is not counted as a payload read or described as a new
+single-DMA guarantee.
+
+The initial ordinary CI attempt for
+`b37676f4d9b0dfe5a64fbb051bb54e786e0107ff` failed the joint
+CP/RBBM/busy/PC assertion in `unsigned-pair-denied`. Its finite stdout
+did not print the captured CP interrupt, RBBM interrupt or busy values.
+Consequently 0x6 above is a source-derived expectation, not an observed
+status value from that attempt. The corrected run must check the actual
+captured values; this source fix does not claim that it has passed.
 
 The 16-word sequence, counts and expected output are test assertions,
 not a claim that this unexecuted source candidate already passed them.

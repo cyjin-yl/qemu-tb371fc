@@ -274,7 +274,7 @@ def run_case(qemu, out, payload, mode):
                   counters["sp-faults"] == 1 and counters["dma-faults"] == 0 and
                   fault == {"fsr": 0x400, "far": 0, "fsynr0": 0})
             check("denied-dispatch-raises-only-error-status-and-no-success-event",
-                  result["cp_interrupt"] == (1 << 5) and
+                  result["cp_interrupt"] == ((1 << 2) | (1 << 1)) and
                   result["rbbm_interrupt"] == (1 << 9) and result["rbbm_busy"] != 0 and
                   counters["firmware-pc"] != wait_pc)
             before = (counters, fault, actual)
@@ -362,6 +362,9 @@ def main():
                       "case_outputs": [{"name": row["name"], "passed": row["passed"],
                                         "committed_output_bytes": row.get("committed_output_bytes"),
                                         "sp_register_control": row.get("sp_register_control"),
+                                        "cp_interrupt": row.get("cp_interrupt"),
+                                        "rbbm_interrupt": row.get("rbbm_interrupt"),
+                                        "rbbm_busy": row.get("rbbm_busy"),
                                         "output_view_hex": row.get("output_view_hex"),
                                         "counters": row.get("counters"), "smmu_fault": row.get("smmu_fault")}
                                        for row in report["cases"]]}, sort_keys=True))
