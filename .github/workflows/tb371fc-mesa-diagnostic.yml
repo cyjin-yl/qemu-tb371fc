@@ -99,6 +99,13 @@ jobs:
               uint value = gl_WorkGroupID.x;
           }
           EOF
+          cat >diagnostic-logs/noop.tgsi <<'EOF'
+          COMP
+          PROPERTY CS_FIXED_BLOCK_WIDTH 1
+          PROPERTY CS_FIXED_BLOCK_HEIGHT 1
+          PROPERTY CS_FIXED_BLOCK_DEPTH 1
+          END
+          EOF
 
           run_case() {
             name="$1"
@@ -136,6 +143,7 @@ jobs:
           run_case debug-long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
           run_case debug-split-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" -g 650
           run_case debug-long-no-ssbo 650 "$PWD/diagnostic-logs/no-ssbo.comp" --gpu=650
+          run_case debug-tgsi 650 "$PWD/diagnostic-logs/noop.tgsi" --gpu=650
           exe="$release_exe"
           run_case baseline-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
