@@ -216,6 +216,11 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
 const char *adreno_ir3_status_name(AdrenoIR3Status status);
 
 /*
+ * COV.u8s16/u8s32 sign-extends the low source byte in normal ordinary-GPR
+ * form only: half source and half/full destination, with LAST/repeat/SRC_R.
+ * Immediate, constant, relative and special/shared-register forms of those
+ * two pairs remain unsupported. Existing conversion forms are unchanged.
+ *
  * Synchronous per-fiber cat0/1/2/3 execution and 32-bit STL/LDL with actual A6xx
  * encodings, plus A6xx LDG/STG and LDG.A/STG.A through global_ops (1..4
  * components; 16/32-bit loads and 8/16/32-bit stores). Bindless immediate-index

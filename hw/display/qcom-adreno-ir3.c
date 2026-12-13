@@ -395,6 +395,11 @@ static AdrenoIR3Status convert(uint32_t value, unsigned from, unsigned to,
     unsigned to_bits = type_half(to) ? 16 : 32;
     uint32_t raw = value & width_mask(type_half(from));
 
+    /* Mesa's signed 8-bit conversions use TYPE_U8 as the source encoding. */
+    if (from == U8 && (to == S16 || to == S32)) {
+        *result = (uint32_t)signed_value(value, 8) & width_mask(type_half(to));
+        return ADRENO_IR3_RUNNING;
+    }
     if (from > S32 || to > S32) {
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -549,16 +554,29 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
     unsigned form = field(word, 53, 2), repeat = field(word, 40, 2);
     unsigned round = field(word, 55, 2);
     uint32_t source = word;
+    bool signed_byte = from == U8 && (to == S16 || to == S32);
 
     if (field(word, 57, 2) || field(word, 42, 1) ||
-        from > S32 || to > S32 || form == 3) {
+        (!signed_byte && (from > S32 || to > S32)) || form == 3) {
         return ADRENO_IR3_UNSUPPORTED;
+    }
+    /* Only the normal ordinary-GPR subset is established for these pairs. */
+    if (signed_byte && (form || (source & 0x800) || field(word, 49, 1))) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (signed_byte && (source & ~0x4ffU)) {
+        return ADRENO_IR3_BAD_ENCODING;
     }
     for (unsigned i = 0; i <= repeat; i++) {
         uint32_t value, result;
         int64_t index;
         AdrenoIR3Status status = ADRENO_IR3_RUNNING;
         unsigned increment = field(word, 43, 1) ? i : 0;
+        if (signed_byte &&
+            (!gpr_available(s, (source & 255) + increment, true) ||
+             !gpr_available(s, field(word, 32, 8) + i, type_half(to)))) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
         if (form == 2) {
             value = source;
         } else if (form == 1) {

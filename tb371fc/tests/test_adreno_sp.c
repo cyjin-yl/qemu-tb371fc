@@ -1565,6 +1565,108 @@ static void bindless_half_load_composed_group_failure(void)
     passed++;
 }
 
+/* Signed byte COVs consume low bytes of real U16 LDIB inputs, without byte loads. */
+static void signed_byte_cov_dispatch(void)
+{
+    const uint32_t one[] = { 1, 1, 1 }, two[] = { 2, 1, 1 };
+    static const uint64_t original_code[] = {
+        UINT64_C(0x200cc004000000d4),
+        UINT64_C(0x5610000420040004),
+        UINT64_C(0xc02400200461b100), /* LDIB.U16 half32..35,full4,descriptor0 */
+        UINT64_C(0x2019003000000020), /* U8 -> S16 half48,half32 */
+        UINT64_C(0x2011400800000030), /* S16 -> S32 full8,half48 */
+        UINT64_C(0x2019003100000021),
+        UINT64_C(0x2011400900000031),
+        UINT64_C(0x2019400a00000022), /* U8 -> S32 full10,half34 */
+        UINT64_C(0x2019400b00000023),
+        UINT64_C(0x204cc00c67890060), /* full12/13 = DATA_VA + 96 */
+        UINT64_C(0x204cc00d00000005),
+        UINT64_C(0x200cc00e000000d4),
+        UINT64_C(0x5610000e2010000e),
+        UINT64_C(0x4210000c000e000c),
+        UINT64_C(0xc0c6190004800010),
+        END,
+    };
+    static const uint16_t values[] = {
+        0xa500, 0xff7f, 0x0080, 0xffff, 0xab01, 0xcdfe, 0x0180, 0x8001,
+    };
+    static const uint32_t results[] = {
+        0, 127, 0xffffff80, 0xffffffff, 1, 0xfffffffe, 0xffffff80, 1,
+    };
+    static const uint8_t wanted[] = {
+        0, 0, 0, 0, 0x7f, 0, 0, 0, 0x80, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        1, 0, 0, 0, 0xfe, 0xff, 0xff, 0xff, 0x80, 0xff, 0xff, 0xff, 1, 0, 0, 0,
+    };
+    CHECK(DATA_VA == UINT64_C(0x567890000));
+    CHECK(sizeof(original_code) / sizeof(original_code[0]) == 16);
+    for (unsigned mode = 0; mode < 3; mode++) {
+        bool merged = mode != 1, denied = mode == 2;
+        Fixture *f = fixture();
+        shape(f, one, two, 1);
+        /* 32 full vec4; split mode additionally declares 16 half vec4 = 64 halves. */
+        wr(f, ADRENO_SP_CS_CTRL0, merged ? 0x80001000 : 0x1020);
+        uint64_t code[16];
+        memcpy(code, original_code, sizeof(code));
+        if (denied) {
+            code[3] = UINT64_C(0x2018803000000020); /* U8 -> U16 stays unsupported. */
+        }
+        program(f, code, 16);
+        ldib_buffer_descriptor(f, 0x4b, 3, 4);
+        for (unsigned i = 0; i < 8; i++) {
+            f->data_memory[76 + i * 2] = values[i];
+            f->data_memory[77 + i * 2] = values[i] >> 8;
+        }
+        memset(f->data_permissions, 1, 96);
+        memset(f->data_permissions + 96, 2, 32);
+        uint8_t original[128];
+        memcpy(original, f->data_memory, sizeof(original));
+        AdrenoSPResult r;
+        CHECK(dispatch(f, &r) == (denied ? ADRENO_SP_IR3_FAULT : ADRENO_SP_COMPLETE));
+        CHECK(r.config.merged_regs == merged && r.config.sp_ctrl0 ==
+              (merged ? UINT32_C(0x80001000) : UINT32_C(0x1020)));
+        CHECK(r.groups_started == (denied ? 1 : 2) && r.invocations_started == r.groups_started);
+        CHECK(r.groups_completed == (denied ? 0 : 2) && r.invocations_completed == r.groups_completed);
+        CHECK(r.instructions == (denied ? 3 : 32) && f->finishes == r.groups_started);
+        CHECK(r.global_loads == (denied ? 1 : 2) && r.global_bytes_read == (denied ? 8 : 16));
+        CHECK(r.global_stores == (denied ? 0 : 2) && r.global_bytes_written == (denied ? 0 : 32));
+        CHECK(f->data_reads == (denied ? 2 : 4) && f->data_writes == (denied ? 0 : 2));
+        CHECK(!memcmp(f->data_memory, original, 96));
+        CHECK(!memcmp(f->data_memory + 96, denied ? original + 96 : wanted, 32));
+        for (unsigned g = 0; g < (denied ? 1U : 2U); g++) {
+            const AdrenoIR3State *s = &f->group[g].fibers[0];
+            CHECK(s->full_reg_count == 128 && s->half_reg_count == (merged ? 192 : 64));
+            CHECK(s->r[4] == g * 4);
+            for (unsigned i = 0; i < 4; i++) {
+                uint32_t half;
+                CHECK(adreno_ir3_reg_read(s, 32 + i, true, &half));
+                CHECK(half == values[g * 4 + i]);
+                CHECK(s->r[8 + i] == (denied ? UINT32_C(0x1234f00d) : results[g * 4 + i]));
+            }
+            if (!denied) {
+                for (unsigned i = 0; i < 2; i++) {
+                    uint32_t half;
+                    CHECK(adreno_ir3_reg_read(s, 48 + i, true, &half));
+                    CHECK(half == (results[g * 4 + i] & 0xffff));
+                }
+            }
+            CHECK(s->r[25] == 0x1234f00d && s->h[50] == 0xa1b2 && s->h[51] == 0xa1b2);
+            CHECK(!s->ibo_ops && !s->global_ops && !s->ibo_opaque && !s->global_opaque);
+        }
+        if (denied) {
+            AdrenoIR3State *s = &f->group[0].fibers[0];
+            CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_group[0] == 0);
+            CHECK(!r.fault_fiber && r.fault_pc == 3 && r.fault_instruction == code[3]);
+            CHECK(!r.fault_write && !r.fault_address && !r.fault_bytes_completed);
+            CHECK(s->pc == 3 && s->executed == 3 && s->r[24] == 0x1234f00d);
+            CHECK(s->h[48] == 0xa1b2 && s->h[49] == 0xa1b2);
+            CHECK(adreno_ir3_step(s, END, 16) == ADRENO_IR3_UNSUPPORTED);
+            CHECK(f->data_reads == 2 && !f->data_writes);
+        }
+        destroy(f);
+    }
+    passed++;
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 1 || argc == 2);
@@ -1591,6 +1693,7 @@ int main(int argc, char **argv)
     bindless_half_load_views_and_banks();
     bindless_half_load_scope_and_read_faults();
     bindless_half_load_composed_group_failure();
+    signed_byte_cov_dispatch();
     if (argc == 2) {
         original_zap(argv[1]);
     }
