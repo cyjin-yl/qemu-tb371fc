@@ -3,11 +3,7 @@ name: A650 owned bindless and signed-byte conversion execution
 on:
   push:
     branches:
-      - codex/adreno-ldib-20261213-847964cc
-      - codex/adreno-stib-u16-20261213-847964cc
-      - codex/adreno-ldib-u16-20261213-847964cc
-      - codex/adreno-cov-u8-signed-20261213-847964cc
-      - codex/adreno-cov-u8-immediate-20261213-847964cc
+      - codex/adreno-cat3-owned-20261213-847964cc
     paths:
       - 'hw/display/qcom-adreno-ir3.c'
       - 'include/hw/display/qcom-adreno-ir3.h'
@@ -46,6 +42,8 @@ on:
       - 'tb371fc/docs/adreno-a650-ldib-u16.md'
       - 'tb371fc/tests/test_adreno_a650_cov_u8_signed.py'
       - 'tb371fc/docs/adreno-a650-cov-u8-signed.md'
+      - 'tb371fc/docs/adreno-a650-clz-s.md'
+      - 'tb371fc/docs/adreno-a650-cat3-bitwise.md'
       - '.github/workflows/tb371fc-adreno-ldib.yml'
 
 permissions:
@@ -86,6 +84,14 @@ jobs:
           helper['require'](source['head'] == expected and len(source['files']) == 47,
                             'triggering commit or selected source count differs')
           (out / 'source-before.json').write_text(json.dumps(source, sort_keys=True, indent=2) + '\n')
+          extra_docs = ('tb371fc/docs/adreno-a650-clz-s.md',
+                        'tb371fc/docs/adreno-a650-cat3-bitwise.md')
+          helper['require'](set(extra_docs).isdisjoint(source['files']), 'duplicate extra source capture')
+          extended_source = {**source, 'files': {**source['files'],
+                             **{p: helper['snapshot'](Path.cwd() / p, 4 * 1024 * 1024)[1]
+                                for p in extra_docs}}}
+          helper['require'](len(extended_source['files']) == 49, 'extended source closure differs')
+          (out / 'extended-source-before.json').write_text(json.dumps(extended_source, sort_keys=True, indent=2) + '\n')
           ldib_u16 = ldib_u16_helper['source_snapshot'](Path.cwd())
           helper['require'](ldib_u16['head'] == source['head'] and ldib_u16['tree'] == source['tree'] and
                             len(ldib_u16['files']) == 45 and
@@ -255,7 +261,7 @@ jobs:
               'ir3_verified': False, 'sp_verified': False, 'owned_ldl_verified': False,
               'owned_local_atomic_verified': False, 'owned_ldib_verified': False,
               'owned_stib_u16_verified': False, 'owned_ldib_u16_verified': False,
-              'owned_cov_u8_signed_verified': False,
+              'owned_cov_u8_signed_verified': False, 'owned_alt_cat3_verified': False,
               'physical_signed_conversion_qualified': False,
               'unsigned_u8_conversion_qualified': False, 'byte_global_load_qualified': False,
               'physical_halfword_atomicity_qualified': False,
@@ -281,6 +287,15 @@ jobs:
               ldib_u16_helper = runpy.run_path('tb371fc/tests/test_adreno_a650_ldib_u16.py', run_name='ldib_u16_final_retention')
               cov_helper = runpy.run_path('tb371fc/tests/test_adreno_a650_cov_u8_signed.py', run_name='cov_final_retention')
               require(cov_helper['source_snapshot'](Path.cwd()) == before, 'source final retention differs')
+              extended_before = json.loads((out / 'extended-source-before.json').read_bytes())
+              extra_docs = ('tb371fc/docs/adreno-a650-clz-s.md',
+                            'tb371fc/docs/adreno-a650-cat3-bitwise.md')
+              extended_final = {**before, 'files': {**before['files'],
+                                **{p: snapshot(Path.cwd() / p, 4 * 1024 * 1024)[1]
+                                   for p in extra_docs}}}
+              require(set(extra_docs).isdisjoint(before['files']) and
+                      len(extended_before['files']) == 49 and extended_final == extended_before,
+                      'extended source final retention differs')
               ldib_u16_before = json.loads((out / 'ldib-u16-source-before.json').read_bytes())
               require(ldib_u16_helper['source_snapshot'](Path.cwd()) == ldib_u16_before,
                       'U16 LDIB selected sources changed')
@@ -300,7 +315,7 @@ jobs:
               roq_before = json.loads((out / 'roq-source-before.json').read_bytes())
               require(legacy['roq_source_snapshot'](Path.cwd()) == roq_before,
                       'ROQ selected sources changed')
-              report.update(source_retained=True, source=before)
+              report.update(source_retained=True, source=extended_before)
               elfs = json.loads((out / 'executables-before.json').read_bytes())
               for name in ('qemu-system-aarch64', 'adreno-ir3', 'adreno-sp',
                        'adreno-sqe-roq', 'adreno-sqe-register-stream'):
@@ -317,16 +332,16 @@ jobs:
                       require(not stderr, name + ' has unexpected stderr')
                   if name == 'ir3-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'IR3 native execution: 43 groups passed; original A6xx words, '
+                          'IR3 native execution: 45 groups passed; original A6xx words, '
                           'register results, bounded faults, no renderer claim'],
-                          'forty-two previous plus one canonical-immediate IR3 group differs')
-                      report.update(ir3_verified=True, ir3_groups=43)
+                          'forty-four previous plus one alternate-cat3 IR3 group differs')
+                      report.update(ir3_verified=True, ir3_groups=45)
                   if name == 'sp-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'SP/HLSQ compute: 24 groups passed; real register shapes, guest VA '
+                          'SP/HLSQ compute: 26 groups passed; real register shapes, guest VA '
                           'reads, persistent results and bounded faults'],
-                          'twenty-three previous plus one signed-byte COV SP group differs')
-                      report.update(sp_verified=True, sp_groups=24)
+                          'twenty-five previous plus one alternate-cat3 SP group differs')
+                      report.update(sp_verified=True, sp_groups=26)
                   if name == 'roq-c':
                       expected = ['cold-invalid', 'ib-ownership-progress', 'five-word-preflight',
                                   'failed-prefix-retention', 'halt-reset-start',
@@ -508,12 +523,13 @@ jobs:
               ldib = json.loads(raw)
               ldib_cases = ['readonly-inputs', 'descriptor-unmapped', 'payload-user-denied',
                             'payload-unmapped-prefix']
+              ldib_alt_cases = ['alt-cat3-merged', 'alt-cat3-split', 'alt-cat3-half-denied']
               require(ldib.get('schema') == 'tb371fc-adreno-ldib-owned-v1' and
                       ldib.get('passed') is True and ldib.get('source_and_elf_retained') is True and
                       ldib['sources'] == ldib_before and ldib['qemu'] == elfs['qemu-system-aarch64'] and
-                      [row['name'] for row in ldib['cases']] == ldib_cases,
+                      [row['name'] for row in ldib['cases']] == ldib_cases + ldib_alt_cases,
                       'LDIB whole-run identity or case list differs')
-              for row in ldib['cases']:
+              for row in ldib['cases'][:4]:
                   require(row.get('passed') is True and row.get('qemu_exit') == 0 and
                           len(row['checks']) == 12 and
                           all(x.get('passed') is True for x in row['checks']) and
@@ -522,6 +538,48 @@ jobs:
                           row.get('qtest_write_bus_return_observed') is False and
                           row.get('cpu_irq_delivery_observed') is False,
                           'LDIB case did not execute its complete predicates')
+              alt_rows = ldib['cases'][4:]
+              # Independent literal: group-major SHRM/SHLM/SHRG/SHLG/ANDG DWORDs.
+              # Rebuild both complete A5 pages, not just the old 32-byte view.
+              alt_output = bytes.fromhex(
+                  '8a001000a0001400febcdf08fadefd9aae005500'
+                  '0000000000000000ffffff7ffeffffffffffff7f')
+              require(len(alt_output) == 40, 'alternate reference length differs')
+              for i, row in enumerate(alt_rows):
+                  require(row.get('passed') is True and row.get('qemu_exit') == 0 and
+                          len(row['checks']) == 12 and
+                          all(x.get('passed') is True for x in row['checks']) and
+                          len({x['name'] for x in row['checks']}) == 12 and
+                          type(row['poll_count']) is int and 0 < row['poll_count'] <= 32 and
+                          row.get('qtest_write_bus_return_observed') is False and
+                          row.get('cpu_irq_delivery_observed') is False and
+                          row.get('exact_read_prefix_observed') is False,
+                          'alternate cat3 case did not execute its complete predicates')
+                  success = i < 2
+                  expected = bytearray([0xA5] * 8192)
+                  if success:
+                      expected[64:104] = alt_output
+                  require(row['output_view_hex'] == expected[64:104].hex() and
+                          row['output'] == helper['identity'](expected) and
+                          row['authored_ir3']['bytes'] == 128 and
+                          row['sp_register_control'] == (0x80001000 if i == 0 else 0x1000),
+                          'alternate cat3 actual 40-byte result, full guards or register bank differs')
+                  counters = row['counters']
+                  require(counters['sp-dispatches'] == (1 if success else 0) and
+                          counters['sp-invocations'] == (2 if success else 0) and
+                          counters['sp-instructions'] == (32 if success else 3) and
+                          counters['sp-global-bytes-read'] == (32 if success else 16) and
+                          counters['sp-global-bytes-written'] == (40 if success else 0) and
+                          counters['sp-faults'] == (0 if success else 1) and
+                          counters['dma-faults'] == 0 and
+                          all(counters[key] == 0 for key in
+                              ('unknown-reads', 'unknown-writes', 'raster-draws', 'cache-events')),
+                          'alternate cat3 actual completion or payload counters differ')
+                  require(row['smmu_fault'] == {'fsr': 0x400, 'far': 0, 'fsynr0': 0} and
+                          row['cp_interrupt'] == (0 if success else 0x6) and
+                          row['rbbm_interrupt'] == (0 if success else 0x200) and
+                          (row['rbbm_busy'] == 0 if success else row['rbbm_busy'] != 0),
+                          'alternate cat3 visible success or SP-error status differs')
               for key in ('oem_firmware_used', 'host_gpu_used', 'physical_gpu_qualified',
                           'linux_gpu_boot_qualified', 'pm4_compute_handler_qualified',
                           'cpu_irq_delivery_observed', 'qtest_write_bus_return_observed',
@@ -529,7 +587,14 @@ jobs:
                           'robust_out_of_range_behavior_qualified', 'exact_read_prefix_observed'):
                   require(ldib.get(key) is False, 'LDIB scope grew: ' + key)
               report.update(owned_ldib_verified=True, owned_ldib_report=capture['identity'],
-                            owned_ldib_cases=ldib_cases, owned_ldib_check_count=48)
+                            owned_ldib_cases=ldib_cases + ldib_alt_cases, owned_ldib_check_count=84,
+                            owned_alt_cat3_verified=True, owned_alt_cat3_cases=ldib_alt_cases,
+                            owned_alt_cat3_check_count=36,
+                            owned_alt_cat3_instruction_counts=[r['counters']['sp-instructions'] for r in alt_rows],
+                            owned_alt_cat3_read_bytes=[r['counters']['sp-global-bytes-read'] for r in alt_rows],
+                            owned_alt_cat3_written_bytes=[r['counters']['sp-global-bytes-written'] for r in alt_rows],
+                            owned_alt_cat3_output_hex=[r['output_view_hex'] for r in alt_rows],
+                            owned_alt_cat3_output_identities=[r['output'] for r in alt_rows])
               raw, capture = snapshot(out / 'atomic-owned/report.json', 128 * 1024)
               atomic = json.loads(raw)
               atomic_cases = ['local-atomic-tickets', 'output-readonly', 'output-unmapped-prefix']
