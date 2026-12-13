@@ -2620,6 +2620,211 @@ static void signed_clz_full32(void)
     passed++;
 }
 
+/*
+ * Fixed-ISA authored alternate cat3 words, not captured Mesa machine code.
+ * src1 is the shift/mask, src2 the value, src3 the final AND/OR operand.
+ */
+static void alternate_cat3_bitwise_full32(void)
+{
+    static const uint64_t words[] = {
+        UINT64_C(0x6400840400022000), /* SHRM r1.x,r0.x,r0.y,r0.z */
+        UINT64_C(0x6480840400022000), /* SHLM */
+        UINT64_C(0x6500840400022000), /* SHRG */
+        UINT64_C(0x6580840400022000), /* SHLG */
+        UINT64_C(0x6600840400022000), /* ANDG */
+    };
+    static const struct {
+        uint32_t a, b, c, result[5];
+    } values[] = {
+        { 4, 0x89abcdef, 0x005500aa,
+          { 0x0010008a, 0x001400a0, 0x08dfbcfe, 0x9afddefa, 0x005500ae } },
+        { 31, 0x80000001, 0x7ffffffe,
+          { 0, 0, 0x7fffffff, 0xfffffffe, 0x7fffffff } },
+        { 0, UINT32_MAX, 0,
+          { 0, 0, UINT32_MAX, UINT32_MAX, 0 } },
+        { 0, 0, UINT32_MAX,
+          { 0, 0, UINT32_MAX, UINT32_MAX, UINT32_MAX } },
+        { 32, 0x12345678, 0xff00ff00,
+          { 0x12005600, 0x12005600, 0xff34ff78, 0xff34ff78, 0xff00ff20 } },
+        { 33, 0x80000001, 0x000000ff,
+          { 0, 2, 0x400000ff, 0x000000ff, 0x000000ff } },
+        { UINT32_MAX, 0x80000001, UINT32_MAX,
+          { 1, 0x80000000, UINT32_MAX, UINT32_MAX, UINT32_MAX } },
+        { 0xf0f0f004, 0x89abcdef, 0x005500aa,
+          { 0x0010008a, 0x001400a0, 0x08dfbcfe, 0x9afddefa, 0x80f5c0ae } },
+    };
+    static const struct {
+        uint64_t word;
+        uint32_t second;
+    } one_source_repeat[] = {
+        { UINT64_C(0x66020d0c00082000), 0x130 }, /* SRC1_R */
+        { UINT64_C(0x6602050c0008a000), 0x10c }, /* SRC2_R */
+        { UINT64_C(0x6602050c20082000), 0x203 }, /* SRC3_R */
+    };
+    static const struct {
+        uint64_t word;
+        unsigned full_vec4;
+        AdrenoIR3Status status;
+    } denied[] = {
+        { UINT64_C(0x6400800400022000), 48, ADRENO_IR3_UNSUPPORTED }, /* half */
+        { UINT64_C(0x6400c40400022000), 48, ADRENO_IR3_UNSUPPORTED }, /* DST_CONV */
+        { UINT64_C(0x6400840400026000), 48, ADRENO_IR3_UNSUPPORTED }, /* SRC1_NEG */
+        { UINT64_C(0x6400840440022000), 48, ADRENO_IR3_UNSUPPORTED }, /* SRC2_NEG */
+        { UINT64_C(0x6400840480022000), 48, ADRENO_IR3_UNSUPPORTED }, /* SRC3_NEG */
+        { UINT64_C(0x6400840400023000), 48, ADRENO_IR3_UNSUPPORTED }, /* src1 immediate */
+        { UINT64_C(0x6400840410022000), 48, ADRENO_IR3_UNSUPPORTED }, /* src3 immediate */
+        { UINT64_C(0x6400840400022800), 48, ADRENO_IR3_UNSUPPORTED }, /* src1 relative GPR */
+        { UINT64_C(0x6400840408022000), 48, ADRENO_IR3_UNSUPPORTED }, /* src3 relative GPR */
+        { UINT64_C(0x6400840400022c00), 48, ADRENO_IR3_UNSUPPORTED }, /* src1 relative constant */
+        { UINT64_C(0x640084040c022000), 48, ADRENO_IR3_UNSUPPORTED }, /* src3 relative constant */
+        { UINT64_C(0x64008404000220c0), 48, ADRENO_IR3_UNSUPPORTED }, /* src1 shared */
+        { UINT64_C(0x6460040400022000), 48, ADRENO_IR3_UNSUPPORTED }, /* src2 shared */
+        { UINT64_C(0x6400840400c02000), 48, ADRENO_IR3_UNSUPPORTED }, /* src3 shared */
+        { UINT64_C(0x640084c000022000), 48, ADRENO_IR3_UNSUPPORTED }, /* dst shared */
+        { UINT64_C(0x64008404000220f8), 48, ADRENO_IR3_UNSUPPORTED }, /* predicate source */
+        { UINT64_C(0x647a040400022000), 48, ADRENO_IR3_UNSUPPORTED }, /* address source */
+        { UINT64_C(0x6400840400e02000), 48, ADRENO_IR3_UNSUPPORTED }, /* special gap */
+        { UINT64_C(0x640084f800022000), 48, ADRENO_IR3_UNSUPPORTED }, /* predicate dst */
+        { UINT64_C(0x64008d04000220bf), 48, ADRENO_IR3_UNSUPPORTED }, /* repeated src1 enters shared */
+        { UINT64_C(0x645f85040002a000), 48, ADRENO_IR3_UNSUPPORTED }, /* repeated src2 enters shared */
+        { UINT64_C(0x6400850420bf2000), 48, ADRENO_IR3_UNSUPPORTED }, /* repeated src3 enters shared */
+        { UINT64_C(0x640085bf00022000), 48, ADRENO_IR3_UNSUPPORTED }, /* repeated dst enters shared */
+        { UINT64_C(0x6400840400022100), 48, ADRENO_IR3_BAD_ENCODING },
+        { UINT64_C(0x6400840400022200), 48, ADRENO_IR3_BAD_ENCODING },
+        { UINT64_C(0x6400840401022000), 48, ADRENO_IR3_BAD_ENCODING },
+        { UINT64_C(0x6400840402022000), 48, ADRENO_IR3_BAD_ENCODING },
+        { UINT64_C(0x6400840000022004), 1, ADRENO_IR3_BAD_REGISTER }, /* src1 allocation */
+        { UINT64_C(0x6402040000022000), 1, ADRENO_IR3_BAD_REGISTER }, /* src2 allocation */
+        { UINT64_C(0x6400840000042000), 1, ADRENO_IR3_BAD_REGISTER }, /* src3 allocation */
+        { UINT64_C(0x6400840400022000), 1, ADRENO_IR3_BAD_REGISTER }, /* dst allocation */
+        { UINT64_C(0x64008d0000022003), 1, ADRENO_IR3_BAD_REGISTER }, /* late src1 */
+        { UINT64_C(0x640185000002a000), 1, ADRENO_IR3_BAD_REGISTER }, /* late src2 */
+        { UINT64_C(0x6400850020032000), 1, ADRENO_IR3_BAD_REGISTER }, /* late src3 */
+        { UINT64_C(0x6400850300022000), 1, ADRENO_IR3_BAD_REGISTER }, /* late dst */
+        { UINT64_C(0x6380840400022000), 48, ADRENO_IR3_UNSUPPORTED }, /* alt op7 */
+        { UINT64_C(0x6680840400022000), 48, ADRENO_IR3_UNSUPPORTED }, /* alt op13 */
+        { UINT64_C(0x6400800400020000), 48, ADRENO_IR3_UNSUPPORTED }, /* normal op8 */
+    };
+    for (unsigned merged = 0; merged < 2; merged++) {
+        for (unsigned op = 0; op < sizeof(words) / sizeof(words[0]); op++) {
+            for (unsigned i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
+                AdrenoIR3State s;
+                adreno_ir3_init(&s, NULL, 0, merged);
+                CHECK(adreno_ir3_configure_registers(&s, 2, 0));
+                s.r[0] = values[i].a;
+                s.r[1] = values[i].b;
+                s.r[2] = values[i].c;
+                s.r[7] = 0xa650cafe;
+                s.h[191] = 0xface;
+                single(&s, words[op]);
+                CHECK(s.r[0] == values[i].a && s.r[1] == values[i].b);
+                CHECK(s.r[2] == values[i].c && s.r[4] == values[i].result[op]);
+                if (merged) {
+                    CHECK(reg(&s, 8, true) == (values[i].result[op] & 0xffff));
+                    CHECK(reg(&s, 9, true) == values[i].result[op] >> 16);
+                }
+                CHECK(s.r[7] == 0xa650cafe && s.h[191] == 0xface);
+                CHECK(!s.scalar_instruction && !s.global_load_instructions &&
+                      !s.global_store_instructions);
+            }
+        }
+
+        AdrenoIR3State s;
+        adreno_ir3_init(&s, NULL, 0, merged);
+        s.r[0] = 4;
+        s.r[1] = 0x89abcdef;
+        s.r[2] = 0x005500aa;
+        single(&s, UINT64_C(0x6400840404022400)); /* LAST on both encoded sources */
+        CHECK(s.r[4] == 0x0010008a);
+
+        adreno_ir3_init(&s, NULL, 0, merged);
+        const uint32_t a[] = { 0x0f0f0f0f, 0xffff0000, 0xffff, UINT32_MAX };
+        const uint32_t b[] = { 0x12345678, 0x89abcdef, 0x89abcdef, 0 };
+        const uint32_t c[] = { 0xf0000000, 0x1234, 0xabcd0000, 0x55aa55aa };
+        const uint32_t result[] = { 0xf2040608, 0x89ab1234, 0xabcdcdef, 0x55aa55aa };
+        for (unsigned i = 0; i < 4; i++) {
+            s.r[i] = a[i];
+            s.r[4 + i] = b[i];
+            s.r[8 + i] = c[i];
+        }
+        single(&s, UINT64_C(0x66020f0c2008a000)); /* rpt3, all three sources increment */
+        for (unsigned i = 0; i < 4; i++) {
+            CHECK(s.r[i] == a[i] && s.r[4 + i] == b[i] && s.r[8 + i] == c[i]);
+            CHECK(s.r[12 + i] == result[i]);
+        }
+
+        for (unsigned i = 0; i < sizeof(one_source_repeat) / sizeof(one_source_repeat[0]); i++) {
+            adreno_ir3_init(&s, NULL, 0, merged);
+            s.r[0] = 0xf;
+            s.r[1] = 0xf0;
+            s.r[4] = 0x33;
+            s.r[5] = 0xcc;
+            s.r[8] = 0x100;
+            s.r[9] = 0x200;
+            single(&s, one_source_repeat[i].word);
+            CHECK(s.r[12] == 0x103 && s.r[13] == one_source_repeat[i].second);
+        }
+
+        adreno_ir3_init(&s, NULL, 0, merged);
+        s.r[191] = 0x89abcdef;
+        single(&s, UINT64_C(0x665f850400bf20bf)); /* rpt1, fixed last ordinary sources */
+        CHECK(s.r[4] == 0x89abcdef && s.r[5] == 0x89abcdef);
+        CHECK(s.r[191] == 0x89abcdef);
+
+        adreno_ir3_init(&s, NULL, 0, merged);
+        s.r[0] = 4;
+        s.r[1] = 0x89abcdef;
+        s.r[2] = 0x005500aa;
+        single(&s, UINT64_C(0x660084bf00022000)); /* last ordinary destination */
+        CHECK(s.r[191] == 0x005500ae);
+
+        adreno_ir3_init(&s, NULL, 0, merged);
+        s.r[0] = 0x80000000;
+        s.r[1] = 1;
+        s.r[8] = 1;
+        s.r[9] = UINT32_MAX;
+        single(&s, UINT64_C(0x640005010009a008)); /* read next-state src2 on the second repeat */
+        CHECK(s.r[0] == 0x80000000 && s.r[1] == 0x40000000 && s.r[2] == 0x20000000);
+
+        adreno_ir3_init(&s, NULL, 0, merged);
+        s.r[0] = 0xaaaa1111;
+        s.r[1] = 1;
+        s.r[2] = 0xbbbb2222;
+        single(&s, UINT64_C(0x6480800400020000)); /* normal op9 remains SEL_B32 */
+        CHECK(s.r[4] == 0xaaaa1111);
+
+        for (unsigned i = 0; i < sizeof(denied) / sizeof(denied[0]); i++) {
+            uint32_t shared[ADRENO_IR3_SHARED_DWORDS];
+            memset(shared, 0xa5, sizeof(shared));
+            adreno_ir3_init(&s, constants, 2048, merged);
+            CHECK(adreno_ir3_configure_registers(&s, denied[i].full_vec4, 0));
+            for (unsigned j = 0; j < ADRENO_IR3_GPRS; j++) {
+                s.r[j] = 0xa6500000 + j;
+                s.h[j] = 0xcafe;
+            }
+            s.address[0] = 7;
+            s.predicate[0] = 1;
+            s.shared_registers = shared;
+            s.shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+            adreno_ir3_set_scalar_alu(&s, true);
+            AdrenoIR3State before = s;
+            CHECK(adreno_ir3_step(&s, denied[i].word, 2) == denied[i].status);
+            CHECK(!s.pc && !s.executed && s.fault_instruction == denied[i].word);
+            CHECK(!memcmp(s.r, before.r, sizeof(s.r)));
+            CHECK(!memcmp(s.h, before.h, sizeof(s.h)));
+            CHECK(!memcmp(s.address, before.address, sizeof(s.address)));
+            CHECK(!memcmp(s.predicate, before.predicate, sizeof(s.predicate)));
+            CHECK(!s.scalar_instruction && s.status != ADRENO_IR3_WAIT_SCALAR);
+            for (unsigned j = 0; j < ADRENO_IR3_SHARED_DWORDS; j++) {
+                CHECK(shared[j] == 0xa5a5a5a5);
+            }
+            CHECK(adreno_ir3_step(&s, END, 2) == denied[i].status);
+            CHECK(s.fault_instruction == denied[i].word);
+        }
+    }
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -2666,6 +2871,7 @@ int main(void)
     signed_byte_cov_scope_and_repeat();
     signed_byte_cov_canonical_immediates();
     signed_clz_full32();
+    alternate_cat3_bitwise_full32();
     printf("IR3 native execution: %u groups passed; original A6xx words, "
            "register results, bounded faults, no renderer claim\n", passed);
     return 0;

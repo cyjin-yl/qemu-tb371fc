@@ -216,6 +216,12 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
 const char *adreno_ir3_status_name(AdrenoIR3Status status);
 
 /*
+ * Alternate cat3 SHRM/SHLM/SHRG/SHLG/ANDG support ordinary full32 GPRs
+ * for all three sources and the destination, including LAST and repeat/SRC_R
+ * within that bank. Shifts use the low five bits; ANDG uses the complete mask.
+ * Half, DST_CONV, source modifiers, non-GPR and special/shared forms remain
+ * unsupported. Normal cat3 decoding and scalar rendezvous are unchanged.
+ *
  * CLZ.S supports ordinary full32 GPR inputs and outputs, including LAST and
  * repeat/SRC_R within the ordinary bank. Zero and -1 return UINT32_MAX;
  * other inputs count leading bits equal to the sign bit. Half, DST_CONV,

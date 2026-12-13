@@ -1057,6 +1057,64 @@ static AdrenoIR3Status cat3_source(const AdrenoIR3State *s, unsigned encoded,
     }
 }
 
+/*
+ * A6xx alternate cat3 bitwise triops.  Bit42 is FULL here, not normal cat3 SAT.
+ * Keep this first subset in ordinary full32 GPRs; all three operands are real.
+ */
+static AdrenoIR3Status cat3_bitwise(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned op = field(word, 55, 4), repeat = field(word, 40, 2);
+    unsigned src1 = field(word, 0, 13), src2 = field(word, 47, 8);
+    unsigned src3 = field(word, 16, 13), dst = field(word, 32, 8);
+    unsigned r1 = field(word, 43, 1), r2 = field(word, 15, 1);
+    unsigned r3 = field(word, 29, 1);
+
+    if (op < 8 || op > 12 || !field(word, 42, 1) || field(word, 46, 1) ||
+        field(word, 14, 1) || field(word, 30, 1) || field(word, 31, 1) ||
+        (src1 & 0x1800) || (src3 & 0x1800)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if ((src1 | src3) & 0x300) {
+        return ADRENO_IR3_BAD_ENCODING;
+    }
+    /* LAST is a lifetime hint; exclude every special/shared register span. */
+    src1 &= 255;
+    src3 &= 255;
+    if (src1 + r1 * repeat >= ADRENO_IR3_GPRS ||
+        src2 + r2 * repeat >= ADRENO_IR3_GPRS ||
+        src3 + r3 * repeat >= ADRENO_IR3_GPRS ||
+        dst + repeat >= ADRENO_IR3_GPRS) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    for (unsigned i = 0; i <= repeat; i++) {
+        uint32_t a, b, c, result;
+        AdrenoIR3Status status = read_source(s, src1 + r1 * i, false, false, &a);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        status = read_source(s, src2 + r2 * i, false, false, &b);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        status = read_source(s, src3 + r3 * i, false, false, &c);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        switch (op) {
+        case 8: result = (b >> (a & 31)) & c; break; /* SHRM */
+        case 9: result = (b << (a & 31)) & c; break; /* SHLM */
+        case 10: result = (b >> (a & 31)) | c; break; /* SHRG */
+        case 11: result = (b << (a & 31)) | c; break; /* SHLG */
+        case 12: result = (b & a) | c; break; /* ANDG: no shift masking */
+        default: return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (!adreno_ir3_reg_write(s, dst + i, false, result)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
 {
     unsigned op = field(word, 55, 4), repeat = field(word, 40, 2);
@@ -1065,8 +1123,10 @@ static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
     unsigned kind = op == 7 ? MOD_FLOAT : op == 9 ? MOD_BITS : MOD_SIGNED;
 
     /* The bit13 alternate encoding denotes different instructions. */
-    if (field(word, 13, 1) || (op != 4 && op != 5 && op != 7 && op != 9) ||
-        (sat && op != 7)) {
+    if (field(word, 13, 1)) {
+        return cat3_bitwise(s, word);
+    }
+    if ((op != 4 && op != 5 && op != 7 && op != 9) || (sat && op != 7)) {
         return ADRENO_IR3_UNSUPPORTED;
     }
     for (unsigned i = 0; i <= repeat; i++) {
