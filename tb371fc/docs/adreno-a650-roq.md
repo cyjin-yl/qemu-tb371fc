@@ -1,9 +1,10 @@
-# A650 buffered IB progress reads
+# A650 buffered IB progress and MRB cursor reads
 
-This increment exposes existing SQE state through the two read-only
-`CP_ROQ_AVAIL_IB1/IB2` registers. It does not implement a new prefetch engine,
-produce a fence, acknowledge unsupported work, or run an OEM image. The source
-base is `4d1ef80939eb8b4c2c34c6f977e8174c882723be`.
+These increments expose existing SQE state through read-only IB ROQ and MRB
+cursor registers. They do not implement a new prefetch engine, produce a fence,
+acknowledge unsupported work, or run an OEM image. The ROQ source base is
+`4d1ef80939eb8b4c2c34c6f977e8174c882723be`; the MRB addition is based on
+`626d811db0312d946f86c7e1cfb58916560cd36d`.
 
 ## Source contract
 
@@ -93,16 +94,86 @@ individually enumerated. The triggering Git commit/tree binds the checkout.
 ## Normal CI
 
 `.github/workflows/tb371fc-adreno-roq.yml` runs only normal first-attempt pushes
-to `codex/adreno-roq-20261213-847964cc`. It uses the established minimal
+to `codex/adreno-roq-20261213-847964cc` or
+`codex/adreno-mrb-20261213-847964cc`. It uses the established minimal
 AArch64-system TB371FC configure recipe with Werror, compiles both the new C
 suite and unchanged register-stream suite with ASan/UBSan, runs the four owned
-integration cases, and reruns all fourteen unchanged owned PM4 fence cases.
+ROQ cases and four MRB cases, and reruns all fourteen unchanged owned PM4 fence cases.
 It never invokes the native SQE test entry that requires an external firmware
 file. No firmware download or input is introduced.
 
 The workflow checks exact suite names/counts and exit codes, retains the initial
 and final full source/executable identities, and caps its final JSON at 64 KiB.
-The new executable/query semantics remain authored until normal CI actually
-executes them. Neither these fixtures nor future passes establish OEM firmware
+The MRB extension remains authored until normal CI actually executes it. Neither these fixtures nor future passes establish OEM firmware
 boot, Linux graphics-driver boot, physical prefetch timing/capacity, rendering
 qualification, or host GPU acceleration.
+
+## MRB cursor addition
+
+The fixed XML above, lines 2389–2391, explicitly associates MRB with
+MEM_READ_ADDR / the SQE source interpretation of `$addr`.
+The mainline diagnostic register list and actual read loop provide an independent
+host-side use of these addresses:
+
+| Fixed 85d82 source | Complete bytes / SHA-256 | Relevant contract |
+| --- | --- | --- |
+| `drivers/gpu/drm/msm/adreno/a6xx_gpu_state.h` | 27848 / `2dc73306931956dc42cfbbcd7d55369473c71b35b942b1e2a30f70811c4633c3` | Lines 257–270 and 303–304 include the DWORD range 0x0928–0x093e. |
+| `drivers/gpu/drm/msm/adreno/a6xx_gpu_state.c` | 55451 / `5cf45822965b54a7d82dff15ca8bb086d1389fe95167ecfd9bab9fec3a28799d` | Lines 1107–1134 read each listed register. Lines 1314–1326 use CPU reads when the crashdumper is unavailable; lines 1565–1566 and 1596–1605 avoid the crashdumper when the SMMU is stalled. |
+
+These are conditional diagnostic paths, not evidence that a driver or complete
+GPU snapshot has run successfully in this model.
+
+| Register | DWORD / GX byte offset | Existing SQE control |
+| --- | --- | --- |
+| CP_MRB_BASE low | 0x0931 / 0x24c4 | C_MEM_BASE, 0x018 |
+| CP_MRB_BASE high | 0x0932 / 0x24c8 | C_MEM_BASE + 1, 0x019 |
+| CP_MRB_REM_SIZE | 0x0933 / 0x24cc | C_MEM_SIZE, 0x01a |
+
+Only the A650 read dispatcher changes. It returns the actual controls through
+the existing const getter; it does not add a SQE abstraction, state, property or
+migration field. Host and SQE writes to all three model registers remain
+unsupported. The previous ROQ and event-ts policies remain unchanged.
+
+There are two distinct read operations:
+
+- Reading these MMIO registers is a pure state query: no DMA, consumption,
+  scheduling, new IRQ, or fault retry.
+- Executing a SQE `$addr` read uses the actual data bus. A peek still performs
+  DMA and can fault, but leaves the cursor and count unchanged. A successful
+  non-peek read increments the 64-bit cursor by four and decrements the count.
+  Failed reads preserve the last committed cursor. Zero count fails before DMA.
+
+The three added C cases are `mrb-peek-consume-carry`,
+`mrb-fault-prefix`, and `mrb-halt-reset-start`.
+They reuse the same fixture and production SQE, adding an owned data-base field
+whose default remains the old IB address. The original five case bodies and
+assertions remain intact. Real callback counts distinguish a DMA-producing peek
+from a side-effect-free control query, including after a fault. Reset/start
+clear the controls and halt retains them.
+
+The four appended integration cases are `mrb-ownership`,
+`mrb-first-dma-fault`, `mrb-later-dma-fault`, and
+`mrb-sqe-write-refused`. The original four ROQ cases keep their original
+program, predicates and five-page mappings. Only MRB cases add two IOVA pages,
+0xfffff000 and 0x100000000, translated to different physical pages with the
+unchanged 39-bit SMMU configuration. The real SQE first peeks at 0xfffffffc;
+after a committed consume the cursor carries into 0x0000000100000000.
+An absent first page makes the peek itself fault; an absent second page preserves
+the successful first consume. Scratch observations come from the executed
+program, including reads through the SQE register stream. Host writes never
+supply expected cursor or scratch results.
+
+The new integration checks total 13, 8, 12 and 9 respectively. Alongside the
+original 36 checks this is 78 checks in eight QEMU cases; the C TAP plan is eight
+cases. The unchanged register-stream and fourteen PM4 cases remain required.
+Query checks preserve cursor, PC/steps, DMA-fault count, FSR/FAR and guest memory.
+As in the ROQ cases, write rejection is observed through dispatch counters and
+unchanged state, not a QTest bus-return claim.
+
+The low and high cursor DWORDs are separate reads. These fixtures stop the guest
+while sampling and do not establish an atomic live 64-bit snapshot. The carry
+case covers the 4 GiB boundary only; the existing G_ADDR path has no general
+UINT64_MAX overflow guard, and this change does not add or claim one.
+CP_ROQ_MRB_STAT / CP_ROQ_AVAIL_MRB, physical prefetch, queue capacity and timing
+remain unimplemented or unqualified. No completion is inferred from the MRB
+cursor, RB pointer or successful memory read.

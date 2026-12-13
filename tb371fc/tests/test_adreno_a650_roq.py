@@ -30,6 +30,9 @@ CODEVA, RINGVA, SHADOWVA = 0x1000, 0x10000, 0x20000
 IB1VA, IB2VA = 0x50000, 0x60000
 GUARD, WORD1, WORD2 = 0x5A650A5A, 0x13579BDF, 0x2468ACE0
 CASES = ("ownership", "first-dma-fault", "partial-dma-fault", "sqe-write-refused")
+MRB_CASES = ("mrb-ownership", "mrb-first-dma-fault",
+             "mrb-later-dma-fault", "mrb-sqe-write-refused")
+MRB_LOW, MRB_HIGH, MRB_BEGIN = 0xFFFFF000, 0x100000000, 0xFFFFFFFC
 REPORT_CAP = 128 * 1024
 SOURCE_FILES = (
     "hw/arm/qcom-adreno-a650.c", "include/hw/arm/qcom-adreno-a650.h",
@@ -172,12 +175,17 @@ def program(mode):
 
 def page_tables(rig, mode):
     virtual = (CODEVA, RINGVA, SHADOWVA, IB1VA, IB2VA)
+    if mode in MRB_CASES:
+        virtual += (MRB_LOW, MRB_HIGH)
     pages = {va: MEMORY + index * 4096 for index, va in enumerate(virtual)}
     for pa in pages.values():
         rig.write(pa, bytes(4096))
     tables = {(): (TABLES, bytearray(4096))}
     for va, pa in pages.items():
         if mode == "first-dma-fault" and va == IB1VA:
+            continue
+        if ((mode == "mrb-first-dma-fault" and va == MRB_LOW) or
+                (mode == "mrb-later-dma-fault" and va == MRB_HIGH)):
             continue
         indices = ((va >> 30) & 511, (va >> 21) & 511, (va >> 12) & 511)
         for depth in range(2):
@@ -361,6 +369,219 @@ def run_case(qemu, out, payload, mode):
     return result
 
 
+def mrb_program(mode):
+    a = Afuc()
+
+    def control(reg, value):
+        a.imm(2, value)
+        a.control(reg, 2)
+
+    def memory_read(dst, peek=False):
+        a.emit(0x981D0006 | dst << 11 | (0x100 if peek else 0))
+
+    def cursor_to_scratch():
+        control(0x27, 0x931)
+        control(0x26, 3)
+        for dst, scratch in ((11, 0x885), (12, 0x886), (13, 0x887)):
+            a.mov(dst, 30)
+            a.write(scratch, dst)
+
+    control(0x18, MRB_BEGIN & 0xFFFFFFFF)
+    control(0x19, MRB_BEGIN >> 32)
+    control(0x1A, 2)
+    memory_read(6, True)  # Actual DMA even though the cursor is retained.
+    a.write(0x884, 6)
+    cursor_to_scratch()
+    a.imm(4, 1)
+    a.write(0x883, 4)
+    if mode == "mrb-sqe-write-refused":
+        a.imm(4, 0xFFFFFFFF)
+        a.write(0x931, 4)
+        a.emit(0)
+    else:
+        a.emit(0x981F0006 | 10 << 11)  # Stop on empty RB, without fake input.
+        memory_read(8)
+        a.write(0x888, 8)
+        cursor_to_scratch()  # Must show the real carry before the second read.
+        memory_read(9)
+        a.write(0x889, 9)
+        a.imm(4, 2)
+        a.write(0x883, 4)
+        a.emit(0x981F0006 | 10 << 11)
+    words = a.finish()
+    raw = struct.pack("<%dI" % len(words), *words)
+    require(0 < len(raw) <= 4096, "owned MRB AFUC exceeds its mapped page")
+    return raw
+
+
+def run_mrb_case(qemu, out, payload, mode):
+    out.mkdir()
+    result = {"name": mode, "passed": False, "checks": [], "poll_count": 0,
+              "qtest_write_bus_return_observed": False}
+    rig = None
+
+    def check(name, condition, **details):
+        result["checks"].append({"name": name, "passed": bool(condition), **details})
+        require(condition, mode + ": " + name)
+
+    try:
+        rig = EudRig(qemu, out, payload, enabled=False,
+                     extra_args=("-global", "qcom-adreno-a650.sp-backend=cpu"))
+        result["command"] = rig.cmd
+        deadline = time.monotonic() + 60
+
+        def read(reg):
+            require(time.monotonic() < deadline, "MRB case exceeded its 60-second boundary")
+            return rig.r(GPU + reg * 4)
+
+        def write(reg, value):
+            require(time.monotonic() < deadline, "MRB case exceeded its 60-second boundary")
+            rig.w(GPU + reg * 4, value)
+
+        def prop(name):
+            return rig.monitor("qom-get", {"path": "/machine/adreno-a650", "property": name})
+
+        def poll(predicate):
+            for _ in range(32):
+                require(time.monotonic() < deadline, "bounded MRB poll timed out")
+                result["poll_count"] += 1
+                rig.step(1000000)
+                if predicate():
+                    return
+            raise TimeoutError("MRB did not reach its real stop/fault boundary in 32 polls")
+
+        values = rig.smc([0x42000C1B, 4, 0xFFFF0002, 0xFFFFFFFF,
+                          0xFFFFFFFF, 0xFFFFFFFF, 0, 0])
+        check("actual-smc-binds-gpu-context", values[0] == 0 and values[5] == 1,
+              current_el=values[4] >> 2)
+        pages, cb = page_tables(rig, mode)
+        raw_program = mrb_program(mode)
+        rig.write(pages[CODEVA], raw_program)
+        rig.write(pages[MRB_LOW] + 0xFFC, struct.pack("<I", WORD1))
+        rig.write(pages[MRB_HIGH], struct.pack("<I", WORD2))
+        rig.write(pages[SHADOWVA], struct.pack("<4I", GUARD, GUARD, GUARD, GUARD))
+        result["authored_afuc"] = identity(raw_program)
+        result["translation"] = {
+            "mrb_begin_iova": MRB_BEGIN, "first_pa": pages[MRB_LOW] + 0xFFC,
+            "second_iova": MRB_HIGH, "second_pa": pages[MRB_HIGH],
+            "first_page_present": mode != "mrb-first-dma-fault",
+            "second_page_present": mode != "mrb-later-dma-fault",
+            "context_bank": 2, "va_bits": 39,
+        }
+        watched = {pa: rig.read(pa, 4096) for pa in pages.values()}
+        check("cold-empty-mrb-cursor", read(0x931) == read(0x932) == read(0x933) == 0 and
+              prop("unknown-reads") == 0)
+        for reg, value in ((0x800, RINGVA), (0x801, 0), (0x802, 0x20C),
+                           (0x804, SHADOWVA), (0x805, 0),
+                           (0x844, 0x6E), (0x830, CODEVA), (0x831, 0),
+                           (0x38, (1 << 9) | (1 << 20))):
+            write(reg, value)
+        write(0x808, 1)
+        early_fault = mode in ("mrb-first-dma-fault", "mrb-sqe-write-refused")
+        poll(lambda: read(0x823) != 0 if early_fault else
+             read(0x883) == 1 and read(0x210) == 0)
+
+        def cursor():
+            # The guest is stopped: this is not an atomic live 64-bit read claim.
+            return read(0x931) | read(0x932) << 32, read(0x933)
+
+        def fault_state():
+            return {"fsr": rig.r(cb + 0x58),
+                    "far": struct.unpack("<Q", rig.read(cb + 0x60, 8))[0]}
+
+        def state():
+            return {"cursor": cursor(),
+                    "registers": [read(reg) for reg in (0x949, 0x94A, 0x806, 0x201, 0x823)],
+                    "steps": prop("firmware-steps"), "pc": prop("firmware-pc"),
+                    "dma_faults": prop("dma-faults"), "ring_words": prop("ring-words"),
+                    "unknown_reads": prop("unknown-reads"), "smmu": fault_state()}
+
+        if mode == "mrb-first-dma-fault":
+            check("peek-really-dmas-and-fails-without-cursor-advance",
+                  cursor() == (MRB_BEGIN, 2) and read(0x883) == read(0x884) == 0 and
+                  read(0x823) == (1 << 5) and read(0x201) == (1 << 9) and
+                  prop("dma-faults") == 1)
+            fault = fault_state()
+            check("peek-translation-fault-address", fault == {"fsr": 0x402, "far": MRB_BEGIN},
+                  **fault)
+        else:
+            check("actual-mrb-peek-retains-cursor",
+                  cursor() == (MRB_BEGIN, 2) and read(0x884) == WORD1 and
+                  prop("dma-faults") == 0)
+            check("sqe-reads-the-same-readonly-cursor",
+                  read(0x885) == 0xFFFFFFFC and read(0x886) == 0 and read(0x887) == 2)
+            if mode == "mrb-sqe-write-refused":
+                check("sqe-cannot-write-readonly-mrb", prop("unknown-writes") == 1 and
+                      read(0x823) == (1 << 1) and read(0x201) == (1 << 9))
+
+        before = state()
+        for _ in range(8):
+            cursor()
+        check("mrb-queries-preserve-cursor-fault-and-execution",
+              state() == before and all(rig.read(pa, 4096) == data for pa, data in watched.items()))
+        writes = prop("unknown-writes")
+        for reg in (0x931, 0x932, 0x933):
+            write(reg, 0xFFFFFFFF)
+        check("host-mrb-writes-dispatch-rejected", prop("unknown-writes") == writes + 3 and
+              state() == before, bus_return_claimed=False)
+
+        if mode in ("mrb-ownership", "mrb-later-dma-fault"):
+            if mode == "mrb-ownership":
+                write(0x808, 3)
+                stopped = state()
+                rig.step(1000000)
+                check("halt-retains-mrb-cursor", state() == stopped and cursor() == (MRB_BEGIN, 2))
+            rig.write(pages[RINGVA], struct.pack("<I", 0x6500BEEF))
+            write(0x807, 1)
+            write(0x808, 1)
+            poll(lambda: read(0x823) != 0 if mode == "mrb-later-dma-fault" else
+                 read(0x883) == 2 and read(0x210) == 0)
+            check("actual-consumption-carries-into-high-dword",
+                  read(0x885) == 0 and read(0x886) == 1 and read(0x887) == 1 and
+                  read(0x888) == WORD1)
+            if mode == "mrb-later-dma-fault":
+                check("later-mrb-fault-retains-committed-prefix",
+                      cursor() == (MRB_HIGH, 1) and read(0x889) == 0 and
+                      read(0x823) == (1 << 5) and read(0x201) == (1 << 9) and
+                      prop("dma-faults") == 1)
+                fault = fault_state()
+                check("later-translation-fault-address", fault == {"fsr": 0x402, "far": MRB_HIGH},
+                      **fault)
+            else:
+                check("successful-mrb-consumption-uses-both-translated-pages",
+                      cursor() == (MRB_HIGH + 4, 0) and read(0x889) == WORD2 and
+                      read(0x806) == 1 and prop("ring-words") == 1 and
+                      read(0x201) == 0 and prop("dma-faults") == 0 and
+                      fault_state()["fsr"] == 0x400)
+                check("mrb-rptr-write-is-not-completion",
+                      rig.read(pages[SHADOWVA], 16) == struct.pack("<4I", 1, GUARD, GUARD, GUARD))
+            before = state()
+            for _ in range(8):
+                cursor()
+            check("post-outcome-mrb-query-is-pure", state() == before)
+
+        check("mrb-does-not-invent-fence-or-completion", read(0x201) & (1 << 20) == 0 and
+              rig.read(pages[SHADOWVA] + 4, 12) == struct.pack("<3I", GUARD, GUARD, GUARD))
+        ram_before_reset = {pa: rig.read(pa, 4096) for pa in pages.values()}
+        write(0x43, 1)
+        check("reset-clears-mrb-not-guest-ram",
+              cursor() == (0, 0) and all(rig.read(pa, 4096) == data
+                                        for pa, data in ram_before_reset.items()))
+        result["passed"] = True
+    except Exception as exc:
+        result["error"] = type(exc).__name__ + ": " + str(exc)[:512]
+    finally:
+        if rig is not None:
+            try:
+                rig.close()
+                result["qemu_exit"] = rig.p.returncode
+                require(rig.p.returncode == 0, "QEMU did not exit cleanly")
+            except Exception as exc:
+                result["passed"] = False
+                result.setdefault("error", type(exc).__name__ + ": " + str(exc)[:512])
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, type=Path)
@@ -375,6 +596,7 @@ def main():
               "oem_firmware_used": False, "host_gpu_used": False,
               "physical_roq_capacity_qualified": False, "prefetch_timing_qualified": False,
               "gpu_driver_boot_qualified": False, "rendering_qualified": False,
+              "mrb_prefetch_qualified": False, "mrb_roq_capacity_qualified": False,
               "cpu_irq_delivery_observed": False, "qtest_write_bus_return_observed": False}
     sources = executable = payload_receipt = None
     payload = None
@@ -386,8 +608,9 @@ def main():
         _, payload_receipt = snapshot(payload, 8192)
         report.update(sources=sources, qemu=executable, owned_mailbox=payload_receipt,
                       compile=compile_receipt)
-        for mode in CASES:
-            report["cases"].append(run_case(qemu, out / mode, payload, mode))
+        for mode in CASES + MRB_CASES:
+            runner = run_mrb_case if mode in MRB_CASES else run_case
+            report["cases"].append(runner(qemu, out / mode, payload, mode))
             require(report["cases"][-1]["passed"], "owned case failed: " + mode)
         report["passed"] = True
     except Exception as exc:
