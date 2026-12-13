@@ -127,6 +127,31 @@ jobs:
               uint value = gl_WorkGroupID.x;
           }
           EOF
+          python3 - <<'PY'
+          import struct
+          words = [
+              0x07230203, 0x00010000, 0, 11, 0,
+              0x00020011, 17,
+              0x0003000e, 0, 1,
+              0x0005000f, 5, 7, 0x6e69616d, 6,
+              0x00060010, 7, 17, 1, 1, 1,
+              0x00040047, 6, 11, 28,
+              0x00020013, 1,
+              0x00030021, 2, 1,
+              0x00040015, 3, 32, 0,
+              0x00040017, 4, 3, 3,
+              0x00040020, 5, 1, 4,
+              0x0004003b, 5, 6, 1,
+              0x00050036, 1, 7, 0, 2,
+              0x000200f8, 8,
+              0x0004003d, 4, 9, 6,
+              0x00050051, 3, 10, 9, 0,
+              0x000100fd,
+              0x00010038,
+          ]
+          with open("diagnostic-logs/minimal.spv", "wb") as stream:
+              stream.write(struct.pack("<%dI" % len(words), *words))
+          PY
 
           run_case() {
             name="$1"
@@ -159,6 +184,34 @@ jobs:
             } | tee -a diagnostic-logs/status.txt
           }
 
+          run_spv_case() {
+            name="$1"
+            gpu="$2"
+            input="$3"
+            entry="$4"
+            direct_out="diagnostic-logs/${name}.direct.stdout"
+            direct_err="diagnostic-logs/${name}.direct.stderr"
+            gdb_out="diagnostic-logs/${name}.gdb.stdout"
+            gdb_err="diagnostic-logs/${name}.gdb.stderr"
+            set +e
+            "$exe" --gpu="$gpu" "$input" "$entry" >"$direct_out" 2>"$direct_err"
+            direct_rc=$?
+            gdb -q --batch \
+              -ex 'set pagination off' \
+              -ex run \
+              -ex 'bt full' \
+              --args "$exe" --gpu="$gpu" "$input" "$entry" \
+              >"$gdb_out" 2>"$gdb_err"
+            gdb_rc=$?
+            set -e
+            {
+              printf '%s gpu=%s input=%s entry=%s direct_rc=%s gdb_rc=%s\n' \
+                "$name" "$gpu" "$input" "$entry" "$direct_rc" "$gdb_rc"
+              grep -E 'Program received signal|^#0|^#1|^#2|^#3|SIGSEGV' \
+                "$gdb_out" "$gdb_err" || true
+            } | tee -a diagnostic-logs/status.txt
+          }
+
           exe="$debug_exe"
           run_case debug-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case debug-long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
@@ -166,6 +219,7 @@ jobs:
           run_case debug-long-no-ssbo 650 "$PWD/diagnostic-logs/no-ssbo.comp" --gpu=650
           run_case debug-tgsi 650 "$PWD/diagnostic-logs/noop.tgsi" --gpu=650
           run_case debug-desktop 650 "$PWD/diagnostic-logs/desktop.comp" --gpu=650
+          run_spv_case debug-spv 650 "$PWD/diagnostic-logs/minimal.spv" main
           exe="$release_exe"
           run_case baseline-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
