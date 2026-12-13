@@ -44,7 +44,8 @@ QcomVenusScmDecode qcom_venus_scm_decode(
  * -4 because this component has no service backend. Both return true, zero
  * x1..x3 and preserve x4..x7. Neither path can emit a successful SCM reply.
  *
- * This helper is not installed on any board or registered as a QOM service.
+ * This helper neither instantiates devices nor registers a QOM service.
+ * A board may explicitly select its refusal-only route.
  * It performs no memory access, DMA, firmware loading or hardware transition.
  */
 bool qcom_venus_scm_reject(uint64_t args[8], bool aarch64);

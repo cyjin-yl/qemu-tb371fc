@@ -116,6 +116,7 @@ arm_common_ss.add(files('boot.c'))
 arm_common_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files(
   'lenovo-tb371fc.c', 'qcom-sm8250-tbu.c', 'tb371fc-dsu-pmu.c',
   'tb371fc-secure-boot.c', 'qcom-adreno-smmu.c', 'qcom-adreno-a650.c',
+  'qcom-venus-scm.c',
   'qcom-adreno-sqe.c', 'tb371fc-gmu.c', 'tb371fc-gmu-harness.c',
   'tb371fc-paravirt-pcie.c'))
 
