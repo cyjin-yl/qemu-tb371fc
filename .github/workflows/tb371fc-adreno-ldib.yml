@@ -3,7 +3,7 @@ name: A650 owned bindless and signed-byte conversion execution
 on:
   push:
     branches:
-      - codex/adreno-cat3-owned-20261213-847964cc
+      - codex/adreno-imul-20261213-847964cc
     paths:
       - 'hw/display/qcom-adreno-ir3.c'
       - 'include/hw/display/qcom-adreno-ir3.h'
@@ -44,6 +44,7 @@ on:
       - 'tb371fc/docs/adreno-a650-cov-u8-signed.md'
       - 'tb371fc/docs/adreno-a650-clz-s.md'
       - 'tb371fc/docs/adreno-a650-cat3-bitwise.md'
+      - 'tb371fc/docs/adreno-a650-imul.md'
       - '.github/workflows/tb371fc-adreno-ldib.yml'
 
 permissions:
@@ -85,12 +86,13 @@ jobs:
                             'triggering commit or selected source count differs')
           (out / 'source-before.json').write_text(json.dumps(source, sort_keys=True, indent=2) + '\n')
           extra_docs = ('tb371fc/docs/adreno-a650-clz-s.md',
-                        'tb371fc/docs/adreno-a650-cat3-bitwise.md')
+                        'tb371fc/docs/adreno-a650-cat3-bitwise.md',
+                        'tb371fc/docs/adreno-a650-imul.md')
           helper['require'](set(extra_docs).isdisjoint(source['files']), 'duplicate extra source capture')
           extended_source = {**source, 'files': {**source['files'],
                              **{p: helper['snapshot'](Path.cwd() / p, 4 * 1024 * 1024)[1]
                                 for p in extra_docs}}}
-          helper['require'](len(extended_source['files']) == 49, 'extended source closure differs')
+          helper['require'](len(extended_source['files']) == 50, 'extended source closure differs')
           (out / 'extended-source-before.json').write_text(json.dumps(extended_source, sort_keys=True, indent=2) + '\n')
           ldib_u16 = ldib_u16_helper['source_snapshot'](Path.cwd())
           helper['require'](ldib_u16['head'] == source['head'] and ldib_u16['tree'] == source['tree'] and
@@ -289,12 +291,13 @@ jobs:
               require(cov_helper['source_snapshot'](Path.cwd()) == before, 'source final retention differs')
               extended_before = json.loads((out / 'extended-source-before.json').read_bytes())
               extra_docs = ('tb371fc/docs/adreno-a650-clz-s.md',
-                            'tb371fc/docs/adreno-a650-cat3-bitwise.md')
+                            'tb371fc/docs/adreno-a650-cat3-bitwise.md',
+                            'tb371fc/docs/adreno-a650-imul.md')
               extended_final = {**before, 'files': {**before['files'],
                                 **{p: snapshot(Path.cwd() / p, 4 * 1024 * 1024)[1]
                                    for p in extra_docs}}}
               require(set(extra_docs).isdisjoint(before['files']) and
-                      len(extended_before['files']) == 49 and extended_final == extended_before,
+                      len(extended_before['files']) == 50 and extended_final == extended_before,
                       'extended source final retention differs')
               ldib_u16_before = json.loads((out / 'ldib-u16-source-before.json').read_bytes())
               require(ldib_u16_helper['source_snapshot'](Path.cwd()) == ldib_u16_before,
@@ -332,16 +335,16 @@ jobs:
                       require(not stderr, name + ' has unexpected stderr')
                   if name == 'ir3-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'IR3 native execution: 45 groups passed; original A6xx words, '
+                          'IR3 native execution: 46 groups passed; original A6xx words, '
                           'register results, bounded faults, no renderer claim'],
-                          'forty-four previous plus one alternate-cat3 IR3 group differs')
-                      report.update(ir3_verified=True, ir3_groups=45)
+                          'forty-five previous plus one integer-multiply IR3 group differs')
+                      report.update(ir3_verified=True, ir3_groups=46)
                   if name == 'sp-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'SP/HLSQ compute: 26 groups passed; real register shapes, guest VA '
+                          'SP/HLSQ compute: 27 groups passed; real register shapes, guest VA '
                           'reads, persistent results and bounded faults'],
-                          'twenty-five previous plus one alternate-cat3 SP group differs')
-                      report.update(sp_verified=True, sp_groups=26)
+                          'twenty-six previous plus one integer-multiply SP group differs')
+                      report.update(sp_verified=True, sp_groups=27)
                   if name == 'roq-c':
                       expected = ['cold-invalid', 'ib-ownership-progress', 'five-word-preflight',
                                   'failed-prefix-retention', 'halt-reset-start',
