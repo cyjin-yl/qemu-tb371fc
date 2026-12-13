@@ -1,0 +1,125 @@
+name: TB371FC Mesa offline compiler diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out triggering repository source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: qemu-source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Check out fixed public Mesa source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: chaotic-cx/mesa-mirror
+          ref: 4a433b82f7c88ebecda1af6b1da69440b2a6ceb4
+          path: mesa-source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install build and debugger dependencies
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends \
+            build-essential flex bison gdb git meson ninja-build pkg-config \
+            python3-mako python3-yaml python3-packaging libdrm-dev zlib1g-dev
+
+      - name: Configure build and run diagnostic matrix
+        shell: bash
+        run: |
+          set -u
+          mkdir -p diagnostic-logs mesa-offline-build
+          mesa="$PWD/mesa-source"
+          source="$PWD/qemu-source"
+          build="$PWD/mesa-offline-build"
+          exe="$build/src/gallium/drivers/freedreno/ir3_compiler"
+          options=(
+            --wrap-mode=nofallback --buildtype=release
+            -Dauto_features=disabled
+            -Dgallium-drivers=freedreno -Dfreedreno-kmds=msm
+            -Dvulkan-drivers=[] -Dplatforms=[] -Dtools=[]
+            -Dopengl=false -Dgles1=disabled -Dgles2=disabled
+            -Dglx=disabled -Degl=disabled -Dgbm=disabled
+            -Dllvm=disabled -Dshader-cache=disabled
+            -Dxmlconfig=disabled -Dexpat=disabled -Dbuild-tests=false
+          )
+          meson setup "$build" "$mesa" "${options[@]}" \
+            >diagnostic-logs/configure.stdout 2>diagnostic-logs/configure.stderr
+          configure_rc=$?
+          printf 'configure_rc=%s\n' "$configure_rc" | tee diagnostic-logs/status.txt
+          if [ "$configure_rc" -ne 0 ]; then
+            exit "$configure_rc"
+          fi
+          ninja -C "$build" -j8 src/gallium/drivers/freedreno/ir3_compiler \
+            >diagnostic-logs/build.stdout 2>diagnostic-logs/build.stderr
+          build_rc=$?
+          printf 'build_rc=%s\n' "$build_rc" | tee -a diagnostic-logs/status.txt
+          if [ "$build_rc" -ne 0 ]; then
+            exit "$build_rc"
+          fi
+
+          cat >diagnostic-logs/no-ssbo.comp <<'EOF'
+          #version 310 es
+          precision highp int;
+          layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+          void main() {
+              uint value = gl_WorkGroupID.x;
+          }
+          EOF
+
+          run_case() {
+            name="$1"
+            gpu="$2"
+            input="$3"
+            direct_out="diagnostic-logs/${name}.direct.stdout"
+            direct_err="diagnostic-logs/${name}.direct.stderr"
+            gdb_out="diagnostic-logs/${name}.gdb.stdout"
+            gdb_err="diagnostic-logs/${name}.gdb.stderr"
+            set +e
+            "$exe" "-g${gpu}" "$input" >"$direct_out" 2>"$direct_err"
+            direct_rc=$?
+            gdb -q --batch \
+              -ex 'set pagination off' \
+              -ex run \
+              -ex 'bt full' \
+              --args "$exe" "-g${gpu}" "$input" \
+              >"$gdb_out" 2>"$gdb_err"
+            gdb_rc=$?
+            set -e
+            {
+              printf '%s gpu=%s input=%s direct_rc=%s gdb_rc=%s\n' \
+                "$name" "$gpu" "$input" "$direct_rc" "$gdb_rc"
+              grep -E 'Program received signal|^#0|^#1|^#2|^#3|SIGSEGV' \
+                "$gdb_out" "$gdb_err" || true
+            } | tee -a diagnostic-logs/status.txt
+          }
+
+          run_case baseline-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
+          run_case mesa-g320 320 "$source/tb371fc/fixtures/mesa-u32.comp"
+          run_case mesa-g619 619 "$source/tb371fc/fixtures/mesa-u32.comp"
+          run_case mesa-g660 660 "$source/tb371fc/fixtures/mesa-u32.comp"
+          run_case no-ssbo-g650 650 "$PWD/diagnostic-logs/no-ssbo.comp"
+          run_case no-ssbo-g320 320 "$PWD/diagnostic-logs/no-ssbo.comp"
+          run_case no-ssbo-g619 619 "$PWD/diagnostic-logs/no-ssbo.comp"
+          run_case no-ssbo-g660 660 "$PWD/diagnostic-logs/no-ssbo.comp"
+
+      - name: Upload diagnostic logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-mesa-diagnostic
+          path: diagnostic-logs
+          if-no-files-found: warn
+          retention-days: 7
