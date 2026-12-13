@@ -22,13 +22,14 @@
 typedef struct Fixture {
     uint32_t code[128], data[16];
     unsigned words, instruction_reads, attempts, reads, rb_attempts;
-    uint64_t deny;
+    uint64_t deny, data_base;
 } Fixture;
 
 static void initialize(Fixture *f)
 {
     memset(f, 0, sizeof(*f));
     f->deny = UINT64_MAX;
+    f->data_base = DATA_BASE;
     for (unsigned i = 0; i < 16; i++) {
         f->data[i] = 0x65000010u + i;
     }
@@ -50,13 +51,13 @@ static int memory(void *opaque, uint64_t address, uint32_t *value)
 {
     Fixture *f = opaque;
     f->attempts++;
-    if (address == f->deny || address < DATA_BASE ||
-        (address - DATA_BASE) % 4 ||
-        address - DATA_BASE >= sizeof(f->data)) {
+    if (address == f->deny || address < f->data_base ||
+        (address - f->data_base) % 4 ||
+        address - f->data_base >= sizeof(f->data)) {
         return -1;
     }
     f->reads++;
-    *value = f->data[(address - DATA_BASE) / 4];
+    *value = f->data[(address - f->data_base) / 4];
     return 0;
 }
 
@@ -283,9 +284,134 @@ static void halt_reset_start(void)
     qcom_adreno_sqe_free(s);
 }
 
+static void mrb_setup(Fixture *f, unsigned words)
+{
+    control(f, 0x018, (uint32_t)f->data_base);
+    control(f, 0x019, f->data_base >> 32);
+    control(f, 0x01a, words);
+}
+
+static uint32_t memory_read(unsigned dst, bool peek)
+{
+    return 0x981d0006u | dst << 11 | (peek ? 0x100 : 0);
+}
+
+static void mrb_cursor(const QcomAdrenoSqe *s, uint64_t address, uint32_t words)
+{
+    CHECK(qcom_adreno_sqe_control(s, 0x018) == (uint32_t)address);
+    CHECK(qcom_adreno_sqe_control(s, 0x019) == address >> 32);
+    CHECK(qcom_adreno_sqe_control(s, 0x01a) == words);
+}
+
+static void mrb_peek_consume_carry(void)
+{
+    Fixture f;
+    initialize(&f);
+    f.data_base = UINT64_C(0xfffffffc);
+    mrb_setup(&f, 2);
+    emit(&f, memory_read(3, true));
+    unsigned peek_pc = f.words;
+    emit(&f, memory_read(4, false));
+    unsigned first_pc = f.words;
+    emit(&f, memory_read(5, false));
+    unsigned consumed_pc = f.words;
+    emit(&f, memory_read(6, false)); /* Zero remaining words must not read DMA. */
+    QcomAdrenoSqe *s = create(&f);
+    qcom_adreno_sqe_start(s, CODE_BASE);
+    run_to(s, peek_pc);
+    mrb_cursor(s, f.data_base, 2);
+    CHECK(f.attempts == 1 && f.reads == 1 &&
+          qcom_adreno_sqe_gpr(s, 3) == f.data[0]);
+    unsigned attempts = f.attempts, fetches = f.instruction_reads;
+    uint64_t steps = qcom_adreno_sqe_steps(s);
+    for (unsigned i = 0; i < 16; i++) {
+        mrb_cursor(s, f.data_base, 2);
+    }
+    CHECK(f.attempts == attempts && f.instruction_reads == fetches &&
+          qcom_adreno_sqe_pc(s) == peek_pc &&
+          qcom_adreno_sqe_steps(s) == steps);
+    run_to(s, first_pc);
+    mrb_cursor(s, UINT64_C(0x100000000), 1);
+    CHECK(f.attempts == 2 && f.reads == 2 &&
+          qcom_adreno_sqe_gpr(s, 4) == f.data[0]);
+    run_to(s, consumed_pc);
+    mrb_cursor(s, UINT64_C(0x100000004), 0);
+    CHECK(f.attempts == 3 && f.reads == 3 &&
+          qcom_adreno_sqe_gpr(s, 5) == f.data[1]);
+    CHECK(qcom_adreno_sqe_run(s, 1) == QCOM_ADRENO_SQE_FAULT);
+    CHECK(strstr(qcom_adreno_sqe_fault(s), "without requested words") != NULL);
+    mrb_cursor(s, UINT64_C(0x100000004), 0);
+    CHECK(f.attempts == 3 && qcom_adreno_sqe_gpr(s, 6) == 0);
+    qcom_adreno_sqe_free(s);
+}
+
+static void mrb_fault_prefix(void)
+{
+    for (unsigned committed = 0; committed <= 1; committed++) {
+        Fixture f;
+        initialize(&f);
+        f.data_base = UINT64_C(0xfffffffc);
+        f.deny = f.data_base + committed * 4;
+        mrb_setup(&f, 2);
+        immediate(&f, 3, 0xdeadbeef);
+        immediate(&f, 4, 0xfeedcafe);
+        emit(&f, memory_read(3, false));
+        emit(&f, memory_read(4, false));
+        QcomAdrenoSqe *s = create(&f);
+        qcom_adreno_sqe_start(s, CODE_BASE);
+        CHECK(qcom_adreno_sqe_run(s, 64) == QCOM_ADRENO_SQE_FAULT);
+        CHECK(strstr(qcom_adreno_sqe_fault(s), "DMA read fault") != NULL);
+        mrb_cursor(s, f.data_base + committed * 4, 2 - committed);
+        CHECK(f.reads == committed && f.attempts == committed + 1);
+        CHECK(qcom_adreno_sqe_gpr(s, 3) ==
+              (committed ? f.data[0] : 0xdeadbeef));
+        CHECK(qcom_adreno_sqe_gpr(s, 4) == 0xfeedcafe);
+        uint64_t steps = qcom_adreno_sqe_steps(s);
+        for (unsigned i = 0; i < 16; i++) {
+            mrb_cursor(s, f.data_base + committed * 4, 2 - committed);
+        }
+        CHECK(qcom_adreno_sqe_run(s, 64) == QCOM_ADRENO_SQE_FAULT);
+        CHECK(f.attempts == committed + 1 &&
+              qcom_adreno_sqe_steps(s) == steps);
+        qcom_adreno_sqe_reset(s);
+        mrb_cursor(s, 0, 0);
+        qcom_adreno_sqe_free(s);
+    }
+}
+
+static void mrb_halt_reset_start(void)
+{
+    Fixture f;
+    initialize(&f);
+    f.data_base = UINT64_C(0xfffffffc);
+    mrb_setup(&f, 2);
+    emit(&f, memory_read(3, true));
+    QcomAdrenoSqe *s = create(&f);
+    mrb_cursor(s, 0, 0);
+    qcom_adreno_sqe_start(s, CODE_BASE);
+    run_to(s, f.words);
+    mrb_cursor(s, f.data_base, 2);
+    CHECK(f.reads == 1);
+    qcom_adreno_sqe_halt(s);
+    uint64_t steps = qcom_adreno_sqe_steps(s);
+    CHECK(qcom_adreno_sqe_run(s, 64) == QCOM_ADRENO_SQE_HALTED);
+    mrb_cursor(s, f.data_base, 2);
+    CHECK(f.reads == 1 && qcom_adreno_sqe_steps(s) == steps);
+    qcom_adreno_sqe_reset(s);
+    mrb_cursor(s, 0, 0);
+    qcom_adreno_sqe_start(s, CODE_BASE);
+    mrb_cursor(s, 0, 0);
+    run_to(s, f.words);
+    CHECK(f.reads == 2);
+    mrb_cursor(s, f.data_base, 2);
+    qcom_adreno_sqe_start(s, CODE_BASE);
+    mrb_cursor(s, 0, 0);
+    qcom_adreno_sqe_free(s);
+}
+
 int main(void)
 {
-    puts("1..5");
+    puts("1..8");
     cold_invalid();
     puts("ok 1 - cold-invalid");
     ownership_progress();
@@ -296,5 +422,11 @@ int main(void)
     puts("ok 4 - failed-prefix-retention");
     halt_reset_start();
     puts("ok 5 - halt-reset-start");
+    mrb_peek_consume_carry();
+    puts("ok 6 - mrb-peek-consume-carry");
+    mrb_fault_prefix();
+    puts("ok 7 - mrb-fault-prefix");
+    mrb_halt_reset_start();
+    puts("ok 8 - mrb-halt-reset-start");
     return 0;
 }

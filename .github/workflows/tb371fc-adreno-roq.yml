@@ -1,8 +1,10 @@
-name: A650 owned buffered IB progress
+name: A650 owned buffered IB progress and MRB cursors
 
 on:
   push:
-    branches: [codex/adreno-roq-20261213-847964cc]
+    branches:
+      - codex/adreno-roq-20261213-847964cc
+      - codex/adreno-mrb-20261213-847964cc
     paths:
       - 'hw/arm/qcom-adreno-a650.c'
       - 'hw/arm/qcom-adreno-sqe.c'
@@ -185,10 +187,11 @@ jobs:
                       require(not stderr, name + ' has unexpected stderr')
                   if name == 'roq-c':
                       expected = ['cold-invalid', 'ib-ownership-progress', 'five-word-preflight',
-                                  'failed-prefix-retention', 'halt-reset-start']
+                                  'failed-prefix-retention', 'halt-reset-start',
+                                  'mrb-peek-consume-carry', 'mrb-fault-prefix', 'mrb-halt-reset-start']
                       require(stdout.decode('utf-8').splitlines() ==
-                              ['1..5'] + ['ok ' + str(i + 1) + ' - ' + item for i, item in enumerate(expected)],
-                              'complete five-case ROQ TAP differs')
+                              ['1..8'] + ['ok ' + str(i + 1) + ' - ' + item for i, item in enumerate(expected)],
+                              'complete eight-case ROQ/MRB TAP differs')
                       report.update(roq_c_verified=True, roq_c_cases=expected)
                   if name == 'register-stream':
                       require(stdout.decode('utf-8').splitlines() == [
@@ -204,13 +207,15 @@ jobs:
               report['outputs'] = outputs
               raw, capture = snapshot(out / 'owned/report.json', 128 * 1024)
               owned = json.loads(raw)
-              expected_cases = ['ownership', 'first-dma-fault', 'partial-dma-fault', 'sqe-write-refused']
+              expected_cases = ['ownership', 'first-dma-fault', 'partial-dma-fault', 'sqe-write-refused',
+                                'mrb-ownership', 'mrb-first-dma-fault',
+                                'mrb-later-dma-fault', 'mrb-sqe-write-refused']
               require(owned.get('schema') == 'tb371fc-adreno-roq-owned-v1' and
                       owned.get('passed') is True and owned.get('source_and_elf_retained') is True and
                       owned['sources'] == before and owned['qemu'] == elfs['qemu-system-aarch64'] and
                       [row['name'] for row in owned['cases']] == expected_cases,
                       'owned whole-run identity or case list differs')
-              counts = [11, 8, 8, 9]
+              counts = [11, 8, 8, 9, 13, 8, 12, 9]
               for row, count in zip(owned['cases'], counts):
                   require(row.get('passed') is True and row.get('qemu_exit') == 0 and
                           len(row['checks']) == count and all(x.get('passed') is True for x in row['checks']) and
@@ -220,7 +225,8 @@ jobs:
                           'owned case did not execute its complete predicates')
               for key in ('oem_firmware_used', 'host_gpu_used', 'physical_roq_capacity_qualified',
                           'prefetch_timing_qualified', 'gpu_driver_boot_qualified', 'rendering_qualified',
-                          'cpu_irq_delivery_observed', 'qtest_write_bus_return_observed'):
+                          'cpu_irq_delivery_observed', 'qtest_write_bus_return_observed',
+                          'mrb_prefetch_qualified', 'mrb_roq_capacity_qualified'):
                   require(owned.get(key) is False, 'owned scope grew: ' + key)
               report.update(owned_roq_verified=True, owned_roq_report=capture['identity'],
                             owned_cases=expected_cases, owned_check_count=sum(counts))
