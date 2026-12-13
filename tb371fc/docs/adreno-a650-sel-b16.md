@@ -13,8 +13,8 @@ The new literals below are independently authored from the fixed ISA fields.
 They are not machine code captured from a Mesa compilation, a device, or
 firmware. The native tests exercise the existing CPU IR3 and SP interfaces.
 This document specifies their expected results; it does not record a run of
-the new tests. This slice does not add an owned QEMU case or change an owned
-runner.
+the new tests. The original native slice in `c1987f4` added no owned QEMU
+case or owned-runner change. Its subsequent owned extension is specified below.
 
 All primary compiler and ISA references are from
 [`chaotic-cx/mesa-mirror@4a433b82f7c88ebecda1af6b1da69440b2a6ceb4`](https://github.com/chaotic-cx/mesa-mirror/tree/4a433b82f7c88ebecda1af6b1da69440b2a6ceb4).
@@ -226,9 +226,9 @@ All 128 data bytes must stay unchanged. A later step preserves the terminal
 fault without replaying reads or writes. These are native interface
 assertions, not claims that an owned QOM interface exposes the IR3 PC or enum.
 
-## Existing workflow contract
+## Native workflow contract at c1987f4
 
-The existing LDIB workflow uses the dedicated push selector
+For the original native slice, the LDIB workflow uses the dedicated push selector
 `codex/adreno-sel-b16-20261213-847964cc`. Its expected native summaries become
 47 IR3 groups and 28 SP groups. It retains the original 12 command tuples,
 all command timeouts, five executable identities, 128 KiB owned report limits,
@@ -247,3 +247,126 @@ half selection. It does not establish physical GPU behavior, arbitrary output
 conversion, unsupported modifiers or addressing forms, Mesa-captured register
 allocation, a new board-level half-select execution, renderer completeness, or
 Linux GPU boot qualification.
+
+## Owned QEMU extension after the native slice
+
+The owned extension's parent is `c1987f4268549fed68bcf3205de36147c8344d80`,
+tree `44f934267e908ffbf18e6d017bf824b1664157b5`.
+
+This extension appends three authored cases to the existing LDIB runner:
+`sel-b16-merged`, `sel-b16-split`, and `sel-b16-sat-denied`.
+The first ten cases keep their order, inputs, shader words and acceptance
+predicates. The new cases use the existing MMIO, authored AFUC, SMMUv2, SQE
+and CPU SP route. No production decoder or owned CLI is added here.
+This section specifies the new regression contract, not an execution result.
+
+### Program and register allocation
+
+The complete 16-word owned program is the native program above with only
+descriptor0 changed to descriptor3 at word 2
+(`c02406200461b100`) and the output pointer changed from +96 to +64 at word 9
+(`204cc00c67890040`). It has no padding and occupies exactly 128 bytes.
+The denial changes only word 4 to `6412042500230022`, setting normal SAT42.
+It runs in the split bank with the same allocation as the successful split case.
+
+| Case | Actual SP_CS_CTRL0 expected | Authored AFUC bytes | Authored SQE wait reference |
+| --- | --- | ---: | ---: |
+| merged success | `80001000` | 480 | 119 |
+| split success | `00001020` | 476 | 118 |
+| SAT denial | `00001020` | 476 | 118 |
+
+The optional fixture half-allocation argument defaults to false in both
+`configuration()` and `program()`. Thus every old default call retains its
+previous merged or `0x1000` split program. Only the new split cases opt into
+`0x1020`, providing 64 halves. The actual register-readback check uses the
+same argument. Half32..37 and full4/full8..14 retain the disjoint allocation
+described in the native section.
+
+The AFUC has the existing 25 register writes, initial instruction, 14 event
+words and two wait words. Its immediate expansion gives 120 merged words and
+119 split words; `0x1020` and `0x1000` each fit one immediate word.
+`authored_wait_pc` is a source-derived SQE reference. Only the existing QOM
+`firmware-pc` is compared with it; the owned report does not expose an IR3
+PC or status enum.
+
+### Descriptor, input and full output guards
+
+The new input helper follows the already selected
+`test_adreno_a650_ldib_u16.py:mapped_inputs` layout. It first reuses the
+existing read-only descriptor/input mappings, then overwrites descriptor3
+and the eight native SEL input halves before the watched snapshots are taken.
+No new import or source path is needed.
+
+The R32 descriptor has format `0x4b`, four elements, STARTOFFSET 13, and
+aligned base `INPUTVA+PAGE-64`. Its view begins 52 bytes into that base and
+covers 16 bytes. U16 LDIB coordinates still use two-byte units.
+
+| Object | IOVA | Physical address | Owned page permission |
+| --- | --- | --- | --- |
+| Shader | `456780000` | `82003000` | User read-only |
+| Descriptor3, 64 bytes | `6789a00c0` | `820060c0` | User read-only |
+| Input first 12 bytes | `789ab0ff4` | `82007ff4` | User read-only |
+| Input last 4 bytes | `789ab1000` | `82008000` | User read-only |
+| Output, 32 bytes | `567890040` | `82004040` | User read-write |
+| Second output guard page | `567891000` | `82005000` | User read-write |
+
+Group 1's eight-byte load crosses the two input pages. The owned output PTEs
+are read-write; the native fixture's write-only callback claim is not applied
+to these mappings. Unused input bytes left by the reused initializer remain
+outside the new view and are included in the complete watched-page check.
+
+The input halves and 32-byte output oracle are the same as in the native
+section. Both output pages start as A5; success changes only bytes `[64,96)`
+of the combined 8192-byte view. Denial leaves all 8192 bytes unchanged.
+The runner compares every byte. Its finite `output_view_hex` comes from the
+actual 32-byte RAM view, and `output` identifies the actual full 8192 bytes.
+Mapping fields are authored layout metadata, with the new data IOVA set to
+`INPUTVA+PAGE-12`; they are not an invented QOM translation trace.
+
+| Independent authored reference | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Success shader | 128 | `dddc50000e797925579b9a712d734cc919e583945e2db19652c92124722e07d6` |
+| SAT shader | 128 | `2118b45a056a88e4e29218973383c1613001b5567ac396870d836a0b959f7e6f` |
+| Successful complete output | 8192 | `58dc5f1097a0f6ea51f4a1d55c787d8b071a938fd97a3ca6640eaaa1d6ef1542` |
+| Unchanged A5 output | 8192 | `2ef1444bc950050c92f373cd2f5442022af98aa900aefd82c749cff93d4c0037` |
+| Successful output view | 32 | `c70b240b609d6463f0a5590a3b4beea6742deb1813e0df8b8868a2f9eb4f10d7` |
+
+### Observable acceptance and retained budgets
+
+Each new case has the existing seven common checks plus five branch checks.
+The common checks cover CPU SP selection, actual context binding and SMMU
+configuration, a cold device with untouched guards, complete register
+readback, watched input/table/shadow preservation, and zero unknown/raster/cache
+shortcut counters.
+
+Success checks the complete output, one completed dispatch and two invocations,
+32 instructions / 16 payload-read bytes / 32 written bytes, no SP or DMA fault,
+empty WAITIN with zero busy/ring state, and zero CP/RBBM interrupt status.
+The SMMU tuple remains FSR `0x400`, FAR zero, FSYNR0 zero.
+
+SAT denial checks unchanged full output, zero completed dispatches/invocations,
+four earlier instructions / eight payload-read bytes / zero writes, one SP
+fault and zero DMA faults, CP `0x6`, RBBM `0x200`, nonzero busy state and a
+SQE PC different from the authored wait reference. A further step must preserve
+freshly read counters, the SMMU tuple and the complete output. The finite
+`no_replay` field records those after-observations; it does not fabricate
+IR3 fault-PC or enum visibility.
+
+The existing workflow independently reconstructs the sixteen shader words
+and both 8192-byte output oracles. It verifies the actual output identities,
+bank register, counters, fault tuple, SQE wait boundary, no-replay record and
+all twelve check names for each new case. It keeps the old IMUL slice at
+`[7:10]`, assigns SEL `[10:13]`, retains the old ten-case/120-check gate,
+and adds independent three-case/36-check and whole thirteen-case/156-check gates.
+
+The dedicated push selector becomes
+`codex/adreno-sel-b16-owned-20261213-847964cc`.
+The native 47/28 summaries, twelve command tuples, five ELF identities,
+independent COV47 and extended51 source maps, 128 KiB owned-report cap and
+64 KiB output/result caps remain unchanged. The original four cases retain
+their 60-second local windows; the existing six and new three use 10 seconds.
+Those nominal windows sum to 330 seconds, while the entire command still has
+its established 300-second hard timeout. Preparation, process launch, close,
+retention and blocking calls also consume that outer budget. This source
+contract cannot guarantee the future total duration; the complete ordinary
+CI run must satisfy the unchanged hard limits.

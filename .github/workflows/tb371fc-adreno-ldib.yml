@@ -3,7 +3,7 @@ name: A650 owned bindless and signed-byte conversion execution
 on:
   push:
     branches:
-      - codex/adreno-sel-b16-20261213-847964cc
+      - codex/adreno-sel-b16-owned-20261213-847964cc
     paths:
       - 'hw/display/qcom-adreno-ir3.c'
       - 'include/hw/display/qcom-adreno-ir3.h'
@@ -266,7 +266,7 @@ jobs:
               'owned_local_atomic_verified': False, 'owned_ldib_verified': False,
               'owned_stib_u16_verified': False, 'owned_ldib_u16_verified': False,
               'owned_cov_u8_signed_verified': False, 'owned_alt_cat3_verified': False,
-              'owned_imul_verified': False,
+              'owned_imul_verified': False, 'owned_sel_b16_verified': False,
               'physical_signed_conversion_qualified': False,
               'unsigned_u8_conversion_qualified': False, 'byte_global_load_qualified': False,
               'physical_halfword_atomicity_qualified': False,
@@ -532,10 +532,12 @@ jobs:
                             'payload-unmapped-prefix']
               ldib_alt_cases = ['alt-cat3-merged', 'alt-cat3-split', 'alt-cat3-half-denied']
               ldib_imul_cases = ['imul-merged', 'imul-split', 'imul-sat-denied']
+              ldib_sel_cases = ['sel-b16-merged', 'sel-b16-split', 'sel-b16-sat-denied']
               require(ldib.get('schema') == 'tb371fc-adreno-ldib-owned-v1' and
                       ldib.get('passed') is True and ldib.get('source_and_elf_retained') is True and
                       ldib['sources'] == ldib_before and ldib['qemu'] == elfs['qemu-system-aarch64'] and
-                      [row['name'] for row in ldib['cases']] == ldib_cases + ldib_alt_cases + ldib_imul_cases,
+                      [row['name'] for row in ldib['cases']] ==
+                      ldib_cases + ldib_alt_cases + ldib_imul_cases + ldib_sel_cases,
                       'LDIB whole-run identity or case list differs')
               for row in ldib['cases'][:4]:
                   require(row.get('passed') is True and row.get('qemu_exit') == 0 and
@@ -588,7 +590,7 @@ jobs:
                           row['rbbm_interrupt'] == (0 if success else 0x200) and
                           (row['rbbm_busy'] == 0 if success else row['rbbm_busy'] != 0),
                           'alternate cat3 visible success or SP-error status differs')
-              imul_rows = ldib['cases'][7:]
+              imul_rows = ldib['cases'][7:10]
               # Independent fixed-ISA reference: fourteen words and two padding
               # words, with the owned descriptor3 and output base +64.
               imul_words = (
@@ -683,10 +685,114 @@ jobs:
                                                    'smmu_fault': row['smmu_fault'],
                                                    'output': row['output']},
                               'stopped multiply denial changed counters, fault or output')
-              require(len(ldib['cases']) == 10 and
-                      sum(len(row['checks']) for row in ldib['cases']) == 120 and
+              sel_rows = ldib['cases'][10:13]
+              # Independent sixteen-word reference; descriptor3 and output +64.
+              sel_words = (
+                  0x200CC004000000D4, 0x5610000420040004, 0xC02406200461B100,
+                  0x42A0002400210020, 0x6412002500230022,
+                  0x2008C00800000025, 0x2008C00900000024,
+                  0x2008C00A00000022, 0x2008C00B00000023,
+                  0x204CC00C67890040, 0x204CC00D00000005,
+                  0x200CC00E000000D4, 0x5610000E2010000E, 0x4210000C000E000C,
+                  0xC0C6190004800010, 0x0300000000000000,
+              )
+              sel_output = bytes.fromhex(
+                  '018000000100000001800000ab000000'
+                  'ffff00000000000034120000ffff0000')
+              require(len(sel_rows) == 3 and len(sel_words) == 16 and len(sel_output) == 32,
+                      'half-select inventory or reference length differs')
+              sel_success_checks = [
+                  'all-half-select-results-and-output-page-guards',
+                  'two-real-workgroups-execute-half-compare-select-and-stores',
+                  'half-select-success-has-no-dma-or-sp-fault',
+                  'half-select-event-sequence-finishes-at-empty-waitin',
+                  'half-select-compute-does-not-invent-an-interrupt',
+              ]
+              sel_denied_checks = [
+                  'saturated-half-select-denial-preserves-output-page-guards',
+                  'denial-keeps-four-prior-instructions-and-one-halfword-load',
+                  'half-select-denial-has-sp-fault-with-no-dma-fault',
+                  'half-select-denial-raises-only-error-status-and-no-success-event',
+                  'stopped-half-select-denial-does-not-replay-or-create-output',
+              ]
+              for i, row in enumerate(sel_rows):
+                  success = i < 2
+                  require(row.get('passed') is True and row.get('qemu_exit') == 0 and
+                          [x['name'] for x in row['checks']] == common_checks +
+                          (sel_success_checks if success else sel_denied_checks) and
+                          len(row['checks']) == 12 and
+                          all(x.get('passed') is True for x in row['checks']) and
+                          len({x['name'] for x in row['checks']}) == 12 and
+                          type(row['poll_count']) is int and 0 < row['poll_count'] <= 32 and
+                          row.get('qtest_write_bus_return_observed') is False and
+                          row.get('cpu_irq_delivery_observed') is False and
+                          row.get('exact_read_prefix_observed') is False,
+                          'half-select case did not execute its complete predicates')
+                  words = list(sel_words)
+                  expected = bytearray([0xA5] * 8192)
+                  if success:
+                      expected[64:96] = sel_output
+                  else:
+                      words[4] = 0x6412042500230022
+                  expected_code = b''.join(word.to_bytes(8, 'little') for word in words)
+                  require(row['output_view_hex'] == expected[64:96].hex() and
+                          row['output'] == helper['identity'](expected) and
+                          row['authored_ir3'] == helper['identity'](expected_code) and
+                          row['sp_register_control'] == (0x80001000 if i == 0 else 0x1020),
+                          'half-select actual output, full guards, shader or bank differs')
+                  require(row['translation'] == {
+                              'context_bank': 2, 'address_bits': 39,
+                              'shader_iova': 0x456780000, 'shader_pa': 0x82003000,
+                              'descriptor_iova': 0x6789A00C0,
+                              'descriptor_page_pa': 0x82006000,
+                              'descriptor_page_mapped': True,
+                              'data_iova': 0x789AB0FF4, 'data_page_pa': 0x82007000,
+                              'data_next_page_pa': 0x82008000,
+                              'data_next_page_mapped': True,
+                              'data_first_page_user_readable': True,
+                              'output_iova': 0x567890040, 'output_page_pa': 0x82004000,
+                              'input_descriptor_element_bytes': 4, 'input_component_bytes': 2,
+                              'input_descriptor_start_texels': 13, 'input_view_bytes': 16},
+                          'half-select authored view or mapping metadata differs')
+                  counters = row['counters']
+                  require(counters['sp-dispatches'] == (1 if success else 0) and
+                          counters['sp-invocations'] == (2 if success else 0) and
+                          counters['sp-instructions'] == (32 if success else 4) and
+                          counters['sp-global-bytes-read'] == (16 if success else 8) and
+                          counters['sp-global-bytes-written'] == (32 if success else 0) and
+                          counters['sp-faults'] == (0 if success else 1) and
+                          counters['dma-faults'] == 0 and
+                          all(counters[key] == 0 for key in
+                              ('unknown-reads', 'unknown-writes', 'raster-draws', 'cache-events')),
+                          'half-select actual completion or payload counters differ')
+                  require(row['smmu_fault'] == {'fsr': 0x400, 'far': 0, 'fsynr0': 0} and
+                          row['cp_interrupt'] == (0 if success else 0x6) and
+                          row['rbbm_interrupt'] == (0 if success else 0x200) and
+                          (row['rbbm_busy'] == 0 if success else row['rbbm_busy'] != 0),
+                          'half-select visible success or SP-error status differs')
+                  require(type(row['authored_wait_pc']) is int and
+                          row['authored_wait_pc'] == (119 if i == 0 else 118) and
+                          row['authored_afuc']['bytes'] == (480 if i == 0 else 476),
+                          'half-select authored SQE stop reference or length differs')
+                  if success:
+                      require(counters['firmware-pc'] == row['authored_wait_pc'] and
+                              row['ring_read_pointer'] == 0 and row['ring_words'] == 0 and
+                              'no_replay' not in row,
+                              'half-select did not finish at the empty owned WAITIN')
+                  else:
+                      require(counters['firmware-pc'] != row['authored_wait_pc'] and
+                              row['no_replay'] == {'counters': counters,
+                                                   'smmu_fault': row['smmu_fault'],
+                                                   'output': row['output']},
+                              'stopped half-select denial changed counters, fault or output')
+              require(len(ldib['cases'][:10]) == 10 and
+                      sum(len(row['checks']) for row in ldib['cases'][:10]) == 120 and
                       sum(len(row['checks']) for row in imul_rows) == 36,
-                      'whole LDIB or independent multiply check count differs')
+                      'previous ten LDIB or independent multiply check count differs')
+              require(len(ldib['cases']) == 13 and
+                      sum(len(row['checks']) for row in ldib['cases']) == 156 and
+                      sum(len(row['checks']) for row in sel_rows) == 36,
+                      'whole LDIB or independent half-select check count differs')
               for key in ('oem_firmware_used', 'host_gpu_used', 'physical_gpu_qualified',
                           'linux_gpu_boot_qualified', 'pm4_compute_handler_qualified',
                           'cpu_irq_delivery_observed', 'qtest_write_bus_return_observed',
@@ -694,8 +800,8 @@ jobs:
                           'robust_out_of_range_behavior_qualified', 'exact_read_prefix_observed'):
                   require(ldib.get(key) is False, 'LDIB scope grew: ' + key)
               report.update(owned_ldib_verified=True, owned_ldib_report=capture['identity'],
-                            owned_ldib_cases=ldib_cases + ldib_alt_cases + ldib_imul_cases,
-                            owned_ldib_check_count=120,
+                            owned_ldib_cases=ldib_cases + ldib_alt_cases + ldib_imul_cases + ldib_sel_cases,
+                            owned_ldib_check_count=156,
                             owned_alt_cat3_verified=True, owned_alt_cat3_cases=ldib_alt_cases,
                             owned_alt_cat3_check_count=36,
                             owned_alt_cat3_instruction_counts=[r['counters']['sp-instructions'] for r in alt_rows],
@@ -710,6 +816,14 @@ jobs:
                             owned_imul_written_bytes=[r['counters']['sp-global-bytes-written'] for r in imul_rows],
                             owned_imul_output_hex=[r['output_view_hex'] for r in imul_rows],
                             owned_imul_output_identities=[r['output'] for r in imul_rows])
+              report.update(owned_sel_b16_verified=True, owned_sel_b16_cases=ldib_sel_cases,
+                            owned_sel_b16_check_count=36,
+                            owned_sel_b16_instruction_counts=[r['counters']['sp-instructions'] for r in sel_rows],
+                            owned_sel_b16_read_bytes=[r['counters']['sp-global-bytes-read'] for r in sel_rows],
+                            owned_sel_b16_written_bytes=[r['counters']['sp-global-bytes-written'] for r in sel_rows],
+                            owned_sel_b16_register_controls=[r['sp_register_control'] for r in sel_rows],
+                            owned_sel_b16_output_hex=[r['output_view_hex'] for r in sel_rows],
+                            owned_sel_b16_output_identities=[r['output'] for r in sel_rows])
               raw, capture = snapshot(out / 'atomic-owned/report.json', 128 * 1024)
               atomic = json.loads(raw)
               atomic_cases = ['local-atomic-tickets', 'output-readonly', 'output-unmapped-prefix']
