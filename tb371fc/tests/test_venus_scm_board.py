@@ -267,9 +267,13 @@ class Rig:
         return raw
 
     def smc(self, name, registers, expected):
-        require(len(registers) == len(expected) == 8 and
-                self.monitor("query-status")["running"] is False,
-                "SMC request shape or paused state differs")
+        require(type(registers) is list and type(expected) is list and
+                len(registers) == len(expected) == 8 and
+                all(type(value) is int and 0 <= value <= MASK64
+                    for words in (registers, expected) for value in words),
+                "SMC input and expected registers must be eight uint64 integers: " + name)
+        require(self.monitor("query-status")["running"] is False,
+                "SMC paused state differs")
         entry = {"mode": self.info["mode"], "name": name,
                  "input_x0_x7": [f"0x{x:016x}" for x in registers], "passed": False}
         self.report["calls"].append(entry)
@@ -357,7 +361,7 @@ def requests():
     result += [
         ("unknown-pil-command", [0x420002FE, 0x82, 9, 7, *tail], None),
         ("unknown-sip-service", [0x42000301, 0x82, 9, 7, *tail], None),
-        ("wide-function-id", [0x10000000042000201, 0x82, 9, 7, *tail], None),
+        ("wide-function-id", [(1 << 32) | 0x42000201, 0x82, 9, 7, *tail], None),
         ("remote-state-on-excluded", [0x4200010A, 2, 1, 0, *tail], None),
         ("remote-state-off-excluded", [0x4200010A, 2, 0, 0, *tail], None),
         ("repeat-init-after-foreign", [0x42000201, 0x82, 9, 7, *tail], -4),
@@ -506,6 +510,8 @@ def main():
         except Exception as exc:
             report["passed"] = False
             report["retention_error"] = type(exc).__name__ + ": " + str(exc)[:1024]
+        call_count = len(report["calls"])
+        last_call = report["calls"][-1] if report["calls"] else None
         encoded = (json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
         if len(encoded) > REPORT_LIMIT:
             report["passed"] = False
@@ -516,9 +522,16 @@ def main():
             encoded = (json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
         require(len(encoded) <= REPORT_LIMIT, "finite failure report budget exceeded")
         (out / "report.json").write_bytes(encoded)
-    print(json.dumps({"passed": report["passed"], "report": str(out / "report.json"),
-                      "calls": len(report.get("calls", [])),
-                      "source_and_qemu_retained": report["source_and_qemu_retained"]}))
+    summary = {"passed": report["passed"], "report": str(out / "report.json"),
+               "calls": call_count,
+               "source_and_qemu_retained": report["source_and_qemu_retained"],
+               "last_call": None if last_call is None else {
+                   key: last_call[key] for key in (
+                       "mode", "name", "passed", "input_x0_x7", "output_x0_x7",
+                       "current_el", "guest_call_count") if key in last_call}}
+    summary.update({key: report[key][:512] for key in (
+        "error", "retention_error", "report_budget_error") if key in report})
+    print(json.dumps(summary))
     return 0 if report["passed"] else 1
 
 
