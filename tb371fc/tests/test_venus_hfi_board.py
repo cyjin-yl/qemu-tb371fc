@@ -54,13 +54,15 @@ SOURCE_PATHS = (
     "hw/misc/qcom-sm8250-rpmh.c", "tb371fc/fixtures/rpmh-reference.json",
     "target/arm/tcg/tlb_helper.c", "hw/intc/arm_gicv3_dist.c",
     "migration/migration.c", "migration/savevm.c", "hw/core/qdev.c",
+    "util/async.c", "util/main-loop.c",
+    "include/qemu/main-loop.h", "include/qemu/aio.h",
     "hw/misc/meson.build", "meson.build", "tests/unit/test-qcom-venus-hfi.c",
     "tb371fc/tests/test_venus_scm_board.py", "tb371fc/tests/test_venus_hfi_board.py",
     "tb371fc/docs/venus-hfi-reference.md", ".github/workflows/tb371fc-venus-hfi-board.yml",
 )
 COMPONENT_PINS = {
     "tests/unit/test-qcom-venus-hfi.c": (
-        42089, "e119feb9226f008418a67cd21ea6e975e13dbba847b90e935e482c2a701947e0"),
+        57274, "e24b1339c209239cc39b029568f833452f48423a1e81405aec2e39488bf7feea"),
     "tb371fc/tests/test_venus_scm_board.py": (
         26304, "d89975613c9f23e59403db386953390a49cfa3fdb75a8a40b4dff39ff153649c"),
 }
