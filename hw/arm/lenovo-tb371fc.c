@@ -35,6 +35,7 @@
 #include "hw/arm/arm-smmuv2.h"
 #include "hw/arm/qcom-adreno-smmu.h"
 #include "hw/arm/qcom-venus-scm.h"
+#include "hw/misc/qcom-venus-hfi.h"
 #include "hw/arm/qcom-adreno-a650.h"
 #include "hw/arm/tb371fc-gmu.h"
 #include "hw/display/qcom-sm8250-dp-host.h"
@@ -360,6 +361,11 @@ struct TB371FCMachineState {
     bool venus_scm_boundary;
     Error *venus_scm_migration_blocker;
     bool venus_scm_vmstate_registered;
+    bool venus_hfi_reference;
+    uint32_t venus_hfi_sid;
+    DeviceState *venus_hfi, *venus_videocc, *venus_video_gdsc;
+    qemu_irq venus_hfi_reset_inputs[4];
+    bool venus_hfi_reset_known[2], venus_hfi_reset_held[2];
     bool ufs_boot_handoff_reference;
     bool counter_exact;
     uint32_t hyp_timer_ppi;
@@ -1435,6 +1441,9 @@ static DeviceState *tb371fc_create_video_gdsc(TB371FCMachineState *s)
     DeviceState *gdsc = qdev_new(TYPE_QCOM_VIDEO_GDSC);
 
     object_property_add_child(OBJECT(s), "video-gdsc", OBJECT(gdsc));
+    if (s->venus_hfi_reference) {
+        s->venus_video_gdsc = gdsc;
+    }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(gdsc), &error_fatal);
     for (unsigned i = 0; i < QCOM_VIDEO_GDSC_DOMAINS; i++) {
         sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), i,
@@ -2074,6 +2083,10 @@ static void tb371fc_create_videocc(TB371FCMachineState *s)
     DeviceState *videocc = qdev_new(TYPE_QCOM_SM8250_VIDEOCC);
 
     object_property_add_child(OBJECT(s), "videocc", OBJECT(videocc));
+    if (s->venus_hfi_reference) {
+        s->venus_videocc = videocc;
+        qdev_prop_set_bit(videocc, "venus-hfi-observation", true);
+    }
     /* Both source-declared XO names use the established xo.lvl carrier. */
     qdev_connect_clock_in(videocc, "bi_tcxo", s->xo);
     qdev_connect_clock_in(videocc, "bi_tcxo_ao", s->xo);
@@ -2081,6 +2094,80 @@ static void tb371fc_create_videocc(TB371FCMachineState *s)
     sysbus_realize_and_unref(SYS_BUS_DEVICE(videocc), &error_fatal);
     /* 26 exact leaves preserve all four independent VIDEO GDSC owners. */
     sysbus_mmio_map(SYS_BUS_DEVICE(videocc), 0, VIDEOCC_PHYSICAL_BASE);
+}
+
+/*
+ * The two reset providers publish observations, not assumed reset images.
+ * An observed assertion resolves OR; release requires both known inputs.
+ */
+static void tb371fc_venus_hfi_reset_input(void *opaque, int line, int level)
+{
+    TB371FCMachineState *s = opaque;
+    unsigned reset = line / 2;
+    bool held, known;
+
+    if (line & 1) {
+        s->venus_hfi_reset_held[reset] = !!level;
+    } else {
+        s->venus_hfi_reset_known[reset] = !!level;
+    }
+    held = (s->venus_hfi_reset_known[0] && s->venus_hfi_reset_held[0]) ||
+           (s->venus_hfi_reset_known[1] && s->venus_hfi_reset_held[1]);
+    known = held || (s->venus_hfi_reset_known[0] &&
+                     s->venus_hfi_reset_known[1]);
+    if (!known) {
+        qemu_set_irq(qdev_get_gpio_in_named(s->venus_hfi, "inputs", 4), 0);
+        qemu_set_irq(qdev_get_gpio_in_named(s->venus_hfi, "inputs", 5), 0);
+    } else {
+        qemu_set_irq(qdev_get_gpio_in_named(s->venus_hfi, "inputs", 5), held);
+        qemu_set_irq(qdev_get_gpio_in_named(s->venus_hfi, "inputs", 4), 1);
+    }
+}
+
+static void tb371fc_create_venus_hfi(TB371FCMachineState *s)
+{
+    DeviceState *hfi, *gcc = DEVICE(&s->gcc);
+
+    if (!s->venus_hfi_reference) {
+        return;
+    }
+    hfi = s->venus_hfi = qdev_new(TYPE_QCOM_VENUS_HFI);
+    object_property_add_child(OBJECT(s), "venus-hfi", OBJECT(hfi));
+    qdev_prop_set_bit(hfi, "enabled-reference", true);
+    /* Explicit finite reference selection; not an observed VPU master ID. */
+    qdev_prop_set_uint32(hfi, "reference-sid", s->venus_hfi_sid);
+    object_property_set_link(OBJECT(hfi), "smmu", OBJECT(s->apps_smmu),
+                             &error_fatal);
+    qdev_connect_clock_in(hfi, "core",
+                         qdev_get_clock_out(s->venus_videocc,
+                                            "video_cc_mvs0c_clk"));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(hfi), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(hfi), 0, 0x0aa00000);
+    sysbus_connect_irq(SYS_BUS_DEVICE(hfi), 0, qdev_get_gpio_in(s->gic, 174));
+    qdev_connect_gpio_out_named(s->venus_video_gdsc, "state-known", 0,
+                               qdev_get_gpio_in_named(hfi, "inputs", 0));
+    qdev_connect_gpio_out_named(s->venus_video_gdsc, "power", 0,
+                               qdev_get_gpio_in_named(hfi, "inputs", 1));
+    qdev_connect_gpio_out_named(gcc, "video-axi0-gate-known", 0,
+                               qdev_get_gpio_in_named(hfi, "inputs", 2));
+    qdev_connect_gpio_out_named(gcc, "branch-open", 197,
+                               qdev_get_gpio_in_named(hfi, "inputs", 3));
+    for (unsigned i = 0; i < ARRAY_SIZE(s->venus_hfi_reset_inputs); i++) {
+        s->venus_hfi_reset_inputs[i] =
+            qemu_allocate_irq(tb371fc_venus_hfi_reset_input, s, i);
+    }
+    qdev_connect_gpio_out_named(gcc, "video-axi0-reset-known", 0,
+                               s->venus_hfi_reset_inputs[0]);
+    qdev_connect_gpio_out_named(gcc, "reset", 43,
+                               s->venus_hfi_reset_inputs[1]);
+    qdev_connect_gpio_out_named(s->venus_videocc, "mvs0c-reset-known", 0,
+                               s->venus_hfi_reset_inputs[2]);
+    qdev_connect_gpio_out_named(s->venus_videocc, "reset", 2,
+                               s->venus_hfi_reset_inputs[3]);
+    /*
+     * No backend is attached. The device's existing unmigratable VMState
+     * blocks outgoing, incoming and snapshot loading only when instantiated.
+     */
 }
 
 static void tb371fc_create_noc_qos(TB371FCMachineState *s)
@@ -2674,6 +2761,9 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
                             TYPE_QCOM_SM8250_GCC);
     gcc = DEVICE(&s->gcc);
     qdev_prop_set_bit(gcc, "boot-configured", s->gcc_boot_configured);
+    if (s->venus_hfi_reference) {
+        qdev_prop_set_bit(gcc, "venus-hfi-observation", true);
+    }
     qdev_prop_set_bit(gcc, "ufs-qref-handoff", s->ufs_qref_handoff);
     qdev_prop_set_uint32(gcc, "pcie-selection-profile", s->pcie_profile);
     qdev_prop_set_bit(gcc, "sdcc2-reference-profile", s->sdcc2_reference);
@@ -4184,6 +4274,15 @@ static void tb371fc_init(MachineState *ms)
     SysBusDevice *uart;
     uint64_t load_base;
 
+    if ((!s->venus_hfi_reference && s->venus_hfi_sid != UINT32_MAX) ||
+        (s->venus_hfi_reference && s->venus_hfi_sid != 0x2100 &&
+         s->venus_hfi_sid != 0x2500)) {
+        error_report("tb371fc: venus-hfi-reference requires an explicit "
+                     "venus-hfi-sid=0x2100 or 0x2500 reference selection; "
+                     "the SID requires the selector");
+        exit(EXIT_FAILURE);
+    }
+
     if (s->venus_scm_boundary) {
         if (s->secure.enabled) {
             error_report("tb371fc: venus-scm-boundary requires secure-el3=off");
@@ -4365,6 +4464,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_gpu_gx_gdsc(s);
     mdss = tb371fc_create_mdss_and_video_gdsc(s,
                                             tb371fc_create_camera_gdsc(s));
+    tb371fc_create_venus_hfi(s);
     /*
      * Register provider VMState before its consumers. MDSS pre_load retracts
      * stale GPIO outputs; it must finish before incoming DSI/DP qualification
@@ -4521,6 +4621,52 @@ static void tb371fc_set_ufs_boot_handoff_reference(Object *obj, bool value,
     s->ufs_boot_handoff_reference = value;
 }
 
+
+static bool tb371fc_get_venus_hfi_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->venus_hfi_reference;
+}
+
+static void tb371fc_set_venus_hfi_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "venus-hfi-reference is fixed after CPU creation");
+        return;
+    }
+    s->venus_hfi_reference = value;
+}
+
+static void tb371fc_get_venus_hfi_sid(Object *obj, Visitor *v,
+                                     const char *name, void *opaque,
+                                     Error **errp)
+{
+    uint64_t value = TB371FC_MACHINE(obj)->venus_hfi_sid;
+
+    visit_type_uint64(v, name, &value, errp);
+}
+
+static void tb371fc_set_venus_hfi_sid(Object *obj, Visitor *v,
+                                     const char *name, void *opaque,
+                                     Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    uint64_t value;
+
+    if (s->cpu[0]) {
+        error_setg(errp, "venus-hfi-sid is fixed after CPU creation");
+        return;
+    }
+    if (!visit_type_uint64(v, name, &value, errp)) {
+        return;
+    }
+    if (value != 0x2100 && value != 0x2500) {
+        error_setg(errp, "venus-hfi-sid must be reference 0x2100 or 0x2500");
+        return;
+    }
+    s->venus_hfi_sid = value;
+}
 
 static bool tb371fc_get_venus_scm_boundary(Object *obj, Error **errp)
 {
@@ -6093,6 +6239,8 @@ static void tb371fc_instance_init(Object *obj)
     s->psci_cpuidle_reference = false;
     s->eud_reference = false;
     s->venus_scm_boundary = false;
+    s->venus_hfi_reference = false;
+    s->venus_hfi_sid = UINT32_MAX;
     s->pcie_reference = false;
     s->sdcc2_reference = false;
     s->geni_spi_reference = false;
@@ -6138,6 +6286,11 @@ static void tb371fc_instance_finalize(Object *obj)
     }
     if (s->venus_scm_migration_blocker) {
         migrate_del_blocker(&s->venus_scm_migration_blocker);
+    }
+    for (unsigned i = 0; i < ARRAY_SIZE(s->venus_hfi_reset_inputs); i++) {
+        if (s->venus_hfi_reset_inputs[i]) {
+            qemu_free_irq(s->venus_hfi_reset_inputs[i]);
+        }
     }
     tb371fc_secure_finalize(&s->secure);
 }
@@ -6588,6 +6741,17 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "Opt-in direct-kernel SMMU identity handoff for UFS SID e0; "
         "guest-controlled architectural state, not sampled firmware "
         "(default off)");
+    object_class_property_add_bool(oc, "venus-hfi-reference",
+        tb371fc_get_venus_hfi_reference, tb371fc_set_venus_hfi_reference);
+    object_class_property_set_description(oc, "venus-hfi-reference",
+        "Opt-in host HFI MMIO and translating table DMA reference, no backend "
+        "or firmware completion; explicit SID and provider profiles required "
+        "(default off, unmigratable when on)");
+    object_class_property_add(oc, "venus-hfi-sid", "uint64",
+        tb371fc_get_venus_hfi_sid, tb371fc_set_venus_hfi_sid, NULL, NULL);
+    object_class_property_set_description(oc, "venus-hfi-sid",
+        "Explicit finite 0x2100/0x2500 HFI reference SID, not an observed "
+        "VPU master; requires venus-hfi-reference");
     object_class_property_add_bool(oc, "venus-scm-boundary",
         tb371fc_get_venus_scm_boundary, tb371fc_set_venus_scm_boundary);
     object_class_property_set_description(oc, "venus-scm-boundary",

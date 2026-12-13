@@ -6,7 +6,8 @@
  * drivers/media/platform/qcom/venus/{hfi_venus,hfi_cmds,hfi_msgs,core}.c.
  * See tb371fc/docs/venus-hfi-reference.md for source identities and limits.
  *
- * No board activation, Venus CPU, PAS9 service, firmware loader or codec.
+ * A board may explicitly wire the backend-free reference. This component is
+ * not a Venus CPU, PAS9 service, firmware loader or codec.
  * Production has no backend attachment or ready/authentication property.
  */
 #include "qemu/osdep.h"
