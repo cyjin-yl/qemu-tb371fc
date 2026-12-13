@@ -1,8 +1,8 @@
-name: Full-DT native Venus explicit firmware input runtime
+name: Full-DT native Venus bounded ICC trace-window runtime
 
 on:
   push:
-    branches: [codex/native-venus-firmware-runtime-20261213-847964cc]
+    branches: [codex/l3-icc-trace-runtime-20261213-847964cc]
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
@@ -11,13 +11,14 @@ on:
       - 'tb371fc/tests/check_native_qce_bwmon_runtime.py'
       - 'tb371fc/tests/check_native_mdss_runtime.py'
       - 'tb371fc/docs/native-venus-firmware-runtime.md'
+      - 'tb371fc/docs/l3-icc-trace-window-runtime.md'
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: native-venus-firmware-runtime-${{ github.ref }}
+  group: l3-icc-trace-window-runtime-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -32,6 +33,7 @@ jobs:
     env:
       # Remains off; this workflow never acquires the eleven firmware files.
       NATIVE_VENUS_FIRMWARE_INPUTS: 'false'
+      L3_ICC_TRACE_WINDOW: 'true'
     steps:
       - name: Check out this orchestration source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -57,8 +59,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          # Fixed runtime source plus its owned host-test correction.
-          ref: 3c65dfb296c87941dc4604150ae04cfe2e211923
+          # Fixed trace-window runtime plus the historical-mutation fixture correction.
+          ref: 352a1478c7d5c772cb9a1ffe4b738bbff9d8dd64
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
@@ -188,6 +190,12 @@ jobs:
         id: prepare
         run: |
           set -euo pipefail
+          trace_args=()
+          case "$L3_ICC_TRACE_WINDOW" in
+            false) ;;
+            true) trace_args=(--l3-icc-trace-window) ;;
+            *) printf '%s\n' 'Trace-window selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           fw_args=()
           case "$NATIVE_VENUS_FIRMWARE_INPUTS" in
             false) ;;
@@ -195,7 +203,7 @@ jobs:
             *) printf '%s\n' 'Firmware input selector must be exactly true or false' >&2; exit 1 ;;
           esac
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py prepare --native-mdss --native-videocc --native-venus --l3-icc-memory-snapshot-inputs --l3-icc-memory-snapshot-extract \
-            "${fw_args[@]}" \
+            "${fw_args[@]}" "${trace_args[@]}" \
             --native-qfprom-word-reference 0x40000000 \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
@@ -245,6 +253,12 @@ jobs:
           ICC_BUNDLE_SHA: ${{ steps.prepare.outputs.bundle_sha256 }}
         run: |
           set -euo pipefail
+          trace_args=()
+          case "$L3_ICC_TRACE_WINDOW" in
+            false) ;;
+            true) trace_args=(--l3-icc-trace-window) ;;
+            *) printf '%s\n' 'Trace-window selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           fw_args=()
           case "$NATIVE_VENUS_FIRMWARE_INPUTS" in
             false) ;;
@@ -252,7 +266,7 @@ jobs:
             *) printf '%s\n' 'Firmware input selector must be exactly true or false' >&2; exit 1 ;;
           esac
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
-            "${fw_args[@]}" \
+            "${fw_args[@]}" "${trace_args[@]}" \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
             --cpufreq-reference --ufs-reference --usb-reference --usb-synthetic-model-inputs \
             --native-qce-bwmon --native-mdss --native-videocc --native-venus --l3-icc-memory-snapshot-inputs --l3-icc-memory-snapshot-extract --native-qfprom-word-reference 0x40000000 --native-qce-smmu-sid 0x592 --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
@@ -268,6 +282,12 @@ jobs:
           QEMU_CONTRACT_SHA: ${{ steps.prepare.outputs.contract_sha256 }}
         run: |
           set -euo pipefail
+          trace_args=()
+          case "$L3_ICC_TRACE_WINDOW" in
+            false) ;;
+            true) trace_args=(--l3-icc-trace-window) ;;
+            *) printf '%s\n' 'Trace-window selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           fw_args=()
           case "$NATIVE_VENUS_FIRMWARE_INPUTS" in
             false) ;;
@@ -275,7 +295,7 @@ jobs:
             *) printf '%s\n' 'Firmware input selector must be exactly true or false' >&2; exit 1 ;;
           esac
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py run \
-            "${fw_args[@]}" \
+            "${fw_args[@]}" "${trace_args[@]}" \
             --qemu "$RUNNER_TEMP/cpufreq-runtime/qemu-system-aarch64" \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --qemu-contract "$RUNNER_TEMP/cpufreq-runtime/qemu-artifact-contract.json" \
@@ -291,6 +311,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/cpufreq-fetch"
+          trace_args=()
+          case "$L3_ICC_TRACE_WINDOW" in
+            false) ;;
+            true) trace_args=(--l3-icc-trace-window) ;;
+            *) printf '%s\n' 'Trace-window selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           fw_args=()
           case "$NATIVE_VENUS_FIRMWARE_INPUTS" in
             false) ;;
@@ -298,7 +324,7 @@ jobs:
             *) printf '%s\n' 'Firmware input selector must be exactly true or false' >&2; exit 1 ;;
           esac
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py finish --native-mdss --native-videocc --native-venus --l3-icc-memory-snapshot-inputs --l3-icc-memory-snapshot-extract \
-            "${fw_args[@]}" \
+            "${fw_args[@]}" "${trace_args[@]}" \
             --native-qfprom-word-reference 0x40000000 \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
@@ -311,7 +337,14 @@ jobs:
           PREPARE_RECEIPT_SHA: ${{ steps.prepare.outputs.prepare_sha256 }}
         run: |
           set -euo pipefail
+          trace_args=()
+          case "$L3_ICC_TRACE_WINDOW" in
+            false) ;;
+            true) trace_args=(--l3-icc-trace-window) ;;
+            *) printf '%s\n' 'Trace-window selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py stage-public \
+            "${trace_args[@]}" \
             --native-mdss --native-videocc --native-venus \
             --l3-icc-memory-snapshot-inputs --l3-icc-memory-snapshot-extract \
             --native-qfprom-word-reference 0x40000000 \
@@ -365,5 +398,7 @@ jobs:
             ${{ runner.temp }}/cpufreq-runtime/guest/*.json
             ${{ runner.temp }}/cpufreq-runtime/guest/*.log
             ${{ runner.temp }}/cpufreq-runtime/guest/l3-icc-memory-snapshot.bin
+            ${{ runner.temp }}/cpufreq-runtime/guest/l3-icc-trace-window.wire
+            ${{ runner.temp }}/cpufreq-runtime/guest/l3-icc-trace-window.txt
             ${{ runner.temp }}/cpufreq-runtime/guest/ufs-reference-lun0.raw
             ${{ runner.temp }}/cpufreq-runtime/guest/usb-model-input/usb-ps5169-handoff.bin
