@@ -5,6 +5,8 @@
 The host supplies high-byte garbage, descriptors and output guards. A real
 halfword load, signed COV chain and DWORD store produce each result in both
 register banks. The unsigned pair remains denied. No host GPU or OEM input.
+The added canonical-immediate case has no source-half footprint and no
+payload load; the prior descriptor and input pages remain guarded.
 """
 from __future__ import annotations
 
@@ -29,7 +31,8 @@ from test_adreno_a650_ldib import (
 
 REPORT_CAP = 128 * 1024
 INPUT_HALVES = (0xA500, 0xFF7F, 0x0080, 0xFFFF, 0xAB01, 0xCDFE, 0x0180, 0x8001)
-CASES = ("merged-signed", "unmerged-signed", "unsigned-pair-denied")
+CASES = ("merged-signed", "unmerged-signed", "unsigned-pair-denied",
+         "canonical-immediate-split")
 EXTRA_SOURCES = (
     "tb371fc/tests/test_adreno_a650_cov_u8_signed.py",
     "tb371fc/docs/adreno-a650-cov-u8-signed.md",
@@ -53,6 +56,8 @@ def configuration(mode):
     # 0x1020 therefore supplies 128 full and 64 separate half GPRs.
     if mode == "unmerged-signed":
         result[0xA9B0] = 0x1020
+    elif mode == "canonical-immediate-split":
+        result[0xA9B0] = 0x1000  # 128 full GPRs and no source-half footprint
     return result
 
 
@@ -94,6 +99,24 @@ def shader(output, mode):
     # occupy full16/17 when merged; scratch half48/49 occupy full24.
     # Full4 coordinate, full8..11 results and full12/13 output do not alias.
     require(mode in CASES, "unknown owned case")
+    if mode == "canonical-immediate-split":
+        # No LDIB or source GPR: all four values are instruction literals.
+        words = (
+            0x2059400800000000,  # cov.u8s32 full8,0
+            0x205940090000007F,  # cov.u8s32 full9,127
+            0x2059400A00000080,  # cov.u8s32 full10,128 -> -128
+            0x2059400B000000FF,  # cov.u8s32 full11,255 -> -1
+            0x204CC00C00000000 | (output & 0xFFFFFFFF),
+            0x204CC00D00000000 | (output >> 32),
+            0x200CC00E000000D4,  # group x
+            0x5610000E2010000E,  # group * 16 bytes
+            0x4210000C000E000C,
+            0xC0C6190004800010,  # existing stg.u32.4
+            0x0300000000000000,
+        )
+        require(0 <= output <= (1 << 39) - 32, "owned output VA exceeds its table")
+        require(len(words) == 11, "canonical immediate control-flow length changed")
+        return struct.pack("<16Q", *(words + (0,) * 5))
     words = [
         0x200CC004000000D4,  # group x -> full4
         0x5610000420040004,  # halfword coordinate = group * 4
@@ -234,7 +257,8 @@ def run_case(qemu, out, payload, mode):
         check("real-sqe-programs-the-compute-registers-and-selected-bank",
               all(read(reg) == value for reg, value in configuration(mode).items()),
               full_register_count_expected=128,
-              half_register_count_expected=64 if mode == "unmerged-signed" else 192,
+              half_register_count_expected=(0 if mode == "canonical-immediate-split" else
+                                            64 if mode == "unmerged-signed" else 192),
               sp_register_control=result["sp_register_control"])
         check("inputs-tables-and-shadow-remain-byte-exact",
               all(rig.read(pa, PAGE) == data for pa, data in watched.items()))
@@ -248,7 +272,27 @@ def run_case(qemu, out, payload, mode):
             "000000007f00000080ffffffffffffff01000000feffffff80ffffff01000000")
         denied = mode == "unsigned-pair-denied"
         result["committed_output_bytes"] = 0 if denied else 32
-        if not denied:
+        if mode == "canonical-immediate-split":
+            # These literal results cannot depend on the retained LDIB input.
+            immediate_wanted = bytes.fromhex(
+                "000000007f00000080ffffffffffffff000000007f00000080ffffffffffffff")
+            expected[offset:offset + 32] = immediate_wanted
+            check("canonical-immediates-produce-signed-dwords-with-all-guards",
+                  actual == expected)
+            check("zero-half-footprint-completes-literal-only-work-with-no-payload-read",
+                  counters["sp-dispatches"] == 1 and counters["sp-invocations"] == 2 and
+                  counters["sp-instructions"] == 22 and counters["sp-global-bytes-read"] == 0 and
+                  counters["sp-global-bytes-written"] == 32 and
+                  result["sp_register_control"] == 0x1000)
+            check("immediate-success-has-no-dma-or-sp-fault",
+                  counters["sp-faults"] == 0 and counters["dma-faults"] == 0 and
+                  fault["fsr"] == 0x400)
+            check("literal-event-sequence-finishes-at-empty-waitin",
+                  counters["firmware-pc"] == wait_pc and result["rbbm_busy"] == 0 and
+                  read(0x806) == 0 and prop("ring-words") == 0)
+            check("literal-compute-does-not-invent-an-interrupt",
+                  result["cp_interrupt"] == 0 and result["rbbm_interrupt"] == 0)
+        elif not denied:
             expected[offset:offset + 32] = wanted
             check("signed-low-byte-conversions-ignore-high-byte-and-keep-all-guards",
                   actual == expected)

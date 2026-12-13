@@ -216,10 +216,24 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
 const char *adreno_ir3_status_name(AdrenoIR3Status status);
 
 /*
- * COV.u8s16/u8s32 sign-extends the low source byte in normal ordinary-GPR
- * form only: half source and half/full destination, with LAST/repeat/SRC_R.
- * Immediate, constant, relative and special/shared-register forms of those
- * two pairs remain unsupported. Existing conversion forms are unchanged.
+ * Alternate cat3 SHRM/SHLM/SHRG/SHLG/ANDG support ordinary full32 GPRs
+ * for all three sources and the destination, including LAST and repeat/SRC_R
+ * within that bank. Shifts use the low five bits; ANDG uses the complete mask.
+ * Half, DST_CONV, source modifiers, non-GPR and special/shared forms remain
+ * unsupported. Normal cat3 decoding and scalar rendezvous are unchanged.
+ *
+ * CLZ.S supports ordinary full32 GPR inputs and outputs, including LAST and
+ * repeat/SRC_R within the ordinary bank. Zero and -1 return UINT32_MAX;
+ * other inputs count leading bits equal to the sign bit. Half, DST_CONV,
+ * source modifiers, constant/immediate/relative and special/shared forms
+ * remain unsupported, before any scalar request or register commit.
+ *
+ * COV.u8s16/u8s32 sign-extends the low source byte. Normal ordinary-GPR
+ * form uses a half source and half/full destination, with LAST/repeat/SRC_R.
+ * Its canonical immediate form accepts only 0..255, with repeat/SRC_R,
+ * destination-relative and rounding fields zero, and an ordinary destination.
+ * Constant, relative and special/shared-register forms of those two pairs
+ * remain unsupported. Existing conversion forms are unchanged.
  *
  * Synchronous per-fiber cat0/1/2/3 execution and 32-bit STL/LDL with actual A6xx
  * encodings, plus A6xx LDG/STG and LDG.A/STG.A through global_ops (1..4
