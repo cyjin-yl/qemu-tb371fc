@@ -112,6 +112,8 @@ struct QcomVenusHfiState {
     bool reset_known, reset_held;
 
     QcomVenusHfiPhase phase;
+    QEMUBH *continuation_bh;
+    bool continuation_pending;
     QcomVenusHfiFault fault;
     uint32_t config_valid;
     uint32_t uc_addr, uc_size, qt_addr, qt_info, sfr_addr;
