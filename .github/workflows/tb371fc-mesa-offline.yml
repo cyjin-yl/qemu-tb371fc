@@ -1,0 +1,657 @@
+name: TB371FC stock Mesa offline compiler
+
+on:
+  push:
+    branches:
+      - codex/mesa-offline-compiler-20261213-847964cc
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tb371fc-mesa-offline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stock-offline:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the triggering repository source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: qemu-source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Check out fixed public Mesa source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: chaotic-cx/mesa-mirror
+          ref: 4a433b82f7c88ebecda1af6b1da69440b2a6ceb4
+          path: mesa-source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install ordinary public build dependencies
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends \
+            build-essential flex bison git meson ninja-build pkg-config \
+            python3-mako python3-yaml python3-packaging libdrm-dev zlib1g-dev
+
+      - name: Build one stock compiler target and compile one owned source
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import selectors
+          import signal
+          import stat
+          import subprocess
+          import sys
+          import time
+          
+          MESA_HEAD = "4a433b82f7c88ebecda1af6b1da69440b2a6ceb4"
+          MESA_TREE = "be61706cc32e1ec4ea8dc014a2aa36c445122dd6"
+          AUTHORING_BASE = "c1987f4268549fed68bcf3205de36147c8344d80"
+          BRANCH = "refs/heads/codex/mesa-offline-compiler-20261213-847964cc"
+          FIXTURE = "tb371fc/fixtures/mesa-u32.comp"
+          OWN_SOURCES = (
+              FIXTURE,
+              ".github/workflows/tb371fc-mesa-offline.yml",
+              "tb371fc/docs/mesa-offline-compiler.md",
+          )
+          MESA_SOURCES = {
+              "VERSION": {
+                  "bytes": 7,
+                  "sha256": "9f3f7afca7c23d3e1e4cc2c2957685f9e51e0be32b777ade33960b688e04b783"
+              },
+              "meson.build": {
+                  "bytes": 83629,
+                  "sha256": "bea9369f5cffc9fa432df4f7b00c8532c5448f69fe83b460762a7c7eeb26cbf2"
+              },
+              "meson.options": {
+                  "bytes": 19720,
+                  "sha256": "69f44f3987899f26474bdcadfc72ebf72d99f8f9c277e77d24ee3f945073f00c"
+              },
+              "src/meson.build": {
+                  "bytes": 3993,
+                  "sha256": "60860a1d9fab14ebcc00c6e6bcf9a076fc5aab9a1915f380b338165dfd3899ea"
+              },
+              "src/compiler/meson.build": {
+                  "bytes": 1813,
+                  "sha256": "e4bf42ae798180ed30a8e0e5d043bbef3b7c561121e4ddd7734c1bc1ca2953e2"
+              },
+              "src/compiler/glsl/meson.build": {
+                  "bytes": 7212,
+                  "sha256": "c08bcac9f5385615c95111245665a3c2124f84a7afafda04d431e1766cc866a9"
+              },
+              "src/compiler/glsl/standalone.cpp": {
+                  "bytes": 17554,
+                  "sha256": "5cee22189549a0ea97dd2d70ac1ca583cfa3f677e70ef5be9b1868d889a36b5d"
+              },
+              "src/compiler/isaspec/encode.py": {
+                  "bytes": 25317,
+                  "sha256": "e48c0ac8154eafa4dcdab920ba7f142a77ce2dcdaca9b9ac507782b146fba898"
+              },
+              "src/compiler/isaspec/isaspec_decode_impl.c": {
+                  "bytes": 25925,
+                  "sha256": "dc11809ea0c6706403a8beb7bc2d6a38933990909b8f565a859ab93c75a4c348"
+              },
+              "src/freedreno/meson.build": {
+                  "bytes": 1480,
+                  "sha256": "2707a00391199164ba4eac2bca0377f8b69c89c93427fb1441883696a0ba8e5a"
+              },
+              "src/freedreno/isa/meson.build": {
+                  "bytes": 1753,
+                  "sha256": "cb6767ce9a12d4e2218a004086a1223663ec735ce86bb0ddc0a4d219fcd96cd3"
+              },
+              "src/freedreno/isa/encode.c": {
+                  "bytes": 7662,
+                  "sha256": "4a62b118c738dbef2a53dc3bc96c04c95c22eb69d9580c7dbbbb3ae644493789"
+              },
+              "src/freedreno/ir3/meson.build": {
+                  "bytes": 4121,
+                  "sha256": "88961b8db6dd68f8f462004419333bf5cb3721d2dcd6650dfb9b515b886c03da"
+              },
+              "src/freedreno/ir3/ir3_compiler.c": {
+                  "bytes": 14350,
+                  "sha256": "65b571118c6053b3518da289c71fdd75d8b494c7950124b4328a582fa7b732e8"
+              },
+              "src/freedreno/ir3/ir3_compiler_nir.c": {
+                  "bytes": 201727,
+                  "sha256": "7e71c09196e0f4207f07fcb0ad271a12db6ccb80ee6a45561a31f12043845160"
+              },
+              "src/freedreno/ir3/ir3_context.c": {
+                  "bytes": 22090,
+                  "sha256": "9632df829ba4e64641096d97e8aaa33d5c0b03ce3232a3a91282222486d8b6a8"
+              },
+              "src/freedreno/ir3/ir3_nir.c": {
+                  "bytes": 57404,
+                  "sha256": "804101bdc6e534ad7f47d072951fc3cff30aa8b308a0e3d6f0f94593070fd9e3"
+              },
+              "src/freedreno/ir3/ir3_ra.c": {
+                  "bytes": 93732,
+                  "sha256": "f803645a8b98ea2b21ae1d2c1ae0c7b2cd929b2e85a847492f68829d4c94187f"
+              },
+              "src/freedreno/ir3/ir3.c": {
+                  "bytes": 51696,
+                  "sha256": "76c63940f48b30a3a90e8a86defe8b6acfee6fb1b7a5a4c3d2cfd4d09a543505"
+              },
+              "src/freedreno/ir3/ir3_shader.c": {
+                  "bytes": 36279,
+                  "sha256": "baedf0ce7b844ca923e5988f24483f02d1c2c91a3bb39128d0cff253ecee4a06"
+              },
+              "src/freedreno/ir3/ir3_shader.h": {
+                  "bytes": 44197,
+                  "sha256": "a3f3e88cd3426e3e064e2526fe12f87a8d82f76e37cbb9fff69ff51b7157133e"
+              },
+              "src/gallium/meson.build": {
+                  "bytes": 6031,
+                  "sha256": "706e9738b72ef74b9213fad52d85009fed970c7a4111dde6ffb9f4b831b04037"
+              },
+              "src/gallium/drivers/freedreno/meson.build": {
+                  "bytes": 7892,
+                  "sha256": "ea8267e1f228bfc58cdd4d2dfdcda115241c700de30563ed99846f1e3130fefc"
+              },
+              "src/gallium/drivers/freedreno/ir3/ir3_cmdline.c": {
+                  "bytes": 12440,
+                  "sha256": "ae9de32275b4f1f625d4872bb9617937c0423027f03627ec76c9d298d42788b3"
+              },
+              "src/freedreno/drm/meson.build": {
+                  "bytes": 1939,
+                  "sha256": "53dcdc1e871c71edecde6eb515bed9d2a616b61f7f9e3b459d50d3a6a4629048"
+              }
+          }
+          FIXTURE_IDENTITY = {"bytes":557,"sha256":"d26cd4e20ad2e90f020aa6cfb09702f277431bdba227945db9a6a71eac12b424"}
+          MIB = 1024 * 1024
+          REPORT_LIMIT = 128 * 1024
+          SOURCE_LIMIT = 2 * MIB
+          ELF_LIMIT = 256 * MIB
+          CONFIGURE_SECONDS = 180
+          BUILD_SECONDS = 1800
+          COMPILE_SECONDS = 60
+          TARGET = "src/gallium/drivers/freedreno/ir3_compiler"
+          OPTIONS = (
+              "--wrap-mode=nofallback", "--buildtype=release",
+              "-Dauto_features=disabled",
+              "-Dgallium-drivers=freedreno", "-Dfreedreno-kmds=msm",
+              "-Dvulkan-drivers=[]", "-Dplatforms=[]", "-Dtools=[]",
+              "-Dopengl=false", "-Dgles1=disabled", "-Dgles2=disabled",
+              "-Dglx=disabled", "-Degl=disabled", "-Dgbm=disabled",
+              "-Dllvm=disabled", "-Dshader-cache=disabled",
+              "-Dxmlconfig=disabled", "-Dexpat=disabled", "-Dbuild-tests=false",
+          )
+          PUBLIC_OUTPUTS = (
+              "configure.stdout", "configure.stderr",
+              "build.stdout", "build.stderr",
+              "compile.stdout", "compile.stderr",
+          )
+          workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          repository = workspace / "qemu-source"
+          mesa = workspace / "mesa-source"
+          build = workspace / "mesa-offline-build"
+          out = workspace / "mesa-offline-output"
+          environment = {
+              "PATH": "/usr/bin:/bin",
+              "LANG": "C.UTF-8",
+              "LC_ALL": "C.UTF-8",
+              "PYTHONDONTWRITEBYTECODE": "1",
+              "PYTHONHASHSEED": "0",
+              "CC": "/usr/bin/gcc",
+              "CXX": "/usr/bin/g++",
+              "AR": "/usr/bin/ar",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "GIT_CONFIG_GLOBAL": "/dev/null",
+          }
+          # Preserve the runner's HOME; do not redirect it or inherit compiler overrides.
+          if "HOME" in os.environ:
+              environment["HOME"] = os.environ["HOME"]
+          commands = []
+          output_captures = {}
+          failure_tails = {}
+          
+          class Failure(Exception):
+              pass
+          
+          def require(condition, code):
+              if not condition:
+                  raise Failure(code)
+          
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          
+          def shape(st):
+              return {
+                  "dev": st.st_dev, "ino": st.st_ino, "mode": st.st_mode,
+                  "nlink": st.st_nlink, "size": st.st_size,
+                  "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns,
+              }
+          
+          def capture(path, limit, expected=None):
+              named = os.stat(path, follow_symlinks=False)
+              require(stat.S_ISREG(named.st_mode) and named.st_nlink == 1,
+                      "capture-file-type-or-links")
+              require(0 <= named.st_size <= limit, "capture-file-size")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+              try:
+                  opened = os.fstat(fd)
+                  require(shape(opened) == shape(named), "capture-opened-name-differs")
+                  raw = bytearray()
+                  while True:
+                      chunk = os.read(fd, min(65536, limit + 1 - len(raw)))
+                      if not chunk:
+                          break
+                      raw.extend(chunk)
+                      require(len(raw) <= limit, "capture-read-limit")
+                  after = os.fstat(fd)
+              finally:
+                  os.close(fd)
+              final_named = os.stat(path, follow_symlinks=False)
+              require(shape(named) == shape(after) == shape(final_named) and
+                      len(raw) == named.st_size, "capture-file-changed")
+              observed = identity(raw)
+              if expected is not None:
+                  require(observed == expected, "capture-fixed-identity-differs")
+              return {"identity": observed, "stat": shape(opened)}, bytes(raw)
+          
+          def stop_group(proc):
+              if proc is None:
+                  return
+              try:
+                  os.killpg(proc.pid, signal.SIGTERM)
+              except ProcessLookupError:
+                  pass
+              try:
+                  proc.wait(timeout=5)
+              except subprocess.TimeoutExpired:
+                  pass
+              # The parent may have exited while an owned child still holds a pipe.
+              try:
+                  os.killpg(proc.pid, signal.SIGKILL)
+              except ProcessLookupError:
+                  pass
+              proc.wait(timeout=5)
+          
+          def command(name, argv, cwd, seconds, stdout_limit=65536,
+                      stderr_limit=65536, save=False):
+              require(all(type(x) is str for x in argv), "command-argv-shape")
+              record = {
+                  "name": name, "argv": argv, "cwd": str(cwd),
+                  "timeout_seconds": seconds,
+                  "limits": {"stdout": stdout_limit, "stderr": stderr_limit},
+                  "returncode": None, "capture_complete": False,
+              }
+              limits = {"stdout": stdout_limit, "stderr": stderr_limit}
+              data = {"stdout": bytearray(), "stderr": bytearray()}
+              received = {"stdout": 0, "stderr": 0}
+              handles = {}
+              proc = None
+              selector = selectors.DefaultSelector()
+              started = time.monotonic()
+              error = None
+              try:
+                  if save:
+                      require(name in ("configure", "build", "compile"),
+                              "command-output-name")
+                      for stream in data:
+                          handles[stream] = open(out / (name + "." + stream),
+                                                 "xb", buffering=0)
+                  proc = subprocess.Popen(
+                      argv, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+                      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                      start_new_session=True,
+                  )
+                  selector.register(proc.stdout, selectors.EVENT_READ, "stdout")
+                  selector.register(proc.stderr, selectors.EVENT_READ, "stderr")
+                  deadline = started + seconds
+                  while selector.get_map():
+                      remaining = deadline - time.monotonic()
+                      require(remaining > 0, "command-timeout")
+                      for key, _ in selector.select(min(1.0, remaining)):
+                          stream = key.data
+                          chunk = os.read(key.fileobj.fileno(), 65536)
+                          if not chunk:
+                              selector.unregister(key.fileobj)
+                              key.fileobj.close()
+                              continue
+                          received[stream] += len(chunk)
+                          allowed = limits[stream] - len(data[stream])
+                          kept = chunk[:allowed]
+                          data[stream].extend(kept)
+                          if save and kept:
+                              require(handles[stream].write(kept) == len(kept),
+                                      "command-output-short-write")
+                          require(len(chunk) <= allowed, "command-output-limit")
+                  remaining = deadline - time.monotonic()
+                  require(remaining > 0, "command-timeout")
+                  record["returncode"] = proc.wait(timeout=remaining)
+                  record["capture_complete"] = True
+              except Failure as exc:
+                  error = str(exc)
+              except subprocess.TimeoutExpired:
+                  error = "command-timeout"
+              except Exception:
+                  error = "command-io-or-spawn"
+              finally:
+                  if proc is not None and (error is not None or proc.poll() is None):
+                      try:
+                          stop_group(proc)
+                      except Exception:
+                          error = error or "command-cleanup"
+                  if proc is not None:
+                      record["returncode"] = proc.poll()
+                      for stream in (proc.stdout, proc.stderr):
+                          if stream is not None and not stream.closed:
+                              try:
+                                  stream.close()
+                              except Exception:
+                                  error = error or "command-pipe-close"
+                  selector.close()
+                  for handle in handles.values():
+                      try:
+                          handle.close()
+                      except Exception:
+                          error = error or "command-file-close"
+                  record["elapsed_ms"] = int((time.monotonic() - started) * 1000)
+                  record["received_bytes_until_stop"] = received
+                  for stream in data:
+                      record[stream] = identity(data[stream])
+                      if save:
+                          try:
+                              item, raw = capture(out / (name + "." + stream),
+                                                  limits[stream], record[stream])
+                              output_captures[name + "." + stream] = item
+                              require(raw == data[stream], "command-saved-stream-differs")
+                          except Exception:
+                              error = error or "command-output-capture"
+                  if error is not None:
+                      record["capture_complete"] = False
+                  record["error"] = error
+                  commands.append(record)
+              if error is not None or record["returncode"] != 0:
+                  for stream in data:
+                      failure_tails[name + "." + stream] = bytes(data[stream][-8192:])
+                  raise Failure(error or "command-exit")
+              return {key: bytes(value) for key, value in data.items()}
+          
+          def git(repo, args):
+              return command(
+                  "git", ["/usr/bin/git", "-c", "core.fsmonitor=false",
+                          "-c", "core.untrackedCache=false", "-C", str(repo), *args],
+                  workspace, 20,
+              )["stdout"]
+          
+          def repository_state(repo, expected_head, expected_tree=None):
+              require(repo.is_dir() and not repo.is_symlink(), "repository-directory")
+              head = git(repo, ["rev-parse", "HEAD"]).decode("ascii").strip()
+              tree = git(repo, ["rev-parse", "HEAD^{tree}"]).decode("ascii").strip()
+              require(re.fullmatch(r"[0-9a-f]{40}", head) is not None and
+                      re.fullmatch(r"[0-9a-f]{40}", tree) is not None,
+                      "repository-object-shape")
+              require(head == expected_head and
+                      (expected_tree is None or tree == expected_tree),
+                      "repository-fixed-object-differs")
+              top = git(repo, ["rev-parse", "--show-toplevel"]).decode("utf-8").strip()
+              require(Path(top).resolve(strict=True) == repo, "repository-root-differs")
+              require(git(repo, ["diff", "--no-ext-diff", "--no-textconv",
+                                 "--exit-code", "HEAD", "--"]) == b"",
+                      "repository-tracked-diff")
+              require(git(repo, ["status", "--porcelain=v1",
+                                 "--untracked-files=all"]) == b"",
+                      "repository-status-not-clean")
+              # Include ignored untracked files as well; all build output is elsewhere.
+              require(git(repo, ["ls-files", "--others"]) == b"",
+                      "repository-untracked-files")
+              return {"head": head, "tree": tree, "tracked_diff_clean": True,
+                      "status_clean": True, "all_untracked_empty": True}
+          
+          def source_snapshot(expected_head):
+              qemu_state = repository_state(repository, expected_head)
+              mesa_state = repository_state(mesa, MESA_HEAD, MESA_TREE)
+              own = {}
+              upstream = {}
+              for path in OWN_SOURCES:
+                  expected = FIXTURE_IDENTITY if path == FIXTURE else None
+                  own[path] = capture(repository / path, SOURCE_LIMIT, expected)[0]
+              for path, expected in MESA_SOURCES.items():
+                  upstream[path] = capture(mesa / path, SOURCE_LIMIT, expected)[0]
+              return {"repository": qemu_state, "mesa": mesa_state,
+                      "repository_files": own, "mesa_files": upstream}
+          
+          def parse_statistics(raw):
+              text = raw.decode("utf-8", "strict")
+              require(text.endswith("\n"), "compiler-stdout-final-lf")
+              lines = text.split("\n")
+              titles = [i for i, line in enumerate(lines)
+                        if line.startswith("; ") and line.endswith(": NIR compiler")]
+              require(len(titles) == 1 and lines[titles[0]] == "; CL: NIR compiler",
+                      "compiler-compute-title")
+              locations = [i for i, line in enumerate(lines)
+                           if re.match(r"^; [A-Z]+ prog [0-9]+/[0-9]+:", line)]
+              require(len(locations) == 4 and locations == list(
+                      range(locations[0], locations[0] + 4)) and
+                      titles[0] < locations[0], "compiler-statistics-group")
+              patterns = (
+                  r"; CL prog 0/0: ([0-9]{1,10}) instr, ([0-9]{1,10}) nops, ([0-9]{1,10}) non-nops, ([0-9]{1,10}) mov, ([0-9]{1,10}) cov, ([0-9]{1,10}) dwords",
+                  r"; CL prog 0/0: ([0-9]{1,10}) last-baryf, ([0-9]{1,10}) last-helper, ([0-9]{1,10}) half, ([0-9]{1,10}) full, ([0-9]{1,10}) constlen",
+                  r"; CL prog 0/0: ([0-9]{1,10}) cat0, ([0-9]{1,10}) cat1, ([0-9]{1,10}) cat2, ([0-9]{1,10}) cat3, ([0-9]{1,10}) cat4, ([0-9]{1,10}) cat5, ([0-9]{1,10}) cat6, ([0-9]{1,10}) cat7",
+                  r"; CL prog 0/0: ([0-9]{1,10}) sstall, ([0-9]{1,10}) \(ss\), ([0-9]{1,10}) systall, ([0-9]{1,10}) \(sy\), ([0-9]{1,10}) loops",
+              )
+              names = (
+                  ("instr", "nops", "non_nops", "mov", "cov", "dwords"),
+                  ("last_baryf", "last_helper", "half", "full", "constlen_vec4"),
+                  tuple("cat" + str(i) for i in range(8)),
+                  ("sstall", "ss", "systall", "sy", "loops"),
+              )
+              result = {}
+              for index, pattern, keys in zip(locations, patterns, names):
+                  match = re.fullmatch(pattern, lines[index])
+                  require(match is not None, "compiler-statistics-format")
+                  values = [int(value) for value in match.groups()]
+                  require(all(0 <= value <= 0xffffffff for value in values),
+                          "compiler-statistics-value")
+                  result.update(zip(keys, values))
+              require(result["instr"] > 0 and result["non_nops"] > 0 and
+                      result["dwords"] > 0 and result["nops"] <= result["instr"] and
+                      result["non_nops"] == result["instr"] - result["nops"] and
+                      result["cat6"] > 0, "compiler-statistics-predicate")
+              return {
+                  "stage": "CL", "shader_id": 0, "variant_id": 0,
+                  "title_physical_lf": titles[0] + 1,
+                  "statistics_first_physical_lf": locations[0] + 1,
+                  "statistics": result,
+                  "statistics_identity": identity(
+                      ("\n".join(lines[i] for i in locations) + "\n").encode("utf-8")),
+                  "raw_binary_exported": False,
+                  "statistics_prove_fixture_arithmetic": False,
+              }
+          
+          def json_bytes(value):
+              return (json.dumps(value, sort_keys=True, indent=2,
+                                 ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+          
+          def utc():
+              return datetime.datetime.now(datetime.timezone.utc).isoformat()
+          
+          out.mkdir(mode=0o700, exist_ok=False)
+          report = {
+              "schema": "tb371fc-mesa-stock-offline-compiler-v1",
+              "passed": False, "compilation_completed": False,
+              "final_retention_completed": False,
+              "authoring_base": AUTHORING_BASE,
+              "mesa_head": MESA_HEAD, "mesa_tree": MESA_TREE,
+              "started_utc": utc(), "commands": commands,
+              "source_file_counts": {"repository": 3, "mesa": 25},
+              "limits": {
+                  "job_minutes": 45, "configure_seconds": CONFIGURE_SECONDS,
+                  "build_seconds": BUILD_SECONDS, "compile_seconds": COMPILE_SECONDS,
+                  "build_stream_bytes_each": 16 * MIB,
+                  "compile_stdout_bytes": MIB, "compile_stderr_bytes": 256 * 1024,
+                  "tool_elf_bytes": ELF_LIMIT, "report_bytes": REPORT_LIMIT,
+              },
+              "scope": {
+                  "stock_mesa_source_modified": False, "raw_binary_exported": False,
+                  "software_ir3_or_sp_executed": False, "gpu_execution_requested": False,
+                  "drm_submission_requested": False, "vulkan_or_computerator_called": False,
+                  "firmware_used": False, "native_driver_qualified": False,
+                  "shader_arithmetic_execution_verified": False,
+              },
+          }
+          initial = None
+          tool_before = None
+          stage = "invocation"
+          try:
+              expected_head = os.environ["GITHUB_SHA"]
+              require(os.environ.get("GITHUB_REPOSITORY") == "cyjin-yl/qemu-tb371fc" and
+                      os.environ.get("GITHUB_EVENT_NAME") == "push" and
+                      os.environ.get("GITHUB_REF") == BRANCH and
+                      os.environ.get("GITHUB_RUN_ATTEMPT") == "1" and
+                      re.fullmatch(r"[0-9a-f]{40}", expected_head) is not None,
+                      "workflow-invocation")
+              require(not build.exists() and not build.is_symlink(),
+                      "build-directory-already-exists")
+              require(repository.parent == mesa.parent == build.parent == out.parent
+                      == workspace, "working-directory-layout")
+              report["run"] = {
+                  "id": os.environ["GITHUB_RUN_ID"],
+                  "attempt": 1, "repository": os.environ["GITHUB_REPOSITORY"],
+                  "head": expected_head, "ref": BRANCH, "event": "push",
+              }
+              stage = "source-before"
+              initial = source_snapshot(expected_head)
+              report["source_before"] = initial
+              stage = "dependency-versions"
+              versions = {}
+              for name, argv in (
+                  ("gcc", ["/usr/bin/gcc", "--version"]),
+                  ("g++", ["/usr/bin/g++", "--version"]),
+                  ("meson", ["/usr/bin/meson", "--version"]),
+                  ("ninja", ["/usr/bin/ninja", "--version"]),
+                  ("python", ["/usr/bin/python3", "--version"]),
+                  ("flex", ["/usr/bin/flex", "--version"]),
+                  ("bison", ["/usr/bin/bison", "--version"]),
+                  ("libdrm-zlib", ["/usr/bin/pkg-config", "--modversion", "libdrm", "zlib"]),
+              ):
+                  raw = command("version-" + name, argv, workspace, 10)["stdout"]
+                  lines = raw.decode("utf-8", "strict").splitlines()
+                  require(lines and all(len(line) <= 512 for line in lines[:2]),
+                          "dependency-version-shape")
+                  versions[name] = {"identity": identity(raw), "first_lines": lines[:2]}
+              report["dependency_versions"] = versions
+              stage = "configure"
+              command("configure", ["/usr/bin/meson", "setup", str(build), str(mesa),
+                                    *OPTIONS], workspace, CONFIGURE_SECONDS,
+                      16 * MIB, 16 * MIB, save=True)
+              stage = "build"
+              command("build", ["/usr/bin/ninja", "-C", str(build), "-j2", TARGET],
+                      workspace, BUILD_SECONDS, 16 * MIB, 16 * MIB, save=True)
+              stage = "tool-before"
+              executable = build / TARGET
+              tool_before, elf = capture(executable, ELF_LIMIT)
+              require(elf[:4] == b"\x7fELF" and elf[4:6] == b"\x02\x01",
+                      "compiler-not-little-endian-elf64")
+              require(tool_before["stat"]["mode"] & stat.S_IXUSR,
+                      "compiler-not-executable")
+              report["compiler_before"] = tool_before
+              del elf
+              stage = "compile"
+              compile_argv = [str(executable), "-g650", str(repository / FIXTURE)]
+              report["compile_input"] = {
+                  "path": FIXTURE, "identity": FIXTURE_IDENTITY, "argv": compile_argv,
+                  "gpu_id": 650, "stock_ir3_debug_environment": "unset",
+                  "stock_ir3_override_environment": "unset",
+              }
+              streams = command("compile", compile_argv, build, COMPILE_SECONDS,
+                                MIB, 256 * 1024, save=True)
+              stage = "compiler-statistics"
+              report["observation"] = parse_statistics(streams["stdout"])
+              report["compilation_completed"] = True
+          except Failure as exc:
+              report["error"] = {"stage": stage, "code": str(exc)}
+          except Exception as exc:
+              report["error"] = {"stage": stage, "code": "unexpected-host-error",
+                                 "type": type(exc).__name__}
+          finally:
+              try:
+                  require(initial is not None, "initial-source-capture-unavailable")
+                  final = source_snapshot(expected_head)
+                  require(final == initial, "source-final-retention-differs")
+                  report["source_after"] = final
+                  if tool_before is not None:
+                      tool_after, _ = capture(build / TARGET, ELF_LIMIT)
+                      require(tool_after == tool_before, "compiler-final-retention-differs")
+                      report["compiler_after"] = tool_after
+                  final_outputs = {}
+                  for name, before in output_captures.items():
+                      require(name in PUBLIC_OUTPUTS, "unexpected-public-output")
+                      limit = (MIB if name == "compile.stdout" else
+                               256 * 1024 if name == "compile.stderr" else 16 * MIB)
+                      final_outputs[name] = capture(out / name, limit)[0]
+                      require(final_outputs[name] == before, "output-final-retention-differs")
+                  if report["compilation_completed"]:
+                      require(set(final_outputs) == set(PUBLIC_OUTPUTS),
+                              "completed-output-inventory")
+                  report["outputs"] = final_outputs
+                  report["final_retention_completed"] = True
+              except Failure as exc:
+                  report["retention_error"] = {"code": str(exc)}
+              except Exception as exc:
+                  report["retention_error"] = {"code": "retention-host-error",
+                                               "type": type(exc).__name__}
+          report["passed"] = bool(
+              report["compilation_completed"] and report["final_retention_completed"]
+              and "error" not in report and "retention_error" not in report)
+          report["completed_utc"] = utc()
+          encoded = json_bytes(report)
+          if len(encoded) > REPORT_LIMIT:
+              report = {
+                  "schema": report["schema"], "passed": False,
+                  "error": {"stage": "report", "code": "report-budget"},
+                  "report_bytes_limit": REPORT_LIMIT, "scope": report["scope"],
+              }
+              encoded = json_bytes(report)
+          with open(out / "mesa-offline-report.json", "xb") as handle:
+              require(handle.write(encoded) == len(encoded), "report-short-write")
+          report_capture, report_raw = capture(out / "mesa-offline-report.json",
+                                               REPORT_LIMIT, identity(encoded))
+          require(report_raw == encoded, "report-readback-differs")
+          print("MESA_OFFLINE_REPORT_BEGIN")
+          print(encoded.decode("ascii"), end="")
+          print("MESA_OFFLINE_REPORT_END")
+          if not report["passed"]:
+              for name, raw in failure_tails.items():
+                  print("MESA_OFFLINE_BOUNDED_FAILURE_TAIL " + name)
+                  print(raw.decode("utf-8", "replace"))
+          raise SystemExit(0 if report["passed"] else 1)
+          PY
+
+      - name: Preserve only the finite public compilation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-mesa-offline-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 6
+          path: |
+            mesa-offline-output/mesa-offline-report.json
+            mesa-offline-output/configure.stdout
+            mesa-offline-output/configure.stderr
+            mesa-offline-output/build.stdout
+            mesa-offline-output/build.stderr
+            mesa-offline-output/compile.stdout
+            mesa-offline-output/compile.stderr
