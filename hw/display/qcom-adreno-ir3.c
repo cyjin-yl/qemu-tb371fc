@@ -874,7 +874,7 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
                  * the sources are half. See ir3_cf.c's MUL24 exception. */
                 result = signed_value(a, 24) * signed_value(b, 24);
                 break;
-            case 50: result = (uint64_t)a * b; break;
+            case 50: result = (uint64_t)(a & UINT16_MAX) * (b & UINT16_MAX); break;
             case 51:
                 for (unsigned j = 0; j < bits; j++) {
                     result |= ((a >> j) & 1) << (bits - j - 1);
@@ -1126,7 +1126,30 @@ static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
     if (field(word, 13, 1)) {
         return cat3_bitwise(s, word);
     }
-    if ((op != 4 && op != 5 && op != 7 && op != 9) || (sat && op != 7)) {
+    if (op == 3) {
+        unsigned src1 = field(word, 0, 13), src3 = field(word, 16, 13);
+        unsigned ends[] = {
+            (src1 & 255) + field(word, 43, 1) * repeat,
+            field(word, 47, 8) + field(word, 15, 1) * repeat,
+            (src3 & 255) + field(word, 29, 1) * repeat,
+            field(word, 32, 8) + repeat,
+        };
+        /* MADSH.M16 derives full precision from opcode 3; bit42 is SAT. */
+        if (sat || dst_half || field(word, 14, 1) || field(word, 30, 2) ||
+            (src1 & 0x1800) || (src3 & 0x1800)) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        if ((src1 | src3) & 0x300) {
+            return ADRENO_IR3_BAD_ENCODING;
+        }
+        for (unsigned j = 0; j < 4; j++) {
+            if (ends[j] >= ADRENO_IR3_GPRS) {
+                return ADRENO_IR3_UNSUPPORTED;
+            }
+        }
+    }
+    if ((op != 3 && op != 4 && op != 5 && op != 7 && op != 9) ||
+        (sat && op != 7)) {
         return ADRENO_IR3_UNSUPPORTED;
     }
     for (unsigned i = 0; i <= repeat; i++) {
@@ -1167,6 +1190,10 @@ static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
             if (status != ADRENO_IR3_RUNNING) {
                 return status;
             }
+        } else if (op == 3) {
+            /* Low half of src1 times high half of src2, shifted, plus src3. */
+            result = (uint64_t)(a & UINT16_MAX) * (b >> 16) *
+                     UINT64_C(65536) + c;
         } else if (op == 4) {
             result = (uint64_t)(a & 0xffffff) * (b & 0xffffff) + c;
         } else if (op == 5) {

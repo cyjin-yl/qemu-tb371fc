@@ -1936,6 +1936,137 @@ static void alternate_cat3_buffer_dispatch(void)
     passed++;
 }
 
+static void full32_integer_multiply_dispatch(void)
+{
+    const uint32_t one[] = { 1, 1, 1 }, two[] = { 2, 1, 1 };
+    /* Fixed Mesa's ordinary-GPR imul lowering, with each intermediate stored. */
+    static const uint64_t original_code[] = {
+        UINT64_C(0x200cc004000000d4), /* full4 = group x */
+        UINT64_C(0x5610000420040004), /* DWORD coordinate = group x * 4 */
+        UINT64_C(0xc02600080461b100), /* LDIB.U32 full8..11,full4,descriptor0 */
+        UINT64_C(0x4650001000090008), /* MULL.U full16,full8,full9 */
+        UINT64_C(0x6184801100100008), /* MADSH.M16 full17,full8,full9,full16 */
+        UINT64_C(0x6184001200110009), /* MADSH.M16 full18,full9,full8,full17 */
+        UINT64_C(0x200cc0130000000b), /* full19 = input canary full11 */
+        UINT64_C(0x204cc00c67890060), /* output address = DATA_VA + 96 */
+        UINT64_C(0x204cc00d00000005),
+        UINT64_C(0x200cc00e000000d4),
+        UINT64_C(0x5610000e2010000e), /* output displacement = group x * 16 */
+        UINT64_C(0x4210000c000e000c),
+        UINT64_C(0xc0c6190004800020), /* STG.U32 full16..19 through full12/13 */
+        END,
+    };
+    static const uint32_t values[][8] = {
+        { 0x00010001, 0x00010001, 0x13579bdf, 0x2468ace0,
+          0xffffffff, 0xffffffff, 0x89abcdef, 0x76543210 },
+        { 0x12345678, 0x9abcdef0, 0x10203040, 0x50607080,
+          0x8000ffff, 0xffff0001, 0x11223344, 0x55667788 },
+    };
+    /* Fixed intermediate words plus an independent direct-product oracle. */
+    static const uint32_t products[][2][3] = {
+        { { 0x00000001, 0x00010001, 0x00020001 },
+          { 0xfffe0001, 0xffff0001, 0x00000001 } },
+        { { 0x4b4d2080, 0xfb6d2080, 0x242d2080 },
+          { 0x0000ffff, 0x0001ffff, 0x8001ffff } },
+    };
+    static const uint64_t denied_xor[] = {
+        UINT64_C(0x0000040000000000), /* Normal cat3 SAT, not a FULL bit. */
+        UINT64_C(0x0000400000000000), /* DST_CONV */
+        UINT64_C(0x00000000000000dc), /* src1 full8 -> shared group x */
+    };
+    CHECK(DATA_VA == UINT64_C(0x567890000));
+    CHECK(sizeof(original_code) / sizeof(original_code[0]) == 14);
+    for (unsigned merged = 0; merged < 2; merged++) {
+        for (unsigned mode = 0; mode < 2 + sizeof(denied_xor) / sizeof(denied_xor[0]); mode++) {
+            bool denied = mode >= 2;
+            unsigned set = denied ? 0 : mode;
+            Fixture *f = fixture();
+            shape(f, one, two, 1);
+            wr(f, ADRENO_SP_CS_CTRL0, merged ? 0x80001000 : 0x1000);
+            wr(f, ADRENO_SP_CS_INSTRLEN, 1);
+            uint64_t code[14];
+            memcpy(code, original_code, sizeof(code));
+            if (denied) {
+                code[4] ^= denied_xor[mode - 2];
+            }
+            program(f, code, 14);
+            ldib_buffer_descriptor(f, 0x4b, 0, 8);
+            for (unsigned i = 0; i < 8; i++) {
+                ldib_put_word(f, 64 + i * 4, values[set][i]);
+            }
+            uint8_t wanted[32];
+            for (unsigned g = 0; g < 2; g++) {
+                uint32_t product = (uint32_t)((uint64_t)values[set][g * 4] *
+                                             values[set][g * 4 + 1]);
+                CHECK(products[set][g][2] == product);
+                for (unsigned i = 0; i < 4; i++) {
+                    uint32_t v = i == 3 ? values[set][g * 4 + 3] : products[set][g][i];
+                    for (unsigned j = 0; j < 4; j++) {
+                        wanted[(g * 4 + i) * 4 + j] = v >> (j * 8);
+                    }
+                }
+            }
+            memset(f->data_permissions, 1, 96); /* Descriptor and input are read-only. */
+            memset(f->data_permissions + 96, 2, 32); /* Output is write-only here. */
+            uint8_t original[128];
+            memcpy(original, f->data_memory, sizeof(original));
+            AdrenoSPResult r;
+            CHECK(dispatch(f, &r) == (denied ? ADRENO_SP_IR3_FAULT : ADRENO_SP_COMPLETE));
+            CHECK(r.config.merged_regs == merged && r.config.sp_ctrl0 ==
+                  (merged ? UINT32_C(0x80001000) : UINT32_C(0x1000)));
+            CHECK(f->reads == 1 && f->fetch_va == GPU_VA && f->fetch_bytes == 128);
+            CHECK(r.groups_started == (denied ? 1 : 2) && r.invocations_started == r.groups_started);
+            CHECK(r.groups_completed == (denied ? 0 : 2) && r.invocations_completed == r.groups_completed);
+            CHECK(r.instructions == (denied ? 4 : 28) && f->finishes == r.groups_started);
+            CHECK(r.global_loads == (denied ? 1 : 2) && r.global_bytes_read == (denied ? 16 : 32));
+            CHECK(r.global_stores == (denied ? 0 : 2) && r.global_bytes_written == (denied ? 0 : 32));
+            CHECK(f->data_reads == (denied ? 2 : 4) && f->data_writes == (denied ? 0 : 2));
+            CHECK(!r.local_stores && !r.local_bytes_written && !r.barriers &&
+                  !r.scalar_instructions);
+            CHECK(!memcmp(f->data_memory, original, 96));
+            CHECK(!memcmp(f->data_memory + 96, denied ? original + 96 : wanted, 32));
+            for (unsigned g = 0; g < (denied ? 1U : 2U); g++) {
+                const AdrenoIR3State *s = &f->group[g].fibers[0];
+                CHECK(s->full_reg_count == 128 && s->half_reg_count == (merged ? 192 : 0));
+                CHECK(s->enable_scalar_alu && !s->scalar_instruction);
+                CHECK(s->r[4] == g * 4 && s->global_load_instructions == 1 &&
+                      s->global_bytes_read == 16);
+                for (unsigned i = 0; i < 4; i++) {
+                    CHECK(s->r[8 + i] == values[set][g * 4 + i]);
+                }
+                CHECK(s->r[16] == products[set][g][0]);
+                CHECK(s->r[31] == 0x1234f00d && s->h[191] == 0xa1b2);
+                CHECK(f->group[g].shared[0] == 0xa5a5a5a5 &&
+                      f->group[g].shared[31] == 0xa5a5a5a5);
+                CHECK(!s->ibo_ops && !s->global_ops && !s->ibo_opaque && !s->global_opaque);
+                if (!denied) {
+                    CHECK(s->r[17] == products[set][g][1] && s->r[18] == products[set][g][2]);
+                    CHECK(s->r[19] == values[set][g * 4 + 3]);
+                    CHECK(s->pc == 13 && s->executed == 14 && f->group[g].completed);
+                }
+            }
+            if (denied) {
+                AdrenoIR3State *s = &f->group[0].fibers[0];
+                CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && !r.fault_group[0]);
+                CHECK(!r.fault_fiber && r.fault_pc == 4 && r.fault_instruction == code[4]);
+                CHECK(!r.fault_write && !r.fault_address && !r.fault_bytes_completed);
+                CHECK(s->status == ADRENO_IR3_UNSUPPORTED && s->pc == 4 && s->executed == 4);
+                CHECK(s->r[17] == 0x1234f00d && s->r[18] == 0x1234f00d &&
+                      s->r[19] == 0x1234f00d);
+                CHECK(s->r[12] == 0x1234f00d && s->r[13] == 0x1234f00d);
+                CHECK(s->r[14] == 0x1234f00d && s->r[24] == 0x1234f00d);
+                CHECK(!f->group[0].completed && !f->group[1].acquired);
+                CHECK(adreno_ir3_step(s, END, 14) == ADRENO_IR3_UNSUPPORTED);
+                CHECK(s->fault_instruction == code[4] && s->pc == 4 && s->executed == 4);
+                CHECK(!s->scalar_instruction && f->data_reads == 2 && !f->data_writes);
+                CHECK(!memcmp(f->data_memory, original, sizeof(original)));
+            }
+            destroy(f);
+        }
+    }
+    passed++;
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 1 || argc == 2);
@@ -1965,6 +2096,7 @@ int main(int argc, char **argv)
     signed_byte_cov_dispatch();
     signed_clz_buffer_dispatch();
     alternate_cat3_buffer_dispatch();
+    full32_integer_multiply_dispatch();
     if (argc == 2) {
         original_zap(argv[1]);
     }

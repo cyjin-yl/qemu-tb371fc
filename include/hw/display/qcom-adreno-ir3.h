@@ -216,11 +216,19 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
 const char *adreno_ir3_status_name(AdrenoIR3Status status);
 
 /*
+ * Full-source MULL.U multiplies the low 16 bits of each input. Normal cat3
+ * MADSH.M16 adds src3 to the low16(src1) * high16(src2) product shifted by 16,
+ * retaining the low 32 bits. Its new subset requires ordinary full GPRs,
+ * no SAT/DST_CONV/modifiers, and repeat spans inside ordinary GPRs. Existing
+ * per-operand allocation checks and staged commit remain in use; LAST is only
+ * a hint. Other modes and special/shared operands are refused.
+ * Existing MULL half-result conversion and scalar scheduling are unchanged.
+ *
  * Alternate cat3 SHRM/SHLM/SHRG/SHLG/ANDG support ordinary full32 GPRs
  * for all three sources and the destination, including LAST and repeat/SRC_R
  * within that bank. Shifts use the low five bits; ANDG uses the complete mask.
  * Half, DST_CONV, source modifiers, non-GPR and special/shared forms remain
- * unsupported. Normal cat3 decoding and scalar rendezvous are unchanged.
+ * unsupported. These opcodes use the separate bit13 alternate encoding.
  *
  * CLZ.S supports ordinary full32 GPR inputs and outputs, including LAST and
  * repeat/SRC_R within the ordinary bank. Zero and -1 return UINT32_MAX;
