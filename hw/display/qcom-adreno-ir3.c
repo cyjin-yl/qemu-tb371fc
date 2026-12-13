@@ -1115,6 +1115,57 @@ static AdrenoIR3Status cat3_bitwise(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+/*
+ * Normal SEL.B16 derives half source precision from opcode 8. DST_CONV=0
+ * keeps a half destination. Select raw bits using the complete half condition.
+ */
+static AdrenoIR3Status cat3_sel_b16(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned repeat = field(word, 40, 2);
+    unsigned src1 = field(word, 0, 13), src2 = field(word, 47, 8);
+    unsigned src3 = field(word, 16, 13), dst = field(word, 32, 8);
+    unsigned r1 = field(word, 43, 1), r2 = field(word, 15, 1);
+    unsigned r3 = field(word, 29, 1);
+
+    if (field(word, 42, 1) || field(word, 46, 1) ||
+        field(word, 14, 1) || field(word, 30, 2) ||
+        (src1 & 0x1800) || (src3 & 0x1800)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if ((src1 | src3) & 0x300) {
+        return ADRENO_IR3_BAD_ENCODING;
+    }
+    /* LAST is a hint; every repeated operand stays in ordinary half GPRs. */
+    src1 &= 255;
+    src3 &= 255;
+    if (src1 + r1 * repeat >= ADRENO_IR3_GPRS ||
+        src2 + r2 * repeat >= ADRENO_IR3_GPRS ||
+        src3 + r3 * repeat >= ADRENO_IR3_GPRS ||
+        dst + repeat >= ADRENO_IR3_GPRS) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    for (unsigned i = 0; i <= repeat; i++) {
+        uint32_t a, b, c;
+        AdrenoIR3Status status = read_source(s, src1 + r1 * i, false, true, &a);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        status = read_source(s, src2 + r2 * i, false, true, &b);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        status = read_source(s, src3 + r3 * i, false, true, &c);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        /* Check both arms before writing; repeats read prior staged results. */
+        if (!adreno_ir3_reg_write(s, dst + i, true, b ? a : c)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
 {
     unsigned op = field(word, 55, 4), repeat = field(word, 40, 2);
@@ -1125,6 +1176,9 @@ static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
     /* The bit13 alternate encoding denotes different instructions. */
     if (field(word, 13, 1)) {
         return cat3_bitwise(s, word);
+    }
+    if (op == 8) {
+        return cat3_sel_b16(s, word);
     }
     if (op == 3) {
         unsigned src1 = field(word, 0, 13), src3 = field(word, 16, 13);
