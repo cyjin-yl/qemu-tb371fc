@@ -3,7 +3,7 @@ name: A650 owned bindless and signed-byte conversion execution
 on:
   push:
     branches:
-      - codex/adreno-sel-b16-owned-20261213-847964cc
+      - codex/tb371fc-gpu-hfi-20261213-847964cc
     paths:
       - 'hw/display/qcom-adreno-ir3.c'
       - 'include/hw/display/qcom-adreno-ir3.h'

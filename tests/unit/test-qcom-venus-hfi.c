@@ -687,30 +687,49 @@ static void test_doorbell_budget(void)
 {
     Fixture f;
     unsigned i;
+    uint64_t reads, writes;
     const uint32_t get[] = { 16, 0x10006, 1, 6 };
 
     fixture_init(&f, true, true, TEST_SID);
     queue_fixture(&f, 0, 0);
     configure_interface(&f);
     write_ok(&f, VHF_CTRL_INIT, 1);
-    for (i = 0; i < 36; i++) {
+    for (i = 0; i < 65; i++) {
         enqueue(&f, get, G_N_ELEMENTS(get));
     }
     write_ok(&f, VHF_H2A_DOORBELL, 1);
     g_assert_cmpuint(f.backend_calls, ==, 32);
     g_assert_cmpuint(f.hfi->commands_consumed, ==, 32);
     g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 128);
-    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_WR), ==, 144);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_WR), ==, 260);
     g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RX), ==, 1);
     g_assert_cmpuint(f.hfi->budget_yields, ==, 1);
+    g_assert_true(f.hfi->continuation_pending);
     read_ok(&f, VHF_CTRL_STATUS);
     g_assert_cmpuint(f.backend_calls, ==, 32);
-    write_ok(&f, VHF_H2A_DOORBELL, 1);
-    g_assert_cmpuint(f.backend_calls, ==, 36);
-    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 144);
-    g_assert_cmpuint(f.hfi->budget_yields, ==, 1);
+
+    /* Each real BH poll takes one pending-list slice. No second doorbell. */
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpuint(f.backend_calls, ==, 64);
+    g_assert_cmpuint(f.hfi->commands_consumed, ==, 64);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 256);
+    g_assert_cmpuint(f.hfi->budget_yields, ==, 2);
+    g_assert_true(f.hfi->continuation_pending);
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpuint(f.backend_calls, ==, 65);
+    g_assert_cmpuint(f.hfi->commands_consumed, ==, 65);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 260);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_WR), ==, 260);
+    g_assert_cmpuint(f.hfi->budget_yields, ==, 2);
+    g_assert_false(f.hfi->continuation_pending);
     g_assert_cmpuint(f.hfi->responses_published, ==, 0);
     g_assert_cmpint(f.irq_level, ==, 0);
+    reads = f.hfi->dma_reads;
+    writes = f.hfi->dma_writes;
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpuint(f.backend_calls, ==, 65);
+    g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+    g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
     fixture_destroy(&f);
 }
 
@@ -1069,6 +1088,354 @@ static void test_pm_and_reconfiguration(void)
     }
 }
 
+/*
+ * These two finite host helpers follow the fixed Linux notification decisions:
+ * CMD writes use CMD.rx_req; successful MSG reads use MSG.tx_req. They never
+ * call the endpoint's batch or BH callback, and do not unconditionally ring.
+ */
+static void host_write_notified(Fixture *f, const uint32_t *packet,
+                                unsigned words, unsigned *doorbells)
+{
+    enqueue(f, packet, words);
+    if (ram_word(f, qheader(0) + Q_RX)) {
+        (*doorbells)++;
+        write_ok(f, VHF_H2A_DOORBELL, 1);
+    }
+}
+
+static void host_read_pc_reply(Fixture *f, unsigned *doorbells)
+{
+    uint32_t read = ram_word(f, qheader(1) + Q_RD);
+    uint32_t write = ram_word(f, qheader(1) + Q_WR);
+
+    g_assert_cmpuint(read, !=, write);
+    /* This fixture's first two old messages do not straddle ring wrap. */
+    g_assert_cmpuint(read + 3, <, 204800);
+    g_assert_cmpuint(ram_word(f, qbase(1) + read * 4), ==, 12);
+    g_assert_cmpuint(ram_word(f, qbase(1) + (read + 1) * 4), ==, 0x20002);
+    g_assert_cmpuint(ram_word(f, qbase(1) + (read + 2) * 4), ==, 0);
+    read += 3;
+    set_word(f, qheader(1) + Q_RD, read);
+    set_word(f, qheader(1) + Q_RX, read == write);
+    if (ram_word(f, qheader(1) + Q_TX)) {
+        (*doorbells)++;
+        write_ok(f, VHF_H2A_DOORBELL, 1);
+    }
+}
+
+static void test_host_backpressure_continuation(void)
+{
+    Fixture f;
+    unsigned i, doorbells = 0;
+    uint64_t reads, writes;
+    uint8_t *before;
+    const uint32_t init[] = { 12, 0x10001, 1 };
+    const uint32_t get[] = { 16, 0x10006, 1, 6 };
+
+    fixture_init(&f, true, true, TEST_SID);
+    queue_fixture(&f, 0, 0);
+    /*
+     * Five free dwords cannot hold the six-dword INIT response plus the empty
+     * slot. Fill every occupied byte with valid, authored 12-byte PC replies;
+     * these are prior queue input, not firmware execution or observed ACKs.
+     */
+    set_word(&f, qheader(1) + Q_RD, 5);
+    for (i = 5; i < 204800; i += 3) {
+        set_word(&f, qbase(1) + i * 4, 12);
+        set_word(&f, qbase(1) + (i + 1) * 4, 0x20002);
+        set_word(&f, qbase(1) + (i + 2) * 4, 0);
+    }
+    configure_interface(&f);
+    write_ok(&f, VHF_CTRL_INIT, 1);
+    host_write_notified(&f, init, G_N_ELEMENTS(init), &doorbells);
+    g_assert_cmpuint(f.backend_calls, ==, 1);
+    g_assert_true(f.hfi->pending_reply);
+    g_assert_false(f.hfi->continuation_pending);
+    g_assert_cmpuint(ram_word(&f, qheader(1) + Q_TX), ==, 1);
+    for (i = 0; i < 32; i++) {
+        host_write_notified(&f, get, G_N_ELEMENTS(get), &doorbells);
+    }
+    g_assert_cmpuint(doorbells, ==, 33);
+    g_assert_cmpuint(f.backend_calls, ==, 1);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 0);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_WR), ==, 131);
+
+    reads = f.hfi->dma_reads;
+    writes = f.hfi->dma_writes;
+    before = g_malloc(RAM_BYTES);
+    memcpy(before, f.ram_ptr, RAM_BYTES);
+    aio_bh_poll(qemu_get_aio_context());
+    inputs(&f, 3, false);
+    inputs(&f, 3, true);
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpuint(f.backend_calls, ==, 1);
+    g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+    g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
+    g_assert_cmpmem(before, RAM_BYTES, f.ram_ptr, RAM_BYTES);
+    g_free(before);
+    g_assert_true(f.hfi->pending_reply);
+    g_assert_false(f.hfi->continuation_pending);
+
+    /* Only this real MSG read observes tx_req=1 and sends the retry bell. */
+    g_assert_cmpuint(ram_word(&f, qheader(1) + Q_TX), ==, 1);
+    host_read_pc_reply(&f, &doorbells);
+    g_assert_cmpuint(doorbells, ==, 34);
+    g_assert_cmpuint(f.backend_calls, ==, 32);
+    g_assert_cmpuint(f.hfi->commands_consumed, ==, 32);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 127);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_WR), ==, 131);
+    g_assert_cmpuint(ram_word(&f, qheader(1) + Q_WR), ==, 6);
+    g_assert_cmpuint(ram_word(&f, qheader(1) + Q_TX), ==, 0);
+    g_assert_true(f.hfi->continuation_pending);
+    g_assert_false(f.hfi->pending_reply);
+
+    /* Further host reads do not manufacture the missing notification. */
+    host_read_pc_reply(&f, &doorbells);
+    g_assert_cmpuint(doorbells, ==, 34);
+    read_ok(&f, VHF_CTRL_STATUS);
+    g_assert_cmpuint(f.backend_calls, ==, 32);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 127);
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpuint(doorbells, ==, 34);
+    g_assert_cmpuint(f.backend_calls, ==, 33);
+    g_assert_cmpuint(f.hfi->commands_consumed, ==, 33);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 131);
+    g_assert_cmpuint(ram_word(&f, qheader(1) + Q_WR), ==, 6);
+    g_assert_cmpuint(f.hfi->responses_published, ==, 1);
+    g_assert_false(f.hfi->continuation_pending);
+    g_assert_cmpuint(read_ok(&f, VHF_IRQ_STATUS), ==, 0);
+    g_assert_cmpint(f.irq_level, ==, 0);
+    fixture_destroy(&f);
+}
+
+static void test_continuation_external_gates(void)
+{
+    unsigned variant, i;
+    const uint32_t get[] = { 16, 0x10006, 1, 6 };
+
+    /* Five known/level GPIO inputs, then the real connected Clock carrier. */
+    for (variant = 0; variant < 6; variant++) {
+        Fixture f;
+        uint64_t reads, writes;
+        uint8_t *before;
+
+        fixture_init(&f, true, true, TEST_SID);
+        queue_fixture(&f, 0, 0);
+        configure_interface(&f);
+        write_ok(&f, VHF_CTRL_INIT, 1);
+        for (i = 0; i < 33; i++) {
+            enqueue(&f, get, G_N_ELEMENTS(get));
+        }
+        write_ok(&f, VHF_H2A_DOORBELL, 1);
+        g_assert_cmpuint(f.backend_calls, ==, 32);
+        g_assert_true(f.hfi->continuation_pending);
+        reads = f.hfi->dma_reads;
+        writes = f.hfi->dma_writes;
+        before = g_malloc(RAM_BYTES);
+        memcpy(before, f.ram_ptr, RAM_BYTES);
+        if (variant == 5) {
+            clock_update_hz(f.carrier, 0);
+        } else {
+            inputs(&f, variant, false);
+        }
+        g_assert_cmpint(mmio_write(&f.hfi_as, VHF_H2A_DOORBELL, 1), !=,
+                       MEMTX_OK);
+        read_rejected(&f, VHF_CTRL_STATUS);
+        aio_bh_poll(qemu_get_aio_context());
+        aio_bh_poll(qemu_get_aio_context());
+        g_assert_true(f.hfi->continuation_pending);
+        g_assert_cmpuint(f.backend_calls, ==, 32);
+        g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+        g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
+        g_assert_cmpmem(before, RAM_BYTES, f.ram_ptr, RAM_BYTES);
+        if (variant == 5) {
+            clock_update_hz(f.carrier, 240000000);
+        } else {
+            inputs(&f, variant, true);
+        }
+        /* Restoration schedules only; the input callback performs no DMA. */
+        g_assert_true(f.hfi->continuation_pending);
+        g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+        g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
+        g_assert_cmpmem(before, RAM_BYTES, f.ram_ptr, RAM_BYTES);
+        g_free(before);
+        aio_bh_poll(qemu_get_aio_context());
+        g_assert_cmpuint(f.backend_calls, ==, 33);
+        g_assert_cmpuint(f.hfi->commands_consumed, ==, 33);
+        g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 132);
+        g_assert_false(f.hfi->continuation_pending);
+        reads = f.hfi->dma_reads;
+        writes = f.hfi->dma_writes;
+        aio_bh_poll(qemu_get_aio_context());
+        g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+        g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
+        g_assert_cmpint(f.irq_level, ==, 0);
+        fixture_destroy(&f);
+    }
+}
+
+static void test_continuation_cancel(void)
+{
+    Fixture f;
+    unsigned i, variant;
+    uint64_t reads, writes;
+    uint8_t *before;
+    uint32_t fsr;
+    uint8_t narrow = 1;
+    const uint32_t get[] = { 16, 0x10006, 1, 6 };
+
+    fixture_init(&f, true, true, TEST_SID);
+    queue_fixture(&f, 0, 0);
+    configure_interface(&f);
+    write_ok(&f, VHF_CTRL_INIT, 1);
+    for (i = 0; i < 33; i++) {
+        enqueue(&f, get, G_N_ELEMENTS(get));
+    }
+    write_ok(&f, VHF_H2A_DOORBELL, 1);
+    g_assert_true(f.hfi->continuation_pending);
+    reads = f.hfi->dma_reads;
+    writes = f.hfi->dma_writes;
+    g_assert_cmpint(mmio_write(&f.hfi_as, VHF_H2A_DOORBELL, 0), !=, MEMTX_OK);
+    g_assert_cmpint(address_space_write(&f.hfi_as, VHF_H2A_DOORBELL,
+                                       MEMTXATTRS_UNSPECIFIED, &narrow, 1), !=,
+                   MEMTX_OK);
+    g_assert_true(f.hfi->continuation_pending);
+    g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+    g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
+    /* A valid bell coalesces the pending BH and consumes the sole tail. */
+    write_ok(&f, VHF_H2A_DOORBELL, 1);
+    g_assert_cmpuint(f.backend_calls, ==, 33);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 132);
+    g_assert_false(f.hfi->continuation_pending);
+    reads = f.hfi->dma_reads;
+    writes = f.hfi->dma_writes;
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpuint(f.backend_calls, ==, 33);
+    g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+    g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
+    fixture_destroy(&f);
+
+    /* Cold reset and the real asserted-reset input both forget queued work. */
+    for (variant = 0; variant < 2; variant++) {
+        fixture_init(&f, true, true, TEST_SID);
+        queue_fixture(&f, 0, 0);
+        configure_interface(&f);
+        write_ok(&f, VHF_CTRL_INIT, 1);
+        for (i = 0; i < 33; i++) {
+            enqueue(&f, get, G_N_ELEMENTS(get));
+        }
+        write_ok(&f, VHF_H2A_DOORBELL, 1);
+        g_assert_true(f.hfi->continuation_pending);
+        before = g_malloc(RAM_BYTES);
+        memcpy(before, f.ram_ptr, RAM_BYTES);
+        if (variant) {
+            inputs(&f, 5, true);
+            inputs(&f, 5, false);
+        } else {
+            resettable_reset(OBJECT(f.hfi), RESET_TYPE_COLD);
+        }
+        g_assert_false(f.hfi->continuation_pending);
+        g_assert_false(f.hfi->backend_admitted);
+        g_assert_cmpint(f.hfi->phase, ==, VHF_RESET);
+        aio_bh_poll(qemu_get_aio_context());
+        g_assert_cmpuint(f.backend_calls, ==, 32);
+        g_assert_cmpuint(f.hfi->dma_reads, ==, 0);
+        g_assert_cmpuint(f.hfi->dma_writes, ==, 0);
+        g_assert_cmpmem(before, RAM_BYTES, f.ram_ptr, RAM_BYTES);
+        g_free(before);
+        configure_interface(&f);
+        write_ok(&f, VHF_CTRL_INIT, 1);
+        g_assert_cmpint(f.hfi->phase, ==, VHF_WAIT_BACKEND);
+        reads = f.hfi->dma_reads;
+        writes = f.hfi->dma_writes;
+        g_assert_cmpint(mmio_write(&f.hfi_as, VHF_H2A_DOORBELL, 1), !=,
+                       MEMTX_OK);
+        aio_bh_poll(qemu_get_aio_context());
+        g_assert_cmpuint(f.backend_calls, ==, 32);
+        g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+        g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
+        fixture_destroy(&f);
+    }
+
+    /*
+     * The 32nd packet ends exactly at the next real IOVA page. Removing that
+     * next PTE faults the continuation, after the first batch committed.
+     */
+    fixture_init(&f, true, true, TEST_SID);
+    queue_fixture(&f, 848, 0);
+    configure_interface(&f);
+    write_ok(&f, VHF_CTRL_INIT, 1);
+    for (i = 0; i < 33; i++) {
+        enqueue(&f, get, G_N_ELEMENTS(get));
+    }
+    write_ok(&f, VHF_H2A_DOORBELL, 1);
+    g_assert_cmpuint(f.backend_calls, ==, 32);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 976);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_WR), ==, 980);
+    g_assert_cmpuint(qbase(0) + 976 * 4, ==, TABLE_IOVA + 4096);
+    set_leaf(&f, qbase(0) + 976 * 4, 0);
+    before = g_malloc(RAM_BYTES);
+    memcpy(before, f.ram_ptr, RAM_BYTES);
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpint(f.hfi->phase, ==, VHF_FAULT);
+    g_assert_cmpint(f.hfi->fault, ==, VHF_FAULT_DMA_READ);
+    g_assert_false(f.hfi->continuation_pending);
+    g_assert_cmpuint(f.backend_calls, ==, 32);
+    g_assert_cmpuint(f.hfi->commands_consumed, ==, 32);
+    g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==, 976);
+    g_assert_cmpmem(before, RAM_BYTES, f.ram_ptr, RAM_BYTES);
+    g_free(before);
+    g_assert_cmpint(mmio_read(f.smmu_as, SMMU_CB + 0x58, &fsr), ==, MEMTX_OK);
+    g_assert_cmpuint(fsr, ==, 0x400 | 2);
+    g_assert_cmpuint(read_ok(&f, VHF_IRQ_STATUS), ==, 0);
+    g_assert_cmpint(f.irq_level, ==, 0);
+    reads = f.hfi->dma_reads;
+    writes = f.hfi->dma_writes;
+    set_leaf(&f, qbase(0) + 976 * 4, PTE_RW);
+    inputs(&f, 3, false);
+    inputs(&f, 3, true);
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpint(mmio_write(&f.hfi_as, VHF_H2A_DOORBELL, 1), !=, MEMTX_OK);
+    g_assert_cmpint(f.hfi->phase, ==, VHF_FAULT);
+    g_assert_cmpuint(f.backend_calls, ==, 32);
+    g_assert_cmpuint(f.hfi->dma_reads, ==, reads);
+    g_assert_cmpuint(f.hfi->dma_writes, ==, writes);
+    fixture_destroy(&f);
+
+    /* Teardown cancels a still-scheduled BH before the fixture can disappear. */
+    fixture_init(&f, true, true, TEST_SID);
+    queue_fixture(&f, 0, 0);
+    configure_interface(&f);
+    write_ok(&f, VHF_CTRL_INIT, 1);
+    for (i = 0; i < 33; i++) {
+        enqueue(&f, get, G_N_ELEMENTS(get));
+    }
+    write_ok(&f, VHF_H2A_DOORBELL, 1);
+    g_assert_true(f.hfi->continuation_pending);
+    before = g_malloc(RAM_BYTES);
+    memcpy(before, f.ram_ptr, RAM_BYTES);
+    qdev_unrealize(DEVICE(f.hfi));
+    g_assert_null(f.hfi->continuation_bh);
+    g_assert_false(f.hfi->continuation_pending);
+    g_assert_false(f.hfi->backend_admitted);
+    aio_bh_poll(qemu_get_aio_context());
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpuint(f.backend_calls, ==, 32);
+    g_assert_cmpuint(f.hfi->dma_reads, ==, 0);
+    g_assert_cmpuint(f.hfi->dma_writes, ==, 0);
+    g_assert_cmpmem(before, RAM_BYTES, f.ram_ptr, RAM_BYTES);
+    g_free(before);
+    fixture_destroy(&f);
+
+    fixture_init(&f, false, false, TEST_SID);
+    g_assert_null(f.hfi->continuation_bh);
+    aio_bh_poll(qemu_get_aio_context());
+    g_assert_cmpuint(f.backend_calls, ==, 0);
+    g_assert_cmpuint(f.hfi->dma_reads, ==, 0);
+    g_assert_cmpuint(f.hfi->dma_writes, ==, 0);
+    fixture_destroy(&f);
+}
+
 int main(int argc, char **argv)
 {
     const char *qemu_args[] = {
@@ -1105,6 +1472,11 @@ int main(int argc, char **argv)
     g_test_add_func("/venus-hfi/packet-ownership", test_packet_and_ownership_failures);
     g_test_add_func("/venus-hfi/reset-external-gates", test_reset_and_external_gates);
     g_test_add_func("/venus-hfi/pm-reconfiguration", test_pm_and_reconfiguration);
+    g_test_add_func("/venus-hfi/host-backpressure-continuation",
+                    test_host_backpressure_continuation);
+    g_test_add_func("/venus-hfi/continuation-external-gates",
+                    test_continuation_external_gates);
+    g_test_add_func("/venus-hfi/continuation-cancel", test_continuation_cancel);
     result = g_test_run();
     address_space_destroy(&environment.smmu_as);
     drain_call_rcu();
