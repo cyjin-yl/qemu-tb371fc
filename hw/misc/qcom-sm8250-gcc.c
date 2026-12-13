@@ -40,6 +40,8 @@
 #define GDSC_HW_CONTROL   BIT(1)
 #define GDSC_RETAIN_FF    BIT(11)
 #define GDSC_ON           BIT(31)
+#define VIDEO_AXI0_CLK   197
+#define VIDEO_AXI0_CBCR  0xb024
 
 /* Ordering delays, in virtual ns; not measured silicon timing. */
 #define PLL_LOCK_NS       5000
@@ -268,6 +270,27 @@ static bool gcc_branch_off(QcomSm8250GccState *s, unsigned id,
     return !gcc_rate(s, id, demand, 0);
 }
 
+/*
+ * Optional observations, not silicon reset defaults or a fabricated carrier.
+ * A successful whole-register write observes both the local gate request and
+ * ARES.  An unrequested gate is known closed; an open request needs the existing
+ * explicit parentless policy or an actual connected Clock source.
+ */
+static void gcc_video_axi0_publish_known(QcomSm8250GccState *s)
+{
+    const GccClockDesc *d = &gcc_clocks[VIDEO_AXI0_CLK];
+    bool observed = s->venus_hfi_observation &&
+                    !s->venus_observation_loading &&
+                    s->video_axi0_observed == 1;
+    bool gate_known = observed &&
+        (!gcc_branch_requested(s, VIDEO_AXI0_CLK) ||
+         s->parentless_gate_reference ||
+         clock_has_source(s->external[d->external]));
+
+    qemu_set_irq(s->video_axi0_reset_known_out, observed);
+    qemu_set_irq(s->video_axi0_gate_known_out, gate_known);
+}
+
 static bool gcc_pll_wanted(QcomSm8250GccState *s, unsigned id)
 {
     const GccClockDesc *d = &gcc_clocks[id];
@@ -405,6 +428,7 @@ static void gcc_update_once(QcomSm8250GccState *s)
                      gcc_clocks[i].kind == GCC_BRANCH &&
                      !gcc_branch_off(s, i, demand));
     }
+    gcc_video_axi0_publish_known(s);
     if (next < INT64_MAX) {
         timer_mod_ns(s->timer, next);
     } else {
@@ -551,6 +575,10 @@ static MemTxResult gcc_write(void *opaque, hwaddr address, uint64_t value,
             return MEMTX_ERROR;
         }
     }
+    if (s->venus_hfi_observation && address == VIDEO_AXI0_CBCR) {
+        /* Publish first evidence after the existing level/Clock outputs. */
+        s->video_axi0_observed = 1;
+    }
     REG(s, address) = (REG(s, address) & ~reg->write_mask) |
                       (bits & reg->write_mask);
     for (i = 0; i < GCC_CLOCKS; i++) {
@@ -622,6 +650,9 @@ static void gcc_reset(DeviceState *dev)
     unsigned i;
 
     s->ready = false;
+    s->venus_observation_loading = false;
+    s->video_axi0_observed = 0;
+    gcc_video_axi0_publish_known(s);
     timer_del(s->timer);
     memset(s->regs, 0, sizeof(s->regs));
     memset(s->active_cfg, 0, sizeof(s->active_cfg));
@@ -681,6 +712,7 @@ static int gcc_pre_save(void *opaque)
         error_report(TYPE_QCOM_SM8250_GCC ": invalid PCIe selection profile");
         return -EINVAL;
     }
+    s->migrated_venus_hfi_observation = s->venus_hfi_observation;
     s->migrated_pcie_selection_profile = s->pcie_selection_profile;
     s->migrated_sdcc2_reference_profile = s->sdcc2_reference_profile;
     s->migrated_parentless_profile = s->parentless_gate_reference;
@@ -692,6 +724,10 @@ static int gcc_pre_load(void *opaque)
 {
     QcomSm8250GccState *s = opaque;
 
+    s->venus_observation_loading = true;
+    s->migrated_venus_hfi_observation = 0;
+    s->video_axi0_observed = 0;
+    gcc_video_axi0_publish_known(s);
     s->migrated_parentless_profile = 0;
     s->migrated_ufs_qref_handoff = 0;
     /* Older off-profile streams lack the optional selection subsection. */
@@ -706,6 +742,13 @@ static int gcc_post_load(void *opaque, int version)
     size_t i;
     unsigned reg_index = 0;
 
+    if (s->migrated_venus_hfi_observation != s->venus_hfi_observation ||
+        s->video_axi0_observed > 1 ||
+        (!s->venus_hfi_observation && s->video_axi0_observed)) {
+        error_report(TYPE_QCOM_SM8250_GCC
+                     ": Venus observation profile/state differs in migration");
+        return -EINVAL;
+    }
     if (s->migrated_parentless_profile != s->parentless_gate_reference) {
         error_report(TYPE_QCOM_SM8250_GCC
                      ": parentless gate profile differs in migration");
@@ -783,6 +826,7 @@ static int gcc_post_load(void *opaque, int version)
     s->ready = true;
     s->updating = false;
     s->update_pending = false;
+    s->venus_observation_loading = false;
     gcc_update(s);
     return 0;
 }
@@ -851,6 +895,23 @@ static const VMStateDescription vmstate_gcc_sdcc2_reference = {
     },
 };
 
+static bool gcc_venus_observation_needed(void *opaque)
+{
+    return QCOM_SM8250_GCC(opaque)->venus_hfi_observation;
+}
+
+static const VMStateDescription vmstate_gcc_venus_observation = {
+    .name = TYPE_QCOM_SM8250_GCC "/venus-hfi-observation",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gcc_venus_observation_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(migrated_venus_hfi_observation, QcomSm8250GccState),
+        VMSTATE_UINT32(video_axi0_observed, QcomSm8250GccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_gcc = {
     .name = TYPE_QCOM_SM8250_GCC,
     /*
@@ -894,6 +955,7 @@ static const VMStateDescription vmstate_gcc = {
         &vmstate_gcc_ufs_qref_handoff,
         &vmstate_gcc_pcie_selection,
         &vmstate_gcc_sdcc2_reference,
+        &vmstate_gcc_venus_observation,
         NULL
     },
 };
@@ -945,6 +1007,10 @@ static void gcc_init(Object *obj)
     qdev_init_gpio_out_named(dev, s->retention_out, "retain-regs",
                             GCC_POWER_DOMAINS);
     qdev_init_gpio_out_named(dev, s->branch_open_out, "branch-open", GCC_CLOCKS);
+    qdev_init_gpio_out_named(dev, &s->video_axi0_gate_known_out,
+                            "video-axi0-gate-known", 1);
+    qdev_init_gpio_out_named(dev, &s->video_axi0_reset_known_out,
+                            "video-axi0-reset-known", 1);
     qdev_init_gpio_in_named(dev, gcc_remote_vote, "remote-vote", GCC_CLOCKS);
     qdev_init_gpio_in_named(dev, gcc_hw_request, "hw-request", GCC_CLOCKS);
     s->xo = qdev_init_clock_in(dev, "xo", gcc_clock_changed, s, ClockUpdate);
@@ -992,6 +1058,8 @@ static void gcc_finalize(Object *obj)
 static const Property gcc_properties[] = {
     DEFINE_PROP_BOOL("boot-configured", QcomSm8250GccState,
                      boot_configured, false),
+    DEFINE_PROP_BOOL("venus-hfi-observation", QcomSm8250GccState,
+                     venus_hfi_observation, false),
     DEFINE_PROP_BOOL("parentless-gate-reference", QcomSm8250GccState,
                      parentless_gate_reference, false),
     DEFINE_PROP_BOOL("ufs-qref-handoff", QcomSm8250GccState,
