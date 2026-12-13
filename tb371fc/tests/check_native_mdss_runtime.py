@@ -66,10 +66,17 @@ def main():
             (memory_fixture_path, {
                 "bytes": 43761, "sha256": "bf09df04eb6b302a59f7152d7801ec1873afb69389d861b5a947477ffa6971a2"}),
             (extract_fixture_path, {
-                "bytes": 36914, "sha256": "2142442cf08a32c24b9138feefa0b7b246eb09d52c8f840c143cc9878a2aaeb2"})):
+                "bytes": 36914, "sha256": "876ca38113e9116d8d864169eacbc7f3bd80c46cb4d4d359028eed1ddf0c5564"})):
         helper.require(helper.identity(path) == expected, "Reviewed memory authored fixture source differs")
     memory_fixtures = helper.import_pinned_module("memory_runtime_input_fixtures", memory_fixture_path)
     extract_fixtures = helper.import_pinned_module("memory_runtime_extract_fixtures", extract_fixture_path)
+    venus_fixture_path = directory / "test_native_venus_runtime.py"
+    venus_expected = helper.LINUX_FILES.get(helper.LINUX_PREFIX + venus_fixture_path.name)
+    helper.require(type(venus_expected) is str and len(venus_expected) == 64 and
+                   helper.identity(venus_fixture_path)["sha256"] == venus_expected,
+                   "Reviewed native Venus authored runtime fixture source differs")
+    venus_runtime_fixtures = helper.import_pinned_module(
+        "native_venus_owned_linux_runtime_fixtures", venus_fixture_path)
     print(json.dumps({
         "scope": "authored owned-file host contracts only",
         "helper": helper.identity(helper_path), "guard": helper.identity(guard_path),
@@ -2677,6 +2684,607 @@ def main():
             self.assertEqual(f.run["error"], "authored 600 second timeout")
             self.assertFalse(snapshot.exists())
 
+
+    class NativeVenusRuntimeFixtures(unittest.TestCase):
+        """Owned full-N files and real parsers; no producer, compiler or guest runs.
+
+        The existing fixture supplies the real guard, seven closed descriptor
+        roles, disk bytes, authored full-DT decode and six owned VIDEOCC sources.
+        The Linux runtime fixture supplies the admitted N32 manifest, all four
+        generated headers, ELF-shaped leaves, complete newc and protocol bytes.
+        External artifact/source pins are replaced only with these owned bytes.
+        No payload checker, module plan, serial validator or retainer is mocked.
+        """
+        OPTIONS = dict(native_mdss=True, native_videocc=True, native_venus=True,
+                       l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True)
+        OLD_CHILDREN = ("ufs", "usb", "qce_native_hash", "bwmon_native", "mdss")
+
+        def setUp(self):
+            v = self.v = VideoccRuntimeFixtures("runTest")
+            v.setUp()
+            self.addCleanup(v.doCleanups)
+            f = self.f = v.f
+            self.old_records = copy.deepcopy((f.before, f.build, f.launch, f.run))
+            owned = self.owned = venus_runtime_fixtures.NativeVenusRuntimeTests("runTest")
+            owned.setUp()
+            self.addCleanup(owned.doCleanups)
+            owned.manifest["producer"].update(commit=helper.BUNDLE_PRODUCER_COMMIT,
+                                               tree=helper.BUNDLE_PRODUCER_TREE)
+            owned.manifest["source_commit"] = helper.BUNDLE_SOURCE_COMMIT
+            owned.pin = venus_runtime_fixtures.fixture.hash22.save_record(owned.bundle, owned.manifest)
+            # Every path removed here is inside this test's TemporaryDirectory.
+            # Recreate the same pathname so the original seven FD roles remain.
+            shutil.rmtree(f.inputs)
+            f.inputs.mkdir()
+            authored_build, f.payload = owned.owned_build(f.inputs)
+            for name in ("init", helper.NATIVE_PROBE):
+                (f.inputs / name).chmod(0o755)
+            f.build = {**f.build, **authored_build}
+            for function, (key, _) in venus_runtime_fixtures.DT_FIELDS.items():
+                check = getattr(consumer, function)
+                f.build[key] = check(f.inputs / "consumer.dtb", helper.NATIVE_SID) if (
+                    function == "check_native_qbw_dtb") else check(f.inputs / "consumer.dtb")
+            f.bundle = f.build["icc_kernel_bundle"]
+            f.pin = f.bundle["manifest"]["sha256"]
+            f.build["inputs"]["new_kernel"] = f.bundle["public_files"]["Image"]
+            f.build["cpufreq_dt_sources"] = {"authored_full_dt_decode": helper.raw_identity(b"owned complete-DT boundary")}
+            self.manifest = json.loads(f.payload["bundle.json"])
+            self.root_plan = f.build["native_venus_plan"]
+            self.compiled = f.build["native_venus_compile_headers"]
+            self.assertEqual(self.root_plan["selected_module_count"], 32)
+            self.assertEqual(len(f.payload), 39)
+            selected = tuple(self.manifest["venus_core_inputs"]["selection"]["resolved_modules"])
+            public = set(f.payload) - {"bundle.json"}
+            pins = {
+                "VENUS_MODULES": selected, "VENUS_PUBLIC_LEAVES": public,
+                "VENUS_BUNDLE_LEAVES": set(f.payload),
+                "VENUS_BUNDLE_MANIFEST_ID": helper.raw_identity(f.payload["bundle.json"]),
+                "VENUS_PUBLIC_PINS": {name: helper.raw_identity(f.payload[name])
+                                     for name in helper.VENUS_PUBLIC_PINS},
+                "L3_MEMORY_PUBLIC_PINS": {name: helper.raw_identity(f.payload[name])
+                                         for name in helper.L3_MEMORY_PUBLIC_PINS},
+                "L3_MEMORY_SOURCE_INVENTORY_SHA256":
+                    f.bundle["l3_icc_memory_snapshot_inputs"]["producer_source_only_inventory_sha256"],
+            }
+            for name, value in pins.items():
+                f.stack.enter_context(patch.object(helper, name, value))
+            shutil.rmtree(f.out / "icc-bundle")
+            shutil.copytree(f.inputs / "icc-bundle", f.out / "icc-bundle")
+            f.usb_plan = self.compiled["base_plans"]["usb"]
+            f.plan = self.compiled["base_plans"]["qbw"]
+            f.mdss_plan = self.compiled["base_plans"]["mdss"]
+            f.whole = self.compiled["msm_root_plan"]
+            f.probe = f.build["native_qce_bwmon_probe"]
+            f.usb_header = (f.inputs / "usb-module-plan.h").read_bytes()
+            f.native_header = (f.inputs / "native-qce-bwmon-plan.h").read_bytes()
+            f.mdss_header = (f.inputs / "native-mdss-plan.h").read_bytes()
+            f.mdss_kernel = f.build["native_mdss_kernel"]
+            forbidden_prepare = (*helper.NATIVE_VENUS_FIELDS[2:],
+                                 "usb_reference_configuration", "native_qce_bwmon_configuration",
+                                 "native_mdss_configuration", "usb_module_plan", "native_qce_bwmon_plan",
+                                 "native_mdss_plan", "usb_module_header", "native_qce_bwmon_header",
+                                 "native_mdss_header")
+            for key in forbidden_prepare:
+                f.before.pop(key, None)
+            f.before.update(
+                icc_kernel_bundle=copy.deepcopy(f.bundle),
+                bundle_leaves=helper.bundle_snapshot(f.out / "icc-bundle",
+                    native_qce_bwmon=True, native_mdss=True, native_venus=True),
+                native_venus_configuration=copy.deepcopy(f.build["native_venus_configuration"]),
+                native_venus_plan=copy.deepcopy(self.root_plan),
+                native_mdss_kernel=copy.deepcopy(f.mdss_kernel),
+                native_videocc_kernel=copy.deepcopy(f.build["native_videocc_kernel"]),
+                usb_kernel_config=copy.deepcopy(f.bundle["usb_required_config"]))
+            shared = (*helper.NATIVE_VENUS_FIELDS[:6],
+                      "icc_kernel_bundle", "usb_reference_configuration", "usb_module_plan",
+                      "native_qce_bwmon_configuration", "native_qce_bwmon_plan",
+                      "native_qce_bwmon_header", "native_qce_bwmon_probe", "native_qce_bwmon_sources",
+                      "native_qce_bwmon_dt", "native_mdss_configuration", "native_mdss_plan",
+                      "native_mdss_header", "native_mdss_kernel", "native_mdss_dt",
+                      "native_videocc_configuration", "native_videocc_kernel", "native_videocc_dt",
+                      "usb_dt_contract", "ufs_kernel_config", "artifacts",
+                      *helper.L3_MEMORY_EXTRACT_FIELDS[:2])
+            for record in (f.launch, f.run):
+                for key in shared:
+                    record[key] = copy.deepcopy(f.build[key])
+                # The actual Linux run copies the four-header binding, but no
+                # top-level USB header identity into either launch or run.
+                record.pop("usb_module_header", None)
+                record["launch_artifacts"] = {name: f.build["artifacts"][name]
+                                              for name in f.run["launch_fds"]}
+            for name in f.run["launch_fds"]:
+                shutil.copyfile(f.inputs / name, f.out / "guest/launch-artifacts" / name)
+            f.call_args.native_venus = True
+            f.call_args.native_videocc = True
+            self.initial_argv = copy.deepcopy((f.launch["argv"], f.run["argv"]))
+            self.initial_fds = f.fd_roles()
+            self.refresh()
+            self.records = copy.deepcopy((f.before, f.build, f.launch, f.run))
+
+        def capture(self):
+            f = self.f
+            f.write_if_changed("inputs/build.json", f.build)
+            self.venus_capture, f.capture, f.mdss_capture = self.owned.captures(f.inputs, f.build)
+            f.extract_capture = consumer.l3_icc_memory_extract_capture(f.inputs, f.build)
+            for record in (f.launch, f.run):
+                record["native_venus_input_capture"] = copy.deepcopy(self.venus_capture)
+                record["native_qce_bwmon_input_capture"] = copy.deepcopy(f.capture)
+                record["native_mdss_input_capture"] = copy.deepcopy(f.mdss_capture)
+                record[helper.L3_MEMORY_EXTRACT_FIELDS[2]] = copy.deepcopy(f.extract_capture)
+
+        def refresh(self, *, module_error=None, pending=None):
+            f = self.f
+            self.capture()
+            word = getattr(f.call_args, "native_qfprom_word_reference", None)
+            if word is not None:
+                word_capture = consumer.native_qfprom_word_capture(f.call_args.qemu_source)
+                self.assertTrue(consumer.retain_native_qfprom_word(
+                    f.run, f.call_args.qemu_source, word_capture))
+            raw = self.owned.serial(f.build, module_error=module_error, pending=pending)
+            if pending is not None:
+                # A non-returning load cannot emit the later transport. Retain
+                # only the actual authored prefix through that module_begin.
+                marker = (consumer.NATIVE_VENUS_MARKER + "record=module_begin index=" +
+                          str(pending) + " ").encode("ascii")
+                begin = raw.index(marker)
+                raw = raw[:raw.index(b"\n", begin) + 1]
+            f.serial = raw
+            f.serial_path.write_bytes(raw)
+            original = consumer.read_observation_snapshot(
+                f.serial_path, consumer.PDC_TRACE_MAX_BYTES, "authored normal native Venus serial")
+            observations = {"serial": original}
+            f.run["observation_snapshot_identities"] = {"serial": original[1]}
+            f.run["guest_checks_completed"] = False
+            f.run["error"] = "authored strict CPU/L3 rejection"
+            consumer.retain_usb_reference(
+                f.run, observations, f.serial_path, True, f.usb_plan, f.pin,
+                f.inputs / "icc-bundle", f.payload, native_qce_bwmon=True, native_mdss=True,
+                native_venus_plan=self.root_plan, native_venus_probe=f.probe)
+            consumer.retain_native_qbw(
+                f.run, observations, f.serial_path, True, f.plan, f.usb_plan, f.pin, f.probe,
+                f.inputs / "icc-bundle", f.payload, f.capture, native_mdss=True,
+                native_venus_plan=self.root_plan)
+            consumer.retain_native_mdss(
+                f.run, observations, f.serial_path, True, f.mdss_plan, f.whole,
+                f.usb_plan, f.plan, f.pin, f.probe, f.inputs / "icc-bundle", f.payload,
+                f.capture, f.mdss_capture, native_venus_plan=self.root_plan)
+            f.run["ufs_reference"] = {
+                "passed": True, "retained_serial_verified": True, "synthetic_lun": 0,
+                "launch_inputs_verified": True, "host_payload_verified": True,
+                "initial_disk": f.disk_initial, "final_disk": f.disk_final,
+                "serial": original[1], **consumer.validate_ufs_reference_log(raw)}
+            snapshot = f.out / "guest" / helper.L3_MEMORY_SNAPSHOT_NAME
+            if snapshot.exists():
+                snapshot.unlink()
+            consumer.retain_l3_icc_memory_extract(
+                f.run, original, f.out / "guest", f.inputs, f.payload, f.extract_capture)
+            serial_capture = consumer.native_venus_observation_capture(f.serial_path, raw)
+            consumer.retain_native_venus(
+                f.run, original, f.out / "guest", f.inputs, f.build, f.payload,
+                self.venus_capture, f.capture, f.mdss_capture, serial_capture,
+                native_qfprom_word_reference=word, native_videocc=True)
+            capture = consumer.native_videocc_capture(self.v.source_root)
+            self.assertTrue(consumer.retain_native_videocc(f.run, self.v.source_root, capture))
+            self.assertEqual((f.launch["argv"], f.run["argv"]), self.initial_argv)
+            self.assertEqual(f.fd_roles(), self.initial_fds)
+
+        def reset(self):
+            f = self.f
+            f.before, f.build, f.launch, f.run = copy.deepcopy(self.records)
+            f.call_args.native_qfprom_word_reference = None
+            self.initial_argv = copy.deepcopy((f.launch["argv"], f.run["argv"]))
+            self.refresh()
+
+        def enable_word(self):
+            f = self.f
+            word = helper.NATIVE_QFPROM_WORD
+            selected = consumer.native_qfprom_word_configuration(
+                word, helper.PROFILE, native_mdss=True)
+            source_capture = consumer.native_qfprom_word_capture(f.call_args.qemu_source)
+            identities = {name: row["identity"] for name, row in
+                          helper.read_native_qfprom_word_sources(f.call_args.qemu_source).items()}
+            self.assertEqual(identities, helper.NATIVE_QFPROM_WORD_SOURCE_IDS)
+            for record in (f.before, f.build, f.launch, f.run):
+                record["native_qfprom_word_reference"] = copy.deepcopy(selected)
+            for record in (f.before, f.launch, f.run):
+                record["native_qfprom_word_reference_sources"] = copy.deepcopy(identities)
+            retained = {}
+            self.assertTrue(consumer.retain_native_qfprom_word(
+                retained, f.call_args.qemu_source, source_capture))
+            f.before["native_qfprom_word_reference_retention"] = copy.deepcopy(
+                retained["native_qfprom_word_reference_retention"])
+            f.call_args.native_qfprom_word_reference = word
+            self.v.bind_command()
+            self.initial_argv = copy.deepcopy((f.launch["argv"], f.run["argv"]))
+            self.refresh()
+            return selected
+
+        def invoke(self, *kinds, enabled=True):
+            f = self.f
+            f.seal()
+            prior = copy.deepcopy((f.report, f.run))
+            options = {**self.OPTIONS, "native_venus": enabled,
+                       "native_qfprom_word_reference":
+                           getattr(f.call_args, "native_qfprom_word_reference", None)}
+            children = {}
+            for kind in kinds or ("venus",):
+                if kind == "native":
+                    children.update(helper.finish_native_references(
+                        f.call_args, f.report, f.before, f.build, f.launch, f.run, f.common, **options))
+                    continue
+                function = (helper.finish_native_venus if kind == "venus" else
+                            helper.finish_l3_icc_memory_extract if kind == "memory" else
+                            getattr(helper, "finish_" + kind + "_reference"))
+                extra = {"usb_model_inputs": True, "native_qce_bwmon": True} if kind in ("ufs", "usb") else {}
+                children[kind] = function(
+                    f.call_args, f.report, f.before, f.build, f.launch, f.run, f.common, **extra, **options)
+            self.assertEqual((f.report, f.run), prior)
+            return children
+
+        def assert_observation(self, child, *, complete=True, zero=True):
+            self.assertEqual(child.get("diagnostic_available"), True, child)
+            self.assertIs(child["verification_completed"], complete, child)
+            self.assertIs(child["passed"], False)
+            self.assertIs(child["probe_result_available"], False)
+            self.assertIsNone(child["probe_errno"])
+            for key in helper.NATIVE_VENUS_FALSE_FIELDS:
+                self.assertIs(child[key], False)
+            self.assertIs(child["observation"]["protocol_complete"], complete)
+            self.assertIs(child["observation"]["required_module_receipts_zero"], zero)
+            self.assertFalse(child["runtime_fd_inode_independently_reverified"])
+            self.assertFalse(child["runtime_pass_fds_independently_observed"])
+
+        def prepare_owned(self, name, *, extra_leaf=False, changed_manifest=False):
+            import zipfile
+            f = self.f
+            case = f.out / name
+            case.mkdir()
+            archive = case / "authored.zip"
+            with zipfile.ZipFile(archive, "x") as stream:
+                for leaf, raw in f.payload.items():
+                    stream.writestr(leaf, raw)
+                if extra_leaf:
+                    stream.writestr("modules/extra.ko", b"authored unselected module")
+            archive_id = helper.identity(archive)
+            metadata = {
+                "id": helper.BUNDLE_ARTIFACT_ID, "name": f"tb371fc-icc-kernel-{helper.BUNDLE_RUN_ID}-1",
+                "size_in_bytes": archive_id["bytes"], "digest": "sha256:" + archive_id["sha256"],
+                "expired": False, "workflow_run": {"id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT}}
+            run = {"id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT, "run_attempt": 1,
+                   "event": helper.BUNDLE_EVENT, "status": "completed", "conclusion": "success",
+                   "repository": {"full_name": "cyjin-yl/TB371FC-6.12", "private": False}}
+            repository = {"full_name": "cyjin-yl/TB371FC-6.12", "private": False, "visibility": "public"}
+            for leaf, value in (("metadata.json", metadata), ("run.json", run), ("repository.json", repository)):
+                helper.write_json(case / leaf, value)
+            args = SimpleNamespace(
+                linux_repo=f.call_args.linux_repo, bundle_archive=archive, bundle_metadata=case / "metadata.json",
+                bundle_run_metadata=case / "run.json", bundle_repository_metadata=case / "repository.json")
+            output = case / "out"
+            output.mkdir()
+            report = {}
+            pin = dict(helper.VENUS_BUNDLE_MANIFEST_ID)
+            if changed_manifest:
+                pin["sha256"] = "0" * 64
+            helper.READ_SNAPSHOTS.clear()
+            with patch.object(helper, "BUNDLE_ZIP_ID", archive_id), \
+                    patch.object(helper, "VENUS_BUNDLE_MANIFEST_ID", pin):
+                summary = helper.prepare_bundle(
+                    args, output, report, native_mdss=True, native_videocc=True, native_venus=True,
+                    l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True)
+            return summary, report, output
+
+
+        def test_venus_explicit_selector_and_default_do_not_read_new_api(self):
+            absent = SimpleNamespace()
+            self.assertEqual(helper.native_venus_options(False), {})
+            self.assertIsNone(helper.reviewed_native_venus_configuration(absent, False))
+            self.assertIsNone(helper.verify_native_venus_inputs(absent, None, {}, {}, {}, {}, None, None))
+            for value in (0, 1, None, "true", [], {}):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    helper.native_venus_options(value, native_mdss=True)
+            with self.assertRaises(ValueError):
+                helper.native_venus_options(True, native_mdss=False)
+            for key in helper.NATIVE_VENUS_FIELDS:
+                with self.subTest(orphan=key), self.assertRaises(ValueError):
+                    helper.verify_native_venus_inputs(absent, None, {}, {key: None}, {}, {}, None, None)
+            for key in ("native_mdss", "native_videocc", "memory_inputs", "memory_extract"):
+                options = dict(native_mdss=True, native_videocc=True, memory_inputs=True, memory_extract=True)
+                options[key] = False
+                with self.subTest(required=key), self.assertRaises(ValueError):
+                    helper.reviewed_native_venus_configuration(consumer, True, **options)
+
+        def test_venus_prepare_uses_complete_owned_39_leaves_without_inventing_probe(self):
+            summary, report, out = self.prepare_owned("venus-prepare")
+            self.assertEqual(summary, self.f.bundle)
+            self.assertEqual(report["icc_kernel_bundle"], summary)
+            self.assertEqual(report["native_venus_plan"], self.root_plan)
+            self.assertEqual(report["bundle_leaves"], self.f.before["bundle_leaves"])
+            self.assertEqual(len(report["bundle_leaves"]), 39)
+            self.assertEqual(summary["new_signed_module_count"], 32)
+            self.assertEqual(helper.bundle_snapshot(
+                out / "icc-bundle", native_qce_bwmon=True, native_mdss=True, native_venus=True),
+                self.f.before["bundle_leaves"])
+            for key in (*helper.NATIVE_VENUS_FIELDS[2:], "usb_module_plan", "native_qce_bwmon_plan",
+                        "native_mdss_plan", "usb_module_header", "native_qce_bwmon_header",
+                        "native_mdss_header", "native_qce_bwmon_probe"):
+                self.assertNotIn(key, report)
+            for label, changes in (("extra", {"extra_leaf": True}), ("manifest", {"changed_manifest": True})):
+                with self.subTest(kind=label), self.assertRaises(ValueError):
+                    self.prepare_owned("venus-prepare-" + label, **changes)
+
+        def test_venus_all_existing_children_and_memory_use_real_same_n_inputs(self):
+            f = self.f
+            before = copy.deepcopy((f.before, f.build, f.launch, f.run))
+            children = self.invoke("ufs", "usb", "native", "mdss", "memory", "venus")
+            self.assertEqual(set(children), {*self.OLD_CHILDREN, "memory", "venus"})
+            for name in self.OLD_CHILDREN:
+                self.assertIs(children[name]["passed"], True, children[name])
+            f.assert_extract_complete(children["memory"])
+            self.assert_observation(children["venus"])
+            self.assertEqual(children["venus"]["input_verification"]["selected_module_count"], 32)
+            self.assertEqual(set(children["venus"]["input_verification"]["header_identities"]),
+                             {"usb-module-plan.h", "native-qce-bwmon-plan.h",
+                              "native-mdss-plan.h", "native-venus-plan.h"})
+            self.assertEqual(len(children["venus"]["input_verification"]["input_capture"]), 4)
+            self.assertEqual(children["venus"]["serial"],
+                             f.run["observation_snapshot_identities"]["serial"])
+            self.assertEqual((f.before, f.build, f.launch, f.run), before)
+            self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+            self.assertFalse(f.run["guest_checks_completed"])
+            self.assertEqual(f.fd_roles(), self.initial_fds)
+            self.assertEqual(len(set(self.initial_fds)), 7)
+            for fd in self.initial_fds:
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+            self.assertEqual((f.launch["argv"], f.run["argv"]), self.initial_argv)
+            self.assertNotIn("usb_module_header", f.launch)
+            self.assertNotIn("usb_module_header", f.run)
+            # The workflow selects this word independently of the N32 bundle.
+            # Its reviewed source origin remains 4409 while the actual runtime
+            # checkout is 39d9; all four current source files are really read.
+            old_argv = copy.deepcopy(self.initial_argv)
+            selected = self.enable_word()
+            self.assertEqual(selected["source_commit"],
+                             "4409e9e210450043bd01065cbf1c2e7ce7e553c3")
+            self.assertNotEqual(selected["source_commit"], helper.QEMU_COMMIT)
+            children = self.invoke("ufs", "usb", "native", "mdss", "memory", "venus")
+            for name in self.OLD_CHILDREN:
+                self.assertIs(children[name]["passed"], True, children[name])
+                self.assertIs(children[name]["native_qfprom_word_reference_retention_verified"], True)
+            f.assert_extract_complete(children["memory"])
+            self.assert_observation(children["venus"])
+            self.assertEqual(children["venus"]["native_qfprom_word_reference_inputs"]["configuration"], selected)
+            self.assertEqual(f.fd_roles(), self.initial_fds)
+            for prior, current in zip(old_argv, self.initial_argv):
+                self.assertEqual(len(prior), len(current))
+                slot = prior.index("-machine") + 1
+                without_word = list(current)
+                without_word[slot] = without_word[slot].replace(
+                    ",qfprom-gpu-enabled=on,qfprom-gpu-speed-bin-word=0x40000000", "")
+                self.assertEqual(without_word, prior)
+            self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+
+        def test_venus_phase_shapes_and_compiled_views_cannot_be_substituted(self):
+            f = self.f
+            mutations = (
+                lambda: f.before.update(native_venus_header=f.build["native_venus_header"]),
+                lambda: f.before.update(usb_module_plan=f.build["usb_module_plan"]),
+                lambda: f.build.update(native_venus_input_capture=copy.deepcopy(self.venus_capture)),
+                lambda: f.launch.update(native_venus_observation={}),
+                lambda: f.build["native_venus_compile_headers"].update(selected_module_count=True),
+                lambda: f.run["native_venus_configuration"].update(additional_launch_fds=1),
+                lambda: f.build["usb_module_header"].update(sha256="0" * 64),
+                lambda: f.run["native_venus_input_capture"][str(f.inputs / "init")]["stat"].update(st_ino=True),
+            )
+            for index, mutate in enumerate(mutations):
+                self.reset()
+                mutate()
+                with self.subTest(change=index):
+                    child = self.invoke()["venus"]
+                    self.assertFalse(child["verification_completed"], child)
+                    self.assertFalse(child["passed"])
+                    self.assertIn("error", child)
+            self.reset()
+            children = self.invoke("ufs", "usb", "native", "mdss", "memory", "venus", enabled=False)
+            for child in children.values():
+                self.assertFalse(child.get("passed", False))
+                self.assertIn("error", child)
+
+        def test_venus_full_n_payload_and_actual_fourth_header_are_not_legacy_aliases(self):
+            f = self.f
+            selected = self.manifest["venus_core_inputs"]["selection"]["resolved_modules"]
+            new_leaf = next(name for name in selected if name not in consumer.MSM_MODULES)
+            for relative in ("icc-bundle/modules/" + new_leaf, "native-venus-plan.h",
+                             "initramfs.cpio.gz", helper.NATIVE_PROBE):
+                path = f.inputs / relative
+                original = path.read_bytes()
+                try:
+                    path.write_bytes(original + b"owned mutation")
+                    with self.subTest(path=relative):
+                        child = self.invoke()["venus"]
+                        self.assertFalse(child["verification_completed"], child)
+                        self.assertIn("error", child)
+                finally:
+                    path.write_bytes(original)
+                    self.reset()
+            current = consumer.check_native_venus_payloads(
+                f.inputs, f.build, f.pin, native_videocc=True)
+            self.assertEqual(current, (f.bundle, f.payload))
+            self.assertEqual(set(current[1]), set(helper.VENUS_BUNDLE_LEAVES))
+
+        def test_venus_negative_and_unreturned_receipts_remain_observations(self):
+            f = self.f
+            load = next(index for index, row in enumerate(self.root_plan["root_modules"])
+                        if row["previous_index"] < 0)
+            self.refresh(module_error={load: -22})
+            child = self.invoke()["venus"]
+            self.assert_observation(child, complete=True, zero=False)
+            self.assertEqual(child["observation"]["root_modules"][load]["load_rc"], -22)
+            self.assertTrue(child["observation"]["root_modules"][load]["returned"])
+            self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+            self.reset()
+            self.refresh(pending=load)
+            child = self.invoke()["venus"]
+            self.assert_observation(child, complete=False, zero=False)
+            pending = child["observation"]["pending_module"]
+            self.assertEqual(pending["index"], load)
+            self.assertIs(pending["returned"], False)
+            for key in ("open_rc", "load_rc", "close_rc"):
+                self.assertIsNone(pending[key])
+            self.assertEqual(child["stage"], "observed-prefix")
+            self.assertFalse(f.run[helper.L3_MEMORY_EXTRACT_FIELDS[3]]["diagnostic_available"])
+            self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+
+        def test_venus_timeout_or_failure_only_serial_never_supplies_a_normal_tuple(self):
+            f = self.f
+            for kind in ("timeout", "missing-original", "nonzero-exit"):
+                self.reset()
+                if kind == "timeout":
+                    f.run["error"] = "QEMU deadline exceeded after 600 seconds; no completion accepted"
+                    f.run.pop("qemu_exit_code")
+                    f.run.pop("qemu_binary_unchanged")
+                elif kind == "nonzero-exit":
+                    f.run["qemu_exit_code"] = 1
+                f.run["observation_snapshot_identities"] = {}
+                f.run["failure_observation_artifacts"] = {
+                    "serial": {**helper.observation(f.serial), "qualified": False}}
+                # The real retainer is called with no normal tuple, despite a
+                # complete named serial file. It must not invoke the parser.
+                with patch.object(consumer, "validate_native_venus_log",
+                                  side_effect=AssertionError("failure serial is not the original tuple")) as parse:
+                    self.assertFalse(consumer.retain_native_venus(
+                        f.run, None, f.out / "guest", f.inputs, f.build, f.payload,
+                        self.venus_capture, f.capture, f.mdss_capture, None, native_videocc=True))
+                    child = self.invoke()["venus"]
+                    parse.assert_not_called()
+                with self.subTest(kind=kind):
+                    self.assertFalse(child["verification_completed"])
+                    self.assertFalse(child["diagnostic_available"])
+                    self.assertFalse(child["passed"])
+                    self.assertIn("error", child)
+                    self.assertNotIn("observation", child)
+                    if kind == "timeout":
+                        self.assertNotIn("qemu_exit_code", f.run)
+                        self.assertNotIn("qemu_binary_unchanged", f.run)
+                        self.assertEqual(f.run["error"],
+                                         "QEMU deadline exceeded after 600 seconds; no completion accepted")
+
+        def test_venus_final_named_source_inputs_and_serial_changes_cannot_pass(self):
+            f = self.f
+            cases = (
+                ("fourth-header", f.inputs / "native-venus-plan.h", "bytes"),
+                ("init-inode", f.inputs / "init", "inode"),
+                ("fixed-C", consumer.HERE / "mm8013_ktz_consumer_init.c", "bytes"),
+                ("build-inode", f.inputs / "build.json", "inode"),
+                ("serial-bytes", f.serial_path, "bytes"),
+                ("serial-inode", f.serial_path, "inode"),
+            )
+            actual_retain = consumer.retain_native_venus
+            for label, path, mode in cases:
+                self.reset()
+                saved, permissions = path.read_bytes(), path.stat().st_mode & 0o777
+                changed = []
+                def mutate_after_actual_retention(*args, **kwargs):
+                    result = actual_retain(*args, **kwargs)
+                    self.assertTrue(result, args[0].get("native_venus_observation"))
+                    self.assertFalse(changed)
+                    changed.append(True)
+                    if mode == "inode":
+                        alternate = path.with_name(path.name + ".owned-replacement")
+                        alternate.write_bytes(saved)
+                        alternate.chmod(permissions)
+                        os.replace(alternate, path)
+                    else:
+                        path.write_bytes(saved + b"\n")
+                    return result
+                try:
+                    with self.subTest(change=label), patch.object(
+                            consumer, "retain_native_venus", side_effect=mutate_after_actual_retention):
+                        child = self.invoke()["venus"]
+                    self.assertEqual(changed, [True])
+                    self.assertFalse(child["verification_completed"], child)
+                    self.assertFalse(child["passed"])
+                    self.assertIn("error", child)
+                    self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+                finally:
+                    path.write_bytes(saved)
+                    path.chmod(permissions)
+                    self.reset()
+
+        def test_venus_result_claims_and_report_budget_cannot_promote_probe_success(self):
+            f = self.f
+            for key in ("verification_completed", "retained_serial_verified", "native_probe_qualified"):
+                self.reset()
+                f.run["native_venus_observation"][key] = not f.run["native_venus_observation"][key]
+                with self.subTest(key=key):
+                    child = self.invoke()["venus"]
+                    self.assertFalse(child["verification_completed"], child)
+                    self.assertFalse(child["passed"])
+                    self.assertIn("error", child)
+            self.reset()
+            # A smaller authored cap exercises the same production fallback;
+            # no external limit is increased and no observed dictionary is faked.
+            with patch.object(helper, "NATIVE_VENUS_REPORT_MAX", 1024):
+                child = self.invoke()["venus"]
+            self.assertEqual(child["stage"], "report-budget")
+            self.assertLessEqual(len(json.dumps(child, sort_keys=True, allow_nan=False).encode("utf-8")), 1024)
+            self.assertFalse(child["diagnostic_available"])
+            self.assertFalse(child["verification_completed"])
+            self.assertFalse(child["passed"])
+            self.assertIn("omitted_report_identity", child)
+            self.assertNotIn("observation", child)
+            self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+
+        def test_venus_whole_finish_keeps_seven_children_before_original_strict_failure(self):
+            f = self.f
+            common = {
+                "schema": "tb371fc-cpufreq-artifact-runtime-ci-v1", "workflow_event": "push",
+                "workflow_ref": helper.BRANCH_REF, "workflow_repository": "cyjin-yl/qemu-tb371fc",
+                **{key: f.report[key] for key in (
+                    "orchestrator", "workflow_commit", "workflow_run_id", "workflow_run_attempt")}}
+            f.report.update(common)
+            f.before.update(common, phase="prepare", passed=True,
+                            component_execution_repeated=False, guest_executed=False)
+            f.before["component_verification"] = {
+                name: {"check_count": count, "verdict": True} for name, _, count, _ in helper.COMPONENTS}
+            f.before["usb_component_verification"] = {
+                "check_count": 48, "verdict": True, "component_execution_repeated": False,
+                "native_kernel_probe_observed": False, "physical_usb_attested": False}
+            f.before["native_component_verification"] = {
+                "qce": {"policy": "QN01", "checks": 40, "children": 54, "migrations": 14,
+                        "exit0": 36, "exit1": 18, "verdict": True},
+                "bwmon": {"profile_marker": 2, "checks": 11, "verdict": True, "traffic_accounted": False},
+                "component_execution_repeated": False, "native_kernel_probe_observed": False,
+                "physical_hardware_tested": False, "qemu": helper.ELF_ID}
+            f.before["mdss_component_verification"] = {
+                "checks": 3, "processes": 2, "stages_per_process": 7, "verdict": True,
+                "component_execution_repeated": False, "native_kernel_probe_observed": False,
+                "authored_handoff_only": True, "physical_hardware_tested": False, "qemu": helper.ELF_ID}
+            for name, constant, key in (("venus-owned-qemu.zip", "ZIP_ID", "archive"),
+                                       ("venus-owned-bundle.zip", "BUNDLE_ZIP_ID", "bundle_archive")):
+                path = f.out / name
+                path.write_bytes(b"owned prior preparation declaration; not an actual artifact")
+                ident = helper.identity(path)
+                f.before[key] = {"path": str(path), **ident}
+                f.stack.enter_context(patch.object(helper, constant, ident))
+            f.before["selected_members"] = []
+            shutil.copyfile(f.executable, f.out / "qemu-system-aarch64")
+            self.capture()
+            self.refresh()
+            f.seal()
+            with self.assertRaisesRegex(ValueError, "Pre/post-launch flags differ"):
+                helper.finish(f.call_args, f.report)
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(f.report[key]["passed"], True, f.report[key])
+            f.assert_extract_complete(f.report["l3_icc_memory_snapshot_extract"])
+            self.assert_observation(f.report["native_venus_observation"])
+            self.assertFalse(f.report["passed"])
+            self.assertFalse(f.run["guest_checks_completed"])
+            self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+            self.assertEqual((f.launch["argv"], f.run["argv"]), self.initial_argv)
+            self.assertEqual(f.fd_roles(), self.initial_fds)
+
+
     class MdssComponentReceiptTests(unittest.TestCase):
         def fixture(self):
             # These are authored report bytes, not a process/MMIO observation.
@@ -2786,8 +3394,9 @@ def main():
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests),
                                loader.loadTestsFromTestCase(MemoryExtractRuntimeFixtures),
-                               loader.loadTestsFromTestCase(VideoccRuntimeFixtures)))
-    helper.require(suite.countTestCases() == 51, "MDSS/QFPROM/L3/memory/VIDEOCC fixture method inventory changed")
+                               loader.loadTestsFromTestCase(VideoccRuntimeFixtures),
+                               loader.loadTestsFromTestCase(NativeVenusRuntimeFixtures)))
+    helper.require(suite.countTestCases() == 61, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
