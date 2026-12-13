@@ -204,7 +204,7 @@ stops at pc 3 after the same 16-byte payload read: 3 instructions, no store,
 no scalar request, no DMA fault and no second workgroup acquired. These are
 ten successful and 110 denied dispatch assertions inside one registered group.
 
-## Source and execution retention boundary
+## Native slice source and execution retention boundary
 
 The existing workflow keeps its twelve command tuples, five ELF captures,
 owned-report contracts and resource budgets. Native stdout expectations become
@@ -218,11 +218,152 @@ to 49 files by including both the CLZ.S document and this document. A single
 there is no third capture chain. Final retention checks both the original
 47-file COV map and the extended 49-file map against fresh file snapshots.
 
-The push selector is only
-`codex/adreno-cat3-bitwise-20261213-847964cc`. This source change does not create
-or update that ref.
+The native slice used the push selector
+`codex/adreno-cat3-bitwise-20261213-847964cc`. The owned path extension below
+has a separate selector. Neither source change creates or updates a ref.
 
 The tests add no owned CLI, SQE framework, descriptor format, physical GPU
 clock claim, firmware requirement or host GPU dependency. This slice does not
 qualify physical GPU behavior, captured Mesa shader execution, general shader
 coverage, Android graphics-driver boot or rendering.
+
+## Owned QEMU input-to-output extension
+
+The fixed parent for this extension is
+`80059ea553b7d96a0a13efe3c9600e668fa4f196`. It appends three cases to
+`test_adreno_a650_ldib.py`: `alt-cat3-merged`, `alt-cat3-split` and
+`alt-cat3-half-denied`. There is no additional command or production change.
+The original four cases, their input words, eleven-word shader and acceptance
+branches remain in place. The old `configuration()`, `program()` and
+`mapped_inputs(rig, mode)` calls retain their default behavior, including when
+imported by the existing U16 and COV runners.
+
+The extension reuses the owned runner's
+[SMC, mapping, launch and observation path](https://github.com/cyjin-yl/qemu-tb371fc/blob/80059ea553b7d96a0a13efe3c9600e668fa4f196/tb371fc/tests/test_adreno_a650_ldib.py#L146).
+Each case creates a fresh CPU-backed A650 instance, binds the real SMMUv2 context
+bank 2 through the owned CPU mailbox, and keeps translation and user permission
+checks enabled. The existing owned AFUC writes the compute registers and
+issues the HLSQ/PC dispatch sequence through MMIO/SQE. Shader fetch, descriptor
+resolution, payload reads and stores use the existing device DMA path. Only
+the LDIB payload contributes to the SP global-read counter; descriptor and
+shader fetches do not.
+
+### Program, memory and expected results
+
+The new independently ISA-authored shader is sixteen uint64 words, exactly
+128 bytes under the existing INSTRLEN 1 and one-unit indirect LOAD_STATE.
+It is not captured Mesa machine code. Three group/coordinate/LDIB instructions
+load full8 through full11. The five ordinary-full32 instructions then write
+full16 through full20, in this order:
+
+| Operation | Authored word | ISA operands |
+| --- | --- | --- |
+| SHRM | `64040410000a2009` | dst16, src1=9, src2=8, src3=10 |
+| SHLM | `64840411000a2009` | dst17, src1=9, src2=8, src3=10 |
+| SHRG | `65040412000a2009` | dst18, src1=9, src2=8, src3=10 |
+| SHLG | `65840413000a2009` | dst19, src1=9, src2=8, src3=10 |
+| ANDG | `66040414000a2009` | dst20, src1=9, src2=8, src3=10 |
+
+Five existing pointer instructions use full12/13/14 and multiply group x by
+20 bytes. Coordinate full4, input full8..11, pointer full12..14 and result
+full16..20 do not alias. Two STG instructions and END complete the sixteen
+words. The STG words are `c0c6190004800020` (base12, data16, four DWORDs,
+byte offset 0) and `c0c6191001800028` (base12, data20, one DWORD,
+byte offset 16). The offset is signed13 bytes, as specified by fixed
+[cat6 XML](https://github.com/chaotic-cx/mesa-mirror/blob/4a433b82f7c88ebecda1af6b1da69440b2a6ceb4/src/freedreno/isa/ir3-cat6.xml#L251)
+and decoded by the parent's
+[cat6_global](https://github.com/cyjin-yl/qemu-tb371fc/blob/80059ea553b7d96a0a13efe3c9600e668fa4f196/hw/display/qcom-adreno-ir3.c#L1261).
+It is not a DWORD-scaled offset.
+
+The two input records are the same ones listed in the SP fixture above.
+They replace the default input before the runner snapshots its watched pages.
+Descriptor 3 retains the real R32 view: its aligned base is INPUTVA+PAGE-64,
+start is ten DWORDs, and the view holds eight DWORDs at INPUTVA+PAGE-24.
+The second sixteen-byte payload read crosses onto the next mapped input page.
+Shader, descriptor and input pages remain user read-only (PTE `0x7c3`);
+both output pages retain user read/write permissions (PTE `0x743`).
+No output/input mapping is shared.
+
+The first output pointer is OUTPUTVA+64 (`0x567890040`). Group 0 writes
+bytes [64,84), and group 1 uses the twenty-byte stride to write [84,104).
+Each group's first STG writes sixteen bytes and its second writes the final
+four. All forty bytes are therefore separate from each other and from the
+input. Their group-major little-endian value is:
+
+```text
+8a001000a0001400febcdf08fadefd9aae0055000000000000000000ffffff7ffeffffffffffff7f
+```
+
+Both complete output pages are initialized to A5 and compared as one 8192-byte
+buffer. The success expectation replaces only [64,104); guards [0,64) and
+[104,8192) remain A5. This checks the final eight bytes beyond the previous
+fixture's thirty-two-byte result as well as any stray store. The new rows
+retain `output_view_hex` from the actual forty RAM bytes and the existing
+`output` byte-count/SHA256 identity from the actual complete two-page read.
+
+### Observable success and denial boundaries
+
+Each success case has two workgroups with one lane apiece. The merged case
+programs register `0xa9b0` as `0x80001000`; the split case uses `0x1000`.
+Each has the same full-register allocation. The split denial clears FULL42
+on the first SHRM word, producing `64040010000a2009`; every other word and
+the mapped input remain the same. It does not enable half arithmetic.
+
+| Required observation | Merged success | Split success | FULL-clear denial |
+| --- | --- | --- | --- |
+| Completed dispatches / invocations | 1 / 2 | 1 / 2 | 0 / 0 |
+| SP instructions | 32 | 32 | 3 |
+| Payload bytes read / written | 32 / 40 | 32 / 40 | 16 / 0 |
+| SP faults / DMA faults | 0 / 0 | 0 / 0 | 1 / 0 |
+| CP / RBBM interrupt status | 0 / 0 | 0 / 0 | 0x6 / 0x200 |
+| Output | Exact forty bytes and full guards | Exact forty bytes and full guards | All 8192 bytes A5 |
+
+The seven common checks remain active. Each new branch adds five checks,
+so all seven cases have twelve checks: 84 total, of which 36 belong to the
+new cases. Success must reach the owned AFUC's empty WAITIN, with idle RBBM,
+zero ring words and no error event. The denial instead requires non-idle
+RBBM, no successful WAITIN completion, a clean SMMU fault record
+(FSR `0x400`, FAR 0, FSYNR0 0), and unchanged counters, fault record and both
+output pages after another bounded SQE step. Unknown-register, raster and
+cache counters remain zero.
+
+These are the actual aggregate QOM counters, MMIO statuses and RAM observations
+available through the
+[parent dispatch accounting](https://github.com/cyjin-yl/qemu-tb371fc/blob/80059ea553b7d96a0a13efe3c9600e668fa4f196/hw/arm/qcom-adreno-a650.c#L1315).
+The denial's failing IR3 instruction and internal status can be reasoned about
+from source, but the owned report does not directly observe an IR3 PC or
+enumeration. Its firmware PC is the existing SQE PC. No physical execution,
+captured Mesa shader, PM4 driver submission or GPU-driver boot is claimed.
+
+### Existing report, workflow and budget gates
+
+The LDIB report schema and CLI stay unchanged. The workflow retains the
+original four-row gate, applies it to the first four rows, and checks the three
+appended rows separately. Its independent forty-byte literal reconstructs
+both complete A5 pages; it compares both the actual output window and complete
+8192-byte identity, register control, exact counters and visible fault/status
+fields. The finite CI report includes those three actual counter/output
+summaries. Case and check counts alone are not the new acceptance gate.
+
+The original LDIB stdout is a limited whole-run summary, not four separate
+case JSON outputs. Preserving the old source branches and checks does not
+assert byte-identical old per-case stdout. A future execution must still pass
+all four original acceptance branches.
+
+The original four local windows remain sixty seconds each. Each new case has
+a ten-second local window at the same point after EudRig launch, plus a final
+deadline check before success. The existing 300-second command timeout remains
+the overall wall-clock boundary, including preparation, launch, close and
+retention. Local windows sum to 270 seconds; the remaining thirty seconds is
+headroom, not measured proof that all setup will fit. Local deadline checks
+do not interrupt blocking host calls, and they do not replace the overall
+timeout. The 128 KiB owned-report cap, 64 KiB command-output and final-CI-report
+caps, existing step/job timeouts and all other budgets are unchanged.
+
+The workflow still has twelve command tuples, the same five ELF captures,
+and the same 25/35/38/41/43/45/47 source subsets plus the single extended
+49-source map. No source path or capture layer is added; identities of changed
+files naturally change. Native expectations stay at 45 IR3 and 26 SP groups.
+The only push selector becomes
+`codex/adreno-cat3-owned-20261213-847964cc`. This document describes the new
+source contract and assertions; it does not report execution of this extension.
