@@ -1397,6 +1397,51 @@ static AdrenoIR3Status cat6_local_load(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+static AdrenoIR3Status cat6_local_atomic_add(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned address_reg = field(word, 14, 8);
+    unsigned addend_reg = field(word, 24, 8), destination = field(word, 32, 8);
+
+    /*
+     * Mesa 25.1.9 ir3-cat6.xml: local, untyped 1D ATOMIC.ADD.U32.1.
+     * Bit 40 is an XML don't-care. Immediate and non-local forms are not
+     * this subset, and all three operands must be ordinary full GPRs.
+     */
+    if (!field(word, 0, 1) || field(word, 1, 13) || field(word, 22, 2) ||
+        field(word, 41, 8) || field(word, 49, 3) != U32 || field(word, 52, 2)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (!gpr_available(s, address_reg, false) ||
+        !gpr_available(s, addend_reg, false) ||
+        !gpr_available(s, destination, false)) {
+        return ADRENO_IR3_BAD_REGISTER;
+    }
+    uint32_t address = s->r[address_reg], addend = s->r[addend_reg];
+    if ((address & 3) ||
+        (s->local_access_limit &&
+         (address >= s->local_access_limit ||
+          4 > s->local_access_limit - address)) ||
+        !s->local_memory || (uint64_t)address > s->local_bytes ||
+        4 > s->local_bytes - (size_t)address) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    /*
+     * No STL/LDL out-of-limit redirection. Capture both original operands
+     * before an aliasing destination can change either. No fallible work
+     * remains after this preflight in the existing synchronous scheduler.
+     */
+    uint32_t old = 0;
+    for (unsigned i = 0; i < 4; i++) {
+        old |= (uint32_t)s->local_memory[address + i] << (i * 8);
+    }
+    uint32_t value = old + addend; /* Unsigned 32-bit modular addition. */
+    for (unsigned i = 0; i < 4; i++) {
+        s->local_memory[address + i] = value >> (i * 8);
+    }
+    s->r[destination] = old;
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
 {
     unsigned op = field(word, 54, 5), type = field(word, 49, 3);
@@ -1413,6 +1458,9 @@ static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
     }
     if (op == 1) {
         return cat6_local_load(s, word);
+    }
+    if (op == 16) {
+        return cat6_local_atomic_add(s, word);
     }
     /* STL.{f32,u32,s32}; vector data remains raw bits for all three types. */
     if (op != 4 || (type != F32 && type != U32 && type != S32) ||

@@ -780,6 +780,139 @@ static void shared_load_output_faults(void)
     passed++;
 }
 
+/*
+ * Lane 0 initializes each workgroup through STL, not caller-populated RAM.
+ * Every lane returns its old ticket, then reads the final value after BAR.G.
+ */
+static void local_atomic_program(Fixture *f)
+{
+    static const uint64_t code[] = {
+        UINT64_C(0x200cc003000000d4), /* mov.u32 r0.w,r53.x (group x) */
+        UINT64_C(0x5610000320100003), /* mul.u24 r0.w,r0.w,16 */
+        UINT64_C(0x4210000320070003), /* add.u r0.w,r0.w,7 */
+        UINT64_C(0x204cc00500000000), /* mov.u32 r1.y,0 */
+        UINT64_C(0x42b400f820000000), /* cmps.s.eq p0.x,r0.x,0 */
+        UINT64_C(0x0090000000000002), /* br !p0.x,+2 (only lane 0 reaches STL) */
+        UINT64_C(0xc1060b0001800006), /* stl.u32 l[r1.y],r0.w,1 */
+        UINT64_C(0xf042000000000000), /* bar.g */
+        UINT64_C(0x204cc00600000001), /* mov.u32 r1.z,1 */
+        UINT64_C(0xc406000706014001), /* atomic.add.untyped.1d.u32.1.l r1.w,l[r1.y],r1.z */
+        UINT64_C(0xf042000000000000), /* bar.g */
+        UINT64_C(0xc046000801814001), /* ldl.u32 r2.x,l[r1.y],1 */
+        UINT64_C(0x204cc00a67890000), /* mov.u32 r2.z, low(DATA_VA) */
+        UINT64_C(0x204cc00b00000005), /* mov.u32 r2.w, high(DATA_VA) */
+        UINT64_C(0x200cc00c000000d4), /* mov.u32 r3.x,r53.x */
+        UINT64_C(0x5610000c2020000c), /* mul.u24 r3.x,r3.x,32 */
+        UINT64_C(0x4210000a000c000a), /* add.u r2.z,r2.z,r3.x */
+        UINT64_C(0x5610000c20080000), /* mul.u24 r3.x,r0.x,8 */
+        UINT64_C(0x4210000a000c000a), /* add.u r2.z,r2.z,r3.x */
+        UINT64_C(0xc0c615000280000e), /* stg.u32 g[r2.z],r1.w,2 (old, final) */
+        UINT64_C(0x0300000000000000), /* end */
+    };
+    CHECK(DATA_VA == UINT64_C(0x567890000));
+    wr(f, ADRENO_SP_CS_INSTRLEN, 2); /* 256-byte fetch includes the authored END. */
+    program(f, code, sizeof(code) / sizeof(code[0]));
+}
+
+static uint32_t atomic_output_word(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 |
+           (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static void local_atomic_tickets(void)
+{
+    Fixture *f = fixture();
+    const uint32_t local[] = { 4, 1, 1 }, groups[] = { 2, 1, 1 };
+    shape(f, local, groups, 1);
+    local_atomic_program(f);
+    AdrenoSPResult r;
+    CHECK(dispatch(f, &r) == ADRENO_SP_COMPLETE);
+    CHECK(r.groups_completed == 2 && r.invocations_completed == 8);
+    CHECK(r.instructions == 162 && r.barriers == 4);
+    CHECK(r.local_stores == 2 && r.local_bytes_written == 8);
+    CHECK(!r.local_redirected_stores && r.global_stores == 8);
+    CHECK(r.global_bytes_written == 64 && !r.global_loads && !r.global_bytes_read);
+    CHECK(f->reads == 1 && f->fetch_bytes == 256 && f->data_writes == 8);
+    CHECK(!f->data_reads && f->completed == 2);
+    for (unsigned g = 0; g < 2; g++) {
+        uint32_t initial = g ? 23 : 7;
+        unsigned seen = 0;
+        CHECK(atomic_output_word(f->group[g].ram + GUARD) == initial + 4);
+        for (unsigned i = 0; i < 4; i++) {
+            const AdrenoIR3State *s = &f->group[g].fibers[i];
+            uint32_t ticket = atomic_output_word(f->data_memory + g * 32 + i * 8);
+            CHECK(ticket >= initial && ticket < initial + 4);
+            CHECK(!(seen & (1U << (ticket - initial))));
+            seen |= 1U << (ticket - initial);
+            CHECK(atomic_output_word(f->data_memory + g * 32 + i * 8 + 4) ==
+                  initial + 4);
+            CHECK(s->r[7] == ticket && s->r[8] == initial + 4);
+            CHECK(s->barrier_generation == 2 && s->pc == 20);
+            CHECK(s->executed == (i ? 20 : 21));
+            CHECK(s->local_store_instructions == (i ? 0 : 1));
+            CHECK(s->local_bytes_written == (i ? 0 : 4));
+            CHECK(!s->global_ops && !s->global_opaque);
+        }
+        CHECK(seen == 15);
+        for (unsigned i = 4; i < SHARED; i++) {
+            CHECK(f->group[g].ram[GUARD + i] == 0xa5);
+        }
+    }
+    for (unsigned i = 64; i < sizeof(f->data_memory); i++) {
+        CHECK(f->data_memory[i] == 0xa5);
+    }
+    destroy(f);
+    passed++;
+}
+
+static void local_atomic_output_faults(void)
+{
+    const uint32_t local[] = { 4, 1, 1 }, one[] = { 1, 1, 1 };
+    for (unsigned mode = 0; mode < 2; mode++) {
+        Fixture *f = fixture();
+        shape(f, local, one, 1);
+        local_atomic_program(f);
+        /* Reject all first output, or retain one ticket pair plus next old value. */
+        f->data_permissions[mode ? 12 : 0] = 1;
+        AdrenoSPResult r;
+        CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_GLOBAL_FAULT && r.fault_write);
+        CHECK(!r.groups_completed && !f->completed && f->finishes == 1);
+        CHECK(r.invocations_completed == mode && r.fault_fiber == mode);
+        CHECK(r.fault_pc == 19 && r.fault_instruction == UINT64_C(0xc0c615000280000e));
+        CHECK(r.fault_address == DATA_VA + (mode ? 12 : 0));
+        CHECK(r.fault_bytes_completed == (mode ? 4 : 0));
+        CHECK(r.instructions == (mode ? 59 : 49) && r.barriers == 2);
+        CHECK(r.local_stores == 1 && r.local_bytes_written == 4);
+        CHECK(r.global_stores == mode && r.global_bytes_written == (mode ? 12 : 0));
+        CHECK(!r.global_loads && !f->data_reads && f->data_writes == mode + 1);
+        CHECK(atomic_output_word(f->group[0].ram + GUARD) == 11);
+        unsigned seen = 0;
+        for (unsigned i = 0; i < 4; i++) {
+            const AdrenoIR3State *s = &f->group[0].fibers[i];
+            CHECK(s->r[7] >= 7 && s->r[7] < 11 && s->barrier_generation == 2);
+            CHECK(!(seen & (1U << (s->r[7] - 7))));
+            seen |= 1U << (s->r[7] - 7);
+            CHECK(!s->global_ops && !s->global_opaque);
+        }
+        CHECK(seen == 15); /* All RMWs committed before the first output attempt. */
+        if (mode) {
+            CHECK(atomic_output_word(f->data_memory) == f->group[0].fibers[0].r[7]);
+            CHECK(atomic_output_word(f->data_memory + 4) == 11);
+            CHECK(atomic_output_word(f->data_memory + 8) == f->group[0].fibers[1].r[7]);
+        }
+        for (unsigned i = mode ? 12 : 0; i < sizeof(f->data_memory); i++) {
+            CHECK(f->data_memory[i] == 0xa5);
+        }
+        for (unsigned i = 4; i < SHARED; i++) {
+            CHECK(f->group[0].ram[GUARD + i] == 0xa5);
+        }
+        destroy(f);
+    }
+    passed++;
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 1 || argc == 2);
@@ -795,6 +928,8 @@ int main(int argc, char **argv)
     register_footprint_dispatch();
     shared_load_exchange();
     shared_load_output_faults();
+    local_atomic_tickets();
+    local_atomic_output_faults();
     if (argc == 2) {
         original_zap(argv[1]);
     }
