@@ -86,30 +86,36 @@ jobs:
             name="$1"
             gpu="$2"
             input="$3"
+            shift 3
+            if [ "$#" -eq 0 ]; then
+              set -- "-g${gpu}"
+            fi
             direct_out="diagnostic-logs/${name}.direct.stdout"
             direct_err="diagnostic-logs/${name}.direct.stderr"
             gdb_out="diagnostic-logs/${name}.gdb.stdout"
             gdb_err="diagnostic-logs/${name}.gdb.stderr"
             set +e
-            "$exe" "-g${gpu}" "$input" >"$direct_out" 2>"$direct_err"
+            "$exe" "$@" "$input" >"$direct_out" 2>"$direct_err"
             direct_rc=$?
             gdb -q --batch \
               -ex 'set pagination off' \
               -ex run \
               -ex 'bt full' \
-              --args "$exe" "-g${gpu}" "$input" \
+              --args "$exe" "$@" "$input" \
               >"$gdb_out" 2>"$gdb_err"
             gdb_rc=$?
             set -e
             {
-              printf '%s gpu=%s input=%s direct_rc=%s gdb_rc=%s\n' \
-                "$name" "$gpu" "$input" "$direct_rc" "$gdb_rc"
+              printf '%s gpu=%s input=%s argv=%q direct_rc=%s gdb_rc=%s\n' \
+                "$name" "$gpu" "$input" "$*" "$direct_rc" "$gdb_rc"
               grep -E 'Program received signal|^#0|^#1|^#2|^#3|SIGSEGV' \
                 "$gdb_out" "$gdb_err" || true
             } | tee -a diagnostic-logs/status.txt
           }
 
           run_case baseline-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
+          run_case long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
+          run_case split-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" -g 650
           run_case mesa-g320 320 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case mesa-g619 619 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case mesa-g660 660 "$source/tb371fc/fixtures/mesa-u32.comp"
