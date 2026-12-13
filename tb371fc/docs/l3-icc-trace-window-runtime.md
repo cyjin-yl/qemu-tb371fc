@@ -646,3 +646,144 @@ are included in the same normal and optimized entry point (110 total).
 
 This source slice has not itself been executed in the authoring session.
 It does not retroactively decode the preceding run or assert its census values.
+
+
+## Optional bounded Venus source-message projection
+
+This extension has fixed parent
+`2749b41fdb02e7bacea4867da8832236512d8922`.
+It adds only `venus_source_messages_diagnostic` to the existing trace child,
+after the old final retention checks and after the provider-census admission.
+The Linux producer, ordinary launch, selected source paths, capture roles and
+strict verdict are unchanged. There is no additional CLI, runtime file read,
+device access, firmware input or GPU implementation.
+
+### Fixed matcher and source references
+
+The finite matcher is reviewed reuse from
+[the public reader at bc9f252cbef16e749e7fb5c3db699c8d11690d4c](https://github.com/cyjin-yl/qemu-tb371fc/blob/bc9f252cbef16e749e7fb5c3db699c8d11690d4c/tb371fc/scripts/l3_memory_artifact_review.py#L617).
+That complete reader is 134147 bytes with SHA-256
+`462b5cdcbc3718884c83d90f94b782b9d3a22b1fe7e02bcf0b183e2218518a97`.
+The wrapper copies its seventeen formats, six fixed Linux source-reference
+identities and observation scope. The only observer adaptations are the local
+raw-identity helper, the existing 64 MiB serial bound and a locally named
+first/last helper. It does not import the old reader at runtime or add that
+reader to the selected source inventory.
+
+The source references remain
+[gregkh/linux at 85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e](https://github.com/gregkh/linux/tree/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e).
+Their literal paths, byte counts and hashes identify the reviewed format source;
+they do not authenticate the running kernel, reread its source or establish
+that a captured line came from one particular probe attempt.
+
+| Listed categories | Number |
+| --- | ---: |
+| probe-error, probe-defer, probe-reject | 3 |
+| nonlegacy-binding, opp-table-error | 2 |
+| firmware-load-error, firmware-direct-error, firmware-memory-region-missing, firmware-memory-region-lookup-error | 4 |
+| mdt-metadata-error, mdt-init-error, mdt-setup-error, mdt-segment-load-error, mdt-segment-range-error | 5 |
+| hfi-uc-region-error, hfi-core-reset-error, hfi-command-queue-error | 3 |
+
+There are no additional message formats or accepted target-device spellings.
+The driver and device tokens must equal `qcom-venus` and
+`aa00000.video-codec`. Recognized messages for another driver/device or with
+no device prefix have separate counts and never become target matches.
+
+The source meaning stays limited. Driver-core
+[probe messages](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/base/dd.c#L631)
+report the result of the selected bus or driver probe call; a probe-error line
+alone does not establish entry into `venus_probe`. Deferral and rejection
+messages use debug logging, so their absence is not evidence that no attempt
+occurred. The
+[nonlegacy information message](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/pm_helpers.c#L963)
+is an early resource-path clue, before subsequent clock, reset, domain and OPP
+operations. Its category is not a success result.
+
+The
+[direct firmware-load error message](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/base/firmware_loader/main.c#L935)
+describes the direct stage. The same path can subsequently call
+`firmware_fallback_sysfs`; a single such line does not prove the final firmware
+request result or final probe failure. MDT and HFI categories likewise remain
+source-text observations. Message errno is never copied to the existing native
+`probe_errno`, which remains null, and never becomes a causal explanation.
+
+### Raw-byte binding and finite observation
+
+`_venus_source_messages_diagnostic` receives the same already-bound normal
+serial `raw` and its existing complete observation identity. It runs only after
+the normal-snapshot identity, producer identity, initial opened-FD capture,
+kernel/PID1 markers and every old final source/input/JSON/serial/output retention
+check have succeeded. It does not repair a binding or inspect an earlier
+failure's unretained bytes.
+
+The outer schema is `tb371fc-venus-source-messages-diagnostic-v1`.
+Its `serial_identity` retains the wrapper's bytes, SHA-256, line count, final-LF
+flag and maximum-byte field. The nested
+`tb371fc-venus-source-message-observation-v1` keeps the old reader's complete
+projection, whose serial identity contains bytes and SHA-256. Those identities
+are compared with their respective shapes rather than treating the extra
+wrapper fields as a mismatch.
+
+The original parser boundaries remain intact:
+
+- At most 64 MiB of raw bytes and one million complete physical LF lines are scanned.
+- A line is at most 512 bytes, including LF and an optional single terminal CR.
+  The complete wire line, including those terminators, supplies its identity.
+- Control or non-ASCII lines and overlong lines are counted and excluded.
+- A recognized numeric return must be canonical decimal, signed 32-bit and no
+  greater than zero. Range validation precedes device attribution. Unrecognized
+  numeric spellings do not enlarge the finite format grammar.
+- Every matched category keeps its count and first/last physical LF positions.
+  The global target sample contains the first eight and last eight matches,
+  at most sixteen, with original positions and an explicit omitted count.
+- An encountered unterminated fragment keeps only its position and byte
+  identity. Reaching the scan limit does not inspect or describe a later tail.
+
+The projection preserves scan-end and coverage flags; overlong, control,
+out-of-range, other-device and unattributed counts; category counts; all selected
+samples; omissions; fragment identity; and every original scope field. It
+emits no raw line or matched path token. A complete scan of these listed formats
+is not proof of a complete serial capture or complete probe history.
+
+An available projection means that this bounded diagnostic was formed and
+bound to the retained bytes. Empty or unmatched input has observation status
+`not-observed`. It does not become a pass, an absent-attempt finding or a
+successful probe. Callback entry, probe success, final probe errno, firmware/HFI
+success, failure cause, seq0 association, runtime qualification and physical
+qualification remain unproved.
+
+### Optional budgets and original-child preservation
+
+The entire new field, including its key and trailing LF, must fit 16 KiB of
+sorted, indented ASCII JSON. No category, sample, source-reference or scope field
+is silently dropped to fit this budget. A projection exception produces only
+a finite unavailable result without exception text; a local-size rejection uses
+the finite reason `projection-budget`.
+
+Admission starts from the child already returned by
+`_with_provider_census_diagnostic`. It first tries the complete new field,
+then a small unavailable `child-budget` field, and finally returns the same
+old child if neither fits. It never rebuilds from the earlier pre-census object
+or removes census to make room. A local exception around the new calls also
+preserves that existing child.
+
+The old 128 KiB complete-child helper and actual-UTC publication gate remain
+unchanged. Optional admission reserves the longest existing UTC representation,
+but does not publish a provisional timestamp or bypass the final actual-UTC
+check. The new 16 KiB allowance does not increase any old input, decoder,
+source, output or child budget.
+
+Six new owned host-fixture methods cover all seventeen literal categories,
+target/other/unattributed messages, errno and path suppression, LF/CR length
+limits, control bytes, fragment identities, the one-million-LF boundary,
+global first/last sampling, and absence semantics. They also exercise the
+existing normal tuple and census, both original serial reads, all three binding
+failures, late same-byte inode replacement, observer/projection/appender errors,
+independent and whole-child budget fallbacks, the unchanged actual UTC gate,
+and the original strict failure. The previous 110 method bodies and registration
+order remain intact; the same normal and optimized entry point now registers
+116 methods.
+
+These are authored source assertions. This authoring session does not execute
+the new fixtures, inspect a preceding run, decode any existing serial or report
+a new native Venus outcome.
