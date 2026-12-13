@@ -711,17 +711,44 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+/*
+ * Fixed Mesa's signed findMSB lowering uses ordinary full32 CLZ.S.
+ * Reject other source forms and the whole architectural repeat range before
+ * a shared destination can request scalar issue. Allocation faults still use
+ * the normal temporary-state commit path.
+ */
+static AdrenoIR3Status clz_s_scope(uint64_t word)
+{
+    unsigned source = field(word, 0, 16);
+    unsigned repeat = field(word, 40, 2);
+    unsigned src = (source & 255) + (field(word, 43, 1) ? repeat : 0);
+    unsigned dst = field(word, 32, 8) + repeat;
+
+    if (!field(word, 52, 1) || field(word, 46, 1) || field(word, 42, 1) ||
+        (source & 0xf800)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (source & 0x300) {
+        return ADRENO_IR3_BAD_ENCODING;
+    }
+    /* Bit 10 is LAST, not part of the ordinary GPR index. */
+    if (src >= ADRENO_IR3_GPRS || dst >= ADRENO_IR3_GPRS) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static bool cat2_unary(unsigned op)
 {
     return op == 4 || op == 6 || (op >= 9 && op <= 13) ||
-           op == 26 || op == 30 || op == 51 || op == 53 || op == 61;
+           op == 26 || op == 30 || (op >= 51 && op <= 53) || op == 61;
 }
 
 static bool cat2_supported(unsigned op)
 {
     return op <= 6 || (op >= 9 && op <= 13) ||
            (op >= 16 && op <= 26) || (op >= 28 && op <= 31) ||
-           (op >= 48 && op <= 51) || (op >= 53 && op <= 56) || op == 61;
+           (op >= 48 && op <= 56) || op == 61;
 }
 
 static AdrenoIR3Status float_result(float result, bool half, uint32_t *bits)
@@ -749,6 +776,12 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
 
     if (op == 57) {
         return bary_f(s, word);
+    }
+    if (op == 52) {
+        AdrenoIR3Status status = clz_s_scope(word);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
     }
     if (!cat2_supported(op) || field(word, 47, 1) ||
         ((op == 5 || op == 20 || op == 21) && condition > 5)) {
@@ -847,6 +880,12 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
                     result |= ((a >> j) & 1) << (bits - j - 1);
                 }
                 break;
+            case 52:
+                /* Signed findMSB searches for the first bit unlike the sign.
+                 * Zero and -1 keep the all-ones sentinel through Mesa's
+                 * CMPS.S.ge / SUB.U(31, count) / SEL.B32 lowering. */
+                a = sa < 0 ? ~a : a;
+                /* fall through */
             case 53:
                 /* ir3's ufind_msb lowering uses the zero result as -1. */
                 result = width_mask(half);
@@ -1906,6 +1945,12 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         case 0: status = cat0(&next, instruction, instruction_count); break;
         case 1: status = cat1(&next, instruction); break;
         case 2:
+            if (field(instruction, 53, 6) == 52) {
+                status = clz_s_scope(instruction);
+                if (status != ADRENO_IR3_RUNNING) {
+                    break;
+                }
+            }
             if (shared_destination(instruction)) {
                 if (!s->enable_scalar_alu) {
                     status = ADRENO_IR3_UNSUPPORTED;

@@ -8,6 +8,7 @@ on:
       - codex/adreno-ldib-u16-20261213-847964cc
       - codex/adreno-cov-u8-signed-20261213-847964cc
       - codex/adreno-cov-u8-immediate-20261213-847964cc
+      - codex/adreno-clz-s-20261213-847964cc
     paths:
       - 'hw/display/qcom-adreno-ir3.c'
       - 'include/hw/display/qcom-adreno-ir3.h'
@@ -46,6 +47,7 @@ on:
       - 'tb371fc/docs/adreno-a650-ldib-u16.md'
       - 'tb371fc/tests/test_adreno_a650_cov_u8_signed.py'
       - 'tb371fc/docs/adreno-a650-cov-u8-signed.md'
+      - 'tb371fc/docs/adreno-a650-clz-s.md'
       - '.github/workflows/tb371fc-adreno-ldib.yml'
 
 permissions:
@@ -86,6 +88,12 @@ jobs:
           helper['require'](source['head'] == expected and len(source['files']) == 47,
                             'triggering commit or selected source count differs')
           (out / 'source-before.json').write_text(json.dumps(source, sort_keys=True, indent=2) + '\n')
+          clz_doc = 'tb371fc/docs/adreno-a650-clz-s.md'
+          helper['require'](clz_doc not in source['files'], 'duplicate CLZ.S source capture')
+          clz_source = {**source, 'files': {**source['files'],
+                        clz_doc: helper['snapshot'](Path.cwd() / clz_doc, 4 * 1024 * 1024)[1]}}
+          helper['require'](len(clz_source['files']) == 48, 'CLZ.S source closure differs')
+          (out / 'clz-source-before.json').write_text(json.dumps(clz_source, sort_keys=True, indent=2) + '\n')
           ldib_u16 = ldib_u16_helper['source_snapshot'](Path.cwd())
           helper['require'](ldib_u16['head'] == source['head'] and ldib_u16['tree'] == source['tree'] and
                             len(ldib_u16['files']) == 45 and
@@ -281,6 +289,12 @@ jobs:
               ldib_u16_helper = runpy.run_path('tb371fc/tests/test_adreno_a650_ldib_u16.py', run_name='ldib_u16_final_retention')
               cov_helper = runpy.run_path('tb371fc/tests/test_adreno_a650_cov_u8_signed.py', run_name='cov_final_retention')
               require(cov_helper['source_snapshot'](Path.cwd()) == before, 'source final retention differs')
+              clz_before = json.loads((out / 'clz-source-before.json').read_bytes())
+              clz_doc = 'tb371fc/docs/adreno-a650-clz-s.md'
+              clz_final = {**before, 'files': {**before['files'],
+                           clz_doc: snapshot(Path.cwd() / clz_doc, 4 * 1024 * 1024)[1]}}
+              require(clz_doc not in before['files'] and len(clz_before['files']) == 48 and
+                      clz_final == clz_before, 'CLZ.S source final retention differs')
               ldib_u16_before = json.loads((out / 'ldib-u16-source-before.json').read_bytes())
               require(ldib_u16_helper['source_snapshot'](Path.cwd()) == ldib_u16_before,
                       'U16 LDIB selected sources changed')
@@ -300,7 +314,7 @@ jobs:
               roq_before = json.loads((out / 'roq-source-before.json').read_bytes())
               require(legacy['roq_source_snapshot'](Path.cwd()) == roq_before,
                       'ROQ selected sources changed')
-              report.update(source_retained=True, source=before)
+              report.update(source_retained=True, source=clz_before)
               elfs = json.loads((out / 'executables-before.json').read_bytes())
               for name in ('qemu-system-aarch64', 'adreno-ir3', 'adreno-sp',
                        'adreno-sqe-roq', 'adreno-sqe-register-stream'):
@@ -317,16 +331,16 @@ jobs:
                       require(not stderr, name + ' has unexpected stderr')
                   if name == 'ir3-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'IR3 native execution: 43 groups passed; original A6xx words, '
+                          'IR3 native execution: 44 groups passed; original A6xx words, '
                           'register results, bounded faults, no renderer claim'],
-                          'forty-two previous plus one canonical-immediate IR3 group differs')
-                      report.update(ir3_verified=True, ir3_groups=43)
+                          'forty-three previous plus one signed-CLZ IR3 group differs')
+                      report.update(ir3_verified=True, ir3_groups=44)
                   if name == 'sp-c':
                       require(stdout.decode('utf-8').splitlines() == [
-                          'SP/HLSQ compute: 24 groups passed; real register shapes, guest VA '
+                          'SP/HLSQ compute: 25 groups passed; real register shapes, guest VA '
                           'reads, persistent results and bounded faults'],
-                          'twenty-three previous plus one signed-byte COV SP group differs')
-                      report.update(sp_verified=True, sp_groups=24)
+                          'twenty-four previous plus one signed-CLZ SP group differs')
+                      report.update(sp_verified=True, sp_groups=25)
                   if name == 'roq-c':
                       expected = ['cold-invalid', 'ib-ownership-progress', 'five-word-preflight',
                                   'failed-prefix-retention', 'halt-reset-start',
