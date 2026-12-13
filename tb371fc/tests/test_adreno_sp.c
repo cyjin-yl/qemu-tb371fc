@@ -679,6 +679,107 @@ static void original_zap(const char *path)
     passed++;
 }
 
+
+/* Authored native words: actual STL -> BAR.G -> another invocation's LDL -> STG. */
+static void shared_exchange_program(Fixture *f)
+{
+    static const uint64_t code[] = {
+        UINT64_C(0x5610000320040000), /* mul.u24 r0.w,r0.x,4 */
+        UINT64_C(0x200cc004000000d4), /* mov.u32 r1.x,r53.x (workgroup x) */
+        UINT64_C(0x4210000400000004), /* add.u r1.x,r1.x,r0.x */
+        UINT64_C(0x4210000420010004), /* add.u r1.x,r1.x,1 */
+        UINT64_C(0xc106070001800008), /* stl.u32 l[r0.w],r1.x,1 */
+        UINT64_C(0xf042000000000000), /* bar.g */
+        UINT64_C(0x43f0000520040003), /* xor.b r1.y,r0.w,4: swap neighbours */
+        UINT64_C(0xc046000601814001), /* ldl.u32 r1.z,l[r1.y],1 */
+        UINT64_C(0x204cc00867890000), /* mov.u32 r2.x, low(DATA_VA) */
+        UINT64_C(0x204cc00900000005), /* mov.u32 r2.y, high(DATA_VA) */
+        UINT64_C(0x200cc00a000000d4), /* mov.u32 r2.z,r53.x */
+        UINT64_C(0x5610000a2010000a), /* mul.u24 r2.z,r2.z,16 */
+        UINT64_C(0x42100008000a0008), /* add.u r2.x,r2.x,r2.z */
+        UINT64_C(0x4210000800030008), /* add.u r2.x,r2.x,r0.w */
+        UINT64_C(0xc0c611000180000c), /* stg.u32 g[r2.x],r1.z,1 */
+        END,
+    };
+    CHECK(DATA_VA == UINT64_C(0x567890000)); /* Independent fixed-word address. */
+    program(f, code, sizeof(code) / sizeof(code[0]));
+}
+
+static void shared_load_exchange(void)
+{
+    Fixture *f = fixture();
+    const uint32_t local[] = { 4, 1, 1 }, groups[] = { 2, 1, 1 };
+    shape(f, local, groups, 1);
+    shared_exchange_program(f);
+    AdrenoSPResult r;
+    CHECK(dispatch(f, &r) == ADRENO_SP_COMPLETE);
+    CHECK(r.groups_completed == 2 && r.invocations_completed == 8);
+    CHECK(r.instructions == 128 && r.barriers == 2);
+    CHECK(r.local_stores == 8 && r.local_bytes_written == 32);
+    CHECK(r.global_stores == 8 && r.global_bytes_written == 32);
+    CHECK(!r.global_loads && !r.global_bytes_read && !f->data_reads);
+    CHECK(f->reads == 1 && f->data_writes == 8 && f->completed == 2);
+    for (unsigned g = 0; g < 2; g++) {
+        for (unsigned i = 0; i < 4; i++) {
+            unsigned result = g + (i ^ 1) + 1;
+            const AdrenoIR3State *s = &f->group[g].fibers[i];
+            const uint8_t *local_slot = f->group[g].ram + GUARD + i * 4;
+            CHECK(s->r[6] == result && s->barrier_generation == 1);
+            CHECK(s->pc == 15 && s->executed == 16);
+            CHECK(local_slot[0] == g + i + 1);
+            CHECK(!local_slot[1] && !local_slot[2] && !local_slot[3]);
+            CHECK(f->data_memory[g * 16 + i * 4] == result);
+            CHECK(!f->data_memory[g * 16 + i * 4 + 1]);
+            CHECK(!f->data_memory[g * 16 + i * 4 + 2]);
+            CHECK(!f->data_memory[g * 16 + i * 4 + 3]);
+            CHECK(!s->global_ops && !s->global_opaque);
+        }
+        CHECK(f->group[g].ram[GUARD + 16] == 0xa5);
+    }
+    for (unsigned i = 32; i < sizeof(f->data_memory); i++) {
+        CHECK(f->data_memory[i] == 0xa5);
+    }
+    destroy(f);
+    passed++;
+}
+
+static void shared_load_output_faults(void)
+{
+    const uint32_t local[] = { 4, 1, 1 }, one[] = { 1, 1, 1 };
+    for (unsigned mode = 0; mode < 2; mode++) {
+        Fixture *f = fixture();
+        shape(f, local, one, 1);
+        shared_exchange_program(f);
+        /* Reject the first output, or retain one output plus a two-byte prefix. */
+        f->data_permissions[mode ? 6 : 0] = 1;
+        AdrenoSPResult r;
+        CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_GLOBAL_FAULT && r.fault_write);
+        CHECK(!r.groups_completed && !f->completed && f->finishes == 1);
+        CHECK(r.invocations_completed == mode && r.fault_fiber == mode);
+        CHECK(r.fault_pc == 14 && r.fault_instruction == UINT64_C(0xc0c611000180000c));
+        CHECK(r.fault_address == DATA_VA + (mode ? 6 : 0));
+        CHECK(r.fault_bytes_completed == (mode ? 2 : 0));
+        CHECK(r.instructions == (mode ? 42 : 32) && r.barriers == 1);
+        CHECK(r.local_stores == 4 && r.local_bytes_written == 16);
+        CHECK(r.global_stores == mode && r.global_bytes_written == (mode ? 6 : 0));
+        CHECK(!r.global_loads && !f->data_reads && f->data_writes == mode + 1);
+        CHECK(f->group[0].fibers[mode].r[6] == (mode ? 1 : 2));
+        for (unsigned i = 0; i < 4; i++) {
+            CHECK(f->group[0].ram[GUARD + i * 4] == i + 1);
+            CHECK(!f->group[0].fibers[i].global_ops);
+        }
+        if (mode) {
+            CHECK(!memcmp(f->data_memory, "\x02\x00\x00\x00\x01\x00", 6));
+        }
+        for (unsigned i = mode ? 6 : 0; i < sizeof(f->data_memory); i++) {
+            CHECK(f->data_memory[i] == 0xa5);
+        }
+        destroy(f);
+    }
+    passed++;
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 1 || argc == 2);
@@ -692,6 +793,8 @@ int main(int argc, char **argv)
     single_wave_scalar_dispatch();
     scalar_scope_and_budget_faults();
     register_footprint_dispatch();
+    shared_load_exchange();
+    shared_load_output_faults();
     if (argc == 2) {
         original_zap(argv[1]);
     }

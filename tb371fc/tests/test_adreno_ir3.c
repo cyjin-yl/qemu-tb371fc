@@ -900,6 +900,197 @@ static void bindless_stib_decode(void)
     passed++;
 }
 
+
+/* Authored LDL words follow Mesa 25.1.9 ir3-cat6.xml, not captured firmware. */
+static void local_load_raw_bits_and_aliases(void)
+{
+    static const uint64_t loads[3][4] = {
+        { UINT64_C(0xc042000801823fe1), UINT64_C(0xc042000802823fe1),
+          UINT64_C(0xc042000803823fe1), UINT64_C(0xc042000804823fe1) },
+        { UINT64_C(0xc046000801823fe1), UINT64_C(0xc046000802823fe1),
+          UINT64_C(0xc046000803823fe1), UINT64_C(0xc046000804823fe1) },
+        { UINT64_C(0xc04a000801823fe1), UINT64_C(0xc04a000802823fe1),
+          UINT64_C(0xc04a000803823fe1), UINT64_C(0xc04a000804823fe1) },
+    };
+    static const uint32_t values[] = {
+        0x3f800000, 0x80000000, 0x7fc01234, 0xffffffff,
+    };
+    for (unsigned type = 0; type < 3; type++) {
+        for (unsigned count = 1; count <= 4; count++) {
+            AdrenoIR3State s;
+            uint8_t memory[48];
+            uint32_t before[4];
+            memset(memory, 0xa5, sizeof(memory));
+            init(&s);
+            CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+            memcpy(s.r, values, sizeof(values));
+            s.r[8] = 32;
+            s.r[9] = s.r[10] = 0xfeedface;
+            s.r[11] = 0;
+            memcpy(before, s.r + 8, sizeof(before));
+            const uint64_t code[] = {
+                UINT64_C(0xc102171004800000), /* stl.f32 l[r2.w+16],r0.x,4 */
+                loads[type][count - 1],      /* ldl.{f,u,s}32 r2.x,l[r2.x-16],n */
+                END,
+            };
+            CHECK(run(&s, code, 3, 16) == ADRENO_IR3_END);
+            CHECK(s.pc == 2 && s.executed == 3);
+            for (unsigned i = 0; i < 4; i++) {
+                CHECK(s.r[8 + i] == (i < count ? values[i] : before[i]));
+                for (unsigned j = 0; j < 4; j++) {
+                    CHECK(memory[16 + i * 4 + j] == ((values[i] >> (j * 8)) & 255));
+                }
+            }
+            CHECK(memory[15] == 0xa5 && memory[32] == 0xa5);
+            CHECK(s.local_store_instructions == 1 && s.local_bytes_written == 16);
+            CHECK(!s.global_load_instructions && !s.global_store_instructions);
+        }
+    }
+    passed++;
+}
+
+static void local_load_signed_offsets_and_limit(void)
+{
+    AdrenoIR3State s;
+    uint8_t memory[4112];
+    memset(memory, 0xa5, sizeof(memory));
+    memcpy(memory, "\x44\x33\x22\x11\x88\x77\x66\x55"
+                   "\xcc\xbb\xaa\x99\x00\xff\xee\xdd", 16);
+    memcpy(memory + 4096, "\xdd\xcc\xbb\xaa", 4);
+
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    s.r[2] = 4096;
+    single(&s, UINT64_C(0xc046000c0180a001)); /* ldl.u32 r3.x,l[r0.z-4096],1 */
+    CHECK(s.r[12] == 0x11223344);
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    s.r[2] = 1;
+    single(&s, UINT64_C(0xc046000c01809fff)); /* ldl.u32 r3.x,l[r0.z+4095],1 */
+    CHECK(s.r[12] == 0xaabbccdd);
+
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    CHECK(adreno_ir3_configure_shared(&s, 1)); /* Existing 2 KiB reference limit. */
+    s.r[2] = 2048;
+    single(&s, UINT64_C(0xc046000c04808001));
+    CHECK(s.r[12] == 0x11223344 && s.r[13] == 0x55667788);
+    CHECK(s.r[14] == 0x99aabbcc && s.r[15] == 0xddeeff00);
+    CHECK(memory[2048] == 0xa5 && !s.local_store_instructions);
+    passed++;
+}
+
+static void ldl_failure_after_store(uint64_t word, uint32_t address,
+                                    size_t local_bytes, bool bound, bool limit,
+                                    unsigned footprint, AdrenoIR3Status wanted)
+{
+    AdrenoIR3State s, before, after;
+    uint8_t memory[2064], original[sizeof(memory)];
+    memset(memory, 0xa5, sizeof(memory));
+    init(&s);
+    CHECK(adreno_ir3_configure_registers(&s, footprint, 0));
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    if (limit) {
+        CHECK(adreno_ir3_configure_shared(&s, 1));
+    }
+    for (unsigned i = 0; i < ADRENO_IR3_GPRS; i++) {
+        s.r[i] = 0xfeed0000 + i;
+    }
+    s.r[3] = 0;
+    s.r[4] = 0xdecafbad;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc106070001800008), 3) ==
+          ADRENO_IR3_RUNNING); /* A real prior STL must remain committed. */
+    s.r[8] = address;
+    s.local_memory = bound ? memory : NULL;
+    s.local_bytes = bound ? local_bytes : 0;
+    memcpy(&before, &s, sizeof(before));
+    memcpy(original, memory, sizeof(memory));
+    CHECK(adreno_ir3_step(&s, word, 3) == wanted);
+    CHECK(s.pc == 1 && s.executed == 1 && s.fault_instruction == word);
+    CHECK(s.local_store_instructions == 1 && s.local_bytes_written == 4);
+    CHECK(!memcmp(memory, original, sizeof(memory)));
+    CHECK(!memcmp(memory, "\xad\xfb\xca\xde", 4));
+    memcpy(&after, &s, sizeof(after));
+    after.status = before.status;
+    after.fault_instruction = before.fault_instruction;
+    CHECK(!memcmp(&after, &before, sizeof(before)));
+}
+
+static void local_load_fault_atomicity(void)
+{
+    const uint64_t vector = UINT64_C(0xc046000c04820001);
+    ldl_failure_after_store(UINT64_C(0xc046000c01823ff9), 0, 16,
+                            true, false, 48, ADRENO_IR3_BAD_MEMORY);
+    ldl_failure_after_store(vector, 2, 32, true, false, 48, ADRENO_IR3_BAD_MEMORY);
+    ldl_failure_after_store(vector, 4, 16, true, false, 48, ADRENO_IR3_BAD_MEMORY);
+    ldl_failure_after_store(vector, 0, 0, false, false, 48, ADRENO_IR3_BAD_MEMORY);
+    ldl_failure_after_store(vector, 2044, 2064, true, true, 48,
+                            ADRENO_IR3_BAD_MEMORY);
+    passed++;
+}
+
+static void local_load_scope_and_footprint(void)
+{
+    static const struct {
+        uint64_t word;
+        unsigned footprint;
+        AdrenoIR3Status status;
+    } cases[] = {
+        { UINT64_C(0xc044000c01820001), 48, ADRENO_IR3_UNSUPPORTED }, /* U16 */
+        { UINT64_C(0xc046000c00820001), 48, ADRENO_IR3_UNSUPPORTED }, /* zero */
+        { UINT64_C(0xc046000c05820001), 48, ADRENO_IR3_UNSUPPORTED }, /* five */
+        { UINT64_C(0xc046000c01820000), 48, ADRENO_IR3_UNSUPPORTED }, /* bit 0 */
+        { UINT64_C(0xc046000c01020001), 48, ADRENO_IR3_UNSUPPORTED }, /* bit 23 */
+        { UINT64_C(0xc056000c01820001), 48, ADRENO_IR3_UNSUPPORTED }, /* extension */
+        { UINT64_C(0xc04600bf02820001), 48, ADRENO_IR3_BAD_REGISTER },
+        { UINT64_C(0xc046001f02820001), 8, ADRENO_IR3_BAD_REGISTER },
+        { UINT64_C(0xc046000c01880001), 8, ADRENO_IR3_BAD_REGISTER },
+        { UINT64_C(0xc046000c01be0001), 48, ADRENO_IR3_BAD_REGISTER }, /* p0 */
+        { UINT64_C(0xc04600c001820001), 48, ADRENO_IR3_BAD_REGISTER }, /* shared dst */
+    };
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        ldl_failure_after_store(cases[i].word, 0, 32, true, false,
+                                cases[i].footprint, cases[i].status);
+    }
+    static const struct {
+        uint64_t word;
+        unsigned footprint, first, count, address;
+    } legal[] = {
+        { UINT64_C(0xc04600bf01820001), 48, 191, 1, 28 },
+        { UINT64_C(0xc04600bc04820001), 48, 188, 4, 16 },
+        { UINT64_C(0xc046001c04820001), 8, 28, 4, 16 },
+    };
+    for (unsigned n = 0; n < sizeof(legal) / sizeof(legal[0]); n++) {
+        AdrenoIR3State s;
+        uint8_t memory[32], original[sizeof(memory)];
+        uint32_t before[ADRENO_IR3_GPRS];
+        init(&s);
+        CHECK(adreno_ir3_configure_registers(&s, legal[n].footprint, 0));
+        memset(memory, 0xa5, sizeof(memory));
+        CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+        for (unsigned i = 0; i < ADRENO_IR3_GPRS; i++) {
+            s.r[i] = 0xfeed0000 + i;
+        }
+        s.r[11] = 0;
+        CHECK(adreno_ir3_step(&s, UINT64_C(0xc102171004800000), 3) ==
+              ADRENO_IR3_RUNNING); /* Actual STL fills memory[16..31]. */
+        s.r[8] = legal[n].address;
+        memcpy(before, s.r, sizeof(before));
+        memcpy(original, memory, sizeof(memory));
+        CHECK(adreno_ir3_step(&s, legal[n].word, 3) == ADRENO_IR3_RUNNING);
+        CHECK(s.pc == 2 && s.executed == 2 && !memcmp(memory, original, sizeof(memory)));
+        for (unsigned i = 0; i < ADRENO_IR3_GPRS; i++) {
+            unsigned value = before[i];
+            if (i >= legal[n].first && i - legal[n].first < legal[n].count) {
+                value = 0xfeed0000 + (legal[n].address - 16) / 4 + i - legal[n].first;
+            }
+            CHECK(s.r[i] == value);
+        }
+        CHECK(s.local_store_instructions == 1 && s.local_bytes_written == 16);
+    }
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -922,6 +1113,10 @@ int main(void)
     global_half_and_byte_storage();
     global_faults_and_partial_writes();
     bindless_stib_decode();
+    local_load_raw_bits_and_aliases();
+    local_load_signed_offsets_and_limit();
+    local_load_fault_atomicity();
+    local_load_scope_and_footprint();
     printf("IR3 native execution: %u groups passed; original A6xx words, "
            "register results, bounded faults, no renderer claim\n", passed);
     return 0;

@@ -1341,6 +1341,62 @@ static AdrenoIR3Status cat6_ibo_store(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+static AdrenoIR3Status cat6_local_load(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned type = field(word, 49, 3), count = field(word, 24, 8);
+    unsigned source = field(word, 14, 8), destination = field(word, 32, 8);
+    int64_t offset = signed_value(field(word, 1, 13), 13);
+    uint32_t address, values[4];
+
+    /*
+     * Mesa 25.1.9 ir3-cat6.xml: LDL's address, signed byte offset and
+     * destination have different fields from STL. This subset transfers
+     * 1..4 raw 32-bit components, not half/byte or other cat6 extensions.
+     */
+    if ((type != F32 && type != U32 && type != S32) ||
+        !field(word, 0, 1) || !field(word, 23, 1) ||
+        field(word, 52, 2) || !count || count > 4) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    /* Capture the original address before a destination can alias it. */
+    if (!memory_source(s, source, false, &address)) {
+        return ADRENO_IR3_BAD_REGISTER;
+    }
+    for (unsigned i = 0; i < count; i++) {
+        if (!gpr_available(s, destination + i, false)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+    }
+    int64_t start = (int64_t)address + offset;
+    size_t bytes = count * 4;
+    if (start < 0 || (start & 3)) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    if (s->local_access_limit) {
+        /* Same reference addressing contract as STL; no vector wrap. */
+        if ((uint64_t)start >= s->local_access_limit) {
+            start = 0;
+        } else if (bytes > s->local_access_limit - (uint32_t)start) {
+            return ADRENO_IR3_BAD_MEMORY;
+        }
+    }
+    if (!s->local_memory || (uint64_t)start > s->local_bytes ||
+        bytes > s->local_bytes - (size_t)start) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    for (unsigned i = 0; i < count; i++) {
+        values[i] = 0;
+        for (unsigned j = 0; j < 4; j++) {
+            values[i] |= (uint32_t)s->local_memory[start + i * 4 + j] << (j * 8);
+        }
+    }
+    /* All targets and bytes were checked; no local or global DMA side effect. */
+    for (unsigned i = 0; i < count; i++) {
+        adreno_ir3_reg_write(s, destination + i, false, values[i]);
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
 {
     unsigned op = field(word, 54, 5), type = field(word, 49, 3);
@@ -1354,6 +1410,9 @@ static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
     }
     if (op == 0 || op == 3) {
         return cat6_global(s, word);
+    }
+    if (op == 1) {
+        return cat6_local_load(s, word);
     }
     /* STL.{f32,u32,s32}; vector data remains raw bits for all three types. */
     if (op != 4 || (type != F32 && type != U32 && type != S32) ||
