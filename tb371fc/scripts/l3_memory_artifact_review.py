@@ -19,6 +19,9 @@ The fourth --native-venus-v2-runtime route selects fixed #207 and the reviewed
 43b V2 decoder. It checks N32/root/header declarations without importing a second
 consumer or replaying its graph, module loading or probe validators. The new
 global_synced_at_open boolean describes only that one snapshot open, never seq0.
+The fifth --native-venus-discovery-runtime route selects the later bb28 run and
+its corrected discovery C declaration. It uses the same two reviewed decoders
+and derives census and source-message observations from that run's own serial.
 No trace, device, consumer helper or runtime source is opened.
 """
 import argparse
@@ -268,6 +271,43 @@ NATIVE_VENUS_V2_COHORT_PIN = {
     },
 }
 
+# Fifth fixed cohort: the later discovery correction changes the runtime C and
+# retained inputs. Its two decoders are byte-identical to the fixed 43b checkout.
+# The 113-file count is an uploader declaration until open_archive checks it.
+NATIVE_VENUS_DISCOVERY_READER_BRANCH = "refs/heads/codex/l3-venus-discovery-runtime-review-20261213-847964cc"
+DISCOVERY_LINUX_CHECKOUT = {
+    "commit": "52ace76cf705c8ecf2e24ef39c5a77c2ec8c56a1",
+    "tree": "bfc61f4b97f462b1e96f5d02405edffea913cafa",
+}
+DISCOVERY_C_PIN = {"bytes": 170003,
+                   "sha256": "35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3"}
+NATIVE_VENUS_DISCOVERY_COHORT_PIN = {
+    "transport_mode": "snapshot", "archive_regular_files": 113,
+    "run": 49050336504,
+    "head": "bb28a0c2a25ce0b3f8d21ec7461d389a6e2644de",
+    "tree": "54f2c7daf85bec8950c6ed77bf1466897c577cbf",
+    "branch": "codex/native-venus-v2-runtime-20261212-847964cc",
+    "artifact_id": 16649088600,
+    "artifact_name": "tb371fc-cpufreq-runtime-bb28a0c2a25ce0b3f8d21ec7461d389a6e2644de-1",
+    "zip": {"bytes": 18465456,
+            "sha256": "41be731f65293785ff13d79c8b35bcb42e78306b5cc7ea35eb43fe218e0c6867"},
+    "members": {
+        "prepare.json": {"bytes": 133918, "sha256": "c2095fd4aaedf35befac68f2bc1a1c11ca55391d73c1f71abe077f352f505780"},
+        "inputs/build.json": {"bytes": 156746, "sha256": "dd76ae65cf392a0d527704b9334cf397b21f791a37bfa54c17447348f1b81e68"},
+        "guest/launch.json": {"bytes": 174940, "sha256": "27b396499fc48ec3a2e19351aa7c211ea7d8276a8360a06c3a2deb2d15ded4be"},
+        "guest/run.json": {"bytes": 283870, "sha256": "0a62036cd9dcf0ffa0daf0e504b1cb0a4a0a923c382059f11124af8ec87c8c79"},
+        "guest/serial.log": {"bytes": 351462, "sha256": "5dbe18f38ab9668c94f8c60e50c1e63a4baf0de01415f067ad6e1c8b02d0dc9d"},
+        "guest/l3-icc-memory-snapshot.bin": {"bytes": 50996, "sha256": "d4e5bd70998130828f1ce2f154cd2d4a796c627414c349937b86bace07a5ebec"},
+        "inputs/icc-bundle/bundle.json": {"bytes": 134662, "sha256": "c2c23dc3b8d6d1fdeb62ab32b8e979861f8c4b55d975e8dc29993255f4eeebd1"},
+        "inputs/init": {"bytes": 140064, "sha256": "3accae888dae80c2ffc984a613c01e8572ee45af530d3f7bfb657a08c411718b"},
+    },
+    "runtime_linux": {
+        **DISCOVERY_LINUX_CHECKOUT, "c_source": dict(DISCOVERY_C_PIN),
+        "consumer_source": {"bytes": 562249,
+                            "sha256": "096c59e920603ceba033b91f3313fd10df10e149e15632ad66c425528b94dd96"},
+    },
+}
+
 CENSUS_SCOPE_FALSE = (
     "atomic_snapshot", "managed_flag_observed", "state_callback_proven",
     "icc_global_synced_observed", "pending_set_complete", "snapshot_time_associated",
@@ -322,14 +362,16 @@ def snapshot_cohort():
     }
 
 
-def census_cohort_binding(*, cohort=None, native_venus_v2=False):
+def census_cohort_binding(*, cohort=None, native_venus_v2=False, native_venus_discovery=False):
     """Validate the explicitly selected census cohort; do not fall back."""
-    require(type(native_venus_v2) is bool, "venus-v2-cohort-selector")
+    require(type(native_venus_v2) is bool and type(native_venus_discovery) is bool
+            and (not native_venus_discovery or native_venus_v2), "venus-v2-cohort-selector")
     pin = CENSUS_COHORT_PIN if cohort is None else cohort
     decoder_checkout = V2_DECODER_CHECKOUT if native_venus_v2 else CENSUS_DECODER_CHECKOUT
-    c_pin = V2_C_PIN if native_venus_v2 else CENSUS_C_PIN
+    c_pin = DISCOVERY_C_PIN if native_venus_discovery else V2_C_PIN if native_venus_v2 else CENSUS_C_PIN
     if native_venus_v2:
-        require(cohort is not None and same_json(pin, NATIVE_VENUS_V2_COHORT_PIN),
+        expected = NATIVE_VENUS_DISCOVERY_COHORT_PIN if native_venus_discovery else NATIVE_VENUS_V2_COHORT_PIN
+        require(cohort is not None and same_json(pin, expected),
                 "venus-v2-explicit-cohort")
     require(type(pin) is dict and type(decoder_checkout) is dict,
             "census-cohort-not-pinned")
@@ -1429,26 +1471,36 @@ def native_videocc_record_binding(before, build, launch, run, manifest):
 
 
 
-def native_venus_v2_binding():
-    """Select only the fourth cohort; provenance is not a runtime qualification."""
-    pin = NATIVE_VENUS_V2_COHORT_PIN
+def native_venus_v2_binding(*, discovery=False):
+    """Select one of the two fixed V2 cohorts; provenance is not qualification."""
+    require(type(discovery) is bool, "venus-discovery-cohort-selector")
+    pin = NATIVE_VENUS_DISCOVERY_COHORT_PIN if discovery else NATIVE_VENUS_V2_COHORT_PIN
+    linux = DISCOVERY_LINUX_CHECKOUT if discovery else V2_DECODER_CHECKOUT
+    previous = (snapshot_cohort(), CENSUS_COHORT_PIN, NATIVE_VIDEOCC_COHORT_PIN)
+    if discovery:
+        previous += (NATIVE_VENUS_V2_COHORT_PIN,)
     require(type(pin) is dict, "venus-v2-cohort-not-pinned")
-    bound = census_cohort_binding(cohort=pin, native_venus_v2=True)
+    bound = census_cohort_binding(cohort=pin, native_venus_v2=True, native_venus_discovery=discovery)
     require(pin["transport_mode"] == "snapshot"
             and all(pin["run"] != item["run"] and pin["head"] != item["head"]
                     and pin["artifact_id"] != item["artifact_id"]
-                    for item in (snapshot_cohort(), CENSUS_COHORT_PIN, NATIVE_VIDEOCC_COHORT_PIN))
-            and all(pin["runtime_linux"][key] == V2_DECODER_CHECKOUT[key]
+                    for item in previous)
+            and all(pin["runtime_linux"][key] == linux[key]
                     for key in ("commit", "tree")), "venus-v2-cohort-selection")
     contract = identity((json.dumps(NATIVE_VIDEOCC_CONTRACT, indent=2, sort_keys=True) + "\n").encode("ascii"))
     require(same_json(contract, NATIVE_VIDEOCC_QEMU["contract_identity"]),
             "venus-v2-fixed-contract-writer")
-    return {**bound, "native_venus_v2_selected": True,
+    return {**bound, ("native_venus_discovery_selected" if discovery else "native_venus_v2_selected"): True,
             "runtime_qemu_source_commit": NATIVE_VIDEOCC_QEMU["commit"],
             "runtime_qemu_source_tree": NATIVE_VIDEOCC_QEMU["tree"],
             "runtime_qemu_elf_declaration": dict(NATIVE_VIDEOCC_QEMU["elf"]),
             "transport_source_declaration": dict(V2_DECODER_PIN),
             "runtime_or_firmware_execution_independently_verified": False}
+
+
+def native_venus_discovery_binding():
+    """Select the later fixed run without inferring its census or messages."""
+    return native_venus_v2_binding(discovery=True)
 
 
 def sealed_declaration(value, label):
@@ -1504,8 +1556,14 @@ def venus_v2_declared_plan(manifest, bundle, manifest_id):
             "graph_reachability_recomputed": False}
 
 
-def native_venus_v2_record_binding(before, build, launch, run, manifest, build_id, init_id, serial_id):
+def native_venus_v2_record_binding(before, build, launch, run, manifest, build_id, init_id, serial_id,
+                                   *, cohort=None):
     """Bind phase declarations, without loading the consumer or parsing Venus wire records."""
+    selected = NATIVE_VENUS_V2_COHORT_PIN if cohort is None else cohort
+    require(any(same_json(selected, pin) for pin in
+                (NATIVE_VENUS_V2_COHORT_PIN, NATIVE_VENUS_DISCOVERY_COHORT_PIN)),
+            "venus-v2-record-cohort")
+    c_pin = selected["runtime_linux"]["c_source"]
     records = (before, build, launch, run)
     config = {
         "schema": "tb371fc-native-venus-runtime-v1", "module_profile": VENUS_V2_MODULE_PROFILE,
@@ -1602,7 +1660,7 @@ def native_venus_v2_record_binding(before, build, launch, run, manifest, build_i
     subset(msm, {"schema": "tb371fc-native-venus-msm-root-view-v1", **common,
                  "requested_root": "kernel/drivers/gpu/drm/msm/msm.ko"}, "venus-v2-msm-view-binding")
     require(views["mdss"].get("msm_root_plan_sha256") == msm_sha, "venus-v2-msm-view-reference")
-    source_ids = {"mm8013_ktz_consumer_init.c": dict(V2_C_PIN)}
+    source_ids = {"mm8013_ktz_consumer_init.c": dict(c_pin)}
     for record in records[1:]:
         require(same_json(record.get("native_venus_sources"), source_ids)
                 and same_json(record.get("native_venus_init"), init_id)
@@ -1620,7 +1678,7 @@ def native_venus_v2_record_binding(before, build, launch, run, manifest, build_i
             "venus-v2-compile-macro")
     c_path = next(word for word in argv if word.endswith("/" + LINUX_PREFIX + "mm8013_ktz_consumer_init.c"))
     directory = PurePosixPath(argv[-1]).parent
-    expected_capture = {c_path: V2_C_PIN, str(directory / "native-venus-plan.h"): headers["native-venus-plan.h"],
+    expected_capture = {c_path: c_pin, str(directory / "native-venus-plan.h"): headers["native-venus-plan.h"],
                         str(directory / "init"): init_id, str(directory / "build.json"): build_id}
     capture = launch["native_venus_input_capture"]
     require(type(capture) is dict and set(capture) == set(expected_capture)
@@ -1679,7 +1737,8 @@ def original_records(raw, report, *, cohort=None, native_videocc=False, native_v
     require(type(native_videocc) is bool and type(native_venus_v2) is bool
             and not (native_videocc and native_venus_v2), "native-videocc-record-selector")
     if native_venus_v2:
-        require(cohort is not None and same_json(selected, NATIVE_VENUS_V2_COHORT_PIN),
+        require(cohort is not None and any(same_json(selected, pin) for pin in
+                (NATIVE_VENUS_V2_COHORT_PIN, NATIVE_VENUS_DISCOVERY_COHORT_PIN)),
                 "venus-v2-record-cohort")
     native_qemu = native_videocc or native_venus_v2
     if native_videocc:
@@ -1801,7 +1860,8 @@ def original_records(raw, report, *, cohort=None, native_videocc=False, native_v
         report["native_videocc_declarations"] = native_videocc_record_binding(before, build, launch, run, manifest)
     if native_venus_v2:
         report["native_venus_declarations"] = native_venus_v2_record_binding(
-            before, build, launch, run, manifest, identity(raw["inputs/build.json"]), init_id, serial)
+            before, build, launch, run, manifest, identity(raw["inputs/build.json"]), init_id, serial,
+            cohort=selected)
     return run, serial
 
 
@@ -1914,12 +1974,18 @@ def review_extractor_error_members(archive, raw, run, decoder, census_decoder, r
 
 
 def review_members(archive, decoder, report, *, census_decoder=None, native_videocc_census=False,
-                   native_venus_v2=False):
+                   native_venus_v2=False, native_venus_discovery=False):
     """Read only the selected fixed cohort; keep every original runtime verdict."""
-    require(type(native_videocc_census) is bool and type(native_venus_v2) is bool
-            and not (native_videocc_census and native_venus_v2), "native-videocc-census-selector")
+    selectors = (native_videocc_census, native_venus_v2, native_venus_discovery)
+    require(all(type(value) is bool for value in selectors) and sum(selectors) <= 1,
+            "native-videocc-census-selector")
+    v2_transport = native_venus_v2 or native_venus_discovery
     selected = snapshot_cohort()
-    if native_venus_v2:
+    if native_venus_discovery:
+        require(census_decoder is not None, "venus-v2-requires-census-decoder")
+        report["census_input_binding"] = native_venus_discovery_binding()
+        selected = NATIVE_VENUS_DISCOVERY_COHORT_PIN
+    elif native_venus_v2:
         require(census_decoder is not None, "venus-v2-requires-census-decoder")
         report["census_input_binding"] = native_venus_v2_binding()
         selected = NATIVE_VENUS_V2_COHORT_PIN
@@ -1948,7 +2014,7 @@ def review_members(archive, decoder, report, *, census_decoder=None, native_vide
     report["selected_members"] = {name: identity(value) for name, value in raw.items()}
     report["stage"] = "original-phase-records"
     run, serial_id = original_records(raw, report, cohort=selected, native_videocc=native_videocc_census,
-                                      native_venus_v2=native_venus_v2)
+                                      native_venus_v2=v2_transport)
     if selected["transport_mode"] == "extractor-error":
         return review_extractor_error_members(archive, raw, run, decoder, census_decoder, report)
     report["stage"] = "independent-reviewed-transport"
@@ -1974,7 +2040,7 @@ def review_members(archive, decoder, report, *, census_decoder=None, native_vide
     report["producer_transport_result_matches_independent_decode"] = True
     report["stage"] = "snapshot-local-record-observation"
     report["payload_observation"] = observe_snapshot_payload(
-        decoded, transport["snapshot"], native_venus_v2=native_venus_v2)
+        decoded, transport["snapshot"], native_venus_v2=v2_transport)
     census_error = None
     if census_decoder is not None:
         report["stage"] = "independent-reviewed-census"
@@ -2001,7 +2067,7 @@ def review_members(archive, decoder, report, *, census_decoder=None, native_vide
     report["unselected_archive_payloads_read"] = False
     if census_error is not None:
         raise census_error
-    if native_venus_v2:
+    if v2_transport:
         report["venus_source_messages"] = observe_venus_source_messages(raw["guest/serial.log"])
 
 
@@ -2053,8 +2119,11 @@ def main():
                        help="select the fixed eight-member #202 native VIDEOCC snapshot and census cohort")
     modes.add_argument("--native-venus-v2-runtime", action="store_true",
                        help="select fixed #207 N32 Venus declarations, V2 memory snapshot and same-serial census")
+    modes.add_argument("--native-venus-discovery-runtime", action="store_true",
+                       help="select fixed later #207 discovery inputs; decode only its own snapshot, census and messages")
     args = parser.parse_args()
-    with_census = args.census or args.native_videocc_census or args.native_venus_v2_runtime
+    v2_transport = args.native_venus_v2_runtime or args.native_venus_discovery_runtime
+    with_census = args.census or args.native_videocc_census or v2_transport
     if sys.version_info < (3, 11):
         parser.error("Use Python 3.11 or newer")
     report = {
@@ -2071,13 +2140,18 @@ def main():
         require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
                 and os.environ.get("GITHUB_EVENT_NAME") == "push"
                 and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
-                and os.environ.get("GITHUB_REF") == (NATIVE_VENUS_V2_READER_BRANCH if args.native_venus_v2_runtime
+                and os.environ.get("GITHUB_REF") == (NATIVE_VENUS_DISCOVERY_READER_BRANCH if args.native_venus_discovery_runtime
+                                                     else NATIVE_VENUS_V2_READER_BRANCH if args.native_venus_v2_runtime
                                                     else NATIVE_VIDEOCC_READER_BRANCH if args.native_videocc_census
                                                     else CENSUS_READER_BRANCH if args.census else READER_BRANCH)
                 and re.fullmatch(r"[0-9a-f]{40}", os.environ.get("GITHUB_SHA", ""))
                 and re.fullmatch(r"[1-9][0-9]{0,19}", os.environ.get("GITHUB_RUN_ID", "")),
                 "reader-normal-data-workflow")
-        if args.native_venus_v2_runtime:
+        if args.native_venus_discovery_runtime:
+            report["stage"] = "native-venus-discovery-input-contract"
+            report["census_input_binding"] = native_venus_discovery_binding()
+            cohort = NATIVE_VENUS_DISCOVERY_COHORT_PIN
+        elif args.native_venus_v2_runtime:
             report["stage"] = "native-venus-v2-input-contract"
             report["census_input_binding"] = native_venus_v2_binding()
             cohort = NATIVE_VENUS_V2_COHORT_PIN
@@ -2106,11 +2180,11 @@ def main():
         report["source"] = api_binding(run, artifact, repository, cohort=cohort)
         report["stage"] = "fixed-reviewed-decoder"
         decoder_raw = retained["decoder_source"][2][0]
-        decoder = load_decoder(decoder_raw, decoder_path, native_venus_v2=args.native_venus_v2_runtime)
+        decoder = load_decoder(decoder_raw, decoder_path, native_venus_v2=v2_transport)
         report["reviewed_decoder"] = {
             "repository": "cyjin-yl/TB371FC-6.12",
-            "commit": V2_DECODER_CHECKOUT["commit"] if args.native_venus_v2_runtime else TRANSPORT_ORIGIN_COMMIT,
-            "tree": V2_DECODER_CHECKOUT["tree"] if args.native_venus_v2_runtime else TRANSPORT_ORIGIN_TREE,
+            "commit": V2_DECODER_CHECKOUT["commit"] if v2_transport else TRANSPORT_ORIGIN_COMMIT,
+            "tree": V2_DECODER_CHECKOUT["tree"] if v2_transport else TRANSPORT_ORIGIN_TREE,
             "path": DECODER_PATH, **identity(decoder_raw), "identity_checked_before_load": True,
             "source_loaded_from_artifact": False, "consumer_or_kernel_code_executed": False,
         }
@@ -2133,7 +2207,10 @@ def main():
         archive, inventory = open_archive(retained["archive"][2][0], cohort=cohort)
         with archive:
             report["archive"] = {**zip_pin, **inventory}
-            if args.native_venus_v2_runtime:
+            if args.native_venus_discovery_runtime:
+                review_members(archive, decoder, report, census_decoder=census_decoder,
+                               native_venus_discovery=True)
+            elif args.native_venus_v2_runtime:
                 review_members(archive, decoder, report, census_decoder=census_decoder,
                                native_venus_v2=True)
             elif args.native_videocc_census:
