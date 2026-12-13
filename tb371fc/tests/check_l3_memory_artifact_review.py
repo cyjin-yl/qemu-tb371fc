@@ -2781,7 +2781,11 @@ class NativeVenusV2Contracts(unittest.TestCase):
         self.assertEqual(observed["target_message_count"], 1)
         self.assertEqual(observed["samples"][0]["line_identity"], identity(wire))
         self.assertEqual(observed["samples"][0]["physical_lf"], serial.count(b"\n") - 1)
-        self.assertEqual(observed["overlong_line_count"], 1)
+        # The owned serial already contains a long protocol record.
+        # Count complete physical-LF wire sizes independently of the observer.
+        expected_overlong = sum(len(line) + 1 > 512 for line in serial.split(b"\n")[:-1])
+        self.assertGreater(expected_overlong, 0)
+        self.assertEqual(observed["overlong_line_count"], expected_overlong)
         self.assertFalse(observed["format_coverage_complete"])
         self.assertEqual(report["original_runtime_fields"]["error"]["value"], original_error)
         self.assertEqual(report["transport"], transport)
