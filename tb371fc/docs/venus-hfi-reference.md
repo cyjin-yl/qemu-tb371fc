@@ -481,6 +481,16 @@ ORs the line level into that register for a level-triggered SPI. **It does not
 intercept any output or enable a CPU interrupt interface.** Thus it observes
 real distributor pending state, not an IAR cycle or CPU IRQ-handler execution.
 
+The first ordinary board run, 49068206623, built with Werror and passed all
+13 unit cases, then stopped at owned MMIO request 130: the smoke expected zero
+from a nonfaulting context FSR but read 0x400. This fixture selects AArch64
+through CBA2R.RW; arm-smmuv2.c adds the read-only address-format bit to FSR reads.
+The corrected checks require the complete values 0x400, 0x402 or 0x408, with no
+mask hiding additional fault bits. A read after the real W1C now requires 0x400
+and the separate GIC pending check still requires deassertion. The fault-bit
+values are reported separately from the complete FSR. No model behavior is
+changed, and this correction alone does not establish later checks as executed.
+
 There are at most 512 owned MMIO requests, 16 polls per register, five seconds
 per mailbox completion and 60 seconds per QEMU rig. Compiler tools and rejected
 starts have separate finite subprocess timeouts. Only the first eight and last

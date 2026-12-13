@@ -36,6 +36,7 @@ H2X, DOORBELL, IRQ_STATUS, IRQ_MASK = (
     HFI + x for x in (0xA0148, 0xA0150, 0xB000C, 0xB0010))
 GCC_GATE, CORE_BRANCH, GDSC = GCC + 0xB024, VIDEO + 0xC34, VIDEO + 0xBF8
 SMMU_INTID, HFI_INTID = 129, 206  # Board SPI 97 and SPI 174, respectively.
+CB_FSR_FORMAT64 = 1 << 10  # Read-only address-format bit selected by CBA2R.RW.
 VMSTATE = "qcom-venus-hfi-reference"
 BASE_MACHINE = "tb371fc,ufs-enabled=off,gcc-boot-configured=off,rpmh-profile=reference,rpmh-boot-configured=off"
 GLOBALS = (
@@ -529,7 +530,7 @@ def board_route(qemu, out, payload, report, sid, *, full):
         reset_interface(rig)
         rig.ram_write(TABLE_PA + 20, struct.pack("<I", 2))
         rig.write32(INIT, 1, fault=True, name="malformed-translated-table")
-        rig.read32(CB + 0x58, expected=0, name="malformed-table-is-not-smmu-fault")
+        rig.read32(CB + 0x58, expected=CB_FSR_FORMAT64, name="malformed-table-is-not-smmu-fault")
         require(not rig.pending(HFI_INTID), "malformed table fabricated HFI IRQ")
         checked(report, "translated-table-validation")
         rig.ram_write(TABLE_PA, table_bytes())
@@ -540,13 +541,14 @@ def board_route(qemu, out, payload, report, sid, *, full):
             rig.ram_write(leaf, struct.pack("<Q", pte))
             rig.write32(SMMU + 0x68, 0, name="invalidate-after-real-pte-edit")
             rig.write32(INIT, 1, fault=True, name=name + "-fault-init")
-            rig.read32(CB + 0x58, expected=fsr, name=name + "-context-fsr")
+            rig.read32(CB + 0x58, expected=CB_FSR_FORMAT64 | fsr, name=name + "-context-fsr")
             rig.read32(CB + 0x60, expected=TABLE_IOVA, name=name + "-fault-iova")
             require(rig.pending(SMMU_INTID) and not rig.pending(HFI_INTID),
                     "DMA fault did not reach the separate SMMU context SPI")
             rig.write32(CB + 0x58, fsr, name="clear-real-context-fault")
+            rig.read32(CB + 0x58, expected=CB_FSR_FORMAT64, name="w1c-preserves-address-format")
             require(not rig.pending(SMMU_INTID), "cleared SMMU level remained pending")
-            checked(report, name + "-fault-is-smmu-irq", fsr=fsr,
+            checked(report, name + "-fault-is-smmu-irq", fsr=CB_FSR_FORMAT64 | fsr, fault_bits=fsr,
                     smmu_intid=SMMU_INTID, hfi_intid=HFI_INTID,
                     cpu_irq_delivery_observed=False)
         rig.ram_write(leaf, struct.pack("<Q", TABLE_PA | 0x443))
@@ -557,7 +559,7 @@ def board_route(qemu, out, payload, report, sid, *, full):
             reset_interface(rig)
             rig.write32(address, rejected, name=name + "-selection")
             rig.write32(INIT, 1, fault=True, name=name + "-admission-refusal")
-            rig.read32(CB + 0x58, expected=0, name="admission-has-no-context-walk")
+            rig.read32(CB + 0x58, expected=CB_FSR_FORMAT64, name="admission-has-no-context-walk")
             require(not rig.pending(SMMU_INTID) and not rig.pending(HFI_INTID),
                     "pre-walk admission invented an interrupt")
             rig.write32(address, restored, name=name + "-restore")
