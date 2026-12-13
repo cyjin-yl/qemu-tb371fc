@@ -1117,3 +1117,12 @@ uint32_t qcom_adreno_sqe_packet_pc(const QcomAdrenoSqe *s, unsigned op)
 {
     return op < 128 ? s->packet[op] : 0;
 }
+int qcom_adreno_sqe_ib_buffered_words(const QcomAdrenoSqe *s, unsigned ib,
+                                      uint32_t *words)
+{
+    if (!s || !words || (ib != 1 && ib != 2)) {
+        return -1;
+    }
+    *words = s->input[ib].count;
+    return 0;
+}
