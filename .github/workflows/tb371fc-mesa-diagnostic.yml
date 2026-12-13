@@ -135,6 +135,7 @@ jobs:
           run_case debug-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case debug-long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
           run_case debug-split-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" -g 650
+          run_case debug-long-no-ssbo 650 "$PWD/diagnostic-logs/no-ssbo.comp" --gpu=650
           exe="$release_exe"
           run_case baseline-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
