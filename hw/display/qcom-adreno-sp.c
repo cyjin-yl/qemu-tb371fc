@@ -61,8 +61,8 @@ static bool read_reg(const AdrenoSPOps *ops, void *opaque, AdrenoSPResult *r,
     return false;
 }
 
-static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
-    unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
+static AdrenoIR3Status ibo_resolve_buffer(void *opaque, unsigned base_slot,
+    unsigned descriptor_index, uint64_t byte_offset, size_t bytes, bool store,
     uint64_t *address, bool *write)
 {
     AdrenoSPGlobalMemory *memory = opaque;
@@ -104,7 +104,7 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
         }
     }
     /*
-     * Mesa a6xx_descriptors.xml + fdl6_buffer_view_init(): linear BUFFER,
+     * Mesa 25.1.9 a6xx.xml + fdl6_buffer_view_init(): linear BUFFER,
      * XYZW or FDL's XYZ1 swizzle, STRUCTSIZETEXELS=1, base rounded down to
      * 64 bytes. fdl6_format_swiz() forces missing R16/R32 alpha to ONE;
      * fdl6_texswiz() therefore encodes 0xa880 for an identity API view.
@@ -117,7 +117,9 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
     unsigned format = (d[0] >> 22) & 255;
     unsigned element_bytes = format == 0x18 ? 2 : format == 0x4b ? 4 : 0;
     uint32_t attributes = d[0] & ~(UINT32_C(255) << 22);
-    if (!element_bytes || (attributes != 0x6880 && attributes != 0xa880) ||
+    /* LDIB's first subset uses Gallium's plain R32_UINT SSBO view only. */
+    if (!element_bytes || (!store && format != 0x4b) ||
+        (attributes != 0x6880 && attributes != 0xa880) ||
         (d[1] & 0xc0000000U) ||
         (d[2] & ~UINT32_C(0x003f0000)) != 0x80000010U ||
         d[3] || (d[4] & 63) || (d[5] & ~UINT32_C(0x1ffff))) {
@@ -135,7 +137,7 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
         return ADRENO_IR3_UNSUPPORTED;
     }
     *address = base + start;
-    *write = true;
+    *write = store;
     if (byte_offset > UINT64_MAX - *address) {
         return ADRENO_IR3_BAD_MEMORY;
     }
@@ -148,8 +150,26 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
     return ADRENO_IR3_RUNNING;
 }
 
+static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
+    unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
+    uint64_t *address, bool *write)
+{
+    return ibo_resolve_buffer(opaque, base_slot, descriptor_index, byte_offset,
+                              bytes, true, address, write);
+}
+
+static AdrenoIR3Status ibo_resolve_load(void *opaque, unsigned base_slot,
+    unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
+    uint64_t *address)
+{
+    bool write;
+    return ibo_resolve_buffer(opaque, base_slot, descriptor_index, byte_offset,
+                              bytes, false, address, &write);
+}
+
 static const AdrenoIR3IboOps ibo_ops = {
     .resolve_store = ibo_resolve_store,
+    .resolve_load = ibo_resolve_load,
 };
 
 static bool shared_id(unsigned reg)

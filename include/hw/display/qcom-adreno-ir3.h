@@ -52,6 +52,17 @@ typedef struct AdrenoIR3IboOps {
     AdrenoIR3Status (*resolve_store)(void *opaque, unsigned base_slot,
         unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
         uint64_t *address, bool *write);
+    /*
+     * Optional bindless buffer load resolver. Both descriptor and payload
+     * access are reads. It resolves a plain R32_UINT view; the core supplies
+     * the U32 instruction's byte offset/size and performs the payload read.
+     * No payload is read here. Failure address identifies the descriptor or
+     * data request, not a fabricated byte prefix. Missing callback is a fault.
+     * Existing store-only owners do not gain load support implicitly.
+     */
+    AdrenoIR3Status (*resolve_load)(void *opaque, unsigned base_slot,
+        unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
+        uint64_t *address);
 } AdrenoIR3IboOps;
 
 /* One linked scalar varying at the three vertices of the current triangle. */
