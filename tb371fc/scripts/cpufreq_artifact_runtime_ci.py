@@ -4984,6 +4984,174 @@ def _consumer_serial_diagnostic(module, raw, original, producer, initial_serial,
                 "bindings": bindings}
 
 
+def _provider_census_diagnostic(module, linux_repo, raw, serial_id):
+    """Decode only the already-bound normal bytes; never open a runtime input."""
+    schema = "tb371fc-l3-icc-provider-census-diagnostic-v1"
+    stage, decoder = "source", None
+    try:
+        relative = LINUX_PREFIX + "l3_icc_provider_census.py"
+        path = linux_repo / relative
+        source_raw = regular_read(path, 1024 * 1024)
+        source_id = raw_identity(source_raw)
+        require(source_id == {"bytes": 21990, "sha256": LINUX_FILES[relative]},
+                "census decoder source differs")
+        decoder = module.load_guard("cpufreq_provider_census_finish_decoder", source_raw, path)
+        stage = "decode"
+        observed = decoder.decode_census(raw)
+        stage = "projection"
+        require(same_json(observed["serial_identity"], {
+            "bytes": serial_id["bytes"], "sha256": serial_id["sha256"],
+            "physical_lines": serial_id["line_count"],
+            "ends_with_newline": serial_id["ends_with_newline"]}),
+            "census serial identity differs")
+        require(observed["schema"] == "tb371fc-l3-icc-provider-census-observation-v1" and
+                observed["protocol_complete"] is True and observed["observation_consistent"] is True and
+                observed["qualified"] is False and
+                tuple(node["index"] for node in observed["nodes"]) == tuple(range(14)) and
+                len(observed["output_link_samples"]) <= 16 and
+                set(observed["scope"]) == set(decoder.SCOPE_KEYS) and
+                all(value is False for value in observed["scope"].values()),
+                "census observation shape or scope differs")
+
+        # Fixed columns avoid repeating long keys in the bounded pretty report.
+        # Every node and every output sample is retained, including negative rc.
+        comparison_keys = ("of_before_matches", "of_after_matches", "of_link_equal",
+                           "driver_before_matches", "driver_after_matches", "driver_link_equal")
+        path_keys = ("first_match", "of_before", "of_after", "driver_before", "driver_after")
+        directory_keys = ("open_rc", "read_rc", "close_rc", "eof", "entries", "references", "errors")
+        node_columns = (
+            "index", "matches", "first_match_rc", *comparison_keys,
+            "of_before_rc", "of_after_rc", "driver_before_rc", "driver_after_rc",
+            "state_before_rc", "state_before_value", "state_before_interpretation",
+            "state_after_rc", "state_after_value", "state_after_interpretation",
+            "waiting_before_rc", "waiting_before_value", "waiting_before_interpretation",
+            "waiting_after_rc", "waiting_after_value", "waiting_after_interpretation",
+            "link_open_rc", "link_read_rc", "link_close_rc", "link_eof",
+            "link_entries", "link_references", "link_errors",
+            "first_match_identity", "of_before_identity", "of_after_identity",
+            "driver_before_identity", "driver_after_identity",
+            "node_physical_lf", "attributes_physical_lf")
+        link_columns = (
+            "index", "origin_supplier_mask", "origin_consumer_mask", "relation_errors",
+            "status_rc", "status_value", "status_interpretation",
+            "sync_only_rc", "sync_only_value", "sync_only_interpretation",
+            "runtime_pm_rc", "runtime_pm_value", "runtime_pm_interpretation",
+            "auto_remove_rc", "auto_remove_value", "auto_remove_interpretation",
+            "devlink_identity", "supplier_rc", "supplier_same_path_node_indices", "supplier_identity",
+            "consumer_rc", "consumer_same_path_node_indices", "consumer_identity", "physical_lf")
+
+        def path_identity(value):
+            if value["rc"] != 1:
+                return None
+            identity = raw_identity(value["value"].encode("ascii"))
+            return [identity["bytes"], identity["sha256"]]
+
+        def same_path_nodes(value):
+            if value["rc"] != 1:
+                return []
+            return [node["index"] for node in observed["nodes"]
+                    if node["producer_match_count"] == 1 and
+                    node["paths"]["first_match"]["rc"] == 1 and
+                    node["paths"]["first_match"]["value"] == value["value"]]
+
+        nodes = []
+        for node in observed["nodes"]:
+            paths = node["paths"]
+            attributes = (node["state_synced"]["before"], node["state_synced"]["after"],
+                          node["waiting_for_supplier"]["before"], node["waiting_for_supplier"]["after"])
+            row = [
+                node["index"], node["producer_match_count"], paths["first_match"]["rc"],
+                *(node["comparison_bits"][key] for key in comparison_keys),
+                *(paths[key]["rc"] for key in path_keys[1:]),
+                *(attribute[key] for attribute in attributes for key in ("rc", "value", "interpretation")),
+                *(node["link_directory"][key] for key in directory_keys),
+                *(path_identity(paths[key]) for key in path_keys),
+                node["node_record"]["physical_lf"], node["attributes_record"]["physical_lf"]]
+            require(len(row) == len(node_columns), "census node projection width differs")
+            nodes.append(row)
+        links = []
+        for link in observed["output_link_samples"]:
+            paths = link["paths"]
+            attributes = link["attributes"]
+            row = [
+                link["index"], link["origin_supplier_mask"], link["origin_consumer_mask"],
+                link["relation_errors"],
+                *(attributes[name][key] for name in ("status", "sync_only", "runtime_pm", "auto_remove")
+                  for key in ("rc", "value", "interpretation")),
+                path_identity(paths["devlink"]),
+                paths["supplier"]["rc"], same_path_nodes(paths["supplier"]), path_identity(paths["supplier"]),
+                paths["consumer"]["rc"], same_path_nodes(paths["consumer"]), path_identity(paths["consumer"]),
+                link["record"]["physical_lf"]]
+            require(len(row) == len(link_columns), "census link projection width differs")
+            links.append(row)
+        require(len(links) == observed["sample_verification"]["sample_count"],
+                "census projection lost a sample")
+        compact = json.dumps(observed, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                             allow_nan=False).encode("ascii")
+        projection = {
+            "schema": schema, "available": True, "qualified": False,
+            "decoder_identity": source_id, "decoded_report_identity": raw_identity(compact),
+            "serial_identity": observed["serial_identity"],
+            "protocol_complete": True, "observation_consistent": True,
+            "records": observed["records"], "protocol_bytes": observed["protocol_bytes"],
+            "post_extract_call_reported": observed["post_extract_call_reported"],
+            "collection_finished_reported": observed["collection_finished_reported"],
+            "platform_directory": observed["platform_directory"],
+            "target_columns": ["index", "expected_of", "expected_driver"],
+            "targets": [[node["index"], node["expected_of"], node["expected_driver"]]
+                        for node in observed["nodes"]],
+            "node_columns": list(node_columns), "nodes": nodes,
+            "link_columns": list(link_columns), "links": links,
+            "path_identity_columns": ["ascii_bytes", "sha256"],
+            "path_identity_covers_terminator": False,
+            "same_path_node_indices_are_binding_proof": False,
+            "producer_link_summary": observed["producer_link_summary"],
+            "sample_verification": observed["sample_verification"],
+            "scope": observed["scope"],
+            **{name: observed[name] for name in (
+                "source_or_binary_identity_authenticated", "sysfs_reread",
+                "driver_probe_succeeded_inferred", "nonactive_is_a_blocker_set", "raw_serial_in_report")},
+            "report_bytes_limit": 40 * 1024,
+        }
+        require(all(projection[name] is False for name in (
+                    "source_or_binary_identity_authenticated", "sysfs_reread",
+                    "driver_probe_succeeded_inferred", "nonactive_is_a_blocker_set", "raw_serial_in_report")),
+                "census projection scope differs")
+        rendered = (json.dumps({"provider_census_diagnostic": projection}, indent=2, sort_keys=True,
+                               ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+        require(len(rendered) <= 40 * 1024, "census-projection-budget")
+        return projection
+    except Exception as error:
+        unavailable = {"schema": schema, "available": False, "qualified": False,
+                       "stage": stage, "reason": "projection-unavailable"}
+        if decoder is not None and type(error) is getattr(decoder, "CensusError", None):
+            code = str(error)
+            if re.fullmatch(r"census-[a-z0-9-]{1,64}", code):
+                unavailable["code"] = code
+        elif type(error) is ValueError and str(error) == "census-projection-budget":
+            unavailable["reason"] = "projection-budget"
+        return unavailable
+
+
+def _with_provider_census_diagnostic(child, diagnostic):
+    """Optional publication after original retention, with no verdict replacement."""
+    if diagnostic is None:
+        return child
+    for value in (diagnostic, {
+            "schema": "tb371fc-l3-icc-provider-census-diagnostic-v1",
+            "available": False, "qualified": False, "reason": "child-budget"}):
+        try:
+            candidate = {**child, "provider_census_diagnostic": value}
+            # This is admission headroom only. The unchanged final-child helper
+            # still checks the actual UTC and the complete published object.
+            _l3_icc_trace_window_report_bytes({
+                **candidate, "completed_utc": "9999-12-31T23:59:59.999999+00:00"})
+            return candidate
+        except Exception:
+            pass
+    return child
+
+
 def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_retained, *,
                                 native_mdss=False, native_qfprom_word_reference=None,
                                 l3_icc_memory_snapshot_inputs=False,
@@ -4997,6 +5165,7 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     child = _l3_icc_trace_window_unavailable("shared-inputs")
     serial_diagnostic = None
+    census_diagnostic = None
     child.update(
         workflow_commit=report["workflow_commit"], workflow_run_id=report["workflow_run_id"],
         workflow_run_attempt=report["workflow_run_attempt"], prepare_receipt_sha256=args.prepare_sha256,
@@ -5126,6 +5295,7 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
         require("Linux version " + BUNDLE_RELEASE + " " in serial and module.BOOT_BANNER in serial and
                 module.MARKER + "step=pid1 actual=1 expected=1" in serial,
                 "L3 ICC trace-window kernel/PID1 markers differ")
+        census_diagnostic = _provider_census_diagnostic(module, args.linux_repo, raw, serial_id)
         decoder_path = module.HERE / "l3_icc_trace_window.py"
         decoder_raw, decoder_capture = module._l3_icc_trace_window_read(
             decoder_path, 1024 * 1024, wanted=L3_TRACE_WINDOW_SOURCES[decoder_path.name])
@@ -5224,7 +5394,7 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
                          retained_receipts={name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())])
                                             for name in receipt_names})
         _l3_icc_trace_window_report_bytes(completed)
-        child = completed
+        child = _with_provider_census_diagnostic(completed, census_diagnostic)
     except Exception as error:
         child.update(verification_completed=False,
                      error={"type": type(error).__name__, "message": str(error)[:240]})

@@ -5595,6 +5595,255 @@ def main():
             self.assertIs(original["truncated"], len(trace.v.strict_message) > 240)
             self.assertFalse(f.report["passed"])
 
+    class ProviderCensusDiagnosticFixtures(unittest.TestCase):
+        """Owned census wire through the real decoder and original outer retention."""
+
+        def setUp(self):
+            for name in ("l3_icc_provider_census.py", "test_l3_icc_provider_census_decode.py"):
+                self.assertEqual(helper.identity(directory / name)["sha256"],
+                                 helper.LINUX_FILES[helper.LINUX_PREFIX + name])
+            self.census = helper.import_pinned_module(
+                "l3_icc_provider_census", directory / "l3_icc_provider_census.py")
+            self.fixture = helper.import_pinned_module(
+                "provider_census_outer_owned_fixtures",
+                directory / "test_l3_icc_provider_census_decode.py")
+
+        def case(self, rows=None, *, wire=None, strict=False):
+            trace = TraceWindowRuntimeFixtures("runTest")
+            trace.setUp()
+            self.addCleanup(trace.doCleanups)
+            if strict:
+                trace.v.strict_failure_fixture()
+            census_wire = self.fixture.encoded(rows) if wire is None and rows is not None else (wire or b"")
+            actual_wire = trace.fixture.wire_capture
+            def with_census(*positional, **keywords):
+                return actual_wire(*positional, **keywords) + census_wire
+            with patch.object(trace.fixture, "wire_capture", side_effect=with_census):
+                trace.select()
+            return trace
+
+        def table(self, report, name):
+            return [dict(zip(report[name[:-1] + "_columns"], row)) for row in report[name]]
+
+        def test_complete_same_raw_preserves_all_nodes_unknowns_and_link_errors(self):
+            rows = self.fixture.fixture((0, 2, 6, -1, 4), missing=(13,))
+            node = self.fixture.picked(rows, "node", 2)
+            node.update(link_read_rc=-5, link_close_rc=-9, link_eof=0, link_errors=1)
+            attributes = self.fixture.picked(rows, "node_attributes", 0)
+            attributes.update(state_after_rc=2, state_after=1)
+            trace = self.case(rows)
+            f = trace.f
+            actual_read = consumer._l3_icc_trace_window_read
+            serial_reads = []
+            def read(path, *positional, **keywords):
+                if Path(path) == f.serial_path:
+                    serial_reads.append(str(path))
+                return actual_read(path, *positional, **keywords)
+            original = copy.deepcopy((f.run, f.launch, f.build))
+            with patch.object(consumer, "_l3_icc_trace_window_read", side_effect=read):
+                child = trace.invoke()["trace"]
+            trace.assert_trace(child)
+            self.assertEqual(len(serial_reads), 2)  # Original initial and final reads, no census read.
+            self.assertEqual((f.run, f.launch, f.build), original)
+            observed = child["provider_census_diagnostic"]
+            self.assertTrue(observed["available"])
+            self.assertFalse(observed["qualified"])
+            self.assertTrue(observed["protocol_complete"])
+            self.assertTrue(observed["observation_consistent"])
+            self.assertEqual(observed["serial_identity"], {
+                "bytes": len(f.serial), "sha256": hashlib.sha256(f.serial).hexdigest(),
+                "physical_lines": f.serial.count(b"\n") + int(not f.serial.endswith(b"\n")),
+                "ends_with_newline": f.serial.endswith(b"\n")})
+            nodes = self.table(observed, "nodes")
+            self.assertEqual([node["index"] for node in nodes], list(range(14)))
+            self.assertEqual((nodes[0]["state_before_value"], nodes[0]["state_after_value"]), (0, 1))
+            self.assertEqual((nodes[2]["link_read_rc"], nodes[2]["link_close_rc"],
+                              nodes[2]["link_eof"], nodes[2]["link_errors"]), (-5, -9, False, 1))
+            self.assertEqual((nodes[12]["driver_before_rc"], nodes[12]["state_before_rc"],
+                              nodes[12]["state_before_value"], nodes[12]["state_before_interpretation"]),
+                             (-2, -2, -1, "missing"))
+            self.assertEqual((nodes[13]["matches"], nodes[13]["state_before_rc"],
+                              nodes[13]["state_before_value"], nodes[13]["state_before_interpretation"]),
+                             (0, -125, -1, "not_observed"))
+            links = self.table(observed, "links")
+            self.assertEqual(len(links), 4)
+            self.assertEqual([link["status_value"] for link in links], [0, 2, 6, -1])
+            self.assertEqual(links[3]["status_interpretation"], "invalid_format")
+            self.assertEqual(observed["producer_link_summary"]["status_unknown"], 1)
+            self.assertEqual(observed["producer_link_summary"]["status_unparsed"], 1)
+            self.assertEqual(links[0]["supplier_same_path_node_indices"], [0])
+            self.assertEqual(links[0]["consumer_same_path_node_indices"], [])
+            consumer_path = self.fixture.picked(rows, "link_path", 0, "consumer")["path"].encode("ascii")
+            self.assertEqual(links[0]["consumer_identity"],
+                             [len(consumer_path), hashlib.sha256(consumer_path).hexdigest()])
+            self.assertEqual(observed["sample_verification"]["omitted_nonactive_count"], 0)
+            self.assertEqual(observed["sample_verification"]["unreported_unique_link_count"], 1)
+            self.assertTrue(observed["sample_verification"]["all_nonactive_details_output"])
+            self.assertFalse(observed["sample_verification"]["all_unique_link_details_output"])
+            self.assertTrue(all(value is False for value in observed["scope"].values()))
+            for key in ("source_or_binary_identity_authenticated", "sysfs_reread",
+                        "driver_probe_succeeded_inferred", "nonactive_is_a_blocker_set"):
+                self.assertIs(observed[key], False)
+            rendered = (json.dumps({"provider_census_diagnostic": observed}, indent=2, sort_keys=True,
+                                   ensure_ascii=True) + "\n").encode("ascii")
+            self.assertLessEqual(len(rendered), 40 * 1024)
+            self.assertNotIn("/sys/devices/platform/consumer-", rendered.decode("ascii"))
+
+        def test_all_sixteen_samples_omissions_and_extreme_errors_are_never_silently_trimmed(self):
+            rows = self.fixture.fixture((1,) * 128, long_paths=True)
+            trace = self.case(rows)
+            observed = trace.invoke()["trace"]["provider_census_diagnostic"]
+            self.assertTrue(observed["available"], observed)
+            self.assertEqual(len(observed["nodes"]), 14)
+            self.assertEqual([row[0] for row in observed["links"]],
+                             list(range(8)) + list(range(120, 128)))
+            self.assertEqual(observed["producer_link_summary"]["nonactive"], 128)
+            self.assertEqual(observed["sample_verification"]["sample_count"], 16)
+            self.assertEqual(observed["sample_verification"]["omitted_nonactive_count"], 112)
+            self.assertFalse(observed["sample_verification"]["first_last_selection_fully_verified"])
+            trace.doCleanups()
+            rows = self.fixture.fixture((-1,) * 128, long_paths=True)
+            for row in rows:
+                if row["record"] == "node_attributes":
+                    for phase in ("before", "after"):
+                        for name in ("state", "waiting"):
+                            row[name + "_" + phase + "_rc"] = -(1 << 63)
+                            row[name + "_" + phase] = -1
+                elif row["record"] == "link_sample":
+                    for name in ("status", "sync_only", "runtime_pm", "auto_remove"):
+                        row[name + "_rc"] = -(1 << 63)
+                        row[name] = -1
+            self.fixture.picked(rows, "links")["attribute_errors"] = 4 * 128
+            raw = self.fixture.encoded(rows)
+            decoded = self.census.decode_census(raw)
+            self.assertEqual(len(decoded["output_link_samples"]), 16)
+            observed = helper._provider_census_diagnostic(
+                consumer, args.linux_repo, raw, helper.observation(raw))
+            self.assertTrue(observed["available"], observed)
+            self.assertEqual(len(observed["nodes"]), 14)
+            self.assertEqual(len(observed["links"]), 16)
+            for node in self.table(observed, "nodes"):
+                self.assertEqual((node["state_before_rc"], node["state_before_value"],
+                                  node["state_before_interpretation"]),
+                                 (-(1 << 63), -1, "unavailable_error"))
+            for link in self.table(observed, "links"):
+                self.assertEqual((link["status_rc"], link["status_value"],
+                                  link["status_interpretation"]),
+                                 (-(1 << 63), -1, "unavailable_error"))
+
+        def test_each_original_serial_binding_rejects_before_census_decode(self):
+            trace = self.case(self.fixture.fixture((2,)))
+            f = trace.f
+            original = copy.deepcopy(f.run)
+            for mode in ("normal-snapshot", "producer-identity", "initial-capture"):
+                f.run = copy.deepcopy(original)
+                producer = f.run[helper.L3_TRACE_WINDOW_FIELDS[3]]
+                if mode == "normal-snapshot":
+                    f.run["observation_snapshot_identities"]["serial"]["sha256"] = "0" * 64
+                elif mode == "producer-identity":
+                    producer["serial_identity"]["sha256"] = "0" * 64
+                else:
+                    producer["serial_capture"]["stat"]["st_ino"] += 1
+                with self.subTest(binding=mode), patch.object(
+                        helper, "_provider_census_diagnostic",
+                        side_effect=AssertionError("must not decode unbound bytes")) as decode:
+                    child = trace.invoke()["trace"]
+                self.assertEqual(child["error"]["message"],
+                                 "L3 ICC trace-window serial is not the original normal opened-FD capture")
+                self.assertFalse(child["verification_completed"])
+                self.assertNotIn("provider_census_diagnostic", child)
+                decode.assert_not_called()
+
+        def test_decoder_source_and_projection_errors_are_only_optional_unavailable(self):
+            for mode in ("missing", "truncated", "source", "projection"):
+                rows = self.fixture.fixture((2,))
+                wire = b"" if mode == "missing" else self.fixture.encoded(rows[:-1] if mode == "truncated" else rows)
+                trace = self.case(wire=wire)
+                actual_read, actual_dumps = helper.regular_read, json.dumps
+                def read(path, cap=None, digest_only=False):
+                    if mode == "source" and Path(path) == directory / "l3_icc_provider_census.py" and not digest_only:
+                        return b"owned wrong decoder source\n"
+                    return actual_read(path, cap, digest_only)
+                def dumps(value, *positional, **keywords):
+                    if mode == "projection" and type(value) is dict and set(value) == {"provider_census_diagnostic"}:
+                        raise ValueError("/private/not-for-diagnostic")
+                    return actual_dumps(value, *positional, **keywords)
+                with self.subTest(failure=mode), patch.object(helper, "regular_read", side_effect=read), \
+                        patch.object(helper.json, "dumps", side_effect=dumps):
+                    child = trace.invoke()["trace"]
+                trace.assert_trace(child)
+                observed = child["provider_census_diagnostic"]
+                self.assertFalse(observed["available"])
+                self.assertFalse(observed["qualified"])
+                self.assertNotIn("nodes", observed)
+                self.assertNotIn("/private/", json.dumps(child))
+                if mode in ("missing", "truncated"):
+                    self.assertEqual(observed["stage"], "decode")
+                    self.assertEqual(observed["code"], "census-missing-envelope-or-end")
+                else:
+                    self.assertEqual(observed["stage"], mode)
+                trace.doCleanups()
+
+        def test_final_serial_retention_precedes_publication_and_strict_failure_stays_original(self):
+            trace = self.case(self.fixture.fixture((2,)))
+            f = trace.f
+            actual = helper._provider_census_diagnostic
+            replaced = []
+            def changed_after_decode(*positional):
+                result = actual(*positional)
+                self.assertTrue(result["available"])
+                temporary = f.serial_path.with_name("owned-census-late-serial")
+                temporary.write_bytes(f.serial_path.read_bytes())
+                temporary.replace(f.serial_path)
+                replaced.append(True)
+                return result
+            with patch.object(helper, "_provider_census_diagnostic", side_effect=changed_after_decode), \
+                    patch.object(helper, "verify_l3_icc_trace_window_retention",
+                                 wraps=helper.verify_l3_icc_trace_window_retention) as final:
+                child = trace.invoke()["trace"]
+            self.assertEqual(replaced, [True])
+            self.assertEqual(final.call_count, 1)
+            self.assertEqual(child["error"]["message"],
+                             "Final L3 ICC trace-window original normal serial inode, links or bytes changed")
+            self.assertFalse(child["verification_completed"])
+            self.assertNotIn("provider_census_diagnostic", child)
+            trace.doCleanups()
+            trace = self.case(self.fixture.fixture((2,)), strict=True)
+            f = trace.f
+            with self.assertRaises(ValueError) as error:
+                helper.finish(f.call_args, f.report)
+            self.assertEqual(str(error.exception), trace.v.strict_message)
+            self.assertTrue(f.report["original_consumer_failure"]["same_observation_failure_reproduced"])
+            self.assertTrue(f.report["original_consumer_failure"]["final_retention_verified"])
+            trace.assert_trace(f.report["l3_icc_trace_window"])
+            self.assertTrue(f.report["l3_icc_trace_window"]["provider_census_diagnostic"]["available"])
+            self.assertFalse(f.report["passed"])
+
+        def test_optional_projection_budget_preserves_actual_utc_and_existing_verdict(self):
+            trace = self.case(self.fixture.fixture((2,)))
+            child = trace.invoke()["trace"]
+            diagnostic = child.pop("provider_census_diagnostic")
+            original = copy.deepcopy(child)
+            stamp = "2026-12-13T00:00:00.000000+00:00"
+            bound = len(helper._l3_icc_trace_window_report_bytes({**child, "completed_utc": stamp}))
+            for headroom in (512, 0):
+                with self.subTest(headroom=headroom), patch.object(
+                        helper, "L3_TRACE_WINDOW_REPORT_MAX", bound + headroom):
+                    result = helper._with_provider_census_diagnostic(child, diagnostic)
+                    self.assertNotIn("completed_utc", result)
+                    published, within_budget = helper._l3_icc_trace_window_final_child(result, stamp)
+                    self.assertTrue(within_budget)
+                    self.assertEqual(published["completed_utc"], stamp)
+                    self.assertNotIn("error", published)
+                    if headroom:
+                        self.assertEqual(published["provider_census_diagnostic"], {
+                            "schema": "tb371fc-l3-icc-provider-census-diagnostic-v1",
+                            "available": False, "qualified": False, "reason": "child-budget"})
+                    else:
+                        self.assertNotIn("provider_census_diagnostic", published)
+                    for key, value in original.items():
+                        self.assertEqual(published[key], value)
+
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests),
@@ -5606,8 +5855,9 @@ def main():
                                loader.loadTestsFromTestCase(TraceKernelConfigRuntimeFixtures),
                                loader.loadTestsFromTestCase(MemoryTransportErrorRuntimeFixtures),
                                loader.loadTestsFromTestCase(TraceProducerCohortFixtures),
-                               loader.loadTestsFromTestCase(ConsumerFailureDiagnosticFixtures)))
-    helper.require(suite.countTestCases() == 104, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error/cohort/diagnostic fixture method inventory changed")
+                               loader.loadTestsFromTestCase(ConsumerFailureDiagnosticFixtures),
+                               loader.loadTestsFromTestCase(ProviderCensusDiagnosticFixtures)))
+    helper.require(suite.countTestCases() == 110, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error/cohort/diagnostic/census fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 

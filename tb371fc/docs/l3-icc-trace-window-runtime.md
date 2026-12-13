@@ -531,3 +531,118 @@ diagnostic exception/budget containment, and the existing successful trace and
 reproduced strict-failure contracts. They author bytes and retained fixtures;
 they do not execute a guest, recover the historical serial or establish the
 cause of #225. This diagnostic revision has not been executed.
+
+## Optional provider census from the retained normal serial
+
+The subsequent ad162 normal run reported 237 passing host methods and the
+original strict seq0/domain0 L3 mismatch (expected index 1, observed index 3;
+execution CPU 5). The original strict error was reproduced and final retention
+was true. Its trace report contained the strict 4/19 KiB controls, 18 markers,
+9 windows and 72 events. The reported L3 groups had INT_MAX aggregate fields and
+zero return values; worker TID 113 differed from marker TID 1. These are the
+finite observations supplied by the sole CI log reader, not a new census
+decode. They do not establish that the observed request caused the L3 mismatch.
+The earlier generic guest-sequence failure was not reproduced in that run.
+
+The fixed a06 C already calls its provider census after memory extraction and
+before poweroff. This optional outer diagnostic reuses
+`l3_icc_provider_census.py` from that same fixed Linux checkout: 21990 bytes,
+SHA-256 `07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7`.
+That source is already part of `LINUX_FILES` and its existing initial/final
+source checks. No guest, kernel, bundle, workflow, selector or runtime input is
+added. The decoder is loaded from hash-checked source bytes.
+
+### Input binding and publication
+
+The census decoder receives the same `raw` already read by the trace child.
+It is called only after the existing normal-snapshot, producer serial identity,
+initial-capture comparison and kernel/PID1 marker gates have passed. It does not
+open a serial, snapshot, artifact or device. The original final named-file
+serial/capture read remains in place; there is no additional runtime read for
+census. The decoder's `physical_lines` is compared explicitly with the
+wrapper's `line_count`, alongside bytes, SHA-256 and the final-LF flag.
+
+The optional field is published only after that child's original source,
+JSON, five-role input, serial and output retention checks succeed. A failed
+census source load, decode or projection produces only a finite unavailable
+diagnostic. Such an error cannot replace the original trace or strict verdict.
+The field is outside the exact Linux producer-result comparison, and it does
+not change `verification_completed`, `passed` or any runtime qualification.
+An earlier child failure receives no unretained census projection.
+
+### Closed projection and evidence boundaries
+
+`provider_census_diagnostic` uses schema
+`tb371fc-l3-icc-provider-census-diagnostic-v1`. It retains all fourteen nodes
+and every one of the decoder's output link samples, up to sixteen. Fixed column
+tables are used because the corresponding repeated-key dictionaries exceed the
+independent report budget at the maximum sample count. There is no general
+serialization or alternate parsing framework.
+
+`targets` has explicit index/expected-OF/expected-driver columns.
+`node_columns` names all 39 cells: original node index and match count, the
+five path return codes, six original comparison bits, both observations of
+state_synced and waiting_for_supplier (each retains rc, value and
+interpretation), all seven link-directory fields, five path byte identities,
+and node/attribute physical LF positions. A true zero, missing attribute,
+UNREAD sentinel, read error and invalid format remain distinct.
+
+`link_columns` names all 24 cells: original sample index, both origin masks,
+relation-error count, the four attributes' rc/value/interpretation triples,
+the devlink identity, each endpoint's rc/all same-path node indices/identity,
+and the original physical LF. The source's first-eight/last-eight samples keep
+their original indices; they are never renumbered. All same-path node indices
+with exactly one producer match and `first_match.rc == 1` are retained.
+Nodes with multiple producer matches remain in the node table with their
+original count and path identity, outside the endpoint index lists. Empty same-path lists do not
+map an unknown endpoint to a known node and do not prove an absent device.
+
+Path identities cover the decoder's ASCII path token only, with no LF, CR or
+NUL terminator. Actual path strings are not published. A path with negative rc
+has a null identity because the fixed decoder already requires its literal
+`unavailable` token; the original rc is still preserved. Only the fixed expected OF
+and driver strings appear in the target table. The identity of
+the complete decoded report uses sorted compact ASCII JSON without a trailing
+LF; it is not a claim that unreported fields were independently observed.
+
+The platform-directory record, complete producer link summary and complete
+sample-verification object are retained. In particular, status_unknown is
+distinct from status_unparsed; omitted_nonactive_count is distinct from
+unreported_unique_link_count; limit_hit and every directory/error count remain
+visible. `protocol_complete` and `observation_consistent` describe the
+encoded census, not a complete scan of every system dependency.
+
+All ten original scope values and the decoder's additional false fields remain
+false, including managed_flag_observed, state_callback_proven,
+icc_global_synced_observed, seq0_associated, icc_cause_proven,
+source_or_binary_identity_authenticated, driver_probe_succeeded_inferred and
+nonactive_is_a_blocker_set. Hash-checking the decoder does not change those
+claims. A device's state_synced flag can precede its callback; a driver link can
+exist during probe. The census before/after observations bracket its link
+reads after memory extraction, not the earlier seq0 operation or snapshot.
+No observation is promoted to an atomic snapshot or to a proved blocker set.
+
+### Budgets and owned checks
+
+The entire optional field, its key and trailing LF must fit 40 KiB of sorted
+pretty ASCII JSON. This new independent allowance does not relax an existing
+input, decoder or runtime gate. The original child remains bounded to 128 KiB after its
+actual UTC is attached. Optional admission reserves space for the longest
+existing UTC representation without publishing that provisional timestamp;
+the unchanged final-child helper still checks the actual timestamp and complete
+object. If the optional field does not fit, it becomes a small unavailable
+diagnostic or is omitted when even that cannot fit. Rows are never silently
+trimmed and the original child or error is never replaced to make room.
+
+The authored additions reuse the independent fixed census wire fixture and
+real decoder. They cover all nodes and error distinctions, the maximum sixteen
+samples and explicit omissions, extreme legal signed returns, rejection before
+decode on each serial binding failure, decoder/source/projection failures,
+same-byte late serial inode replacement, the actual original strict validator,
+and optional-budget fallback through the unchanged actual-UTC gate. The
+initial/final serial read count is checked at the existing consumer boundary.
+The previous 104 test method bodies and order are retained; the new six methods
+are included in the same normal and optimized entry point (110 total).
+
+This source slice has not itself been executed in the authoring session.
+It does not retroactively decode the preceding run or assert its census values.
