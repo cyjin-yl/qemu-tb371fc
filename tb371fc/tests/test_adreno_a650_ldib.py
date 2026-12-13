@@ -32,6 +32,9 @@ CASES = ("readonly-inputs", "descriptor-unmapped", "payload-user-denied",
 ALT_CAT3_CASES = ("alt-cat3-merged", "alt-cat3-split", "alt-cat3-half-denied")
 ALT_CAT3_INPUT_WORDS = (0x89ABCDEF, 4, 0x005500AA, 0x13579BDF,
                        0x80000001, 31, 0x7FFFFFFE, 0x2468ACE0)
+IMUL_CASES = ("imul-merged", "imul-split", "imul-sat-denied")
+IMUL_INPUT_WORDS = (0x00010001, 0x00010001, 0x13579BDF, 0x2468ACE0,
+                    0xFFFFFFFF, 0xFFFFFFFF, 0x89ABCDEF, 0x76543210)
 EXTRA_SOURCES = (
     "tb371fc/tests/test_adreno_a650_ldib.py",
     "tb371fc/docs/adreno-a650-ldib.md",
@@ -99,6 +102,35 @@ def alternate_cat3_shader(output, denied=False):
             "owned alternate output VA exceeds its table or low address word")
     require(len(words) == 16, "authored alternate control-flow length changed")
     return struct.pack("<16Q", *words)
+
+
+def integer_multiply_shader(output, denied=False):
+    # Fixed-ISA words authored from the ordinary-GPR Mesa imul lowering.
+    # Relocate the native 14-word SP fixture to descriptor3 and this output VA.
+    words = [
+        0x200CC004000000D4,  # group x -> full4
+        0x5610000420040004,  # full4 = group x * 4 DWORDs
+        0xC02606080461B100,  # descriptor3 LDIB.u32.4 -> full8..11
+        0x4650001000090008,  # MULL.U full16,full8,full9
+        0x6184801100100008,  # MADSH.M16 full17,full8,full9,full16
+        0x6184001200110009,  # MADSH.M16 full18,full9,full8,full17
+        0x200CC0130000000B,  # input full11 -> stored guard full19
+        0x204CC00C00000000 | (output & 0xFFFFFFFF),
+        0x204CC00D00000000 | (output >> 32),
+        0x200CC00E000000D4,  # group x -> full14
+        0x5610000E2010000E,  # full14 = group x * 16 bytes
+        0x4210000C000E000C,
+        0xC0C6190004800020,  # STG.u32.4 full16..19 through full12/13
+        0x0300000000000000,  # end
+    ]
+    if denied:
+        words[4] ^= 0x0000040000000000  # Normal cat3 SAT42, not alternate FULL.
+        require(words[4] == 0x6184841100100008, "authored MADSH denial changed")
+    require(0 <= output <= (1 << 39) - 32 and
+            (output & 0xFFFFFFFF) <= 0xFFFFFFFF - 31,
+            "owned multiply output VA exceeds its table or low address word")
+    require(len(words) == 14, "authored multiply control-flow length changed")
+    return struct.pack("<16Q", *(words + [0, 0]))
 
 
 def configuration(merged=True):
@@ -182,8 +214,10 @@ def mapped_inputs(rig, mode, input_words=INPUT_WORDS):
 
 def run_case(qemu, out, payload, mode):
     alt = mode in ALT_CAT3_CASES
-    merged = mode not in ("alt-cat3-split", "alt-cat3-half-denied")
-    denied = mode == "alt-cat3-half-denied"
+    imul = mode in IMUL_CASES
+    merged = mode not in ("alt-cat3-split", "alt-cat3-half-denied",
+                          "imul-split", "imul-sat-denied")
+    denied = mode in ("alt-cat3-half-denied", "imul-sat-denied")
     out.mkdir()
     result = {"name": mode, "passed": False, "checks": [], "poll_count": 0,
               "qtest_write_bus_return_observed": False,
@@ -201,17 +235,17 @@ def run_case(qemu, out, payload, mode):
         # Keep the original four 60-second windows; new cases have 10 seconds.
         # The existing outer 300-second command includes preparation, launch,
         # close and retention too. Local checks do not interrupt blocking calls.
-        deadline = time.monotonic() + (10 if alt else 60)
+        deadline = time.monotonic() + (10 if alt or imul else 60)
 
         def read(reg):
             require(time.monotonic() < deadline,
-                    "case exceeded its 10-second boundary" if alt
+                    "case exceeded its 10-second boundary" if alt or imul
                     else "case exceeded its 60-second boundary")
             return rig.r(GPU + reg * 4)
 
         def write(reg, value):
             require(time.monotonic() < deadline,
-                    "case exceeded its 10-second boundary" if alt
+                    "case exceeded its 10-second boundary" if alt or imul
                     else "case exceeded its 60-second boundary")
             rig.w(GPU + reg * 4, value)
 
@@ -223,7 +257,9 @@ def run_case(qemu, out, payload, mode):
                           0xFFFFFFFF, 0xFFFFFFFF, 0, 0])
         check("actual-smc-binds-context-2", values[0] == 0 and values[5] == 1,
               current_el=values[4] >> 2)
-        if alt:
+        if imul:
+            pages, tables, cb = mapped_inputs(rig, "readonly-inputs", IMUL_INPUT_WORDS)
+        elif alt:
             pages, tables, cb = mapped_inputs(rig, "readonly-inputs", ALT_CAT3_INPUT_WORDS)
         else:
             pages, tables, cb = mapped_inputs(rig, mode)
@@ -232,7 +268,9 @@ def run_case(qemu, out, payload, mode):
               bool(rig.r(cb) & 1) and not (rig.r(SMMU) & 1) and
               rig.r(cb + 0x58) == 0x400)
         output, offset = OUTPUTVA + 64, 64
-        if alt:
+        if imul:
+            ir3, (afuc, wait_pc) = integer_multiply_shader(output, denied), program(merged)
+        elif alt:
             ir3, (afuc, wait_pc) = alternate_cat3_shader(output, denied), program(merged)
         else:
             ir3, (afuc, wait_pc) = shader(output), program()
@@ -288,6 +326,11 @@ def run_case(qemu, out, payload, mode):
         if alt:
             result["output_view_hex"] = actual[offset:offset + 40].hex()
             result["sp_register_control"] = read(0xA9B0)
+        elif imul:
+            result.update(output_view_hex=actual[offset:offset + 32].hex(),
+                          sp_register_control=read(0xA9B0),
+                          authored_wait_pc=wait_pc,
+                          ring_read_pointer=read(0x806), ring_words=prop("ring-words"))
         check("real-sqe-programs-the-compute-registers",
               all(read(reg) == value for reg, value in configuration(merged).items()))
         check("inputs-tables-and-shadow-remain-byte-exact",
@@ -344,6 +387,54 @@ def run_case(qemu, out, payload, mode):
                 check("stopped-alternate-denial-does-not-replay-or-create-output",
                       (after_counters, after_fault, after_output) == before)
             require(time.monotonic() < deadline, "alternate case exceeded its 10-second window")
+        elif imul:
+            if not denied:
+                # Independent little-endian L(a,b), H(a,b,L), product and guard
+                # for each group.
+                expected[offset:offset + 32] = bytes.fromhex(
+                    "010000000100010001000200e0ac6824"
+                    "0100feff0100ffff0100000010325476")
+                check("all-multiply-intermediates-products-and-output-page-guards",
+                      actual == expected)
+                check("two-real-workgroups-execute-multiply-lowering-and-stores",
+                      counters["sp-dispatches"] == 1 and counters["sp-invocations"] == 2 and
+                      counters["sp-instructions"] == 28 and
+                      counters["sp-global-bytes-read"] == 32 and
+                      counters["sp-global-bytes-written"] == 32)
+                check("multiply-success-has-no-dma-or-sp-fault",
+                      counters["sp-faults"] == 0 and counters["dma-faults"] == 0 and
+                      fault == {"fsr": 0x400, "far": 0, "fsynr0": 0})
+                check("multiply-event-sequence-finishes-at-empty-waitin",
+                      counters["firmware-pc"] == wait_pc and result["rbbm_busy"] == 0 and
+                      result["ring_read_pointer"] == 0 and result["ring_words"] == 0)
+                check("multiply-compute-does-not-invent-an-interrupt",
+                      result["cp_interrupt"] == 0 and result["rbbm_interrupt"] == 0)
+            else:
+                check("saturated-madsh-denial-preserves-both-output-page-guards",
+                      actual == expected)
+                check("denial-keeps-four-prior-instructions-and-one-complete-load",
+                      counters["sp-dispatches"] == 0 and counters["sp-invocations"] == 0 and
+                      counters["sp-instructions"] == 4 and
+                      counters["sp-global-bytes-read"] == 16 and
+                      counters["sp-global-bytes-written"] == 0)
+                check("multiply-denial-has-sp-fault-with-no-dma-fault",
+                      counters["sp-faults"] == 1 and counters["dma-faults"] == 0 and
+                      fault == {"fsr": 0x400, "far": 0, "fsynr0": 0})
+                check("multiply-denial-raises-only-error-status-and-no-success-event",
+                      result["cp_interrupt"] == 0x6 and result["rbbm_interrupt"] == (1 << 9) and
+                      result["rbbm_busy"] != 0 and counters["firmware-pc"] != wait_pc)
+                before = (counters, fault, actual)
+                rig.step(1000000)
+                after_counters = {name: prop(name) for name in counters}
+                after_fault = {"fsr": rig.r(cb + 0x58),
+                               "far": struct.unpack("<Q", rig.read(cb + 0x60, 8))[0],
+                               "fsynr0": rig.r(cb + 0x68)}
+                after_output = rig.read(pages[OUTPUTVA], PAGE) + rig.read(pages[OUTPUTVA + PAGE], PAGE)
+                result["no_replay"] = {"counters": after_counters, "smmu_fault": after_fault,
+                                       "output": identity(after_output)}
+                check("stopped-multiply-denial-does-not-replay-or-create-output",
+                      (after_counters, after_fault, after_output) == before)
+            require(time.monotonic() < deadline, "multiply case exceeded its 10-second window")
         elif mode == "readonly-inputs":
             struct.pack_into("<8I", expected, offset, *values)
             check("readonly-r32-inputs-are-loaded-transformed-and-stored", actual == expected)
@@ -430,7 +521,7 @@ def main():
         _, payload_receipt = snapshot(payload, 8192)
         report.update(sources=sources, qemu=executable, owned_mailbox=payload_receipt,
                       compile=compile_receipt)
-        for mode in CASES + ALT_CAT3_CASES:
+        for mode in CASES + ALT_CAT3_CASES + IMUL_CASES:
             report["cases"].append(run_case(qemu, out / mode, payload, mode))
             require(report["cases"][-1]["passed"], "owned case failed: " + mode)
         report["passed"] = True
