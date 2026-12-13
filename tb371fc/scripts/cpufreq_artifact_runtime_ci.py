@@ -4816,6 +4816,174 @@ def verify_l3_icc_trace_window_retention(module, out, build, child):
                 "Final L3 ICC trace-window output inode, links or bytes changed")
 
 
+def _consumer_run_diagnostic(run, retained_raw):
+    """Project an already-read run record; this is not a failure revalidation."""
+    unavailable = {"available": False, "reason": "projection-unavailable", "qualified": False}
+    try:
+        require(type(run) is dict and type(retained_raw) is bytes, "diagnostic record shape")
+        result = {"available": True, "record_projection_only": True, "qualified": False,
+                  "failure_cause_proven": False, "run_json_identity": raw_identity(retained_raw)}
+        error = run.get("error")
+        result["original_error"] = (
+            {"text": error[:240], "identity": raw_identity(error.encode("utf-8")),
+             "truncated": len(error) > 240} if type(error) is str else
+            {"state": "absent" if "error" not in run else "invalid-type"})
+        invalid = []
+        for key in ("guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"):
+            result[key] = run.get(key) if type(run.get(key)) is bool else None
+            if result[key] is None:
+                invalid.append(key)
+        value = run.get("qemu_exit_code")
+        result["qemu_exit_code"] = value if type(value) is int and -(1 << 31) <= value < (1 << 31) else None
+        if result["qemu_exit_code"] is None:
+            invalid.append("qemu_exit_code")
+        result["invalid_fields"] = invalid
+        encoded = (json.dumps({"consumer_run_diagnostic": result}, indent=2, sort_keys=True,
+                              ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+        require(len(encoded) <= 2048, "diagnostic record budget")
+        return result
+    except Exception:
+        return unavailable
+
+
+def _consumer_serial_failure_scan(module, raw):
+    """One bounded scan; logical parsing follows splitlines, identities use physical LF lines."""
+    require(type(raw) is bytes and len(raw) <= 64 * 1024 * 1024, "diagnostic serial budget")
+    expected = module.expected_steps()
+    known_steps = {name for name, _ in expected}
+    cpu_steps = {
+        "clock-monotonic", "cpu-mask", "dual-icc-domain-edges", "frequency-list",
+        "frequency-list-extra", "icc-phandles", "numeric-attribute", "peer-feedback",
+        "policy-cpu-link", "policy-deadline", "policy-directory", "policy-frequency-range",
+        "policy-inventory", "policy-mask", "policy-wait", "provider-alias",
+        "provider-directory", "provider-identity", "reference-identity", "reference-provenance",
+        "sysfs-open", "sysfs-path", "sysfs-write", "text-attribute",
+    }
+    faults = {name: {"count": 0, "first": None}
+              for name in ("Kernel panic", "Oops:", "BUG:", "Internal error:")}
+    count, prefix, first, tail = 0, 0, None, []
+    cpu_count, cpu_first, at, physical_lf = 0, None, 0, 0
+
+    def signed(text):
+        require(len(text) <= 20, "diagnostic integer length")
+        value = int(text)
+        require(-(1 << 63) <= value < (1 << 63), "diagnostic integer range")
+        return value
+
+    def wanted(index):
+        return ({"step": expected[index][0], "value": expected[index][1]}
+                if index < len(expected) else None)
+
+    while at < len(raw):
+        end = raw.find(b"\n", at)
+        end = len(raw) if end < 0 else end + 1
+        physical = raw[at:end]
+        at, physical_lf = end, physical_lf + 1
+        text = physical.decode("utf-8", errors="strict")
+        line_identity = None
+        def location():
+            nonlocal line_identity
+            if line_identity is None:
+                line_identity = {"physical_lf": physical_lf, "line_identity": raw_identity(physical)}
+            return dict(line_identity)
+        for name, row in faults.items():
+            occurrences = text.count(name)
+            row["count"] += occurrences
+            if occurrences and row["first"] is None:
+                row["first"] = location()
+        # Splitting inside LF lines also honors the old parser's CR/VT/Unicode
+        # separators. Several logical rows can therefore share one physical identity.
+        for line in text.splitlines():
+            if module.MARKER in line:
+                payload = line.split(module.MARKER, 1)[1]
+                match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)", payload)
+                observed = {"state": "malformed"}
+                equal = False
+                if match is not None:
+                    name, actual, declared = match.groups()
+                    actual, declared = signed(actual), signed(declared)
+                    observed = ({"state": "parsed", "step": name, "actual": actual, "expected": declared}
+                                if name in known_steps else {"state": "unknown-step"})
+                    equal = (count < len(expected) and (name, actual) == expected[count] and
+                             actual == declared)
+                row = {"marker_index": count, **location()}
+                tail = (tail + [row])[-4:]
+                if first is None:
+                    if equal:
+                        prefix += 1
+                    else:
+                        first = {**row, "expected": wanted(count), "observed": observed}
+                count += 1
+            if module.CPUFREQ_MARKER in line:
+                console, payload = line.split(module.CPUFREQ_MARKER, 1)
+                if payload != "record=error" and not payload.startswith("record=error "):
+                    continue
+                cpu_count += 1
+                if cpu_first is None:
+                    cpu_first = {"state": "unparsed", **location()}
+                    match = re.fullmatch(r"record=error step=([a-z0-9-]+) code=(-?(?:0|[1-9][0-9]{0,18}))",
+                                         payload)
+                    if (match is not None and match[1] in cpu_steps and
+                            line.count(module.CPUFREQ_MARKER) == 1 and len(line.encode("utf-8")) <= 1024 and
+                            re.fullmatch(r"(?:\[\s*\d+\.\d+\]\s+)?", console) is not None):
+                        value = signed(match[2])
+                        cpu_first.update(state="parsed", step=match[1], code=value)
+    if first is None and count < len(expected):
+        first = {"marker_index": count, "expected": wanted(count),
+                 "observed": {"state": "not-observed"}}
+    return {
+        "available": True, "single_bounded_scan": True, "qualified": False,
+        "failure_cause_proven": False, "unobserved_does_not_exclude_failure": True,
+        "line_identity_preserves_original_terminators": True,
+        "guest_markers": {"observed": count != 0, "expected_count": len(expected),
+                          "observed_count": count, "matching_prefix_count": prefix,
+                          "first_difference": first, "tail_identities": tail},
+        "cpufreq_errors": {"observed_count": cpu_count, "first": cpu_first},
+        "kernel_fault_patterns": faults,
+    }
+
+
+def _consumer_serial_diagnostic(module, raw, original, producer, initial_serial, current_serial,
+                                run_diagnostic):
+    """Explain the original compound rejection without supplying substitute observations."""
+    serial_id = observation(raw)
+    bindings = {
+        "normal_snapshot_identity_matches_current":
+            type(original) is dict and same_json(original.get("serial"), serial_id),
+        "producer_serial_identity_matches_current":
+            same_json(producer.get("serial_identity"), serial_id),
+        "original_opened_fd_capture_matches_current": same_json(current_serial, initial_serial),
+        "producer_serial_identity_present": "serial_identity" in producer,
+    }
+    result = {"available": True, "qualified": False, "failure_cause_proven": False,
+              "bindings": bindings, "serial_identity": serial_id}
+    try:
+        error = producer.get("error")
+        if (type(error) is dict and set(error) == {"code", "detail"} and
+                error.get("code") == "trace-window-input-or-retention-rejected" and
+                type(error.get("detail")) is str and len(error["detail"]) <= 240):
+            result["producer_error"] = dict(error)
+        elif error == {"code": "original-normal-runtime-serial-unavailable"}:
+            result["producer_error"] = dict(error)
+        else:
+            result["producer_error"] = {"state": "absent" if error is None else "unrecognized-shape"}
+        result["scan"] = {"available": False, "reason": "original-snapshot-or-capture-not-bound"}
+        if (bindings["normal_snapshot_identity_matches_current"] and
+                bindings["original_opened_fd_capture_matches_current"]):
+            try:
+                result["scan"] = _consumer_serial_failure_scan(module, raw)
+            except Exception:
+                result["scan"] = {"available": False, "reason": "projection-unavailable"}
+        encoded = (json.dumps({"consumer_run_diagnostic": run_diagnostic,
+                               "consumer_serial_diagnostic": result}, indent=2, sort_keys=True,
+                              ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+        require(len(encoded) <= 8 * 1024, "consumer diagnostics combined budget")
+        return result
+    except Exception:
+        return {"available": False, "reason": "projection-unavailable", "qualified": False,
+                "bindings": bindings}
+
+
 def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_retained, *,
                                 native_mdss=False, native_qfprom_word_reference=None,
                                 l3_icc_memory_snapshot_inputs=False,
@@ -4828,6 +4996,7 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
     cohort = selected_bundle_cohort(native_venus=native_venus,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     child = _l3_icc_trace_window_unavailable("shared-inputs")
+    serial_diagnostic = None
     child.update(
         workflow_commit=report["workflow_commit"], workflow_run_id=report["workflow_run_id"],
         workflow_run_attempt=report["workflow_run_attempt"], prepare_receipt_sha256=args.prepare_sha256,
@@ -4943,6 +5112,12 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
         raw, current_serial = module._l3_icc_trace_window_read(out / "guest/serial.log", 64 * 1024 * 1024)
         serial_id = observation(raw)
         original = run.get("observation_snapshot_identities")
+        try:
+            serial_diagnostic = _consumer_serial_diagnostic(
+                module, raw, original, producer, initial_serial, current_serial,
+                report.get("consumer_run_diagnostic"))
+        except Exception:
+            serial_diagnostic = {"available": False, "reason": "projection-unavailable", "qualified": False}
         require(type(original) is dict and same_json(original.get("serial"), serial_id) and
                 same_json(producer.get("serial_identity"), serial_id) and
                 same_json(current_serial, initial_serial),
@@ -5053,6 +5228,15 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
     except Exception as error:
         child.update(verification_completed=False,
                      error={"type": type(error).__name__, "message": str(error)[:240]})
+    if serial_diagnostic is not None and "error" in child:
+        try:
+            candidate = {**child, "consumer_serial_diagnostic": serial_diagnostic}
+            # Reserve the longest existing UTC representation; this value is never published.
+            _l3_icc_trace_window_report_bytes({
+                **candidate, "completed_utc": "9999-12-31T23:59:59.999999+00:00"})
+            child = candidate
+        except Exception:
+            pass  # Optional diagnosis cannot replace the already recorded failure.
     try:
         _l3_icc_trace_window_report_bytes(child)
     except Exception as error:
@@ -5188,6 +5372,13 @@ def finish(args, report):
 
     build, launch, run = (read_json(out / name) for name in
                           ("inputs/build.json", "guest/launch.json", "guest/run.json"))
+    if type(run) is dict and "error" in run:
+        try:
+            report["consumer_run_diagnostic"] = _consumer_run_diagnostic(
+                run, READ_SNAPSHOTS[str((out / "guest/run.json").absolute())])
+        except Exception:
+            report["consumer_run_diagnostic"] = {
+                "available": False, "reason": "projection-unavailable", "qualified": False}
     json_fields(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
                        "kernel_rebuilt": False, "modules_rebuilt": False,
                        "tsens_reference_configuration": CONFIGURATION,

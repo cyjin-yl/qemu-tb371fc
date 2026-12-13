@@ -452,3 +452,82 @@ false. These are authored host fixtures, not a guest run, a producer build or
 fresh public-artifact evidence. The seven additions passed as part of the
 preceding #222 host runs described above. This capacity binding preserves all
 98 methods and does not claim their new invocation or a corrected guest result.
+
+
+## Retained consumer failures and bounded serial clues
+
+The first normal run of the capacity-bound #225 source passed its 225 host
+checks. The consumer then reported
+`missing, reordered, duplicated or incorrect guest observations`. Finish
+reported `Pre/post-launch flags differ`; it did not retain an
+`original_consumer_failure` of the recognized strict-L3 form. The trace child
+stopped at its original-normal-serial binding check, and the memory child
+reported `transport-missing-envelope-or-end`. These finite results do not show
+that the capacity gate passed, identify an early C failure, or establish a new
+strict CPU/L3 mismatch. The original run JSON and serial have not been
+reacquired to fill that historical gap.
+
+This outer-only diagnostic adds three bounded projections. It leaves the
+workflow, consumer, kernel, selectors, workload, timeout, seven descriptors,
+all acceptance predicates, and all input/retention budgets unchanged.
+
+* After the existing run-JSON read, `consumer_run_diagnostic` preserves the
+  record's original error string, its three boot/PID1/check flags, QEMU exit
+  code, and the identity of the cached JSON bytes. Error text is limited to
+  240 characters, with its complete string identity and a truncation flag.
+  Invalid field types are identified without inventing values. This is a
+  record projection, not independent reproduction or a recognized strict
+  failure.
+* After the trace child's existing current serial read, a local projection
+  records the three comparisons separately: original normal-snapshot
+  identity, producer serial identity, and original opened-FD capture against
+  the current bytes/capture. Producer serial-identity presence is explicit.
+  The bounded original producer error is retained when its fixed shape is
+  recognized. The original compound rejection remains unchanged.
+* Only matching normal-snapshot and opened-FD capture declarations permit
+  one scan of those same bytes. Outer does not possess the initial runtime
+  descriptor; its independent-original-FD and producer-inode-claim qualification
+  flags remain false. No failure-time alias, later snapshot, new file read or
+  substitute decoder input is used. The projection is attached only to a
+  failed minimal trace child. Successful completed children retain their
+  original shape.
+
+The scan calls the pinned consumer's `expected_steps()` and preserves its
+line-internal first-marker extraction and `splitlines()` parsing semantics.
+It records marker count, the matching prefix, the first positional difference
+and at most four trailing line identities. Unknown step names are not printed.
+Logical records separated by CR, VT or Unicode separators can share a physical
+line identity: physical line numbers count LF bytes, while each identity covers
+the entire original physical line, including LF and preceding CR when present.
+A final unterminated line is not given an invented terminator.
+
+The same scan counts existing CPUFreq `record=error` candidates and keeps only
+the first one's finite known abort step and signed-64-bit code when its fixed C
+format and the existing console-prefix bound match. An unknown or malformed
+first candidate is identified as unparsed, without disclosing its tokens or
+replacing it with a later candidate. The four existing kernel-fault text
+patterns, `Kernel panic`, `Oops:`, `BUG:` and `Internal error:`, get occurrence
+counts and first physical-line identities. No source line, address, path or
+stack is reproduced by these serial projections. No marker or pattern observed
+means only that this scan did not observe it; it does not exclude an early exit,
+panic, output failure, unrecognized failure or lost message.
+
+Run-record projection is capped at 2 KiB. The actual combined pretty JSON
+diagnostic envelope plus newline is capped at 8 KiB. Parsing failures, unsupported
+integer representations, invalid UTF-8 or diagnostic-budget failures produce an
+unavailable diagnostic, not zero observations. An optional serial diagnostic is
+omitted if it cannot fit the existing child budget with room for the existing
+UTC representation; that trial timestamp is never published. The original
+128 KiB child check and final UTC check remain unchanged. Optional diagnosis
+cannot replace the original error or add verification, runtime, strict-L3,
+causal or hardware qualification.
+
+The new owned tests preserve the preceding 98 method bodies and suite order,
+then append six methods for 104 per ordinary/optimized invocation. They exercise
+the real missing-wire decoder/retainer failure and unchanged whole-finish flag
+rejection, each original binding's scan guard, logical-versus-physical line
+semantics and finite CPU/kernel clues, unknown/absent/unparseable inputs,
+diagnostic exception/budget containment, and the existing successful trace and
+reproduced strict-failure contracts. They author bytes and retained fixtures;
+they do not execute a guest, recover the historical serial or establish the
+cause of #225. This diagnostic revision has not been executed.

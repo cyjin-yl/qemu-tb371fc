@@ -5321,6 +5321,280 @@ def main():
                 self.assertIs(f.report[name]["passed"], True, f.report[name])
             trace.assert_trace(f.report["l3_icc_trace_window"])
 
+    class ConsumerFailureDiagnosticFixtures(unittest.TestCase):
+        """Bounded projections of owned failures, never a substitute runtime verdict."""
+
+        def case(self, *, whole=False, strict=False):
+            trace = TraceWindowRuntimeFixtures("runTest")
+            trace.setUp()
+            self.addCleanup(trace.doCleanups)
+            if strict:
+                trace.v.strict_failure_fixture()
+            elif whole:
+                trace.v.test_venus_whole_finish_keeps_seven_children_before_original_strict_failure()
+            trace.select()
+            return trace
+
+        def failed_transport(self, trace, suffix=b""):
+            f = trace.f
+            serial = trace.v.owned.serial
+            read = consumer.read_observation_snapshot
+            retain = consumer.retain_native_venus
+            captures = []
+            def owned_serial(*positional, **keywords):
+                return serial(*positional, **keywords) + suffix
+            def opened(path, maximum, label):
+                if Path(path) == f.serial_path and label == "authored normal native Venus serial":
+                    raw, capture = consumer._l3_icc_trace_window_read(path, maximum, normal_serial=True)
+                    captures.append(capture)
+                    return raw, consumer.observation_identity(raw, maximum)
+                return read(path, maximum, label)
+            def selected_retain(*positional, **keywords):
+                return retain(*positional, **{**keywords, "l3_icc_trace_window": True})
+            with patch.object(trace.v.owned, "serial", side_effect=owned_serial), \
+                    patch.object(consumer, "read_observation_snapshot", side_effect=opened), \
+                    patch.object(consumer, "retain_native_venus", side_effect=selected_retain):
+                trace.v.refresh()
+            self.assertEqual(len(captures), 1)
+            capture = consumer.l3_icc_trace_window_capture(f.inputs, f.build)
+            for record in (f.launch, f.run):
+                record[helper.L3_TRACE_WINDOW_FIELDS[2]] = copy.deepcopy(capture)
+            with self.assertRaisesRegex(ValueError, "missing, reordered, duplicated or incorrect guest observations") as error:
+                consumer.validate_run_log(f.serial.decode("utf-8"))
+            f.run["error"] = str(error.exception)
+            f.run["failure_observation_artifacts"] = {
+                "serial": {"qualified": False, **helper.observation(f.serial)}}
+            f.run["serial"] = copy.deepcopy(f.run["failure_observation_artifacts"]["serial"])
+            result = consumer.retain_l3_icc_trace_window(
+                f.run, (f.serial, helper.observation(f.serial)), f.out / "guest", f.inputs,
+                f.build, f.payload, capture, captures[0])
+            self.assertFalse(result)
+            producer = f.run[helper.L3_TRACE_WINDOW_FIELDS[3]]
+            self.assertEqual(producer["error"], {
+                "code": "trace-window-input-or-retention-rejected",
+                "detail": "l3-icc-trace-window:wire-unavailable"})
+            self.assertIn("serial_capture", producer)
+            self.assertNotIn("serial_identity", producer)
+            f.seal()
+            return producer
+
+        def assert_binding_failure(self, child):
+            self.assertEqual(child["stage"], "original-normal-serial", child)
+            self.assertEqual(child["error"], {
+                "type": "ValueError",
+                "message": "L3 ICC trace-window serial is not the original normal opened-FD capture"})
+            for key in ("passed", "verification_completed", "diagnostic_available",
+                        "retained_inputs_verified", "retained_serial_verified",
+                        "retained_outputs_verified", *helper.L3_TRACE_WINDOW_FALSE_FIELDS):
+                self.assertIs(child[key], False, (key, child))
+            self.assertNotIn("observation", child)
+
+        def project(self, raw):
+            with tempfile.TemporaryDirectory(prefix="consumer-diagnostic-owned-") as temporary:
+                path = Path(temporary) / "serial"
+                path.write_bytes(raw)
+                original, capture = consumer._l3_icc_trace_window_read(
+                    path, consumer.PDC_TRACE_MAX_BYTES, normal_serial=True)
+                return helper._consumer_serial_diagnostic(
+                    consumer, original, {"serial": helper.observation(original)},
+                    {"serial_capture": capture, "error": {
+                        "code": "trace-window-input-or-retention-rejected",
+                        "detail": "l3-icc-trace-window:wire-unavailable"}},
+                    capture, capture, None)
+
+        def test_real_missing_wire_keeps_primary_run_error_and_split_binding_diagnostics(self):
+            trace = self.case(whole=True)
+            cpu = b"[    7.123456] TB371FC_CPUFREQ_REFERENCE_V1 record=error step=policy-deadline code=-110\r\n"
+            fault = b"BUG: owned /not-for-report/stack 0xfeedface\n"
+            producer = self.failed_transport(trace, cpu + fault)
+            f = trace.f
+            scanner = helper._consumer_serial_failure_scan
+            with patch.object(helper, "_consumer_serial_failure_scan", wraps=scanner) as scanned:
+                with self.assertRaisesRegex(ValueError, "Pre/post-launch flags differ"):
+                    helper.finish(f.call_args, f.report)
+            self.assertEqual(scanned.call_count, 1)
+            self.assertIs(scanned.call_args.args[0], consumer)
+            self.assertEqual(scanned.call_args.args[1], f.serial)
+            child = f.report["l3_icc_trace_window"]
+            self.assert_binding_failure(child)
+            diagnostic = child["consumer_serial_diagnostic"]
+            self.assertEqual(diagnostic["bindings"], {
+                "normal_snapshot_identity_matches_current": True,
+                "producer_serial_identity_matches_current": False,
+                "original_opened_fd_capture_matches_current": True,
+                "producer_serial_identity_present": False})
+            self.assertEqual(diagnostic["producer_error"], producer["error"])
+            scan = diagnostic["scan"]
+            self.assertEqual(scan["guest_markers"]["observed_count"], 1)
+            self.assertEqual(scan["guest_markers"]["matching_prefix_count"], 1)
+            self.assertEqual(scan["guest_markers"]["first_difference"], {
+                "marker_index": 1, "expected": {"step": "uname", "value": 0},
+                "observed": {"state": "not-observed"}})
+            self.assertEqual(scan["cpufreq_errors"]["first"], {
+                "state": "parsed", "step": "policy-deadline", "code": -110,
+                "physical_lf": f.serial[:f.serial.index(cpu)].count(b"\n") + 1,
+                "line_identity": helper.raw_identity(cpu)})
+            self.assertEqual(scan["kernel_fault_patterns"]["BUG:"]["count"], 1)
+            self.assertEqual(scan["kernel_fault_patterns"]["BUG:"]["first"]["line_identity"],
+                             helper.raw_identity(fault))
+            run = f.report["consumer_run_diagnostic"]
+            self.assertEqual(run["original_error"]["text"], f.run["error"])
+            self.assertEqual(run["run_json_identity"], helper.raw_identity(
+                helper.READ_SNAPSHOTS[str((f.out / "guest/run.json").absolute())]))
+            self.assertEqual([run[key] for key in (
+                "guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed", "qemu_exit_code")],
+                [False, True, True, 0])
+            self.assertNotIn("original_consumer_failure", f.report)
+            encoded = json.dumps({"consumer_run_diagnostic": run,
+                                  "consumer_serial_diagnostic": diagnostic},
+                                 indent=2, sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n"
+            self.assertLessEqual(len(encoded.encode("ascii")), 8 * 1024)
+            self.assertNotIn("/not-for-report/stack", encoded)
+            self.assertNotIn("0xfeedface", encoded)
+            self.assertFalse(f.report["passed"])
+            for name in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(f.report[name]["passed"], True, f.report[name])
+
+        def test_snapshot_and_opened_fd_must_each_match_before_any_scan(self):
+            trace = self.case()
+            self.failed_transport(trace)
+            f = trace.f
+            saved = copy.deepcopy(f.run)
+            for mode in ("snapshot", "opened-fd"):
+                f.run = copy.deepcopy(saved)
+                if mode == "snapshot":
+                    f.run["observation_snapshot_identities"]["serial"]["sha256"] = "0" * 64
+                else:
+                    f.run[helper.L3_TRACE_WINDOW_FIELDS[3]]["serial_capture"]["stat"]["st_ino"] += 1
+                with self.subTest(binding=mode), patch.object(
+                        helper, "_consumer_serial_failure_scan",
+                        side_effect=AssertionError("unbound bytes must not be scanned")) as scanned:
+                    child = trace.invoke()["trace"]
+                self.assert_binding_failure(child)
+                self.assertEqual(scanned.call_count, 0)
+                diagnostic = child["consumer_serial_diagnostic"]
+                self.assertEqual(diagnostic["scan"], {
+                    "available": False, "reason": "original-snapshot-or-capture-not-bound"})
+                self.assertIs(diagnostic["bindings"]["normal_snapshot_identity_matches_current"],
+                              mode != "snapshot")
+                self.assertIs(diagnostic["bindings"]["original_opened_fd_capture_matches_current"],
+                              mode != "opened-fd")
+            f.run = saved
+
+        def test_logical_marker_order_and_physical_identities_are_not_conflated(self):
+            first = (consumer.MARKER + "step=pid1 actual=1 expected=1").encode("ascii")
+            second = (consumer.MARKER + "step=uname actual=0 expected=0").encode("ascii")
+            for separator in (b"\v", "\u2028".encode("utf-8"), b"\r"):
+                for code in (-(1 << 63), 0, (1 << 63) - 1):
+                    with self.subTest(separator=separator, code=code):
+                        markers = first + separator + second + b"\r\n"
+                        cpu = ("[ 1.2] " + consumer.CPUFREQ_MARKER +
+                               "record=error step=policy-wait code=" + str(code) + "\n").encode("ascii")
+                        later = (consumer.CPUFREQ_MARKER +
+                                 "record=error step=peer-feedback code=-22\n").encode("ascii")
+                        fault = b"Kernel panic Oops: BUG: Internal error: BUG: /private/not-output 0xabcdef\n"
+                        raw = markers + cpu + later + fault
+                        with self.assertRaisesRegex(ValueError, "missing, reordered, duplicated or incorrect"):
+                            consumer.validate_log(raw.decode("utf-8"))
+                        diagnostic = self.project(raw)
+                        scan = diagnostic["scan"]
+                        self.assertTrue(scan["available"])
+                        self.assertEqual(scan["guest_markers"]["matching_prefix_count"], 2)
+                        self.assertEqual(scan["guest_markers"]["observed_count"], 2)
+                        tail = scan["guest_markers"]["tail_identities"]
+                        self.assertEqual([row["physical_lf"] for row in tail], [1, 1])
+                        self.assertEqual([row["line_identity"] for row in tail],
+                                         [helper.raw_identity(markers)] * 2)
+                        self.assertEqual(scan["cpufreq_errors"]["observed_count"], 2)
+                        self.assertEqual(scan["cpufreq_errors"]["first"]["code"], code)
+                        self.assertEqual(scan["cpufreq_errors"]["first"]["physical_lf"], 2)
+                        self.assertEqual(scan["cpufreq_errors"]["first"]["line_identity"], helper.raw_identity(cpu))
+                        self.assertEqual({key: value["count"] for key, value in
+                                          scan["kernel_fault_patterns"].items()},
+                                         {"Kernel panic": 1, "Oops:": 1, "BUG:": 2, "Internal error:": 1})
+                        encoded = json.dumps(diagnostic)
+                        self.assertNotIn("/private/not-output", encoded)
+                        self.assertNotIn("0xabcdef", encoded)
+
+        def test_unknown_missing_and_unparseable_records_remain_finite_and_unqualified(self):
+            secret = "private-unrecognized-step"
+            raw = ((consumer.MARKER + "step=" + secret + " actual=0 expected=0\n") +
+                   (consumer.CPUFREQ_MARKER + "record=error step=" + secret + " code=-2\n")).encode("ascii")
+            scan = self.project(raw)["scan"]
+            self.assertEqual(scan["guest_markers"]["first_difference"]["observed"], {"state": "unknown-step"})
+            self.assertEqual(scan["cpufreq_errors"]["first"]["state"], "unparsed")
+            self.assertNotIn(secret, json.dumps(scan))
+            empty = self.project(b"owned unrelated line without any selected marker\n")["scan"]
+            self.assertFalse(empty["guest_markers"]["observed"])
+            self.assertEqual(empty["guest_markers"]["observed_count"], 0)
+            self.assertEqual(empty["cpufreq_errors"], {"observed_count": 0, "first": None})
+            self.assertTrue(empty["unobserved_does_not_exclude_failure"])
+            for raw in (b"\xff\n",
+                        (consumer.MARKER + "step=pid1 actual=" + "9" * 80 + " expected=1\n").encode("ascii"),
+                        (consumer.CPUFREQ_MARKER +
+                         "record=error step=policy-wait code=9223372036854775808\n").encode("ascii")):
+                with self.subTest(identity=helper.raw_identity(raw)):
+                    diagnostic = self.project(raw)
+                    self.assertEqual(diagnostic["scan"], {
+                        "available": False, "reason": "projection-unavailable"})
+                    self.assertNotIn("guest_markers", diagnostic["scan"])
+                    self.assertFalse(diagnostic["qualified"])
+
+        def test_diagnostic_exceptions_and_budgets_cannot_replace_the_binding_error(self):
+            trace = self.case()
+            self.failed_transport(trace)
+            for mode in ("scan-exception", "combined-budget", "child-budget"):
+                actual_bound = helper._l3_icc_trace_window_report_bytes
+                actual_scan = helper._consumer_serial_failure_scan
+                def bounded(child):
+                    if mode == "child-budget" and "consumer_serial_diagnostic" in child:
+                        raise ValueError("owned optional-diagnostic budget boundary")
+                    return actual_bound(child)
+                def scan(*positional):
+                    if mode == "scan-exception":
+                        raise ValueError("/private/not-for-error")
+                    result = actual_scan(*positional)
+                    if mode == "combined-budget":
+                        result["owned_oversize"] = "x" * (8 * 1024)
+                    return result
+                with self.subTest(failure=mode), \
+                        patch.object(helper, "_consumer_serial_failure_scan", side_effect=scan), \
+                        patch.object(helper, "_l3_icc_trace_window_report_bytes", side_effect=bounded):
+                    child = trace.invoke()["trace"]
+                self.assert_binding_failure(child)
+                self.assertNotIn("/private/not-for-error", json.dumps(child))
+                if mode == "child-budget":
+                    self.assertNotIn("consumer_serial_diagnostic", child)
+                elif mode == "combined-budget":
+                    self.assertFalse(child["consumer_serial_diagnostic"]["available"])
+                else:
+                    self.assertFalse(child["consumer_serial_diagnostic"]["scan"]["available"])
+                stored, within_budget = helper._l3_icc_trace_window_final_child(
+                    copy.deepcopy(child), "2026-12-13T00:00:00.000000+00:00")
+                self.assertTrue(within_budget)
+                self.assertEqual(stored["error"], child["error"])
+
+        def test_successful_trace_and_real_strict_failure_keep_their_existing_contracts(self):
+            trace = self.case()
+            child = trace.invoke()["trace"]
+            trace.assert_trace(child)
+            self.assertNotIn("consumer_serial_diagnostic", child)
+            trace.doCleanups()
+            trace = self.case(strict=True)
+            f = trace.f
+            with self.assertRaises(ValueError) as error:
+                helper.finish(f.call_args, f.report)
+            self.assertEqual(str(error.exception), trace.v.strict_message)
+            self.assertTrue(f.report["original_consumer_failure"]["same_observation_failure_reproduced"])
+            self.assertTrue(f.report["original_consumer_failure"]["final_retention_verified"])
+            trace.assert_trace(f.report["l3_icc_trace_window"])
+            self.assertNotIn("consumer_serial_diagnostic", f.report["l3_icc_trace_window"])
+            original = f.report["consumer_run_diagnostic"]["original_error"]
+            self.assertEqual(original["text"], trace.v.strict_message[:240])
+            self.assertEqual(original["identity"], helper.raw_identity(trace.v.strict_message.encode("utf-8")))
+            self.assertIs(original["truncated"], len(trace.v.strict_message) > 240)
+            self.assertFalse(f.report["passed"])
+
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests),
@@ -5331,8 +5605,9 @@ def main():
                                loader.loadTestsFromTestCase(TraceWindowRuntimeFixtures),
                                loader.loadTestsFromTestCase(TraceKernelConfigRuntimeFixtures),
                                loader.loadTestsFromTestCase(MemoryTransportErrorRuntimeFixtures),
-                               loader.loadTestsFromTestCase(TraceProducerCohortFixtures)))
-    helper.require(suite.countTestCases() == 98, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error/cohort fixture method inventory changed")
+                               loader.loadTestsFromTestCase(TraceProducerCohortFixtures),
+                               loader.loadTestsFromTestCase(ConsumerFailureDiagnosticFixtures)))
+    helper.require(suite.countTestCases() == 104, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error/cohort/diagnostic fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
