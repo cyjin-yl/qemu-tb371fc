@@ -20,6 +20,7 @@
 #include "migration/vmstate.h"
 #include "qapi/error.h"
 #include "qemu/bswap.h"
+#include "qemu/main-loop.h"
 #include "qemu/module.h"
 #include "system/dma.h"
 
@@ -57,6 +58,34 @@ static bool vhf_available(const QcomVenusHfiState *s)
            clock_get_hz(s->core_clk);
 }
 
+/*
+ * A token represents only work already notified by a real doorbell. Losing an
+ * external availability observation freezes it; reset/fault/unrealize erase it.
+ * A full MSG ring does not retain a continuation token: its existing tx_req
+ * handshake, not a polling BH, must supply the retry.
+ */
+static void vhf_cancel_continuation(QcomVenusHfiState *s)
+{
+    if (s->continuation_bh) {
+        qemu_bh_cancel(s->continuation_bh);
+    }
+    s->continuation_pending = false;
+}
+
+static void vhf_update_continuation(QcomVenusHfiState *s)
+{
+    if (!s->continuation_bh) {
+        return;
+    }
+    if (s->continuation_pending && vhf_available(s) &&
+        s->phase == VHF_RUNNING && s->table_valid && s->backend_admitted) {
+        qemu_bh_schedule(s->continuation_bh);
+    } else {
+        /* Keep the token across unknown/off; this performs no DMA. */
+        qemu_bh_cancel(s->continuation_bh);
+    }
+}
+
 static void vhf_update_irq(QcomVenusHfiState *s)
 {
     qemu_set_irq(s->irq, vhf_available(s) && s->irq_mask_known &&
@@ -69,6 +98,7 @@ static bool vhf_fail(QcomVenusHfiState *s, QcomVenusHfiFault fault)
         s->fault = fault;
     }
     s->phase = VHF_FAULT;
+    vhf_cancel_continuation(s);
     s->idle_observed = false;
     s->pc_prep_accepted = false;
     s->pc_ready = false;
@@ -454,13 +484,13 @@ static int vhf_publish_pending(QcomVenusHfiState *s)
     return 1;
 }
 
-static bool vhf_doorbell(QcomVenusHfiState *s)
+static bool vhf_process_batch(QcomVenusHfiState *s)
 {
     VhfQueueView cmd;
     unsigned consumed;
 
-    if (s->phase != VHF_RUNNING || !s->table_valid ||
-        !s->backend_admitted) {
+    if (!vhf_available(s) || s->phase != VHF_RUNNING ||
+        !s->table_valid || !s->backend_admitted) {
         return false;
     }
     s->idle_observed = false;
@@ -490,13 +520,36 @@ static bool vhf_doorbell(QcomVenusHfiState *s)
     if (cmd.read != cmd.write) {
         s->budget_yields++;
         /*
-         * This is an explicit reference work budget, not a silicon limit.
-         * Remaining CMD bytes/indices are retained. Only another actual
-         * doorbell continues; this call does not claim queue drain.
+         * Yield this already-notified work to the main AioContext. The next
+         * BH poll, not a status read or an invented host doorbell, continues
+         * with another bounded batch. A real doorbell may coalesce it first.
          */
-        return vhf_write_word(s, s->queues[0].header + VHF_Q_RX_REQ, 1);
+        if (!vhf_write_word(s, s->queues[0].header + VHF_Q_RX_REQ, 1)) {
+            return false;
+        }
+        s->continuation_pending = true;
+        vhf_update_continuation(s);
     }
     return true;
+}
+
+static bool vhf_doorbell(QcomVenusHfiState *s)
+{
+    /* One notification must not also leave an older scheduled batch behind. */
+    vhf_cancel_continuation(s);
+    return vhf_process_batch(s);
+}
+
+static void vhf_continue(void *opaque)
+{
+    QcomVenusHfiState *s = opaque;
+
+    if (!s->continuation_pending || !vhf_available(s)) {
+        return;
+    }
+    vhf_cancel_continuation(s);
+    /* A later error is terminal; it creates no ready, ACK or new IRQ. */
+    vhf_process_batch(s);
 }
 
 static bool vhf_observe_idle(QcomVenusHfiState *s)
@@ -694,6 +747,7 @@ static MemTxResult vhf_write(void *opaque, hwaddr offset, uint64_t value,
         if (v != 1 || !vhf_configurable(s)) {
             return MEMTX_ERROR;
         }
+        vhf_cancel_continuation(s);
         s->status_known = true;
         if (!vhf_validate_table(s)) {
             return MEMTX_ERROR;
@@ -725,6 +779,7 @@ static MemTxResult vhf_write(void *opaque, hwaddr offset, uint64_t value,
                    vhf_observe_idle(s) && s->pc_ready) {
             s->x2rpmh = 3;
             s->phase = VHF_QUIESCING;
+            vhf_cancel_continuation(s);
         } else {
             return MEMTX_ERROR;
         }
@@ -781,6 +836,7 @@ static void vhf_reset_hold(Object *obj, ResetType type)
      * discarded; reset itself neither drains nor replays guest commands.
      * External clock/power/reset input observations are not rewritten here.
      */
+    vhf_cancel_continuation(s);
     s->phase = VHF_RESET;
     s->fault = VHF_FAULT_NONE;
     s->config_valid = 0;
@@ -826,16 +882,21 @@ static void vhf_gpio(void *opaque, int line, int level)
     } else {
         /*
          * Unknown/off is an access/IRQ barrier, not invented regulator
-         * retention/reset behavior. Pending work is frozen until a real
-         * subsequent access; an asserted reset separately forgets it.
+         * retention/reset behavior. Already-notified work is frozen; known
+         * availability may schedule it again, but performs no DMA here.
+         * An asserted reset separately forgets it.
          */
         vhf_update_irq(s);
     }
+    vhf_update_continuation(s);
 }
 
 static void vhf_clock_changed(void *opaque, ClockEvent event)
 {
-    vhf_update_irq(opaque);
+    QcomVenusHfiState *s = opaque;
+
+    vhf_update_irq(s);
+    vhf_update_continuation(s);
 }
 
 static void vhf_realize(DeviceState *dev, Error **errp)
@@ -856,7 +917,22 @@ static void vhf_realize(DeviceState *dev, Error **errp)
         return;
     }
     s->dma_as = arm_smmuv2_get_dma_as(s->smmu, s->reference_sid);
+    s->continuation_bh = qemu_bh_new_guarded(vhf_continue, s,
+                                           &dev->mem_reentrancy_guard);
     memory_region_set_enabled(&s->mmio, true);
+}
+
+static void vhf_unrealize(DeviceState *dev)
+{
+    QcomVenusHfiState *s = QCOM_VENUS_HFI(dev);
+
+    /* End the reference epoch without touching any guest byte. */
+    vhf_reset_hold(OBJECT(s), RESET_TYPE_COLD);
+    if (s->continuation_bh) {
+        qemu_bh_delete(s->continuation_bh);
+        s->continuation_bh = NULL;
+    }
+    memory_region_set_enabled(&s->mmio, false);
 }
 
 /* No unspecified wire format or replay-on-load behavior in this slice. */
@@ -900,6 +976,7 @@ static void vhf_class_init(ObjectClass *oc, const void *data)
 
     dc->desc = "Isolated IRIS2 HFI translating transport reference";
     dc->realize = vhf_realize;
+    dc->unrealize = vhf_unrealize;
     dc->user_creatable = false;
     dc->vmsd = &vmstate_vhf;
     device_class_set_props(dc, vhf_properties);

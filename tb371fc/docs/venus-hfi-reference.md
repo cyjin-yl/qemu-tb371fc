@@ -4,9 +4,10 @@
 
 This component implements a finite, source-derived HFI queue transport using real
 QEMU SMMUv2 translation and guest RAM. The optional board route described below
-connects it without a production backend. The newly authored board smoke awaits
-normal CI; this source document does not turn unit behavior into firmware, PAS
-authentication, native probe, ICC sync or physical-device qualification.
+connects it without a production backend. The newly authored bounded-continuation
+change awaits normal CI. Historical 13-case results below do not verify the new
+16-case revision. This source document does not turn unit behavior into firmware,
+PAS authentication, native probe, ICC sync or physical-device qualification.
 
 The original isolated component parent is `39d9bd999c5f126e6cd4b30dad0ec7a556c32c69`.
 The board slice below uses the independently reviewed provider parent
@@ -191,10 +192,18 @@ publication count and a new IRQ remain uncommitted. All such failures enter a
 terminal FAULT epoch, rejecting further doorbells until reset. They do not
 synthesize a watchdog or erase a message IRQ published before the fault.
 
-The 32-command work limit per doorbell is an explicit reference scheduling
-budget. It retains unconsumed bytes and indices and records a yield. Only a
-later actual doorbell continues; no timer silently drains the remainder and a
-yield is not queue completion. This limit is not attributed to the hardware.
+The 32-command work limit per batch is an explicit reference scheduling budget.
+The first batch requires an actual doorbell. If that batch reaches its limit
+with commands remaining, it retains a continuation token and schedules one
+guarded bottom half on the main AioContext. Each later BH poll processes at most
+32 more commands. A real doorbell coalesces an already scheduled continuation;
+a register read never consumes commands. A yield is not queue completion, and
+this budget is not attributed to hardware.
+
+A full MSG ring retains its pending response but clears the continuation token.
+It must wait for the existing host read/tx_req/doorbell retry; it does not spin a
+BH, retry from a status read, or retry merely because an external gate reopens.
+The continuation supplies no invented packet, ready flag, acknowledgement or IRQ.
 
 DMA counters count successful AddressSpace calls/bytes in the reset epoch.
 An unsuccessful multi-segment operation may still have changed RAM before
@@ -268,7 +277,13 @@ nor replays them and never changes guest RAM. After a new admission,
 revalidation and explicit doorbell, previously unconsumed bytes still present
 in guest RAM can be submitted again; reset is not a promise of global
 exactly-once execution. Clock/power unknown or off freezes accesses and IRQ,
-without guessing regulator retention behavior.
+without guessing regulator retention behavior. It also cancels scheduling while
+retaining an already-notified continuation token. Restored known availability
+may schedule that token again, but the GPIO/Clock callback itself performs no
+DMA. Fault, reset, CTRL_INIT and entry to quiescing erase the token. Successful
+enabled realization allocates the guarded BH; unrealize ends the reference epoch,
+cancels/deletes the BH and clears its pointer before the endpoint can disappear.
+Disabled realization creates no BH.
 
 A registered VMStateDescription marks this component unmigratable. This slice
 provides no migration wire or post-load replay semantics; a missing VMState
@@ -285,10 +300,14 @@ with its fixed TB371FC device list, `--without-default-features`
 configuration and qtest support. The output executable is at the build root, not
 `build/tests/unit/`.
 
-The intended interface is `test-qcom-venus-hfi --tap`. This document does not
-claim those commands have run. The test initializes QEMU with machine=none,
-qtest, no CPU option, no defaults, no display and paused execution. No CPU or
-guest is created, and no QEMU main loop or firmware input is used. The existing
+The intended interface is `test-qcom-venus-hfi --tap`. The new 16-case source
+revision has not been executed for this change. The test initializes QEMU with
+machine=none, qtest, no CPU option, no defaults, no display and paused execution.
+No CPU or guest is created and no firmware input is used. The new tests call
+bounded, real `aio_bh_poll(qemu_get_aio_context())`; they do not invoke the
+endpoint's internal batch or BH callback or run a full QEMU main loop. The
+65-command budget oracle uses only its initial doorbell. Separate coalescing and
+backpressure cases intentionally exercise real host doorbells. The existing
 qemu_init contract already holds the BQL and replay mutex
 ([system/main.c](https://github.com/cyjin-yl/qemu-tb371fc/blob/39d9bd999c5f126e6cd4b30dad0ec7a556c32c69/system/main.c#L73-L85)); the unit does not lock them twice.
 
@@ -318,19 +337,86 @@ The authored TAP cases are:
 | msg-rx-req | Fresh rx_req=0/1 notification behavior and preservation of an earlier pending source |
 | ring-wrap | CMD and MSG wrap through real RAM |
 | msg-full-retry | tx_req, one backend call, no premature consumption, explicit retry |
-| doorbell-budget | 32 plus remaining commands; no silent drain |
+| doorbell-budget | One doorbell, then real BH polls: 65 GETs commit as 32 / 64 / 65 |
 | translation-faults | Architectural bypass, missing mappings and readonly output fail |
 | index-commit-faults | Separate CMD-index and MSG-index failures through readonly RAM overlays |
 | partial-output-fault | Earlier output segment retained, no later publication/IRQ |
 | packet-ownership | Invalid packets/device-owned index mutation and preservation of older IRQ |
 | reset-external-gates | Access gating, full RAM unchanged by reset, fresh admission required |
 | pm-reconfiguration | Independent idle gates, ordered suspend and stale-status rejection on resume |
+| host-backpressure-continuation | Linux notification decisions: held INIT plus 32 GETs finish without an invented tail doorbell |
+| continuation-external-gates | Five known/level inputs and a connected Clock freeze scheduled work; restoration schedules without inline DMA |
+| continuation-cancel | Coalescing, invalid doorbells, cold/asserted reset, later real translation fault, unrealize and disabled realization |
 
-These are 13 cases, one host process and zero migration cases. Looped fixture
-epochs are internal subcases, not extra TAP test names or guest boots. The
-positive 24-byte SYS_INIT reply, carrier, initial mask/version and backend idle
-events are explicitly authored input. A passing component test would establish
-only the tested transport behavior.
+These are 16 cases, one host process and zero unit migration cases. The original
+budget method is revised and three methods are appended; the other 12 original
+method bodies are unchanged. Looped fixture epochs are internal subcases, not
+extra TAP names or guest boots. The positive 24-byte SYS_INIT reply, carrier,
+initial mask/version and backend idle events are explicitly authored input.
+A passing component test would establish only the tested transport behavior.
+
+## Bounded continuation revision
+
+The sole source parent for this revision is
+`4d1ef80939eb8b4c2c34c6f977e8174c882723be`; the normal push selector is
+`codex/venus-hfi-continuation-20261213-847964cc`. It changes only the component
+C/header, unit C, board smoke source inventory/unit identity, this document and
+the board workflow. No backend or firmware input is added.
+
+The host-side oracle uses the fixed Linux
+[CMD write notification](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/hfi_venus.c#L391-L429)
+and
+[MSG read retry](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/hfi_venus.c#L687-L717):
+the former rings only when CMD.rx_req asks; the latter rings only after a
+successful MSG read observes MSG.tx_req. Setting CMD.rx_req after a budget
+yield does not itself notify the host.
+
+The first oracle enqueues 65 literal 16-byte GET commands. The sole doorbell
+commits CMD read index 128; successive real BH polls commit 256 and 260.
+Backend calls are exactly 32, 64 and 65, with two budget yields and no response
+or IRQ. An empty later poll causes no DMA. The fixed
+[async.c](https://github.com/cyjin-yl/qemu-tb371fc/blob/4d1ef80939eb8b4c2c34c6f977e8174c882723be/util/async.c#L181-L227)
+takes one pending-list slice before invoking callbacks, so a callback's
+rescheduled BH belongs to a later poll; no hardware delay is invented.
+
+The second oracle starts with valid authored PC replies occupying the MSG ring.
+A held six-dword INIT response has only a five-dword gap including the empty
+slot. Thirty-two later GET writes cannot make space. Real BH polls and a gate
+off/on cycle must leave the cached reply, RAM and DMA counters unchanged.
+Only a successful host MSG read observing tx_req=1 sends a retry doorbell.
+That batch publishes INIT and consumes 31 GETs: CMD read/write are 127/131,
+MSG write is 6 and MSG.tx_req is zero. Another host read sends no doorbell.
+One BH poll alone consumes the last GET, leaving CMD read 131. These prior
+PC replies and the backend response are owned test input, not observed firmware
+messages.
+
+The fault oracle starts CMD at word 848. After 32 GETs its read index is 976,
+exactly the next IOVA page; write index is 980. Removing that actual SMMU PTE
+before the BH poll must retain the first 32 commits, fault the next read with
+complete FSR 0x402, and produce no HFI IRQ. Restoring the PTE or reopening a gate
+must not resume the FAULT epoch. Separate reset and unrealize cases cancel a
+scheduled token without changing guest RAM; reinitialization without a fresh
+test-only backend remains WAIT_BACKEND.
+
+The board smoke's captured source closure grows from 26 to 30 files by adding
+these unchanged scheduling dependencies at the fixed parent. They are captured
+before and after testing, alongside all prior sources; the unit file has an
+independent current identity pin.
+
+| Added source | Bytes | SHA-256 |
+| --- | ---: | --- |
+| util/async.c | 20595 | `0f49c8dc78668e33e5407c5bed34c90c8e217ff605de2fb77a5e631535308e3c` |
+| util/main-loop.c | 17478 | `70384823d9fc7f78785019be5bd521e1b18a70b5a98eb844db53c9704f39b7ea` |
+| include/qemu/main-loop.h | 15706 | `05cd9c98cabe13559abad57756fc9a293e2c2327f0663362c3324d7ec58f4517` |
+| include/qemu/aio.h | 29447 | `cf09cfeac28079e27bb08b816a2f4306bd3ee8f34bb189de225a3fb7792a50c2` |
+
+The owned board payload, its 20 checks and 512-access ceiling remain unchanged.
+The workflow still captures the same two host executable paths before and after
+testing. The unit keeps its 60-second command limit; the board smoke keeps
+240 seconds and the job keeps 25 minutes. These are test limits,
+not evidence that the new cases have run. Production still has no backend:
+this scheduling change cannot authenticate firmware, leave WAIT_BACKEND through
+a command, bind the Linux driver or release an ICC initial floor.
 
 ## Remaining native prerequisites
 
@@ -347,11 +433,12 @@ or native Venus probe success is inferred from this transport/reference source.
 
 ## Default-off board slice
 
-This slice has six changed paths: the board, one comment in the component C and
-one in its header, this document, the new owned board smoke, and its new normal
-push workflow. The HFI executable code, types, register declarations, unit C and
-both Meson definitions are unchanged. All provider changes come from the sole
-parent above. No existing SCM/HFI/provider test or workflow is replaced.
+The original board slice covered six paths: the board, one comment in the
+component C and one in its header, this document, the owned board smoke, and its
+normal push workflow. At that stage the HFI executable code, types, register
+declarations, unit C and both Meson definitions were unchanged. All provider
+changes came from the sole parent above. The continuation revision changes the
+component and unit as described here; it leaves board/provider wiring unchanged.
 
 The machine properties are:
 
@@ -499,8 +586,8 @@ for finite subprocess output are capped at 64 KiB, the smoke report at 128 KiB,
 and the outer CI verdict at 64 KiB. These bounds do not imply a physical-device
 deadline.
 
-The normal push workflow builds only AArch64 system QEMU and the existing
-13-case HFI unit with Werror. The latter's positive callback remains confined to
+The normal push workflow builds only AArch64 system QEMU and the current
+16-case HFI unit with Werror. The latter's positive callback remains confined to
 its unit translation unit; none is available to the production board or mailbox.
 The workflow requires exact TAP names/numbering/plan, no skips/TODO or stderr,
 the complete 20-check mailbox result, and initial/final source and host ELF
