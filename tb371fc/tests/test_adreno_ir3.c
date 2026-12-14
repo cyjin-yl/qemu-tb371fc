@@ -858,7 +858,7 @@ static void bindless_stib_decode(void)
         stib | (UINT64_C(1) << 9),  /* 2D access. */
         stib | (UINT64_C(1) << 23), /* A660 immediate-offset form. */
         stib | (UINT64_C(5) << 1),  /* A650 has only five bindless base slots. */
-        stib ^ (UINT64_C(1) << 49), /* U16 is not this U32 subset. */
+        (stib & ~(UINT64_C(7) << 49)) | (UINT64_C(4) << 49), /* S16 remains unsupported. */
         stib & ~(UINT64_C(1) << 8), /* Non-bindless descriptor path. */
     };
     AdrenoIR3State s;
@@ -1476,6 +1476,357 @@ static void bindless_ldib_read_failure_atomicity(void)
     passed++;
 }
 
+
+/* Mesa 25.1.9 disasm.c fixes the first U16 word; other fields are literal. */
+static void bindless_stib_u16_vectors_and_banks(void)
+{
+    static const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    static const uint64_t words[] = {
+        UINT64_C(0xc024040510674100), UINT64_C(0xc024040510675100),
+        UINT64_C(0xc024040510676100), UINT64_C(0xc024040510677100),
+    }; /* half5..8, full16 coordinate, descriptor2; no merged-bank alias. */
+    static const uint16_t values[] = { 0x1234, 0x8000, 0xffff, 0x00ab };
+    static const uint8_t wanted[] = { 0x34, 0x12, 0x00, 0x80, 0xff, 0xff, 0xab, 0x00 };
+    const uint64_t base = UINT64_C(0x123456000);
+
+    for (unsigned merged = 0; merged < 2; merged++) {
+        AdrenoIR3State s;
+        GlobalMemory m;
+        IboFixture f = { .base = base };
+        global_init(&s, &m, base);
+        s.merged_regs = merged;
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        s.r[0] = 3;
+        CHECK(adreno_ir3_reg_write(&s, 2, true, 0xcafe));
+        single(&s, UINT64_C(0xc024040200674100)); /* Exact upstream fixture. */
+        CHECK(f.calls == 1 && f.slot == 0 && f.descriptor == 2);
+        CHECK(f.offset == 6 && f.bytes == 2 && m.writes == 1 && !m.reads);
+        CHECK(m.data[5] == 0xa5 && m.data[6] == 0xfe && m.data[7] == 0xca &&
+              m.data[8] == 0xa5 && s.global_bytes_written == 2);
+
+        for (unsigned n = 1; n <= 4; n++) {
+            uint32_t before_r[ADRENO_IR3_GPRS];
+            uint16_t before_h[ADRENO_IR3_GPRS];
+            global_init(&s, &m, base);
+            s.merged_regs = merged;
+            f = (IboFixture) { .base = base };
+            s.ibo_ops = &ibo;
+            s.ibo_opaque = &f;
+            memset(m.permissions, 2, sizeof(m.permissions)); /* Write-only C owner. */
+            for (unsigned i = 0; i < ADRENO_IR3_GPRS; i++) {
+                s.r[i] = 0xdeadbeef;
+                s.h[i] = 0x5a5a;
+            }
+            s.r[16] = 3;
+            for (unsigned i = 0; i < 4; i++) {
+                CHECK(adreno_ir3_reg_write(&s, 5 + i, true, values[i]));
+            }
+            memcpy(before_r, s.r, sizeof(before_r));
+            memcpy(before_h, s.h, sizeof(before_h));
+            single(&s, words[n - 1]);
+            CHECK(f.calls == 1 && f.offset == 6 && f.bytes == n * 2);
+            CHECK(f.slot == 0 && f.descriptor == 2 && m.writes == 1 && !m.reads);
+            CHECK(m.last_va == base + 6 && m.last_bytes == n * 2);
+            for (unsigned i = 0; i < sizeof(m.data); i++) {
+                CHECK(m.data[i] == (i >= 6 && i < 6 + n * 2 ? wanted[i - 6] : 0xa5));
+            }
+            CHECK(!memcmp(s.r, before_r, sizeof(before_r)));
+            CHECK(!memcmp(s.h, before_h, sizeof(before_h)));
+            CHECK(s.global_store_instructions == 1 && s.global_bytes_written == n * 2);
+            CHECK(!s.global_load_instructions && !s.global_bytes_read);
+            CHECK(!s.global_fault_address && !s.global_fault_write &&
+                  !s.global_fault_bytes_completed);
+        }
+    }
+
+    AdrenoIR3State s;
+    GlobalMemory m;
+    IboFixture f = { .base = 0 };
+    global_init(&s, &m, UINT64_C(0x1fffffffe));
+    s.ibo_ops = &ibo;
+    s.ibo_opaque = &f;
+    s.r[16] = UINT32_MAX;
+    for (unsigned i = 0; i < 4; i++) {
+        CHECK(adreno_ir3_reg_write(&s, 5 + i, true, values[i]));
+    }
+    single(&s, UINT64_C(0xc025fe0510677108));
+    CHECK(f.calls == 1 && f.slot == 4 && f.descriptor == 255);
+    CHECK(f.offset == UINT64_C(0x1fffffffe) && f.bytes == 8);
+    CHECK(m.last_va == UINT64_C(0x1fffffffe) && !memcmp(m.data, wanted, 8));
+    CHECK(m.data[8] == 0xa5 && !m.reads && m.writes == 1);
+
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS] = { 0xdecafbad, 3 };
+    global_init(&s, &m, base);
+    f = (IboFixture) { .base = base };
+    s.ibo_ops = &ibo;
+    s.ibo_opaque = &f;
+    s.shared_registers = shared;
+    s.shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+    single(&s, UINT64_C(0xc02604c0c1674100)); /* Existing U32 shared data/coordinate. */
+    CHECK(f.offset == 12 && f.bytes == 4 && f.calls == 1 && m.writes == 1);
+    CHECK(!memcmp(m.data + 12, "\xad\xfb\xca\xde", 4));
+    CHECK(shared[0] == 0xdecafbad && shared[1] == 3);
+
+    global_init(&s, &m, base);
+    f = (IboFixture) { .base = base };
+    shared[0] = 3;
+    s.ibo_ops = &ibo;
+    s.ibo_opaque = &f;
+    s.shared_registers = shared;
+    s.shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+    CHECK(adreno_ir3_reg_write(&s, 5, true, 0x8910));
+    single(&s, UINT64_C(0xc0240405c0674100)); /* U16 still has a full shared coordinate. */
+    CHECK(f.offset == 6 && f.bytes == 2 && m.data[6] == 0x10 && m.data[7] == 0x89);
+    CHECK(shared[0] == 3 && f.calls == 1 && m.writes == 1);
+    passed++;
+}
+
+static void bindless_stib_u16_scope_and_registers(void)
+{
+    static const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    const uint64_t word = UINT64_C(0xc024040510674100);
+    const uint64_t denied[] = {
+        word | UINT64_C(1), word | (UINT64_C(1) << 4),
+        word | (UINT64_C(1) << 6), word & ~(UINT64_C(1) << 8),
+        word | (UINT64_C(1) << 9), word | (UINT64_C(1) << 11),
+        word | (UINT64_C(1) << 20), word | (UINT64_C(1) << 23),
+        word | (UINT64_C(1) << 40), word | (UINT64_C(1) << 52),
+        word | (UINT64_C(1) << 54), word | (UINT64_C(5) << 1),
+    };
+    for (unsigned i = 0; i < sizeof(denied) / sizeof(denied[0]) + 8; i++) {
+        uint64_t bad;
+        if (i < sizeof(denied) / sizeof(denied[0])) {
+            bad = denied[i];
+        } else {
+            unsigned type = i - sizeof(denied) / sizeof(denied[0]);
+            if (type == 2 || type == 3) {
+                continue;
+            }
+            bad = (word & ~(UINT64_C(7) << 49)) | ((uint64_t)type << 49);
+        }
+        AdrenoIR3State s;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        global_init(&s, &m, f.base);
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        CHECK(adreno_ir3_step(&s, bad, 1) == ADRENO_IR3_UNSUPPORTED);
+        CHECK(!f.calls && !m.reads && !m.writes && !s.pc && !s.executed);
+        CHECK(s.fault_instruction == bad && !s.global_bytes_written);
+        for (unsigned j = 0; j < sizeof(m.data); j++) {
+            CHECK(m.data[j] == 0xa5);
+        }
+    }
+
+    static const struct {
+        uint64_t word;
+        unsigned full, half;
+        bool merged;
+    } cases[] = {
+        { UINT64_C(0xc024040700675100), 1, 0, true }, /* half7 valid, half8 outside. */
+        { UINT64_C(0xc024040300675100), 1, 1, false }, /* half3 valid, half4 outside. */
+        { UINT64_C(0xc02404bf00675100), 48, 48, true }, /* half191 then shared boundary. */
+        { UINT64_C(0xc02404c000674100), 48, 48, true }, /* No half shared data. */
+        { UINT64_C(0xc02404f400674100), 48, 48, true }, /* a0 is not payload. */
+        { UINT64_C(0xc02404f800674100), 48, 48, true }, /* p0 is not payload. */
+        { UINT64_C(0xc0240405f8674100), 48, 48, true }, /* p0 is not coordinate. */
+        { UINT64_C(0xc0240405f4674100), 48, 48, true }, /* a0 is not coordinate. */
+        { UINT64_C(0xc024040504674100), 1, 0, true }, /* Full4 outside full footprint. */
+    };
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        AdrenoIR3State s, before, after;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        uint32_t shared[ADRENO_IR3_SHARED_DWORDS] = { 0 };
+        global_init(&s, &m, f.base);
+        s.merged_regs = cases[i].merged;
+        CHECK(adreno_ir3_configure_registers(&s, cases[i].full, cases[i].half));
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        s.shared_registers = shared;
+        s.shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+        memcpy(&before, &s, sizeof(before));
+        CHECK(adreno_ir3_step(&s, cases[i].word, 1) == ADRENO_IR3_BAD_REGISTER);
+        CHECK(!f.calls && !m.reads && !m.writes && !s.pc && !s.executed);
+        memcpy(&after, &s, sizeof(after));
+        after.status = before.status;
+        after.fault_instruction = before.fault_instruction;
+        CHECK(!memcmp(&before, &after, sizeof(before)));
+    }
+
+    for (unsigned merged = 0; merged < 2; merged++) {
+        AdrenoIR3State s;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        global_init(&s, &m, f.base);
+        s.merged_regs = merged;
+        CHECK(adreno_ir3_configure_registers(&s, 48, 48));
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        s.r[0] = 1;
+        for (unsigned i = 0; i < 4; i++) {
+            CHECK(adreno_ir3_reg_write(&s, 188 + i, true, 0xa100 + i));
+        }
+        single(&s, UINT64_C(0xc02404bc00677100));
+        CHECK(f.offset == 2 && f.bytes == 8 && m.writes == 1 && f.calls == 1);
+        CHECK(!memcmp(m.data + 2, "\x00\xa1\x01\xa1\x02\xa1\x03\xa1", 8));
+        CHECK(m.data[1] == 0xa5 && m.data[10] == 0xa5);
+    }
+    passed++;
+}
+
+static bool stib_u16_overreported_write(void *opaque, uint64_t va,
+    const void *data, size_t bytes, size_t *completed)
+{
+    GlobalMemory *m = opaque;
+    (void)data;
+    m->writes++;
+    m->last_va = va;
+    m->last_bytes = bytes;
+    *completed = bytes + 1;
+    return true;
+}
+
+static bool stib_u16_short_success(void *opaque, uint64_t va,
+    const void *data, size_t bytes, size_t *completed)
+{
+    global_write(opaque, va, data, bytes, completed);
+    return true; /* Actual denied fourth byte still leaves a three-byte prefix. */
+}
+
+static bool stib_u16_full_failure(void *opaque, uint64_t va,
+    const void *data, size_t bytes, size_t *completed)
+{
+    global_write(opaque, va, data, bytes, completed);
+    return false; /* Failure does not imply that the owner wrote zero bytes. */
+}
+
+static void bindless_stib_u16_owner_failures(void)
+{
+    static const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    static const AdrenoIR3GlobalOps no_write = { .read = global_read };
+    static const AdrenoIR3GlobalOps over = { .write = stib_u16_overreported_write };
+    static const AdrenoIR3GlobalOps short_ok = { .write = stib_u16_short_success };
+    static const AdrenoIR3GlobalOps full_bad = { .write = stib_u16_full_failure };
+    const uint64_t word = UINT64_C(0xc024040510675100);
+    const AdrenoIR3Status wanted[] = {
+        ADRENO_IR3_GLOBAL_FAULT, ADRENO_IR3_GLOBAL_FAULT,
+        ADRENO_IR3_GLOBAL_FAULT, ADRENO_IR3_GLOBAL_FAULT,
+        ADRENO_IR3_GLOBAL_FAULT, ADRENO_IR3_BAD_MEMORY,
+        ADRENO_IR3_BACKEND_FAULT, ADRENO_IR3_BACKEND_FAULT,
+        ADRENO_IR3_BACKEND_FAULT, ADRENO_IR3_BAD_MEMORY,
+        ADRENO_IR3_GLOBAL_FAULT, ADRENO_IR3_GLOBAL_FAULT,
+        ADRENO_IR3_GLOBAL_FAULT,
+    };
+    for (unsigned mode = 0; mode < sizeof(wanted) / sizeof(wanted[0]); mode++) {
+        AdrenoIR3State s, before, after;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        global_init(&s, &m, f.base);
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        s.r[16] = 4;
+        CHECK(adreno_ir3_reg_write(&s, 5, true, 0x1234));
+        CHECK(adreno_ir3_reg_write(&s, 6, true, 0x8000));
+        switch (mode) {
+        case 0: s.ibo_ops = NULL; break;
+        case 1: s.ibo_ops = &load_ibo; break;
+        case 2: s.global_ops = NULL; break;
+        case 3: s.global_ops = &no_write; break;
+        case 4: f.status = ADRENO_IR3_GLOBAL_FAULT; break;
+        case 5: f.status = ADRENO_IR3_BAD_MEMORY; break;
+        case 6: f.status = ADRENO_IR3_END; break;
+        case 7: f.status = ADRENO_IR3_WAIT_BARRIER; break;
+        case 8: f.status = ADRENO_IR3_WAIT_SCALAR; break;
+        case 9: f.base = UINT64_MAX - 9; break;
+        case 10: s.global_ops = &over; break;
+        case 11: s.global_ops = &short_ok; m.permissions[11] = 1; break;
+        case 12: s.global_ops = &full_bad; break;
+        }
+        memcpy(&before, &s, sizeof(before));
+        CHECK(adreno_ir3_step(&s, word, 1) == wanted[mode]);
+        unsigned prefix = mode == 11 ? 3 : mode == 12 ? 4 : 0;
+        CHECK(f.calls == (mode >= 2) && m.writes == (mode >= 10) && !m.reads);
+        CHECK(!s.pc && !s.executed && !s.global_store_instructions);
+        CHECK(s.global_bytes_written == prefix && s.global_fault_bytes_completed == prefix);
+        CHECK(s.global_fault_write == (mode >= 2));
+        CHECK(s.global_fault_address ==
+              (mode < 2 ? 0 : f.base + 8 + (mode == 11 ? 3 : 0)));
+        static const uint8_t bytes[] = { 0x34, 0x12, 0x00, 0x80 };
+        for (unsigned i = 0; i < sizeof(m.data); i++) {
+            CHECK(m.data[i] == (i >= 8 && i < 8 + prefix ? bytes[i - 8] : 0xa5));
+        }
+        memcpy(&after, &s, sizeof(after));
+        after.status = before.status;
+        after.fault_instruction = before.fault_instruction;
+        after.global_bytes_written = before.global_bytes_written;
+        after.global_fault_address = before.global_fault_address;
+        after.global_fault_bytes_completed = before.global_fault_bytes_completed;
+        after.global_fault_write = before.global_fault_write;
+        CHECK(!memcmp(&before, &after, sizeof(before)));
+        CHECK(adreno_ir3_step(&s, word, 1) == wanted[mode]);
+        CHECK(f.calls == (mode >= 2) && m.writes == (mode >= 10));
+    }
+    passed++;
+}
+
+static void bindless_stib_u16_prefix_commit(void)
+{
+    static const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    static const uint16_t values[] = { 0x1234, 0x8000, 0xffff, 0x00ab };
+    static const uint8_t wanted[] = { 0x34, 0x12, 0x00, 0x80, 0xff, 0xff, 0xab, 0x00 };
+    const uint64_t word = UINT64_C(0xc024040510677100);
+    for (unsigned prefix = 0; prefix <= 8; prefix++) {
+        AdrenoIR3State s;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        global_init(&s, &m, f.base);
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        s.r[0] = 0;
+        s.r[3] = 0xdecafbad;
+        CHECK(adreno_ir3_step(&s, UINT64_C(0xc026000300674100), 3) ==
+              ADRENO_IR3_RUNNING); /* Earlier U32 store remains committed. */
+        CHECK(s.global_bytes_written == 4 && s.global_store_instructions == 1);
+        s.r[16] = 4;
+        for (unsigned i = 0; i < 4; i++) {
+            CHECK(adreno_ir3_reg_write(&s, 5 + i, true, values[i]));
+        }
+        uint32_t before_r[ADRENO_IR3_GPRS];
+        uint16_t before_h[ADRENO_IR3_GPRS];
+        memcpy(before_r, s.r, sizeof(before_r));
+        memcpy(before_h, s.h, sizeof(before_h));
+        f.calls = 0;
+        if (prefix < 8) {
+            m.permissions[8 + prefix] = 1;
+        }
+        AdrenoIR3Status status = prefix < 8 ? ADRENO_IR3_GLOBAL_FAULT : ADRENO_IR3_RUNNING;
+        CHECK(adreno_ir3_step(&s, word, 3) == status);
+        CHECK(f.calls == 1 && m.writes == 2 && !m.reads);
+        CHECK(f.offset == 8 && f.bytes == 8 && m.last_bytes == 8);
+        CHECK(s.global_bytes_written == 4 + prefix);
+        CHECK(s.global_store_instructions == (prefix == 8 ? 2 : 1));
+        CHECK(s.pc == (prefix == 8 ? 2 : 1) && s.executed == s.pc);
+        CHECK(!memcmp(s.r, before_r, sizeof(before_r)));
+        CHECK(!memcmp(s.h, before_h, sizeof(before_h)));
+        CHECK(!memcmp(m.data, "\xad\xfb\xca\xde", 4));
+        for (unsigned i = 4; i < sizeof(m.data); i++) {
+            CHECK(m.data[i] == (i >= 8 && i < 8 + prefix ? wanted[i - 8] : 0xa5));
+        }
+        if (prefix < 8) {
+            CHECK(s.global_fault_address == f.base + 8 + prefix && s.global_fault_write);
+            CHECK(s.global_fault_bytes_completed == prefix && s.fault_instruction == word);
+            CHECK(adreno_ir3_step(&s, word, 3) == status);
+            CHECK(f.calls == 1 && m.writes == 2); /* No retry after the fault. */
+        } else {
+            CHECK(!s.global_fault_address && !s.global_fault_write &&
+                  !s.global_fault_bytes_completed);
+        }
+    }
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -1510,6 +1861,10 @@ int main(void)
     bindless_ldib_register_boundaries();
     bindless_ldib_encoding_scope();
     bindless_ldib_read_failure_atomicity();
+    bindless_stib_u16_vectors_and_banks();
+    bindless_stib_u16_scope_and_registers();
+    bindless_stib_u16_owner_failures();
+    bindless_stib_u16_prefix_commit();
     printf("IR3 native execution: %u groups passed; original A6xx words, "
            "register results, bounded faults, no renderer claim\n", passed);
     return 0;

@@ -1142,6 +1142,213 @@ static void bindless_buffer_read_fault_prefix(void)
     passed++;
 }
 
+
+/* U16 STIB uses the existing byte-range resolver, with no new descriptor forms. */
+static void bindless_half_store_views(void)
+{
+    static const uint64_t stores[] = {
+        UINT64_C(0xc024000500674100), UINT64_C(0xc024000500675100),
+        UINT64_C(0xc024000500676100), UINT64_C(0xc024000500677100),
+    }; /* half5..8 and full0 occupy different merged storage. */
+    static const uint16_t values[] = { 0x1234, 0x8000, 0xffff, 0x00ab };
+    static const uint8_t wanted[] = { 0x34, 0x12, 0x00, 0x80, 0xff, 0xff, 0xab, 0x00 };
+    const uint32_t one[] = { 1, 1, 1 };
+    for (unsigned merged = 0; merged < 2; merged++) {
+        for (unsigned format = 0; format < 2; format++) {
+            for (unsigned n = 1; n <= 4; n++) {
+                Fixture *f = fixture();
+                shape(f, one, one, 1);
+                const uint64_t code[] = { stores[n - 1], END };
+                program(f, code, 2);
+                wr(f, ADRENO_SP_CS_CTRL0, merged ? 0x80001000 : 0x1010);
+                wr(f, ADRENO_SP_HLSQ_CS_CNTL0, 0xfcfcfcfc);
+                /* R16: start=6 bytes, size=14; R32: start=8, size=12/16. */
+                ldib_buffer_descriptor(f, format ? 0x4b : 0x18, format ? 2 : 3,
+                                       format ? (n == 3 ? 3 : 4) : 7);
+                memset(f->data_permissions, 1, 64);
+                memset(f->data_permissions + 64, 2, 64); /* C owner write-only. */
+                AdrenoIR3State *s = &f->group[0].fibers[0];
+                adreno_ir3_init(s, NULL, 0, merged);
+                s->r[0] = 3;
+                s->r[5] = 0xf00dbeef;
+                for (unsigned i = 0; i < 4; i++) {
+                    CHECK(adreno_ir3_reg_write(s, 5 + i, true, values[i]));
+                }
+                uint32_t before_r[ADRENO_IR3_GPRS];
+                uint16_t before_h[ADRENO_IR3_GPRS];
+                uint8_t descriptor[64];
+                memcpy(before_r, s->r, sizeof(before_r));
+                memcpy(before_h, s->h, sizeof(before_h));
+                memcpy(descriptor, f->data_memory, sizeof(descriptor));
+                AdrenoSPResult r;
+                CHECK(dispatch(f, &r) == ADRENO_SP_COMPLETE);
+                unsigned start = format ? 78 : 76; /* Descriptor start + full0*2. */
+                CHECK(r.config.merged_regs == !!merged && r.instructions == 2);
+                CHECK(r.groups_completed == 1 && r.invocations_completed == 1);
+                CHECK(f->finishes == 1 && f->data_reads == 1 && f->data_writes == 1);
+                CHECK(r.global_stores == 1 && r.global_bytes_written == n * 2);
+                CHECK(!r.global_loads && !r.global_bytes_read && !r.local_stores &&
+                      !r.local_bytes_written && !r.barriers);
+                CHECK(!memcmp(descriptor, f->data_memory, sizeof(descriptor)));
+                for (unsigned i = 64; i < sizeof(f->data_memory); i++) {
+                    CHECK(f->data_memory[i] ==
+                          (i >= start && i < start + n * 2 ? wanted[i - start] : 0xa5));
+                }
+                CHECK(!memcmp(s->r, before_r, sizeof(before_r)));
+                CHECK(!memcmp(s->h, before_h, sizeof(before_h)));
+                CHECK(!s->ibo_ops && !s->global_ops && !s->ibo_opaque && !s->global_opaque);
+                destroy(f);
+            }
+        }
+    }
+    passed++;
+}
+
+static void bindless_half_store_descriptor_and_write_faults(void)
+{
+    static const uint16_t values[] = { 0x1234, 0x8000, 0xffff, 0x00ab };
+    static const uint8_t wanted[] = { 0x34, 0x12, 0x00, 0x80, 0xff, 0xff, 0xab, 0x00 };
+    const uint32_t one[] = { 1, 1, 1 };
+    const uint64_t code[] = { UINT64_C(0xc024000500677100), END };
+    for (unsigned mode = 0; mode < 9; mode++) {
+        Fixture *f = fixture();
+        shape(f, one, one, 1);
+        program(f, code, 2);
+        wr(f, ADRENO_SP_HLSQ_CS_CNTL0, 0xfcfcfcfc);
+        ldib_buffer_descriptor(f, 0x18, 3, 7); /* Eight bytes at DATA_VA+76 fit exactly. */
+        AdrenoIR3State *s = &f->group[0].fibers[0];
+        adreno_ir3_init(s, NULL, 0, true);
+        s->r[0] = 3;
+        for (unsigned i = 0; i < 4; i++) {
+            CHECK(adreno_ir3_reg_write(s, 5 + i, true, values[i]));
+        }
+        AdrenoIR3Status status = ADRENO_IR3_GLOBAL_FAULT;
+        uint64_t address = DATA_VA;
+        bool write = false;
+        unsigned prefix = 0;
+        switch (mode) {
+        case 0: ldib_put_word(f, 24, 1); status = ADRENO_IR3_UNSUPPORTED; break;
+        case 1:
+            ldib_put_word(f, 0, (0x19U << 22) | 0xa880);
+            status = ADRENO_IR3_UNSUPPORTED;
+            break;
+        case 2: ldib_put_word(f, 4, 6); status = ADRENO_IR3_BAD_MEMORY; break;
+        case 3: ldib_put_word(f, 4, 0); status = ADRENO_IR3_BAD_MEMORY; break;
+        case 4: f->data_permissions[20] = 0; break;
+        case 5: f->data_permissions[76] = 1; break;
+        case 6: f->data_permissions[79] = 1; prefix = 3; break;
+        case 7: f->report_data_read_permission = false; break;
+        case 8:
+            wr(f, ADRENO_SP_CS_CTRL0, 0x80000080); /* half5..7 fit, half8 does not. */
+            status = ADRENO_IR3_BAD_REGISTER;
+            address = 0;
+            break;
+        }
+        if (mode == 2 || mode == 3 || mode == 5 || mode == 6) {
+            write = true;
+            address = DATA_VA + 76 + prefix;
+        }
+        uint8_t original[sizeof(f->data_memory)];
+        uint32_t before_r[ADRENO_IR3_GPRS];
+        memcpy(original, f->data_memory, sizeof(original));
+        memcpy(before_r, s->r, sizeof(before_r));
+        AdrenoSPResult r;
+        CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == status && r.fault_pc == 0 && r.fault_instruction == code[0]);
+        CHECK(r.fault_address == address && r.fault_write == write);
+        CHECK(r.fault_bytes_completed == prefix && r.global_bytes_written == prefix);
+        CHECK(!r.instructions && !r.global_stores && !r.global_loads && !r.global_bytes_read);
+        CHECK(!r.groups_completed && !r.invocations_completed && f->finishes == 1);
+        CHECK(f->data_reads == (mode != 8) && f->data_writes == (mode == 5 || mode == 6));
+        CHECK(!memcmp(s->r, before_r, sizeof(before_r)));
+        for (unsigned i = 0; i < sizeof(f->data_memory); i++) {
+            CHECK(f->data_memory[i] ==
+                  (i >= 76 && i < 76 + prefix ? wanted[i - 76] : original[i]));
+        }
+        CHECK(!s->ibo_ops && !s->global_ops && !f->group[0].completed);
+        destroy(f);
+    }
+    passed++;
+}
+
+static void bindless_half_store_composed_group_prefix(void)
+{
+    const uint32_t one[] = { 1, 1, 1 }, two[] = { 2, 1, 1 };
+    static const uint64_t code[] = {
+        UINT64_C(0x200cc004000000d4), /* mov.u32 r1.x,r53.x: group */
+        UINT64_C(0x5610000420040004), /* mul.u24 r1.x,r1.x,4: DWORD input coordinate */
+        UINT64_C(0xc02600080461b100), /* ldib.b.untyped.1d.u32.4 r2.x,r1.x,0 */
+        UINT64_C(0x4210000820010008), /* add.u r2.x,r2.x,1: first component only */
+        UINT64_C(0x200c801800000008), /* cov.u32u16 hr6.x,r2.x */
+        UINT64_C(0x200c801900000009), /* cov.u32u16 hr6.y,r2.y */
+        UINT64_C(0x200c801a0000000a), /* cov.u32u16 hr6.z,r2.z */
+        UINT64_C(0x200c801b0000000b), /* cov.u32u16 hr6.w,r2.w */
+        UINT64_C(0x4210000420100004), /* add.u r1.x,r1.x,16: halfword output coordinate */
+        UINT64_C(0xc024001804677100), /* stib.b.untyped.1d.u16.4 hr6.x,r1.x,0 */
+        END,
+    };
+    static const uint8_t wanted[] = {
+        0x41, 0x33, 0x51, 0x33, 0x62, 0x33, 0x73, 0x33,
+        0x85, 0x33, 0x95, 0x33, 0xa6, 0x33, 0xb7, 0x33,
+    };
+    for (unsigned mode = 0; mode < 4; mode++) {
+        Fixture *f = fixture();
+        shape(f, one, two, 1);
+        program(f, code, sizeof(code) / sizeof(code[0]));
+        ldib_buffer_descriptor(f, 0x4b, 0, 16);
+        for (unsigned i = 0; i < 8; i++) {
+            ldib_put_word(f, 64 + i * 4, 0x11223340 + i * 0x11);
+        }
+        memset(f->data_permissions, 1, 96);
+        memset(f->data_permissions + 96, 2, 32);
+        unsigned prefix = mode == 0 ? 8 : mode == 1 ? 0 : mode == 2 ? 3 : 4;
+        if (mode) {
+            f->data_permissions[104 + prefix] = 1;
+        }
+        uint8_t original[96];
+        memcpy(original, f->data_memory, sizeof(original));
+        AdrenoSPResult r;
+        CHECK(dispatch(f, &r) == (mode ? ADRENO_SP_IR3_FAULT : ADRENO_SP_COMPLETE));
+        CHECK(r.groups_started == 2 && r.invocations_started == 2 && f->finishes == 2);
+        CHECK(r.groups_completed == (mode ? 1 : 2) && r.invocations_completed == r.groups_completed);
+        CHECK(r.instructions == (mode ? 20 : 22));
+        CHECK(r.global_loads == 2 && r.global_bytes_read == 32);
+        CHECK(r.global_stores == (mode ? 1 : 2) && r.global_bytes_written == 8 + prefix);
+        CHECK(f->data_reads == 6 && f->data_writes == 2);
+        CHECK(!memcmp(f->data_memory, original, sizeof(original)));
+        CHECK(!memcmp(f->data_memory + 96, wanted, 8 + prefix));
+        for (unsigned i = 104 + prefix; i < sizeof(f->data_memory); i++) {
+            CHECK(f->data_memory[i] == 0xa5);
+        }
+        for (unsigned g = 0; g < 2; g++) {
+            const AdrenoIR3State *s = &f->group[g].fibers[0];
+            /* half24..27 are r12/r13; full4 and load results r8..11 survive. */
+            CHECK(s->r[4] == 16 + g * 4);
+            CHECK(s->r[8] == 0x11223341 + g * 0x44);
+            CHECK(s->r[9] == 0x11223351 + g * 0x44);
+            CHECK(s->r[10] == 0x11223362 + g * 0x44);
+            CHECK(s->r[11] == 0x11223373 + g * 0x44);
+            CHECK(s->r[12] == (g ? 0x33953385 : 0x33513341));
+            CHECK(s->r[13] == (g ? 0x33b733a6 : 0x33733362));
+            CHECK(!s->ibo_ops && !s->global_ops && !s->ibo_opaque && !s->global_opaque);
+        }
+        if (mode) {
+            AdrenoIR3State *s = &f->group[1].fibers[0];
+            CHECK(r.ir3_status == ADRENO_IR3_GLOBAL_FAULT && r.fault_group[0] == 1);
+            CHECK(r.fault_fiber == 0 && r.fault_pc == 9 && r.fault_instruction == code[9]);
+            CHECK(r.fault_write && r.fault_address == DATA_VA + 104 + prefix);
+            CHECK(r.fault_bytes_completed == prefix && s->pc == 9 && s->executed == 9);
+            CHECK(!s->global_store_instructions && s->global_bytes_written == prefix);
+            CHECK(!f->group[1].completed);
+            CHECK(adreno_ir3_step(s, code[9], sizeof(code) / sizeof(code[0])) ==
+                  ADRENO_IR3_GLOBAL_FAULT);
+            CHECK(f->data_reads == 6 && f->data_writes == 2);
+        }
+        destroy(f);
+    }
+    passed++;
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 1 || argc == 2);
@@ -1162,6 +1369,9 @@ int main(int argc, char **argv)
     bindless_buffer_load_dispatch();
     bindless_buffer_load_scope_and_store_contract();
     bindless_buffer_read_fault_prefix();
+    bindless_half_store_views();
+    bindless_half_store_descriptor_and_write_faults();
+    bindless_half_store_composed_group_prefix();
     if (argc == 2) {
         original_zap(argv[1]);
     }
