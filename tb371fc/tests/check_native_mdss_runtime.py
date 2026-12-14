@@ -66,7 +66,7 @@ def main():
             (memory_fixture_path, {
                 "bytes": 43761, "sha256": "bf09df04eb6b302a59f7152d7801ec1873afb69389d861b5a947477ffa6971a2"}),
             (extract_fixture_path, {
-                "bytes": 36914, "sha256": "876ca38113e9116d8d864169eacbc7f3bd80c46cb4d4d359028eed1ddf0c5564"})):
+                "bytes": 36914, "sha256": "d8f1921aaca75aff53a1fb301ff78cec6de659157e7f16b201989371931ff89b"})):
         helper.require(helper.identity(path) == expected, "Reviewed memory authored fixture source differs")
     memory_fixtures = helper.import_pinned_module("memory_runtime_input_fixtures", memory_fixture_path)
     extract_fixtures = helper.import_pinned_module("memory_runtime_extract_fixtures", extract_fixture_path)
@@ -3285,6 +3285,246 @@ def main():
             self.assertEqual(f.fd_roles(), self.initial_fds)
 
 
+        def strict_failure_fixture(self):
+            # Reuse the owned full prepare/build/launch setup. Its generic error
+            # must still fail the original pre/post gate before this new path.
+            self.test_venus_whole_finish_keeps_seven_children_before_original_strict_failure()
+            f = self.f
+            cpu = fixtures.usb.cpu
+            retained = cpu.existing.ConsumerAcceptanceTests("runTest")
+            retained.setUp()
+            self.addCleanup(retained.doCleanups)
+            self.legacy_serial = retained._adc5_28_serial().encode("ascii") + b"\n"
+            self.tsens_serial = cpu.tsens.serial_fixture().encode("ascii") + b"\n"
+            self.cpu_serial = cpu.serial_fixture().encode("ascii")
+            self.original_native_serial = self.owned.serial
+            memory_marker = b"TB371FC_L3_ICC_MEMORY_HEX_V1 "
+            def full_serial(build, *, module_error=None, pending=None):
+                raw = self.original_native_serial(build, module_error=module_error, pending=pending)
+                lines = raw.splitlines(keepends=True)
+                self.assertEqual(lines[0], b"Booting Linux on physical CPU 0x0000000000\n")
+                self.assertTrue(lines[1].startswith(b"Linux version " + helper.BUNDLE_RELEASE.encode("ascii") + b" "))
+                self.assertEqual(lines[2], (consumer.MARKER + "step=pid1 actual=1 expected=1\n").encode("ascii"))
+                # The old 184 fixture already supplies exactly this PID1 row.
+                raw = b"".join(lines[:2] + lines[3:])
+                at = raw.index(memory_marker)
+                self.assertTrue(at == 0 or raw[at - 1:at] == b"\n")
+                return (self.legacy_serial + self.tsens_serial + raw[:at] +
+                        self.cpu_serial + raw[at:])
+            f.stack.enter_context(patch.object(self.owned, "serial", side_effect=full_serial))
+            dt = copy.deepcopy(f.build["dt_contract"])
+            dt["tsens_reference"] = consumer.check_tsens_dtb(cpu.tsens.dt_nodes(), cpu.tsens.strings)
+            dt["cpufreq_reference"] = consumer.check_cpufreq_dtb(cpu.dt_nodes(), cpu.strings)
+            for record in (f.build, f.launch, f.run):
+                record["dt_contract"] = copy.deepcopy(dt)
+            for record in (f.launch, f.run):
+                record["pdc_trace_file_limit_bytes"] = consumer.PDC_TRACE_MAX_BYTES
+            prefix = ("\n".join(retained._combined_llcc_trace().splitlines()[:-1]) + "\n" +
+                      "\n".join(retained._adc5_multi_trace(
+                          revision_counts={0: 3, 2: 4, 4: 3}).splitlines()[:-1]) + "\n" +
+                      "\n".join(cpu.tsens.trace_fixture().splitlines()[:-1]) + "\n").encode("ascii")
+            cpu_trace = cpu.trace_fixture()
+            good_vote = cpu.mmio("write", 0x18590320, 1, "qcom-devfreq-fw-performance", 0).encode("ascii")
+            bad_vote = cpu.mmio("write", 0x18590320, 3, "qcom-devfreq-fw-performance", 0).encode("ascii")
+            self.assertEqual(cpu_trace.count(good_vote), 1)
+            self.passing_trace = prefix + cpu_trace
+            self.strict_trace = prefix + cpu_trace.replace(good_vote, bad_vote, 1)
+            self.strict_trace_path = f.out / "guest/pdc-mmio.log"
+            self.strict_message = None
+            self.retain_strict_failure()
+
+        def retain_strict_failure(self, *, establish=True):
+            f = self.f
+            self.refresh()
+            self.strict_trace_path.write_bytes(self.strict_trace)
+            if establish:
+                # Real old184, PDC/LLCC/ADC/TSENS and CPU55 parsers must all reach
+                # the real CPU trace failure. No successful validator is mocked.
+                with self.assertRaises(ValueError) as failure:
+                    consumer.validate_profile_run(
+                        f.serial.decode("ascii"), helper.PROFILE, self.strict_trace_path,
+                        consumer.PDC_TRACE_MAX_BYTES, trace_snapshot=self.strict_trace,
+                        tsens_configuration=f.run["tsens_reference_configuration"],
+                        tsens_dt_contract=f.run["dt_contract"]["tsens_reference"],
+                        cpufreq_dt_contract=f.run["dt_contract"]["cpufreq_reference"])
+                self.strict_message = str(failure.exception)
+                self.assertTrue(self.strict_message.startswith(
+                    "selected CPU transition lacks the derived L3 request; "
+                    "unresolved ICC sync floor is not a pass; diagnostic="))
+            self.assertIsInstance(self.strict_message, str)
+            serial_id = helper.observation(f.serial)
+            trace_id = helper.observation(self.strict_trace)
+            f.run.update(error=self.strict_message, guest_checks_completed=False,
+                         observation_snapshot_identities={"serial": serial_id, "trace": trace_id},
+                         failure_observation_artifacts={
+                             "serial": {"qualified": False, **serial_id},
+                             "trace": {"qualified": False, **trace_id}},
+                         serial={"qualified": False, **serial_id},
+                         pdc_trace_artifact={"qualified": False, **trace_id})
+            f.report.pop("original_consumer_failure", None)
+            f.report.update(passed=False, guest_executed=False)
+            f.seal()
+
+        def test_strict_l3_finish_replays_all_original_domains_and_retains_failure(self):
+            self.strict_failure_fixture()
+            f = self.f
+            actual_validator = consumer.validate_profile_run
+            with patch.object(consumer, "validate_profile_run", wraps=actual_validator) as validate:
+                with self.assertRaises(ValueError) as failure:
+                    helper.finish(f.call_args, f.report)
+            self.assertEqual(str(failure.exception), self.strict_message)
+            self.assertEqual(validate.call_count, 1)
+            self.assertEqual(validate.call_args.args[0].encode("ascii"), f.serial)
+            self.assertEqual(validate.call_args.kwargs["trace_snapshot"], self.strict_trace)
+            result = f.report["original_consumer_failure"]
+            self.assertEqual(result["message"], self.strict_message)
+            self.assertEqual(result["message_identity"], helper.raw_identity(self.strict_message.encode("ascii")))
+            self.assertTrue(result["same_observation_failure_reproduced"])
+            self.assertTrue(result["independent_raw_domain_parsers_repeated"])
+            self.assertTrue(result["final_retention_verified"])
+            self.assertNotIn("finish_verification_error", result)
+            self.assertEqual(result["observations"], f.run["observation_snapshot_identities"])
+            self.assertEqual(set(result["retained_receipts"]), {
+                "prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
+                "guest/serial.log", "guest/pdc-mmio.log", "qemu-artifact-contract.json",
+                *helper.USB_MODEL_INPUT_PATHS})
+            for key in ("passed", "qualified", "guest_checks_completed"):
+                self.assertIs(result[key], False)
+            self.assertIs(f.report["passed"], False)
+            self.assertIs(f.report["guest_executed"], True)
+            self.assertIs(f.report["source_and_artifacts_unchanged"], True)
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(f.report[key]["passed"], True)
+            f.assert_extract_complete(f.report["l3_icc_memory_snapshot_extract"])
+            self.assert_observation(f.report["native_venus_observation"])
+            self.assertEqual((f.launch["argv"], f.run["argv"]), self.initial_argv)
+            self.assertEqual(f.fd_roles(), self.initial_fds)
+
+        def test_strict_l3_handoff_rejects_changed_aliases_shared_fields_and_earlier_184_failure(self):
+            self.strict_failure_fixture()
+            f = self.f
+            original_run = copy.deepcopy(f.run)
+            mutations = (
+                lambda r: r["observation_snapshot_identities"].pop("trace"),
+                lambda r: r["serial"].update(qualified=True),
+                lambda r: r.update(pdc_trace_file_limit_bytes=consumer.PDC_TRACE_MAX_BYTES - 1),
+                lambda r: r.update(observation_artifacts_verified_unchanged=True))
+            for index, change in enumerate(mutations):
+                with self.subTest(mutation=index):
+                    f.run = copy.deepcopy(original_run)
+                    change(f.run)
+                    f.report.pop("original_consumer_failure", None)
+                    f.seal()
+                    with self.assertRaises(ValueError):
+                        helper.finish(f.call_args, f.report)
+                    result = f.report["original_consumer_failure"]
+                    self.assertFalse(result["same_observation_failure_reproduced"])
+                    self.assertFalse(result["independent_raw_domain_parsers_repeated"])
+                    self.assertFalse(result["final_retention_verified"])
+                    self.assertFalse(f.report["passed"])
+            f.run = copy.deepcopy(original_run)
+            original_legacy_serial = self.legacy_serial
+            row = (consumer.MARKER + "step=mm-unknown-register actual=30 expected=30").encode("ascii")
+            self.assertEqual(self.legacy_serial.count(row), 1)
+            self.legacy_serial = self.legacy_serial.replace(row, row.replace(b"actual=30", b"actual=31"), 1)
+            self.retain_strict_failure(establish=False)
+            actual_validator = consumer.validate_profile_run
+            with patch.object(consumer, "validate_profile_run", wraps=actual_validator) as validate:
+                with self.assertRaisesRegex(ValueError, "Retained complete validator failure differs"):
+                    helper.finish(f.call_args, f.report)
+            self.assertEqual(validate.call_count, 1)
+            result = f.report["original_consumer_failure"]
+            self.assertEqual(result["message"], self.strict_message)
+            self.assertFalse(result["same_observation_failure_reproduced"])
+            self.assertFalse(result["independent_raw_domain_parsers_repeated"])
+            self.assertFalse(result["final_retention_verified"])
+            self.assertFalse(f.report["passed"])
+            self.legacy_serial = original_legacy_serial
+            self.strict_trace = self.passing_trace
+            diagnostic = copy.deepcopy(helper.original_strict_l3_failure(original_run)["diagnostic"])
+            diagnostic["trace"] = helper.observation(self.strict_trace)
+            prefix = original_run["error"].split("diagnostic=", 1)[0] + "diagnostic="
+            self.strict_message = prefix + json.dumps(diagnostic, sort_keys=True, separators=(",", ":"))
+            self.retain_strict_failure(establish=False)
+            with patch.object(consumer, "validate_profile_run", wraps=actual_validator) as validate:
+                with self.assertRaisesRegex(ValueError, "Retained complete validator did not reproduce"):
+                    helper.finish(f.call_args, f.report)
+            self.assertEqual(validate.call_count, 1)
+            result = f.report["original_consumer_failure"]
+            self.assertFalse(result["same_observation_failure_reproduced"])
+            self.assertFalse(result["independent_raw_domain_parsers_repeated"])
+            self.assertFalse(result["final_retention_verified"])
+            self.assertFalse(f.report["passed"])
+            # A structured prefix is not an allowance for arbitrary errors,
+            # duplicate JSON, bool-as-int metadata or a different schema.
+            valid = helper.original_strict_l3_failure(original_run)
+            diagnostic = copy.deepcopy(valid["diagnostic"])
+            diagnostic["diagnostic_message_max_bytes"] = True
+            malformed = copy.deepcopy(original_run)
+            prefix = original_run["error"].split("diagnostic=", 1)[0] + "diagnostic="
+            malformed["error"] = prefix + json.dumps(diagnostic, sort_keys=True, separators=(",", ":"))
+            with self.assertRaises(ValueError):
+                helper.original_strict_l3_failure(malformed)
+            malformed["error"] = prefix + '{"schema":"wrong","schema":"tb371fc-cpufreq-l3-failed-window-v1"}'
+            with self.assertRaises(ValueError):
+                helper.original_strict_l3_failure(malformed)
+
+        def test_strict_l3_failure_survives_late_retained_file_or_orchestrator_change(self):
+            self.strict_failure_fixture()
+            f = self.f
+            actual_validator = consumer.validate_profile_run
+            actual_git = helper.git
+            orchestration = helper_path.resolve().parents[2]
+            cases = ("bytes", "missing", "orchestrator-dirty")
+            for mode in cases:
+                with self.subTest(mode=mode):
+                    self.retain_strict_failure()
+                    original_trace = self.strict_trace_path.read_bytes()
+                    dirty_checks = []
+                    def git_after_validation(path, *arguments):
+                        value = actual_git(path, *arguments)
+                        if Path(path).resolve() == orchestration and arguments == (
+                                "status", "--porcelain", "--untracked-files=no"):
+                            dirty_checks.append((str(path), arguments))
+                            return " M tb371fc/scripts/cpufreq_artifact_runtime_ci.py"
+                        return value
+                    with contextlib.ExitStack() as late:
+                        def change_after_real_failure(*arguments, **keywords):
+                            try:
+                                return actual_validator(*arguments, **keywords)
+                            except ValueError:
+                                if mode == "bytes":
+                                    self.strict_trace_path.write_bytes(original_trace + b"late owned change\n")
+                                elif mode == "missing":
+                                    self.strict_trace_path.unlink()
+                                else:
+                                    # This explicit source-status hook leaves
+                                    # the checked-out repository untouched.
+                                    late.enter_context(patch.object(helper, "git", side_effect=git_after_validation))
+                                raise
+                        try:
+                            with patch.object(consumer, "validate_profile_run",
+                                              side_effect=change_after_real_failure):
+                                with self.assertRaises(ValueError) as failure:
+                                    helper.finish(f.call_args, f.report)
+                            self.assertEqual(str(failure.exception), self.strict_message)
+                            result = f.report["original_consumer_failure"]
+                            self.assertTrue(result["same_observation_failure_reproduced"])
+                            self.assertTrue(result["independent_raw_domain_parsers_repeated"])
+                            self.assertFalse(result["final_retention_verified"])
+                            self.assertIsInstance(result["finish_verification_error"]["type"], str)
+                            self.assertTrue(result["finish_verification_error"]["message"])
+                            self.assertFalse(f.report["passed"])
+                            if mode == "orchestrator-dirty":
+                                self.assertEqual(len(dirty_checks), 1)
+                                self.assertIn("Orchestration source changed",
+                                              result["finish_verification_error"]["message"])
+                        finally:
+                            self.strict_trace_path.write_bytes(original_trace)
+            self.assertEqual((f.launch["argv"], f.run["argv"]), self.initial_argv)
+            self.assertEqual(f.fd_roles(), self.initial_fds)
+
+
     class MdssComponentReceiptTests(unittest.TestCase):
         def fixture(self):
             # These are authored report bytes, not a process/MMIO observation.
@@ -3396,7 +3636,7 @@ def main():
                                loader.loadTestsFromTestCase(MemoryExtractRuntimeFixtures),
                                loader.loadTestsFromTestCase(VideoccRuntimeFixtures),
                                loader.loadTestsFromTestCase(NativeVenusRuntimeFixtures)))
-    helper.require(suite.countTestCases() == 61, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus fixture method inventory changed")
+    helper.require(suite.countTestCases() == 64, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
