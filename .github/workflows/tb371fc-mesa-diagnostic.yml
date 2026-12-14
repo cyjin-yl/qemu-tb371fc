@@ -222,6 +222,8 @@ jobs:
           run_case debug-desktop 650 "$PWD/diagnostic-logs/desktop.comp" --gpu=650
           run_spv_case debug-spv 650 "$PWD/diagnostic-logs/minimal.spv" main
           exe="$release_exe"
+          run_case release-tgsi 650 "$PWD/diagnostic-logs/noop.tgsi" --gpu=650
+          run_spv_case release-spv 650 "$PWD/diagnostic-logs/minimal.spv" main
           run_case baseline-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp"
           run_case long-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" --gpu=650
           run_case split-g650 650 "$source/tb371fc/fixtures/mesa-u32.comp" -g 650
