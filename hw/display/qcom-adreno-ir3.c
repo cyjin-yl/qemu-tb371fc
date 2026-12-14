@@ -395,6 +395,11 @@ static AdrenoIR3Status convert(uint32_t value, unsigned from, unsigned to,
     unsigned to_bits = type_half(to) ? 16 : 32;
     uint32_t raw = value & width_mask(type_half(from));
 
+    /* Mesa's signed 8-bit conversions use TYPE_U8 as the source encoding. */
+    if (from == U8 && (to == S16 || to == S32)) {
+        *result = (uint32_t)signed_value(value, 8) & width_mask(type_half(to));
+        return ADRENO_IR3_RUNNING;
+    }
     if (from > S32 || to > S32) {
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -549,16 +554,36 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
     unsigned form = field(word, 53, 2), repeat = field(word, 40, 2);
     unsigned round = field(word, 55, 2);
     uint32_t source = word;
+    bool signed_byte = from == U8 && (to == S16 || to == S32);
 
     if (field(word, 57, 2) || field(word, 42, 1) ||
-        from > S32 || to > S32 || form == 3) {
+        (!signed_byte && (from > S32 || to > S32)) || form == 3) {
         return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (signed_byte) {
+        if (form == 2) {
+            /* Fixed Mesa's canonical u8 literal; no mova (r) hazard form. */
+            if (source > UINT8_MAX || repeat || field(word, 43, 1) ||
+                field(word, 49, 1) || round) {
+                return ADRENO_IR3_UNSUPPORTED;
+            }
+        } else if (form || (source & 0x800) || field(word, 49, 1)) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (!form && (source & ~0x4ffU)) {
+            return ADRENO_IR3_BAD_ENCODING;
+        }
     }
     for (unsigned i = 0; i <= repeat; i++) {
         uint32_t value, result;
         int64_t index;
         AdrenoIR3Status status = ADRENO_IR3_RUNNING;
         unsigned increment = field(word, 43, 1) ? i : 0;
+        if (signed_byte &&
+            ((!form && !gpr_available(s, (source & 255) + increment, true)) ||
+             !gpr_available(s, field(word, 32, 8) + i, type_half(to)))) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
         if (form == 2) {
             value = source;
         } else if (form == 1) {
@@ -686,17 +711,44 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+/*
+ * Fixed Mesa's signed findMSB lowering uses ordinary full32 CLZ.S.
+ * Reject other source forms and the whole architectural repeat range before
+ * a shared destination can request scalar issue. Allocation faults still use
+ * the normal temporary-state commit path.
+ */
+static AdrenoIR3Status clz_s_scope(uint64_t word)
+{
+    unsigned source = field(word, 0, 16);
+    unsigned repeat = field(word, 40, 2);
+    unsigned src = (source & 255) + (field(word, 43, 1) ? repeat : 0);
+    unsigned dst = field(word, 32, 8) + repeat;
+
+    if (!field(word, 52, 1) || field(word, 46, 1) || field(word, 42, 1) ||
+        (source & 0xf800)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (source & 0x300) {
+        return ADRENO_IR3_BAD_ENCODING;
+    }
+    /* Bit 10 is LAST, not part of the ordinary GPR index. */
+    if (src >= ADRENO_IR3_GPRS || dst >= ADRENO_IR3_GPRS) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static bool cat2_unary(unsigned op)
 {
     return op == 4 || op == 6 || (op >= 9 && op <= 13) ||
-           op == 26 || op == 30 || op == 51 || op == 53 || op == 61;
+           op == 26 || op == 30 || (op >= 51 && op <= 53) || op == 61;
 }
 
 static bool cat2_supported(unsigned op)
 {
     return op <= 6 || (op >= 9 && op <= 13) ||
            (op >= 16 && op <= 26) || (op >= 28 && op <= 31) ||
-           (op >= 48 && op <= 51) || (op >= 53 && op <= 56) || op == 61;
+           (op >= 48 && op <= 56) || op == 61;
 }
 
 static AdrenoIR3Status float_result(float result, bool half, uint32_t *bits)
@@ -724,6 +776,12 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
 
     if (op == 57) {
         return bary_f(s, word);
+    }
+    if (op == 52) {
+        AdrenoIR3Status status = clz_s_scope(word);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
     }
     if (!cat2_supported(op) || field(word, 47, 1) ||
         ((op == 5 || op == 20 || op == 21) && condition > 5)) {
@@ -822,6 +880,12 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
                     result |= ((a >> j) & 1) << (bits - j - 1);
                 }
                 break;
+            case 52:
+                /* Signed findMSB searches for the first bit unlike the sign.
+                 * Zero and -1 keep the all-ones sentinel through Mesa's
+                 * CMPS.S.ge / SUB.U(31, count) / SEL.B32 lowering. */
+                a = sa < 0 ? ~a : a;
+                /* fall through */
             case 53:
                 /* ir3's ufind_msb lowering uses the zero result as -1. */
                 result = width_mask(half);
@@ -993,6 +1057,64 @@ static AdrenoIR3Status cat3_source(const AdrenoIR3State *s, unsigned encoded,
     }
 }
 
+/*
+ * A6xx alternate cat3 bitwise triops.  Bit42 is FULL here, not normal cat3 SAT.
+ * Keep this first subset in ordinary full32 GPRs; all three operands are real.
+ */
+static AdrenoIR3Status cat3_bitwise(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned op = field(word, 55, 4), repeat = field(word, 40, 2);
+    unsigned src1 = field(word, 0, 13), src2 = field(word, 47, 8);
+    unsigned src3 = field(word, 16, 13), dst = field(word, 32, 8);
+    unsigned r1 = field(word, 43, 1), r2 = field(word, 15, 1);
+    unsigned r3 = field(word, 29, 1);
+
+    if (op < 8 || op > 12 || !field(word, 42, 1) || field(word, 46, 1) ||
+        field(word, 14, 1) || field(word, 30, 1) || field(word, 31, 1) ||
+        (src1 & 0x1800) || (src3 & 0x1800)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if ((src1 | src3) & 0x300) {
+        return ADRENO_IR3_BAD_ENCODING;
+    }
+    /* LAST is a lifetime hint; exclude every special/shared register span. */
+    src1 &= 255;
+    src3 &= 255;
+    if (src1 + r1 * repeat >= ADRENO_IR3_GPRS ||
+        src2 + r2 * repeat >= ADRENO_IR3_GPRS ||
+        src3 + r3 * repeat >= ADRENO_IR3_GPRS ||
+        dst + repeat >= ADRENO_IR3_GPRS) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    for (unsigned i = 0; i <= repeat; i++) {
+        uint32_t a, b, c, result;
+        AdrenoIR3Status status = read_source(s, src1 + r1 * i, false, false, &a);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        status = read_source(s, src2 + r2 * i, false, false, &b);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        status = read_source(s, src3 + r3 * i, false, false, &c);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        switch (op) {
+        case 8: result = (b >> (a & 31)) & c; break; /* SHRM */
+        case 9: result = (b << (a & 31)) & c; break; /* SHLM */
+        case 10: result = (b >> (a & 31)) | c; break; /* SHRG */
+        case 11: result = (b << (a & 31)) | c; break; /* SHLG */
+        case 12: result = (b & a) | c; break; /* ANDG: no shift masking */
+        default: return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (!adreno_ir3_reg_write(s, dst + i, false, result)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
 {
     unsigned op = field(word, 55, 4), repeat = field(word, 40, 2);
@@ -1001,8 +1123,10 @@ static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
     unsigned kind = op == 7 ? MOD_FLOAT : op == 9 ? MOD_BITS : MOD_SIGNED;
 
     /* The bit13 alternate encoding denotes different instructions. */
-    if (field(word, 13, 1) || (op != 4 && op != 5 && op != 7 && op != 9) ||
-        (sat && op != 7)) {
+    if (field(word, 13, 1)) {
+        return cat3_bitwise(s, word);
+    }
+    if ((op != 4 && op != 5 && op != 7 && op != 9) || (sat && op != 7)) {
         return ADRENO_IR3_UNSUPPORTED;
     }
     for (unsigned i = 0; i <= repeat; i++) {
@@ -1881,6 +2005,12 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         case 0: status = cat0(&next, instruction, instruction_count); break;
         case 1: status = cat1(&next, instruction); break;
         case 2:
+            if (field(instruction, 53, 6) == 52) {
+                status = clz_s_scope(instruction);
+                if (status != ADRENO_IR3_RUNNING) {
+                    break;
+                }
+            }
             if (shared_destination(instruction)) {
                 if (!s->enable_scalar_alu) {
                     status = ADRENO_IR3_UNSUPPORTED;

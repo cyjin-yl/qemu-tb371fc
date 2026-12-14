@@ -29,6 +29,9 @@ DESCRIPTORVA, INPUTVA, DESCRIPTOR_INDEX = 0x6789A0000, 0x789AB0000, 3
 INPUT_WORDS = tuple(0x11223340 + i * 0x11 for i in range(8))
 CASES = ("readonly-inputs", "descriptor-unmapped", "payload-user-denied",
          "payload-unmapped-prefix")
+ALT_CAT3_CASES = ("alt-cat3-merged", "alt-cat3-split", "alt-cat3-half-denied")
+ALT_CAT3_INPUT_WORDS = (0x89ABCDEF, 4, 0x005500AA, 0x13579BDF,
+                       0x80000001, 31, 0x7FFFFFFE, 0x2468ACE0)
 EXTRA_SOURCES = (
     "tb371fc/tests/test_adreno_a650_ldib.py",
     "tb371fc/docs/adreno-a650-ldib.md",
@@ -66,15 +69,49 @@ def shader(output):
     return struct.pack("<16Q", *(words + (0,) * 5))
 
 
-def configuration():
+def alternate_cat3_shader(output, denied=False):
+    # Independently authored fixed-ISA fields, not captured Mesa machine code.
+    # LDIB supplies value/shift/other in full8/9/10; full16..20 hold the five
+    # results. The pointer in full12/13 advances by five DWORDs per group.
+    words = [
+        0x200CC004000000D4,  # group x -> full4
+        0x5610000420040004,  # full4 = group x * 4 DWORDs
+        0xC02606080461B100,  # descriptor3 LDIB.u32.4 -> full8..11
+        0x64040410000A2009,  # SHRM full16,full9,full8,full10
+        0x64840411000A2009,  # SHLM full17,full9,full8,full10
+        0x65040412000A2009,  # SHRG full18,full9,full8,full10
+        0x65840413000A2009,  # SHLG full19,full9,full8,full10
+        0x66040414000A2009,  # ANDG full20,full9,full8,full10
+        0x204CC00C00000000 | (output & 0xFFFFFFFF),
+        0x204CC00D00000000 | (output >> 32),
+        0x200CC00E000000D4,  # group x -> full14
+        0x5610000E2014000E,  # full14 = group x * 20 bytes
+        0x4210000C000E000C,  # add group byte offset to full12
+        0xC0C6190004800020,  # STG.u32.4 full16..19 at pointer + 0 bytes
+        0xC0C6191001800028,  # STG.u32.1 full20 at pointer + 16 bytes
+        0x0300000000000000,  # end
+    ]
+    if denied:
+        words[3] ^= 0x0000040000000000  # FULL42=0: outside this family slice.
+        require(words[3] == 0x64040010000A2009, "authored denial changed")
+    require(0 <= output <= (1 << 39) - 40 and
+            (output & 0xFFFFFFFF) <= 0xFFFFFFFF - 39,
+            "owned alternate output VA exceeds its table or low address word")
+    require(len(words) == 16, "authored alternate control-flow length changed")
+    return struct.pack("<16Q", *words)
+
+
+def configuration(merged=True):
     result = ldl_configuration()
     result.update({0xA9BB: 0x104, 0xB990: 1, 0xB991: 2,
                    0xA9E8: DESCRIPTORVA & 0xFFFFFFFF | 3,
                    0xA9E9: DESCRIPTORVA >> 32})
+    if not merged:
+        result[0xA9B0] = 0x1000
     return result
 
 
-def program():
+def program(merged=True):
     a = Afuc()
     a.emit(0x016DC093)
 
@@ -84,7 +121,7 @@ def program():
         a.imm(2, value)
         a.control(0x25, 2)
 
-    for reg, value in configuration().items():
+    for reg, value in configuration(merged).items():
         register(reg, value)
     for reg, value in ((0xB9A1, SHADERVA & 0xFFFFFFFF),
                        (0xB9A2, SHADERVA >> 32), (0xB9A0, 0x760000)):
@@ -105,7 +142,7 @@ def program():
     return raw, len(words) - 1
 
 
-def mapped_inputs(rig, mode):
+def mapped_inputs(rig, mode, input_words=INPUT_WORDS):
     # Reuse the real old 39-bit/4 KiB context and existing code/output mappings.
     # Only three additional pages and their required page-table leaves are added.
     pages, tables, cb = ldl_page_tables(rig, "success")
@@ -137,13 +174,16 @@ def mapped_inputs(rig, mode):
                              *([0] * 10))
     # The view starts 40 bytes into its aligned base and spans the page boundary.
     rig.write(pages[DESCRIPTORVA] + DESCRIPTOR_INDEX * 64, descriptor)
-    data = struct.pack("<8I", *INPUT_WORDS)
+    data = struct.pack("<8I", *input_words)
     rig.write(pages[INPUTVA] + PAGE - 24, data[:24])
     rig.write(pages[INPUTVA + PAGE], data[24:])
     return pages, tables, cb
 
 
 def run_case(qemu, out, payload, mode):
+    alt = mode in ALT_CAT3_CASES
+    merged = mode not in ("alt-cat3-split", "alt-cat3-half-denied")
+    denied = mode == "alt-cat3-half-denied"
     out.mkdir()
     result = {"name": mode, "passed": False, "checks": [], "poll_count": 0,
               "qtest_write_bus_return_observed": False,
@@ -158,14 +198,21 @@ def run_case(qemu, out, payload, mode):
         rig = EudRig(qemu, out, payload, enabled=False,
                      extra_args=("-global", "qcom-adreno-a650.sp-backend=cpu"))
         result["command"] = rig.cmd
-        deadline = time.monotonic() + 60
+        # Keep the original four 60-second windows; new cases have 10 seconds.
+        # The existing outer 300-second command includes preparation, launch,
+        # close and retention too. Local checks do not interrupt blocking calls.
+        deadline = time.monotonic() + (10 if alt else 60)
 
         def read(reg):
-            require(time.monotonic() < deadline, "case exceeded its 60-second boundary")
+            require(time.monotonic() < deadline,
+                    "case exceeded its 10-second boundary" if alt
+                    else "case exceeded its 60-second boundary")
             return rig.r(GPU + reg * 4)
 
         def write(reg, value):
-            require(time.monotonic() < deadline, "case exceeded its 60-second boundary")
+            require(time.monotonic() < deadline,
+                    "case exceeded its 10-second boundary" if alt
+                    else "case exceeded its 60-second boundary")
             rig.w(GPU + reg * 4, value)
 
         def prop(name):
@@ -176,13 +223,19 @@ def run_case(qemu, out, payload, mode):
                           0xFFFFFFFF, 0xFFFFFFFF, 0, 0])
         check("actual-smc-binds-context-2", values[0] == 0 and values[5] == 1,
               current_el=values[4] >> 2)
-        pages, tables, cb = mapped_inputs(rig, mode)
+        if alt:
+            pages, tables, cb = mapped_inputs(rig, "readonly-inputs", ALT_CAT3_INPUT_WORDS)
+        else:
+            pages, tables, cb = mapped_inputs(rig, mode)
         check("real-context-keeps-user-permissions-and-translation",
               rig.r(SMMU + 0xC00) == 2 and rig.r(SMMU + 0x800) == 0x80000000 and
               bool(rig.r(cb) & 1) and not (rig.r(SMMU) & 1) and
               rig.r(cb + 0x58) == 0x400)
         output, offset = OUTPUTVA + 64, 64
-        ir3, (afuc, wait_pc) = shader(output), program()
+        if alt:
+            ir3, (afuc, wait_pc) = alternate_cat3_shader(output, denied), program(merged)
+        else:
+            ir3, (afuc, wait_pc) = shader(output), program()
         rig.write(pages[SHADERVA], ir3)
         rig.write(pages[CODEVA], afuc)
         rig.write(pages[SHADOWVA], struct.pack("<4I", GUARD, GUARD, GUARD, GUARD))
@@ -232,8 +285,11 @@ def run_case(qemu, out, payload, mode):
                       rbbm_busy=read(0x210))
         actual = rig.read(pages[OUTPUTVA], PAGE) + rig.read(pages[OUTPUTVA + PAGE], PAGE)
         result["output"] = identity(actual)
+        if alt:
+            result["output_view_hex"] = actual[offset:offset + 40].hex()
+            result["sp_register_control"] = read(0xA9B0)
         check("real-sqe-programs-the-compute-registers",
-              all(read(reg) == value for reg, value in configuration().items()))
+              all(read(reg) == value for reg, value in configuration(merged).items()))
         check("inputs-tables-and-shadow-remain-byte-exact",
               all(rig.read(pa, PAGE) == data for pa, data in watched.items()))
         check("no-unknown-register-or-raster-cache-shortcut",
@@ -242,7 +298,53 @@ def run_case(qemu, out, payload, mode):
         expected = bytearray([0xA5] * (2 * PAGE))
         values = (0x11223341, 0x11223351, 0x11223362, 0x11223373,
                   0x11223385, 0x11223395, 0x112233A6, 0x112233B7)
-        if mode == "readonly-inputs":
+        if alt:
+            if not denied:
+                # Independent little-endian reference, in SHRM/SHLM/SHRG/SHLG/ANDG
+                # order for each group. Check the complete two-page output too.
+                expected[offset:offset + 40] = bytes.fromhex(
+                    "8a001000a0001400febcdf08fadefd9aae005500"
+                    "0000000000000000ffffff7ffeffffffffffff7f")
+                check("all-five-bitwise-results-and-both-output-page-guards",
+                      actual == expected)
+                check("two-real-workgroups-execute-five-triops-and-two-stores",
+                      counters["sp-dispatches"] == 1 and counters["sp-invocations"] == 2 and
+                      counters["sp-instructions"] == 32 and
+                      counters["sp-global-bytes-read"] == 32 and
+                      counters["sp-global-bytes-written"] == 40)
+                check("alternate-success-has-no-dma-or-sp-fault",
+                      counters["sp-faults"] == 0 and counters["dma-faults"] == 0 and
+                      fault == {"fsr": 0x400, "far": 0, "fsynr0": 0})
+                check("alternate-event-sequence-finishes-at-empty-waitin",
+                      counters["firmware-pc"] == wait_pc and result["rbbm_busy"] == 0 and
+                      read(0x806) == 0 and prop("ring-words") == 0)
+                check("alternate-compute-does-not-invent-an-interrupt",
+                      result["cp_interrupt"] == 0 and result["rbbm_interrupt"] == 0)
+            else:
+                check("half-triop-denial-preserves-both-output-page-guards",
+                      actual == expected)
+                check("denial-keeps-three-prior-instructions-and-one-complete-load",
+                      counters["sp-dispatches"] == 0 and counters["sp-invocations"] == 0 and
+                      counters["sp-instructions"] == 3 and
+                      counters["sp-global-bytes-read"] == 16 and
+                      counters["sp-global-bytes-written"] == 0)
+                check("alternate-denial-has-sp-fault-with-no-dma-fault",
+                      counters["sp-faults"] == 1 and counters["dma-faults"] == 0 and
+                      fault == {"fsr": 0x400, "far": 0, "fsynr0": 0})
+                check("alternate-denial-raises-only-error-status-and-no-success-event",
+                      result["cp_interrupt"] == 0x6 and result["rbbm_interrupt"] == (1 << 9) and
+                      result["rbbm_busy"] != 0 and counters["firmware-pc"] != wait_pc)
+                before = (counters, fault, actual)
+                rig.step(1000000)
+                after_counters = {name: prop(name) for name in counters}
+                after_fault = {"fsr": rig.r(cb + 0x58),
+                               "far": struct.unpack("<Q", rig.read(cb + 0x60, 8))[0],
+                               "fsynr0": rig.r(cb + 0x68)}
+                after_output = rig.read(pages[OUTPUTVA], PAGE) + rig.read(pages[OUTPUTVA + PAGE], PAGE)
+                check("stopped-alternate-denial-does-not-replay-or-create-output",
+                      (after_counters, after_fault, after_output) == before)
+            require(time.monotonic() < deadline, "alternate case exceeded its 10-second window")
+        elif mode == "readonly-inputs":
             struct.pack_into("<8I", expected, offset, *values)
             check("readonly-r32-inputs-are-loaded-transformed-and-stored", actual == expected)
             check("two-real-workgroups-complete-with-only-successful-payload-read-counts",
@@ -328,7 +430,7 @@ def main():
         _, payload_receipt = snapshot(payload, 8192)
         report.update(sources=sources, qemu=executable, owned_mailbox=payload_receipt,
                       compile=compile_receipt)
-        for mode in CASES:
+        for mode in CASES + ALT_CAT3_CASES:
             report["cases"].append(run_case(qemu, out / mode, payload, mode))
             require(report["cases"][-1]["passed"], "owned case failed: " + mode)
         report["passed"] = True
