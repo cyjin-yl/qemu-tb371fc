@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - codex/adreno-cat3-owned-20261213-847964cc
+      - codex/adreno-cov-u8-signed-20261213-847964cc
     paths:
       - 'hw/display/qcom-adreno-ir3.c'
       - 'include/hw/display/qcom-adreno-ir3.h'
