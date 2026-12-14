@@ -1,8 +1,8 @@
-name: Full-DT native Venus V2 module observation artifact runtime
+name: Full-DT native Venus explicit firmware input runtime
 
 on:
   push:
-    branches: [codex/native-venus-v2-runtime-20261212-847964cc]
+    branches: [codex/native-venus-firmware-runtime-20261213-847964cc]
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
@@ -10,13 +10,14 @@ on:
       - 'tb371fc/tests/check_cpufreq_usb_runtime.py'
       - 'tb371fc/tests/check_native_qce_bwmon_runtime.py'
       - 'tb371fc/tests/check_native_mdss_runtime.py'
+      - 'tb371fc/docs/native-venus-firmware-runtime.md'
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: native-venus-runtime-${{ github.ref }}
+  group: native-venus-firmware-runtime-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -28,6 +29,9 @@ jobs:
     if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      # Remains off; this workflow never acquires the eleven firmware files.
+      NATIVE_VENUS_FIRMWARE_INPUTS: 'false'
     steps:
       - name: Check out this orchestration source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -53,8 +57,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          # Fixed V2 Linux source/compile cohort; guest qualification remains independent.
-          ref: 52ace76cf705c8ecf2e24ef39c5a77c2ec8c56a1
+          # Fixed runtime source plus its owned host-test correction.
+          ref: 3c65dfb296c87941dc4604150ae04cfe2e211923
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
@@ -184,7 +188,14 @@ jobs:
         id: prepare
         run: |
           set -euo pipefail
+          fw_args=()
+          case "$NATIVE_VENUS_FIRMWARE_INPUTS" in
+            false) ;;
+            true) fw_args=(--native-venus-firmware-inputs --native-venus-firmware-directory "$RUNNER_TEMP/native-venus-firmware-inputs") ;;
+            *) printf '%s\n' 'Firmware input selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py prepare --native-mdss --native-videocc --native-venus --l3-icc-memory-snapshot-inputs --l3-icc-memory-snapshot-extract \
+            "${fw_args[@]}" \
             --native-qfprom-word-reference 0x40000000 \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
@@ -234,7 +245,14 @@ jobs:
           ICC_BUNDLE_SHA: ${{ steps.prepare.outputs.bundle_sha256 }}
         run: |
           set -euo pipefail
+          fw_args=()
+          case "$NATIVE_VENUS_FIRMWARE_INPUTS" in
+            false) ;;
+            true) fw_args=(--native-venus-firmware-inputs --native-venus-firmware-directory "$RUNNER_TEMP/native-venus-firmware-inputs") ;;
+            *) printf '%s\n' 'Firmware input selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
+            "${fw_args[@]}" \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
             --cpufreq-reference --ufs-reference --usb-reference --usb-synthetic-model-inputs \
             --native-qce-bwmon --native-mdss --native-videocc --native-venus --l3-icc-memory-snapshot-inputs --l3-icc-memory-snapshot-extract --native-qfprom-word-reference 0x40000000 --native-qce-smmu-sid 0x592 --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
@@ -250,7 +268,14 @@ jobs:
           QEMU_CONTRACT_SHA: ${{ steps.prepare.outputs.contract_sha256 }}
         run: |
           set -euo pipefail
+          fw_args=()
+          case "$NATIVE_VENUS_FIRMWARE_INPUTS" in
+            false) ;;
+            true) fw_args=(--native-venus-firmware-inputs --native-venus-firmware-directory "$RUNNER_TEMP/native-venus-firmware-inputs") ;;
+            *) printf '%s\n' 'Firmware input selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py run \
+            "${fw_args[@]}" \
             --qemu "$RUNNER_TEMP/cpufreq-runtime/qemu-system-aarch64" \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --qemu-contract "$RUNNER_TEMP/cpufreq-runtime/qemu-artifact-contract.json" \
@@ -266,14 +291,45 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/cpufreq-fetch"
+          fw_args=()
+          case "$NATIVE_VENUS_FIRMWARE_INPUTS" in
+            false) ;;
+            true) fw_args=(--native-venus-firmware-inputs --native-venus-firmware-directory "$RUNNER_TEMP/native-venus-firmware-inputs") ;;
+            *) printf '%s\n' 'Firmware input selector must be exactly true or false' >&2; exit 1 ;;
+          esac
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py finish --native-mdss --native-videocc --native-venus --l3-icc-memory-snapshot-inputs --l3-icc-memory-snapshot-extract \
+            "${fw_args[@]}" \
             --native-qfprom-word-reference 0x40000000 \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
             --output "$RUNNER_TEMP/cpufreq-runtime" --prepare-sha256 "$PREPARE_RECEIPT_SHA" \
             2>&1 | tee "$RUNNER_TEMP/cpufreq-fetch/finish.log"
+      - name: Stage only typed bounded public observations after firmware input retention
+        if: always() && env.NATIVE_VENUS_FIRMWARE_INPUTS == 'true'
+        id: firmware_public
+        env:
+          PREPARE_RECEIPT_SHA: ${{ steps.prepare.outputs.prepare_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py stage-public \
+            --native-mdss --native-videocc --native-venus \
+            --l3-icc-memory-snapshot-inputs --l3-icc-memory-snapshot-extract \
+            --native-qfprom-word-reference 0x40000000 \
+            --native-venus-firmware-inputs \
+            --native-venus-firmware-directory "$RUNNER_TEMP/native-venus-firmware-inputs" \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --linux-repo "$GITHUB_WORKSPACE/linux-source" \
+            --output "$RUNNER_TEMP/cpufreq-runtime" --prepare-sha256 "$PREPARE_RECEIPT_SHA"
+      - name: Upload only the completed firmware public staging directory
+        if: always() && env.NATIVE_VENUS_FIRMWARE_INPUTS == 'true' && steps.firmware_public.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-cpufreq-runtime-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: ${{ runner.temp }}/cpufreq-public/
       - name: Upload public receipts new consumer inputs and complete observations
-        if: always()
+        if: always() && env.NATIVE_VENUS_FIRMWARE_INPUTS == 'false'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: tb371fc-cpufreq-runtime-${{ github.sha }}-${{ github.run_attempt }}

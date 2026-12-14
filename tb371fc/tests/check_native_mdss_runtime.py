@@ -77,6 +77,12 @@ def main():
                    "Reviewed native Venus authored runtime fixture source differs")
     venus_runtime_fixtures = helper.import_pinned_module(
         "native_venus_owned_linux_runtime_fixtures", venus_fixture_path)
+    firmware_fixture_path = directory / "test_native_venus_firmware_inputs.py"
+    helper.require(helper.identity(firmware_fixture_path)["sha256"] ==
+                   helper.LINUX_FIRMWARE_FILES[helper.LINUX_PREFIX + firmware_fixture_path.name],
+                   "Reviewed firmware authored fixture source differs")
+    firmware_input_fixtures = helper.import_pinned_module(
+        "native_venus_firmware_outer_owned_inputs", firmware_fixture_path)
     print(json.dumps({
         "scope": "authored owned-file host contracts only",
         "helper": helper.identity(helper_path), "guard": helper.identity(guard_path),
@@ -2862,7 +2868,9 @@ def main():
             consumer.retain_native_venus(
                 f.run, original, f.out / "guest", f.inputs, f.build, f.payload,
                 self.venus_capture, f.capture, f.mdss_capture, serial_capture,
-                native_qfprom_word_reference=word, native_videocc=True)
+                native_qfprom_word_reference=word, native_videocc=True,
+                native_venus_firmware_inputs=getattr(f.call_args, "native_venus_firmware_inputs", False),
+                native_venus_firmware_directory=getattr(f.call_args, "native_venus_firmware_directory", None))
             capture = consumer.native_videocc_capture(self.v.source_root)
             self.assertTrue(consumer.retain_native_videocc(f.run, self.v.source_root, capture))
             self.assertEqual((f.launch["argv"], f.run["argv"]), self.initial_argv)
@@ -2905,7 +2913,9 @@ def main():
             prior = copy.deepcopy((f.report, f.run))
             options = {**self.OPTIONS, "native_venus": enabled,
                        "native_qfprom_word_reference":
-                           getattr(f.call_args, "native_qfprom_word_reference", None)}
+                           getattr(f.call_args, "native_qfprom_word_reference", None),
+                       "native_venus_firmware_inputs": getattr(f.call_args, "native_venus_firmware_inputs", False),
+                       "native_venus_firmware_directory": getattr(f.call_args, "native_venus_firmware_directory", None)}
             children = {}
             for kind in kinds or ("venus",):
                 if kind == "native":
@@ -2934,7 +2944,7 @@ def main():
             self.assertFalse(child["runtime_fd_inode_independently_reverified"])
             self.assertFalse(child["runtime_pass_fds_independently_observed"])
 
-        def prepare_owned(self, name, *, extra_leaf=False, changed_manifest=False):
+        def prepare_owned(self, name, *, extra_leaf=False, changed_manifest=False, firmware_inputs=False):
             import zipfile
             f = self.f
             case = f.out / name
@@ -2970,7 +2980,10 @@ def main():
                     patch.object(helper, "VENUS_BUNDLE_MANIFEST_ID", pin):
                 summary = helper.prepare_bundle(
                     args, output, report, native_mdss=True, native_videocc=True, native_venus=True,
-                    l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True)
+                    l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True,
+                    native_venus_firmware_inputs=firmware_inputs,
+                    native_venus_firmware_directory=(output.parent / helper.NATIVE_VENUS_FIRMWARE_DIRECTORY
+                                                     if firmware_inputs else None))
             return summary, report, output
 
 
@@ -3525,6 +3538,379 @@ def main():
             self.assertEqual(f.fd_roles(), self.initial_fds)
 
 
+
+    class NativeVenusFirmwareRuntimeFixtures(unittest.TestCase):
+        """Synthetic private acquisition; real outer and consumer input checks."""
+
+        def setUp(self):
+            parent = tempfile.TemporaryDirectory(prefix="tb371fc-fw-outer-owned-")
+            self.addCleanup(parent.cleanup)
+            self.parent = Path(parent.name)
+            real_temporary = tempfile.TemporaryDirectory
+            def owned_temporary(*arguments, **keywords):
+                keywords.setdefault("dir", self.parent)
+                return real_temporary(*arguments, **keywords)
+            # Keep the fixed sibling directory inside this test's owned root.
+            with patch.object(tempfile, "TemporaryDirectory", side_effect=owned_temporary):
+                self.v = NativeVenusRuntimeFixtures("runTest")
+                self.v.setUp()
+            self.addCleanup(self.v.doCleanups)
+            self.f = self.v.f
+            self.f.call_args.native_qfprom_word_reference = None
+            self.directory = self.f.out.parent / helper.NATIVE_VENUS_FIRMWARE_DIRECTORY
+            self.directory.mkdir()
+            self.synthetic, self.policy = firmware_input_fixtures.synthetic_inputs()
+            for name, raw in self.synthetic.items():
+                (self.directory / name).write_bytes(raw)
+            self.fixed_table = tuple(firmware_input_fixtures.firmware._FILES)
+            self.options = dict(native_venus_firmware_inputs=True,
+                                native_venus_firmware_directory=self.directory)
+            self.selected = False
+
+        @contextlib.contextmanager
+        def admission(self, directory):
+            with consumer._native_venus_firmware_module() as (module, loaded_sources):
+                self.assertEqual(tuple(module._FILES), self.fixed_table)
+                with module._retained_inputs(directory, self.policy) as (payloads, captured, sources):
+                    yield {"module": module, "payloads": payloads, "inputs": captured,
+                           "public_sources": sources, "loaded_sources": loaded_sources}
+                self.assertEqual(tuple(module._FILES), self.fixed_table)
+
+        @contextlib.contextmanager
+        def continuation(self):
+            # Only this private acquisition seam accepts conspicuously authored
+            # bytes. No fixed table, payload checker, parser or retainer changes.
+            with patch.object(consumer, "_native_venus_firmware_admission", side_effect=self.admission):
+                yield
+            self.assertEqual(tuple(firmware_input_fixtures.firmware._FILES), self.fixed_table)
+
+        def select(self):
+            self.assertFalse(self.selected)
+            f = self.f
+            f.call_args.native_venus_firmware_inputs = True
+            f.call_args.native_venus_firmware_directory = self.directory
+            f.before["sources"] = helper.source_snapshot(f.call_args)
+            configuration = helper.reviewed_native_venus_configuration(
+                consumer, True, native_mdss=True, native_videocc=True,
+                memory_inputs=True, memory_extract=True, firmware_inputs=True)
+            for record in (f.before, f.build, f.launch, f.run):
+                record["native_venus_configuration"] = copy.deepcopy(configuration)
+            f.before[helper.NATIVE_VENUS_FIRMWARE_SELECTION] = helper.native_venus_firmware_selection(
+                f.out, True, self.directory, native_venus=True)
+            # The full DT decoder is the same explicitly authored external
+            # boundary as the existing fixture, not a patched payload predicate.
+            f.stack.enter_context(patch.object(
+                consumer, "check_dtb", return_value=copy.deepcopy(f.build["dt_contract"])))
+            base = consumer._native_venus_payload_base(
+                f.inputs, f.build, f.pin, native_videocc=True, firmware_inputs=True)
+            baseline = (f.inputs / "initramfs.cpio.gz").read_bytes()
+            self.assertEqual(baseline, gzip.compress(base["archive"], mtime=0))
+            (f.inputs / "initramfs.cpio.gz").unlink()
+            capture = consumer._build_native_venus_firmware(f.inputs, f.build, base, self.directory)
+            for record in (f.launch, f.run):
+                for key in helper.NATIVE_VENUS_FIRMWARE_BUILD_FIELDS:
+                    record[key] = copy.deepcopy(f.build[key])
+                record["native_venus_firmware_input_capture"] = copy.deepcopy(capture)
+                record["artifacts"] = copy.deepcopy(f.build["artifacts"])
+                record["launch_artifacts"]["initramfs.cpio.gz"] = copy.deepcopy(
+                    f.build["artifacts"]["initramfs.cpio.gz"])
+            shutil.copyfile(f.inputs / "initramfs.cpio.gz",
+                            f.out / "guest/launch-artifacts/initramfs.cpio.gz")
+            self.v.refresh()
+            self.assertTrue(consumer.retain_native_venus_firmware(
+                f.run, f.inputs, f.build, f.pin, capture, firmware_directory=self.directory,
+                native_videocc=True), f.run.get("native_venus_firmware_retention"))
+            self.assertEqual((f.inputs / consumer.NATIVE_VENUS_FIRMWARE_BASELINE).read_bytes(), baseline)
+            self.assertEqual((f.launch["argv"], f.run["argv"]), self.v.initial_argv)
+            self.assertEqual(f.fd_roles(), self.v.initial_fds)
+            self.selected = True
+            f.seal()
+
+        def verify(self):
+            f = self.f
+            return helper.verify_native_venus_firmware_inputs(
+                consumer, f.out, f.before, f.build, f.launch, f.run, f.pin,
+                native_venus=True, native_videocc=True, **self.options)
+
+        def test_firmware_off_closes_fields_directory_and_extra_source_reads(self):
+            absent = SimpleNamespace()
+            self.assertEqual(helper.native_venus_firmware_options(False, None), {})
+            self.assertIsNone(helper.verify_native_venus_firmware_inputs(
+                absent, None, {}, {}, {}, {}, None))
+            for value in (0, 1, None, "true", [], {}):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    helper.native_venus_firmware_options(value, None, native_venus=True)
+            with self.assertRaises(ValueError):
+                helper.native_venus_firmware_options(False, self.directory, native_venus=True)
+            for name in (helper.NATIVE_VENUS_FIRMWARE_SELECTION,
+                         *helper.NATIVE_VENUS_FIRMWARE_BUILD_FIELDS,
+                         *helper.NATIVE_VENUS_FIRMWARE_RUNTIME_FIELDS):
+                with self.subTest(orphan=name), self.assertRaises(ValueError):
+                    helper.verify_native_venus_firmware_inputs(absent, None, {}, {name: None}, {}, {}, None)
+            actual = helper.identity
+            read_paths = []
+            def observed(path):
+                read_paths.append(Path(path))
+                return actual(path)
+            with patch.object(helper, "identity", side_effect=observed):
+                off = helper.source_snapshot(self.f.call_args)
+            self.assertEqual(off, sources)
+            self.assertFalse(any(self.f.call_args.linux_repo / path in read_paths
+                                 for path in helper.LINUX_FIRMWARE_FILES))
+            self.f.call_args.native_venus_firmware_inputs = True
+            on = helper.source_snapshot(self.f.call_args)
+            self.assertEqual(set(on["linux"]["files"]),
+                             set(helper.LINUX_FILES) | set(helper.LINUX_FIRMWARE_FILES))
+
+        def test_firmware_prepare_is_declaration_and_public_admission_rejects_synthetic(self):
+            summary, report, out = self.v.prepare_owned("firmware-prepare", firmware_inputs=True)
+            self.assertEqual(summary, self.f.bundle)
+            self.assertEqual(report[helper.NATIVE_VENUS_FIRMWARE_SELECTION]["directory"],
+                             str(out.parent / helper.NATIVE_VENUS_FIRMWARE_DIRECTORY))
+            self.assertFalse(report[helper.NATIVE_VENUS_FIRMWARE_SELECTION]["input_bytes_observed"])
+            self.assertFalse(any(key in report for key in helper.NATIVE_VENUS_FIRMWARE_BUILD_FIELDS))
+            self.assertFalse((out / "inputs/initramfs.cpio.gz").exists())
+            with self.continuation():
+                self.select()
+                verified = self.verify()
+            self.assertTrue(verified["verification_completed"])
+            with self.assertRaisesRegex(ValueError, "firmware input size differs"):
+                self.verify()
+            self.assertFalse(verified["firmware_loading_qualified"])
+            self.assertFalse(verified["pas9_qualified"])
+            self.assertFalse(verified["hfi_initialization_qualified"])
+
+        def test_firmware_all_seven_children_recheck_actual_selected_archive(self):
+            with self.continuation():
+                self.select()
+                f = self.f
+                actual = consumer.verify_native_venus_firmware_runtime_inputs
+                with patch.object(consumer, "verify_native_venus_firmware_runtime_inputs", wraps=actual) as checked:
+                    children = self.v.invoke("ufs", "usb", "native", "mdss", "memory", "venus")
+                self.assertGreaterEqual(checked.call_count, 14)
+                for name in self.v.OLD_CHILDREN:
+                    self.assertTrue(children[name]["passed"], children[name])
+                f.assert_extract_complete(children["memory"])
+                self.v.assert_observation(children["venus"])
+                current = self.verify()
+                selected = (f.inputs / "initramfs.cpio.gz").read_bytes()
+                self.assertEqual(current["selected_gzip"], helper.raw_identity(selected))
+                self.assertEqual(current["selected_newc"], helper.raw_identity(gzip.decompress(selected)))
+                self.assertNotEqual(current["selected_gzip"], current["selected_newc"])
+                self.assertEqual(set(f.build["artifacts"]),
+                                 {"Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"})
+                self.assertEqual(len(set(f.fd_roles())), 7)
+                self.assertEqual((f.launch["argv"], f.run["argv"]), self.v.initial_argv)
+                self.assertEqual(f.fd_roles(), self.v.initial_fds)
+                self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+
+        def test_firmware_phase_sources_receipts_and_gzip_newc_are_distinct(self):
+            with self.continuation():
+                self.select()
+                f = self.f
+                records = copy.deepcopy((f.before, f.build, f.launch, f.run))
+                changes = (
+                    lambda: f.before.pop(helper.NATIVE_VENUS_FIRMWARE_SELECTION),
+                    lambda: f.build.update(native_venus_firmware_input_capture={}),
+                    lambda: f.launch.update(native_venus_firmware_retention={}),
+                    lambda: f.run["native_venus_firmware_retention"].update(verification_completed=1),
+                    lambda: f.run["native_venus_firmware_sources"]["native_venus_firmware_inputs.py"].update(sha256="0" * 64),
+                    lambda: f.before["sources"]["linux"]["files"].pop(
+                        helper.LINUX_PREFIX + "native_venus_firmware_inputs.py"),
+                    lambda: f.launch["launch_artifacts"].update(
+                        {"initramfs.cpio.gz": f.build["native_venus_firmware_inputs"]["archive_identity"]}),
+                    lambda: f.run["native_venus_firmware_retention"]["inputs"].update(pas9_qualified=True),
+                )
+                for index, change in enumerate(changes):
+                    f.before, f.build, f.launch, f.run = copy.deepcopy(records)
+                    with self.subTest(change=index):
+                        change()
+                        with self.assertRaises((ValueError, KeyError, TypeError)):
+                            self.verify()
+                f.before, f.build, f.launch, f.run = copy.deepcopy(records)
+                self.assertTrue(self.verify()["verification_completed"])
+                f.launch["native_venus_firmware_input_capture"]["sources"] = {}
+                children = self.v.invoke("ufs", "usb", "native", "mdss", "memory", "venus")
+                self.assertEqual(len(children), 7)
+                for name, child in children.items():
+                    with self.subTest(child=name):
+                        self.assertFalse(child["verification_completed"])
+                        self.assertFalse(child["passed"])
+                        self.assertIn("error", child)
+                self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+
+        def test_firmware_full_archive_and_pretty_report_budgets_are_real(self):
+            with self.continuation():
+                self.select()
+                f = self.f
+                actual = consumer.verify_native_venus_firmware_runtime_inputs
+                with patch.object(helper, "NATIVE_VENUS_FIRMWARE_REPORT_MAX", 1024), \
+                        patch.object(consumer, "verify_native_venus_firmware_runtime_inputs", wraps=actual) as checked:
+                    with self.assertRaisesRegex(ValueError, "budget"):
+                        self.verify()
+                self.assertEqual(checked.call_count, 1)
+                path = f.inputs / "initramfs.cpio.gz"
+                original = path.read_bytes()
+                entries = consumer.parse_newc(gzip.decompress(original))
+                extra = consumer.append_native_payload_entries(
+                    entries, [("owned-unselected-leaf", b"SYNTHETIC EXTRA\n", 0o100644)])
+                declared = copy.deepcopy(f.build["artifacts"]["initramfs.cpio.gz"])
+                actual_check = consumer.check_native_venus_payloads
+                try:
+                    path.write_bytes(gzip.compress(extra, mtime=0))
+                    # Coherent outer gzip metadata cannot replace the complete
+                    # expected-newc reconstruction from the real admitted base.
+                    f.build["artifacts"]["initramfs.cpio.gz"] = helper.identity(path)
+                    with patch.object(consumer, "check_native_venus_payloads", wraps=actual_check) as checked:
+                        with self.assertRaisesRegex(ValueError, "selected gzip identity differs"):
+                            self.verify()
+                    self.assertEqual(checked.call_count, 1)
+                finally:
+                    path.write_bytes(original)
+                    f.build["artifacts"]["initramfs.cpio.gz"] = declared
+                # Restored bytes do not restore the original named-stat capture.
+                with self.assertRaisesRegex(ValueError, "capture"):
+                    self.verify()
+
+        def test_firmware_timeout_and_failure_serial_do_not_supply_normal_tuple(self):
+            with self.continuation():
+                self.select()
+                f = self.f
+                original_run = copy.deepcopy(f.run)
+                for mode in ("timeout", "nonzero", "missing-normal"):
+                    f.run = copy.deepcopy(original_run)
+                    if mode == "timeout":
+                        f.run["error"] = "QEMU deadline exceeded after 600 seconds; no completion accepted"
+                        f.run.pop("qemu_exit_code")
+                        f.run.pop("qemu_binary_unchanged")
+                    elif mode == "nonzero":
+                        f.run["qemu_exit_code"] = 1
+                    f.run["observation_snapshot_identities"] = {}
+                    f.run["failure_observation_artifacts"] = {
+                        "serial": {**helper.observation(f.serial), "qualified": False}}
+                    with self.subTest(mode=mode), patch.object(
+                            consumer, "validate_native_venus_log",
+                            side_effect=AssertionError("failure serial must not replace the original tuple")) as parser:
+                        self.assertFalse(consumer.retain_native_venus(
+                            f.run, None, f.out / "guest", f.inputs, f.build, f.payload,
+                            self.v.venus_capture, f.capture, f.mdss_capture, None,
+                            native_videocc=True, **self.options))
+                        child = self.v.invoke()["venus"]
+                        parser.assert_not_called()
+                    self.assertFalse(child["verification_completed"])
+                    self.assertFalse(child["diagnostic_available"])
+                    self.assertFalse(child["passed"])
+                    self.assertNotIn("observation", child)
+                    self.assertTrue(f.run["native_venus_firmware_retention"]["verification_completed"])
+
+        def test_firmware_strict_184_l3_failure_and_late_original_error_priority(self):
+            self.v.strict_failure_fixture()
+            with self.continuation():
+                self.select()
+                self.v.retain_strict_failure()
+                f = self.f
+                actual = consumer.validate_profile_run
+                with patch.object(consumer, "validate_profile_run", wraps=actual) as validator:
+                    with self.assertRaises(ValueError) as error:
+                        helper.finish(f.call_args, f.report)
+                self.assertEqual(str(error.exception), self.v.strict_message)
+                self.assertEqual(validator.call_count, 1)
+                self.assertTrue(f.report["original_consumer_failure"]["final_retention_verified"])
+                self.assertTrue(f.report["original_consumer_failure"]["independent_raw_domain_parsers_repeated"])
+                self.v.retain_strict_failure()
+                path = f.inputs / consumer.NATIVE_VENUS_FIRMWARE_BASELINE
+                baseline = path.read_bytes()
+                def late_change(*arguments, **keywords):
+                    try:
+                        return actual(*arguments, **keywords)
+                    except ValueError:
+                        path.write_bytes(baseline + b"late owned firmware-baseline change\n")
+                        raise
+                try:
+                    with patch.object(consumer, "validate_profile_run", side_effect=late_change):
+                        with self.assertRaises(ValueError) as error:
+                            helper.finish(f.call_args, f.report)
+                    self.assertEqual(str(error.exception), self.v.strict_message)
+                    failure = f.report["original_consumer_failure"]
+                    self.assertFalse(failure["final_retention_verified"])
+                    self.assertIn("finish_verification_error", failure)
+                    self.assertEqual(f.run["error"], self.v.strict_message)
+                    self.assertFalse(f.report["passed"])
+                finally:
+                    path.write_bytes(baseline)
+
+        def test_firmware_public_staging_is_allowlisted_typed_bounded_and_retained(self):
+            self.v.strict_failure_fixture()
+            with self.continuation():
+                self.select()
+                self.v.retain_strict_failure()
+                f = self.f
+                with self.assertRaises(ValueError):
+                    helper.finish(f.call_args, f.report)
+                helper.write_json(f.out / "result.json", {
+                    **f.report, "schema": "tb371fc-cpufreq-artifact-runtime-ci-v1", "phase": "finish"})
+                current = self.verify()
+                selected = (f.inputs / "initramfs.cpio.gz").read_bytes()
+                (f.out / "unselected-copy.json").write_bytes(selected)
+                target = f.out / "run.log"
+                destination = f.out.parent / helper.NATIVE_VENUS_PUBLIC_DIRECTORY
+                for raw in (selected, gzip.decompress(selected), b"\x00OWNED BINARY\n"):
+                    target.write_bytes(raw)
+                    with self.assertRaises(ValueError):
+                        helper._stage_native_venus_public_files(f.out, current, f.build)
+                    self.assertFalse(destination.exists())
+                target.unlink()
+                target.symlink_to(f.inputs / "initramfs.cpio.gz")
+                with self.assertRaises(ValueError):
+                    helper._stage_native_venus_public_files(f.out, current, f.build)
+                target.unlink()
+                target.write_text("owned finite runtime status\n")
+                with patch.object(helper, "NATIVE_VENUS_PUBLIC_TOTAL_MAX", 8):
+                    with self.assertRaises(ValueError):
+                        helper._stage_native_venus_public_files(f.out, current, f.build)
+                self.assertFalse(destination.exists())
+                # Mutate an earlier source or copy only after the actual last
+                # copy has been read back. The real complete final gate must run.
+                actual_read = helper._native_venus_public_read
+                actual_final = helper._verify_native_venus_public_staging
+                for mode in ("source", "copy"):
+                    original_serial = f.serial_path.read_bytes()
+                    changed = []
+                    def after_last_copy(path, cap):
+                        raw = actual_read(path, cap)
+                        if Path(path) == destination / "run.log" and not changed:
+                            changed.append(mode)
+                            victim = f.serial_path if mode == "source" else destination / "inputs/build.json"
+                            victim.write_bytes(victim.read_bytes() + b"\n")
+                        return raw
+                    try:
+                        with self.subTest(late=mode), \
+                                patch.object(helper, "_native_venus_public_read", side_effect=after_last_copy), \
+                                patch.object(helper, "_verify_native_venus_public_staging", wraps=actual_final) as final:
+                            with self.assertRaisesRegex(ValueError, "Public staging final " + mode + " identity differs"):
+                                helper._stage_native_venus_public_files(f.out, current, f.build)
+                        self.assertEqual(changed, [mode])
+                        self.assertEqual(final.call_count, 1)
+                    finally:
+                        f.serial_path.write_bytes(original_serial)
+                        if destination.exists():
+                            shutil.rmtree(destination)
+                originals = {path: helper.identity(path) for path in (
+                    f.inputs / "initramfs.cpio.gz", f.inputs / consumer.NATIVE_VENUS_FIRMWARE_BASELINE,
+                    f.out / "guest/launch-artifacts/initramfs.cpio.gz")}
+                result = helper.stage_public(f.call_args, {})
+                staged = result["public_staging"]
+                self.assertTrue(result["passed"])
+                self.assertFalse(result["guest_executed"])
+                self.assertFalse(staged["firmware_or_archive_bytes_published"])
+                self.assertNotIn("unselected-copy.json", staged["files"])
+                self.assertFalse((destination / "inputs/initramfs.cpio.gz").exists())
+                self.assertFalse((destination / "guest/launch-artifacts").exists())
+                self.assertEqual(originals, {path: helper.identity(path) for path in originals})
+                for name, row in staged["files"].items():
+                    self.assertEqual(helper.identity(destination / name), row["identity"])
+                self.assertLessEqual(len((destination / "staging-manifest.json").read_bytes()), 128 * 1024)
+
     class MdssComponentReceiptTests(unittest.TestCase):
         def fixture(self):
             # These are authored report bytes, not a process/MMIO observation.
@@ -3635,8 +4021,9 @@ def main():
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests),
                                loader.loadTestsFromTestCase(MemoryExtractRuntimeFixtures),
                                loader.loadTestsFromTestCase(VideoccRuntimeFixtures),
-                               loader.loadTestsFromTestCase(NativeVenusRuntimeFixtures)))
-    helper.require(suite.countTestCases() == 64, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus fixture method inventory changed")
+                               loader.loadTestsFromTestCase(NativeVenusRuntimeFixtures),
+                               loader.loadTestsFromTestCase(NativeVenusFirmwareRuntimeFixtures)))
+    helper.require(suite.countTestCases() == 72, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
