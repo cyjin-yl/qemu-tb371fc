@@ -203,7 +203,7 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
 const char *adreno_ir3_status_name(AdrenoIR3Status status);
 
 /*
- * Synchronous per-fiber cat0/1/2/3 execution and 32-bit STL with actual A6xx
+ * Synchronous per-fiber cat0/1/2/3 execution and 32-bit STL/LDL with actual A6xx
  * encodings, plus A6xx LDG/STG and LDG.A/STG.A through global_ops (1..4
  * components; 16/32-bit loads and 8/16/32-bit stores). Bindless immediate-index
  * STIB.B untyped 1D U32 stores resolve through ibo_ops and use the same real
@@ -216,6 +216,10 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status);
  * supplied here. Supported scalar cat2 operations yield WAIT_SCALAR without
  * advancing; only the explicitly bound single-wave owner can release them.
  * STL validates its whole vector before writing caller-owned local storage.
+ * LDL.{f32,u32,s32} reads 1..4 raw DWORDs from that storage using a signed
+ * byte offset. It checks the whole destination footprint and memory range
+ * before committing registers, including when its destination aliases the
+ * address. It performs no global DMA and leaves local memory unchanged.
  * Global stores retain real DMA side effects on failure. Failed global loads
  * leave all destination registers unchanged; global_fault_address identifies
  * the requested load start or the first byte after a committed store prefix.
