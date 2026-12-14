@@ -1264,6 +1264,218 @@ static void local_atomic_add_memory_failures(void)
     passed++;
 }
 
+
+/* Authored LDIB words follow the fixed Mesa XML; no production encoder is used. */
+static AdrenoIR3Status resolve_ibo_load(void *opaque, unsigned slot,
+    unsigned descriptor, uint64_t offset, size_t bytes, uint64_t *address)
+{
+    IboFixture *f = opaque;
+    f->calls++;
+    f->slot = slot;
+    f->descriptor = descriptor;
+    f->offset = offset;
+    f->bytes = bytes;
+    *address = f->base + offset;
+    return f->status;
+}
+
+static const AdrenoIR3IboOps load_ibo = { .resolve_load = resolve_ibo_load };
+
+static void bindless_ldib_vectors_and_aliases(void)
+{
+    static const uint64_t words[] = {
+        UINT64_C(0xc026000808618100), UINT64_C(0xc026000808619101),
+        UINT64_C(0xc02600080861a100), UINT64_C(0xc02600080861b101),
+    };
+    static const uint32_t wanted[] = {
+        0x12345678, 0x80000000, 0x7fc01234, 0xffffffff,
+    };
+    for (unsigned n = 0; n < 4; n++) {
+        AdrenoIR3State s;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        global_init(&s, &m, f.base);
+        memset(m.permissions, 1, sizeof(m.permissions)); /* Read-only owner RAM. */
+        memcpy(m.data + 16, "\x78\x56\x34\x12\x00\x00\x00\x80"
+                           "\x34\x12\xc0\x7f\xff\xff\xff\xff", 16);
+        s.ibo_ops = &load_ibo;
+        s.ibo_opaque = &f;
+        s.r[8] = 4; /* Coordinate aliases the first destination. */
+        s.r[12] = 0xfacefeed;
+        single(&s, words[n]);
+        CHECK(f.calls == 1 && !f.slot && !f.descriptor);
+        CHECK(f.offset == 16 && f.bytes == (n + 1) * 4);
+        CHECK(m.reads == 1 && !m.writes && m.last_va == f.base + 16);
+        CHECK(m.last_bytes == (n + 1) * 4);
+        for (unsigned i = 0; i <= n; i++) {
+            CHECK(s.r[8 + i] == wanted[i]);
+        }
+        CHECK(s.r[12] == 0xfacefeed);
+        CHECK(s.global_load_instructions == 1 && s.global_bytes_read == (n + 1) * 4);
+        CHECK(!s.global_store_instructions && !s.global_bytes_written);
+        CHECK(!s.global_fault_address && !s.global_fault_write);
+    }
+
+    AdrenoIR3State s;
+    GlobalMemory m;
+    IboFixture f = { 0 };
+    global_init(&s, &m, UINT64_C(0x3fffffffc));
+    memcpy(m.data, "\xef\xbe\xad\xde", 4);
+    s.r[8] = UINT32_MAX; /* Zero extend before multiplying by four. */
+    s.ibo_ops = &load_ibo;
+    s.ibo_opaque = &f;
+    single(&s, UINT64_C(0xc027fe0808618108)); /* slot4, descriptor255 */
+    CHECK(f.slot == 4 && f.descriptor == 255 && f.offset == UINT64_C(0x3fffffffc));
+    CHECK(m.last_va == UINT64_C(0x3fffffffc) && s.r[8] == 0xdeadbeef);
+    passed++;
+}
+
+static void bindless_ldib_register_boundaries(void)
+{
+    static const struct {
+        uint64_t word;
+        unsigned footprint, first, count;
+    } valid[] = {
+        { UINT64_C(0xc02600bf00618100), 48, 191, 1 },
+        { UINT64_C(0xc02600bc0061b100), 48, 188, 4 },
+        { UINT64_C(0xc026001c0061b100), 8, 28, 4 },
+    };
+    for (unsigned n = 0; n < sizeof(valid) / sizeof(valid[0]); n++) {
+        AdrenoIR3State s;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        global_init(&s, &m, f.base);
+        CHECK(adreno_ir3_configure_registers(&s, valid[n].footprint, 0));
+        s.r[0] = 28; /* Four-component access ends exactly at the RAM boundary. */
+        memset(m.data + 112, 0x3c, 16);
+        s.ibo_ops = &load_ibo;
+        s.ibo_opaque = &f;
+        single(&s, valid[n].word);
+        CHECK(m.last_va == f.base + 112 && m.last_bytes == valid[n].count * 4);
+        for (unsigned i = 0; i < valid[n].count; i++) {
+            CHECK(s.r[valid[n].first + i] == 0x3c3c3c3c);
+        }
+    }
+    static const struct {
+        uint64_t word;
+        unsigned footprint;
+    } invalid[] = {
+        { UINT64_C(0xc02600bf00619100), 48 }, /* r191 plus one */
+        { UINT64_C(0xc02600c000618100), 48 }, /* outside full GPR bank */
+        { UINT64_C(0xc02600f800618100), 48 }, /* predicate destination */
+        { UINT64_C(0xc026001c0061b100), 7 },  /* configured footprint */
+        { UINT64_C(0xc026000820618100), 8 },  /* coordinate beyond footprint */
+        { UINT64_C(0xc0260008d4618100), 48 }, /* shared coordinate excluded */
+        { UINT64_C(0xc0260008f8618100), 48 }, /* predicate coordinate */
+    };
+    for (unsigned n = 0; n < sizeof(invalid) / sizeof(invalid[0]); n++) {
+        AdrenoIR3State s, before;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        global_init(&s, &m, f.base);
+        CHECK(adreno_ir3_configure_registers(&s, invalid[n].footprint, 0));
+        s.ibo_ops = &load_ibo;
+        s.ibo_opaque = &f;
+        before = s;
+        CHECK(adreno_ir3_step(&s, invalid[n].word, 1) == ADRENO_IR3_BAD_REGISTER);
+        CHECK(!f.calls && !m.reads && !m.writes && !s.pc && !s.executed);
+        CHECK(!memcmp(s.r, before.r, sizeof(s.r)));
+    }
+    passed++;
+}
+
+static void bindless_ldib_encoding_scope(void)
+{
+    const uint64_t word = UINT64_C(0xc026000808618100);
+    const uint64_t rejected[] = {
+        word | (UINT64_C(1) << 6), word | (UINT64_C(2) << 6),
+        word | (UINT64_C(1) << 9), word | (UINT64_C(1) << 11),
+        word | (UINT64_C(1) << 23), word | (UINT64_C(1) << 4),
+        word | (UINT64_C(1) << 54), word | (UINT64_C(1) << 40),
+        word ^ (UINT64_C(1) << 49), word & ~(UINT64_C(1) << 8),
+        word | (UINT64_C(5) << 1), word ^ (UINT64_C(1) << 20),
+        word | (UINT64_C(1) << 52),
+    };
+    for (unsigned n = 0; n < sizeof(rejected) / sizeof(rejected[0]); n++) {
+        AdrenoIR3State s;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        global_init(&s, &m, f.base);
+        s.ibo_ops = &load_ibo;
+        s.ibo_opaque = &f;
+        s.r[8] = 1;
+        CHECK(adreno_ir3_step(&s, rejected[n], 1) == ADRENO_IR3_UNSUPPORTED);
+        CHECK(!f.calls && !m.reads && !m.writes && !s.pc && !s.executed);
+        CHECK(s.r[8] == 1);
+    }
+    passed++;
+}
+
+static void bindless_ldib_read_failure_atomicity(void)
+{
+    static const AdrenoIR3IboOps store_only = { .resolve_store = resolve_ibo };
+    static const AdrenoIR3GlobalOps no_read = { .write = global_write };
+    const uint64_t word = UINT64_C(0xc02600080861b100);
+    const AdrenoIR3Status wanted[] = {
+        ADRENO_IR3_GLOBAL_FAULT, ADRENO_IR3_GLOBAL_FAULT,
+        ADRENO_IR3_GLOBAL_FAULT, ADRENO_IR3_GLOBAL_FAULT,
+        ADRENO_IR3_BAD_MEMORY, ADRENO_IR3_BACKEND_FAULT,
+        ADRENO_IR3_BACKEND_FAULT, ADRENO_IR3_BACKEND_FAULT,
+        ADRENO_IR3_GLOBAL_FAULT, ADRENO_IR3_BAD_MEMORY,
+    };
+    for (unsigned mode = 0; mode < sizeof(wanted) / sizeof(wanted[0]); mode++) {
+        AdrenoIR3State s, before, after;
+        GlobalMemory m;
+        IboFixture f = { .base = UINT64_C(0x123456000) };
+        uint8_t local[16], original[sizeof(m.data)];
+        global_init(&s, &m, f.base);
+        memset(local, 0xa5, sizeof(local));
+        CHECK(adreno_ir3_bind_workgroup(&s, 1, local, sizeof(local)));
+        s.r[3] = 0;
+        s.r[4] = 0xdecafbad;
+        CHECK(adreno_ir3_step(&s, UINT64_C(0xc106070001800008), 3) ==
+              ADRENO_IR3_RUNNING); /* Earlier real STL remains committed. */
+        s.r[8] = 4;
+        s.r[9] = 0x11111111;
+        s.r[10] = 0x22222222;
+        s.r[11] = 0x33333333;
+        s.ibo_ops = &load_ibo;
+        s.ibo_opaque = &f;
+        switch (mode) {
+        case 0: s.ibo_ops = NULL; break;
+        case 1: s.ibo_ops = &store_only; break;
+        case 2: s.global_ops = &no_read; break;
+        case 3: f.status = ADRENO_IR3_GLOBAL_FAULT; break;
+        case 4: f.status = ADRENO_IR3_BAD_MEMORY; break;
+        case 5: f.status = ADRENO_IR3_END; break;
+        case 6: f.status = ADRENO_IR3_WAIT_BARRIER; break;
+        case 7: f.status = ADRENO_IR3_WAIT_SCALAR; break;
+        case 8: m.permissions[22] = 2; break; /* Six bytes copied, then denied. */
+        case 9: f.base = UINT64_MAX - 23; break;
+        }
+        memcpy(&before, &s, sizeof(before));
+        memcpy(original, m.data, sizeof(original));
+        CHECK(adreno_ir3_step(&s, word, 3) == wanted[mode]);
+        CHECK(s.pc == 1 && s.executed == 1 && s.fault_instruction == word);
+        CHECK(!s.global_load_instructions && !s.global_bytes_read);
+        CHECK(!s.global_store_instructions && !s.global_bytes_written);
+        CHECK(!s.global_fault_write && !s.global_fault_bytes_completed);
+        CHECK(f.calls == (mode >= 3) && m.reads == (mode == 8) && !m.writes);
+        CHECK(s.global_fault_address == (mode < 3 ? 0 : f.base + 16));
+        CHECK(!memcmp(local, "\xad\xfb\xca\xde", 4));
+        CHECK(s.local_store_instructions == 1 && s.local_bytes_written == 4);
+        CHECK(!memcmp(m.data, original, sizeof(original)));
+        memcpy(&after, &s, sizeof(after));
+        after.status = before.status;
+        after.fault_instruction = before.fault_instruction;
+        after.global_fault_address = before.global_fault_address;
+        CHECK(!memcmp(&after, &before, sizeof(before)));
+        CHECK(adreno_ir3_step(&s, word, 3) == wanted[mode]);
+        CHECK(f.calls == (mode >= 3) && m.reads == (mode == 8));
+    }
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -1294,6 +1506,10 @@ int main(void)
     local_atomic_add_boundaries();
     local_atomic_add_encoding_and_registers();
     local_atomic_add_memory_failures();
+    bindless_ldib_vectors_and_aliases();
+    bindless_ldib_register_boundaries();
+    bindless_ldib_encoding_scope();
+    bindless_ldib_read_failure_atomicity();
     printf("IR3 native execution: %u groups passed; original A6xx words, "
            "register results, bounded faults, no renderer claim\n", passed);
     return 0;
