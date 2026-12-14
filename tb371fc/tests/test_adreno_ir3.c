@@ -1091,6 +1091,179 @@ static void local_load_scope_and_footprint(void)
     passed++;
 }
 
+/* Local ATOMIC.ADD uses independent native words, never a shared encoder. */
+static void atomic_result(uint64_t word, unsigned address_reg, unsigned addend_reg,
+                          unsigned destination, uint32_t address, uint32_t old,
+                          uint32_t addend, uint32_t result, unsigned footprint,
+                          size_t local_bytes, bool limit)
+{
+    AdrenoIR3State s, expected;
+    uint8_t memory[2064], original[sizeof(memory)];
+    init(&s);
+    CHECK(adreno_ir3_configure_registers(&s, footprint, 0));
+    memset(memory, 0xa5, sizeof(memory));
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    if (limit) {
+        CHECK(adreno_ir3_configure_shared(&s, 1)); /* 2048-byte configured limit. */
+    }
+    s.local_bytes = local_bytes;
+    for (unsigned i = 0; i < ADRENO_IR3_GPRS; i++) {
+        s.r[i] = 0xfeed0000 + i;
+    }
+    s.r[11] = address;
+    s.r[10] = old;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc106170001800014), 3) ==
+          ADRENO_IR3_RUNNING); /* Actual STL seeds the target. */
+    s.r[address_reg] = address;
+    s.r[addend_reg] = addend;
+    memcpy(original, memory, sizeof(memory));
+    memcpy(&expected, &s, sizeof(expected));
+    expected.r[destination] = old;
+    expected.pc++;
+    expected.executed++;
+    CHECK(adreno_ir3_step(&s, word, 3) == ADRENO_IR3_RUNNING);
+    CHECK(!memcmp(&s, &expected, sizeof(s)));
+    for (size_t i = 0; i < sizeof(memory); i++) {
+        uint8_t wanted = original[i];
+        if (i >= address && i - address < 4) {
+            wanted = result >> ((i - address) * 8);
+        }
+        CHECK(memory[i] == wanted);
+    }
+    CHECK(s.local_store_instructions == 1 && s.local_bytes_written == 4);
+    CHECK(!s.local_redirected_stores && !s.global_bytes_read && !s.global_bytes_written);
+}
+
+static void local_atomic_add_results(void)
+{
+    atomic_result(UINT64_C(0xc406000403008001), 2, 3, 4, 12,
+                  0x11223344, 5, 0x11223349, 48, 32, false);
+    atomic_result(UINT64_C(0xc406010403008001), 2, 3, 4, 12,
+                  0x11223344, 5, 0x11223349, 48, 32, false); /* XML bit 40 is x. */
+    atomic_result(UINT64_C(0xc406000203008001), 2, 3, 2, 12,
+                  11, 5, 16, 48, 32, false); /* Destination aliases address. */
+    atomic_result(UINT64_C(0xc406000303008001), 2, 3, 3, 12,
+                  9, 7, 16, 48, 32, false); /* Destination aliases addend. */
+    atomic_result(UINT64_C(0xc406000402008001), 2, 2, 4, 12,
+                  20, 12, 32, 48, 32, false); /* Both sources alias. */
+    atomic_result(UINT64_C(0xc406000202008001), 2, 2, 2, 12,
+                  4, 12, 16, 48, 32, false); /* All three alias. */
+    atomic_result(UINT64_C(0xc406000403008001), 2, 3, 4, 12,
+                  0xfffffffeU, 3, 1, 48, 32, false); /* Defined U32 wrap. */
+    atomic_result(UINT64_C(0xc406000403008001), 2, 3, 4, 12,
+                  0x80000000U, 0, 0x80000000U, 48, 32, false);
+    passed++;
+}
+
+static void local_atomic_add_boundaries(void)
+{
+    atomic_result(UINT64_C(0xc40600bfbe2f4001), 189, 190, 191, 28,
+                  UINT32_MAX, 1, 0, 48, 32, false);
+    atomic_result(UINT64_C(0xc406001f1e074001), 29, 30, 31, 28,
+                  5, 6, 11, 8, 32, false);
+    atomic_result(UINT64_C(0xc406001f1e074001), 29, 30, 31, 2044,
+                  5, 6, 11, 8, 2048, true);
+    passed++;
+}
+
+static void atomic_rejected(uint64_t word, uint32_t address, size_t local_bytes,
+                            bool bound, bool limit, unsigned footprint,
+                            AdrenoIR3Status wanted)
+{
+    AdrenoIR3State s, before, after;
+    uint8_t memory[2064], original[sizeof(memory)];
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS] = { 0 };
+    init(&s);
+    CHECK(adreno_ir3_configure_registers(&s, footprint, 0));
+    memset(memory, 0xa5, sizeof(memory));
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    if (limit) {
+        CHECK(adreno_ir3_configure_shared(&s, 1));
+    }
+    s.r[11] = 0;
+    s.r[10] = 0x10203040;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc106170001800014), 4) ==
+          ADRENO_IR3_RUNNING);
+    s.r[2] = 0;
+    s.r[3] = 1;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc406000403008001), 4) ==
+          ADRENO_IR3_RUNNING); /* Earlier real RMW must remain committed. */
+    CHECK(s.r[4] == 0x10203040);
+    s.r[2] = address;
+    s.r[3] = 0x2468;
+    s.shared_registers = shared; /* Shared operands still must be rejected. */
+    s.shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+    s.local_memory = bound ? memory : NULL;
+    s.local_bytes = bound ? local_bytes : 0;
+    memcpy(&before, &s, sizeof(before));
+    memcpy(original, memory, sizeof(memory));
+    CHECK(adreno_ir3_step(&s, word, 4) == wanted);
+    CHECK(s.pc == 2 && s.executed == 2 && s.fault_instruction == word);
+    CHECK(s.local_store_instructions == 1 && s.local_bytes_written == 4);
+    CHECK(!memcmp(memory, original, sizeof(memory)));
+    CHECK(!memcmp(memory, "\x41\x30\x20\x10", 4));
+    memcpy(&after, &s, sizeof(after));
+    after.status = before.status;
+    after.fault_instruction = before.fault_instruction;
+    CHECK(!memcmp(&after, &before, sizeof(before)));
+    memcpy(&after, &s, sizeof(after));
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc406000403008001), 4) == wanted);
+    CHECK(!memcmp(&s, &after, sizeof(s)) && !memcmp(memory, original, sizeof(memory)));
+}
+
+static void local_atomic_add_encoding_and_registers(void)
+{
+    static const struct {
+        uint64_t word;
+        unsigned footprint;
+        AdrenoIR3Status status;
+    } cases[] = {
+        { UINT64_C(0xc406000403008000), 48, ADRENO_IR3_UNSUPPORTED }, /* bit0 */
+        { UINT64_C(0xc406000403008003), 48, ADRENO_IR3_UNSUPPORTED }, /* src3 */
+        { UINT64_C(0xc406000403008201), 48, ADRENO_IR3_UNSUPPORTED }, /* two-dim */
+        { UINT64_C(0xc406000403008801), 48, ADRENO_IR3_UNSUPPORTED }, /* typed */
+        { UINT64_C(0xc406000403009001), 48, ADRENO_IR3_UNSUPPORTED }, /* two-components */
+        { UINT64_C(0xc406000403408001), 48, ADRENO_IR3_UNSUPPORTED }, /* address immediate */
+        { UINT64_C(0xc406000403808001), 48, ADRENO_IR3_UNSUPPORTED }, /* addend immediate */
+        { UINT64_C(0xc406020403008001), 48, ADRENO_IR3_UNSUPPORTED }, /* binding point */
+        { UINT64_C(0xc416000403008001), 48, ADRENO_IR3_UNSUPPORTED }, /* global */
+        { UINT64_C(0xc426000403008001), 48, ADRENO_IR3_UNSUPPORTED }, /* SSBO immediate */
+        { UINT64_C(0xc402000403008001), 48, ADRENO_IR3_UNSUPPORTED }, /* F32 */
+        { UINT64_C(0xc404000403008001), 48, ADRENO_IR3_UNSUPPORTED }, /* U16 */
+        { UINT64_C(0xc40a000403008001), 48, ADRENO_IR3_UNSUPPORTED }, /* S32 */
+        { UINT64_C(0xc446000403008001), 48, ADRENO_IR3_UNSUPPORTED }, /* atomic.sub */
+        { UINT64_C(0xc406000403300001), 48, ADRENO_IR3_BAD_REGISTER }, /* shared address */
+        { UINT64_C(0xc4060004033d0001), 48, ADRENO_IR3_BAD_REGISTER }, /* special address */
+        { UINT64_C(0xc4060004033e0001), 48, ADRENO_IR3_BAD_REGISTER }, /* predicate address */
+        { UINT64_C(0xc4060004c0008001), 48, ADRENO_IR3_BAD_REGISTER }, /* shared addend */
+        { UINT64_C(0xc4060004f8008001), 48, ADRENO_IR3_BAD_REGISTER }, /* predicate addend */
+        { UINT64_C(0xc40600c003008001), 48, ADRENO_IR3_BAD_REGISTER }, /* shared destination */
+        { UINT64_C(0xc40600f803008001), 48, ADRENO_IR3_BAD_REGISTER }, /* predicate destination */
+        { UINT64_C(0xc406000403080001), 8, ADRENO_IR3_BAD_REGISTER }, /* outside address footprint */
+        { UINT64_C(0xc406000420008001), 8, ADRENO_IR3_BAD_REGISTER }, /* outside addend footprint */
+        { UINT64_C(0xc406002003008001), 8, ADRENO_IR3_BAD_REGISTER }, /* outside destination footprint */
+    };
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        atomic_rejected(cases[i].word, 0, 32, true, false,
+                        cases[i].footprint, cases[i].status);
+    }
+    passed++;
+}
+
+static void local_atomic_add_memory_failures(void)
+{
+    const uint64_t word = UINT64_C(0xc406000403008001);
+    atomic_rejected(word, 2, 32, true, false, 48, ADRENO_IR3_BAD_MEMORY);
+    atomic_rejected(word, 32, 32, true, false, 48, ADRENO_IR3_BAD_MEMORY);
+    atomic_rejected(word, 28, 31, true, false, 48, ADRENO_IR3_BAD_MEMORY);
+    atomic_rejected(word, 0xfffffffcU, 32, true, false, 48, ADRENO_IR3_BAD_MEMORY);
+    atomic_rejected(word, 0, 0, false, false, 48, ADRENO_IR3_BAD_MEMORY);
+    atomic_rejected(word, 2048, 2064, true, true, 48, ADRENO_IR3_BAD_MEMORY);
+    atomic_rejected(word, 2052, 2064, true, true, 48, ADRENO_IR3_BAD_MEMORY);
+    atomic_rejected(word, 2044, 2047, true, true, 48, ADRENO_IR3_BAD_MEMORY);
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -1117,6 +1290,10 @@ int main(void)
     local_load_signed_offsets_and_limit();
     local_load_fault_atomicity();
     local_load_scope_and_footprint();
+    local_atomic_add_results();
+    local_atomic_add_boundaries();
+    local_atomic_add_encoding_and_registers();
+    local_atomic_add_memory_failures();
     printf("IR3 native execution: %u groups passed; original A6xx words, "
            "register results, bounded faults, no renderer claim\n", passed);
     return 0;

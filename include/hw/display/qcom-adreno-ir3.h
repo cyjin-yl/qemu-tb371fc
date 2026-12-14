@@ -211,7 +211,7 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status);
  * STIB forms remain unsupported. U8/U8_32 load extension
  * remains unsupported. BAR.G yields
  * until all explicitly bound workgroup fibers arrive; the caller drives this
- * single-threaded scheduler interface. No texture/atomic instructions,
+ * single-threaded scheduler interface. No other atomic forms, texture operations,
  * arbitrary shared-register writes, rasterization or draw completion is
  * supplied here. Supported scalar cat2 operations yield WAIT_SCALAR without
  * advancing; only the explicitly bound single-wave owner can release them.
@@ -220,6 +220,14 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status);
  * byte offset. It checks the whole destination footprint and memory range
  * before committing registers, including when its destination aliases the
  * address. It performs no global DMA and leaves local memory unchanged.
+ * Local ATOMIC.ADD.untyped.1d.u32.1 accepts two ordinary full GPR sources
+ * and one ordinary full GPR destination. It validates the entire DWORD
+ * against backing storage and any configured limit, without redirecting an
+ * out-of-limit address. It returns the old bits and stores the uint32 sum;
+ * aliases use the original address/addend. One synchronous interpreter step
+ * owns the RMW; this adds no parallel-host or physical-SP atomicity claim,
+ * global DMA, scheduler state, or store counters. Preflight failure changes
+ * neither local bytes nor registers; earlier committed instructions remain.
  * Global stores retain real DMA side effects on failure. Failed global loads
  * leave all destination registers unchanged; global_fault_address identifies
  * the requested load start or the first byte after a committed store prefix.
