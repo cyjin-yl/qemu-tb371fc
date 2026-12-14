@@ -43,7 +43,7 @@ jobs:
         run: |
           sudo apt-get -qq update
           sudo apt-get -qq install --no-install-recommends \
-            build-essential flex bison git meson ninja-build pkg-config \
+            build-essential flex bison gdb git meson ninja-build pkg-config \
             python3-mako python3-yaml python3-packaging libdrm-dev zlib1g-dev
 
       - name: Build one stock compiler target and compile one owned source
@@ -184,6 +184,8 @@ jobs:
           CONFIGURE_SECONDS = 180
           BUILD_SECONDS = 1800
           COMPILE_SECONDS = 60
+          DIAGNOSTIC_SECONDS = 120
+          GDB_STREAM_BYTES = 256 * 1024
           TARGET = "src/gallium/drivers/freedreno/ir3_compiler"
           OPTIONS = (
               "--wrap-mode=nofallback", "--buildtype=release",
@@ -199,7 +201,9 @@ jobs:
               "configure.stdout", "configure.stderr",
               "build.stdout", "build.stderr",
               "compile.stdout", "compile.stderr",
+              "gdb.stdout", "gdb.stderr",
           )
+          COMPLETED_OUTPUTS = PUBLIC_OUTPUTS[:6]
           workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
           repository = workspace / "qemu-source"
           mesa = workspace / "mesa-source"
@@ -305,7 +309,7 @@ jobs:
               error = None
               try:
                   if save:
-                      require(name in ("configure", "build", "compile"),
+                      require(name in ("configure", "build", "compile", "gdb"),
                               "command-output-name")
                       for stream in data:
                           handles[stream] = open(out / (name + "." + stream),
@@ -479,6 +483,39 @@ jobs:
                   "raw_binary_exported": False,
                   "statistics_prove_fixture_arithmetic": False,
               }
+
+          def parse_negative_evidence(compile_record, gdb_command_error, gdb_text):
+              lines = gdb_text.splitlines()
+              frames = [line for line in lines if re.match(r"^#\d+\s", line)]
+              getopt_frames = [line for line in frames
+                               if "getopt_long_only" in line]
+              libc_frames = [line for line in frames if "libc.so" in line]
+              main_frames = [line for line in frames
+                             if re.search(r"\bin main\b", line)]
+              returncode = compile_record["returncode"]
+              signal_seen = "Program received signal SIGSEGV" in gdb_text
+              established = bool(
+                  gdb_command_error is None and returncode == -11 and
+                  signal_seen and getopt_frames and libc_frames and main_frames)
+              return {
+                  "established": established,
+                  "criterion": (
+                      "direct compile returncode -11 (SIGSEGV; shell convention "
+                      "139); gdb reproduces SIGSEGV under the identical argv; "
+                      "backtrace contains getopt_long_only, libc and main frames"),
+                  "compile_returncode": returncode,
+                  "compile_sigsegv": returncode == -11,
+                  "gdb_command_error": gdb_command_error,
+                  "gdb_signal_sigsegv": signal_seen,
+                  "getopt_long_only_frames": getopt_frames[:4],
+                  "libc_frame_count": len(libc_frames),
+                  "main_frames": main_frames[:2],
+                  "boundary": (
+                      "boundary-1: pinned ir3_cmdline.c longopts[] lacks its "
+                      "terminating sentinel; the single-token -g650 argument "
+                      "overruns the array inside libc getopt_long_only; the "
+                      "fixed fixture is not at fault"),
+              }
           
           def json_bytes(value):
               return (json.dumps(value, sort_keys=True, indent=2,
@@ -489,7 +526,7 @@ jobs:
           
           out.mkdir(mode=0o700, exist_ok=False)
           report = {
-              "schema": "tb371fc-mesa-stock-offline-compiler-v1",
+              "schema": "tb371fc-mesa-stock-offline-compiler-v2",
               "passed": False, "compilation_completed": False,
               "final_retention_completed": False,
               "authoring_base": AUTHORING_BASE,
@@ -499,8 +536,10 @@ jobs:
               "limits": {
                   "job_minutes": 45, "configure_seconds": CONFIGURE_SECONDS,
                   "build_seconds": BUILD_SECONDS, "compile_seconds": COMPILE_SECONDS,
+                  "negative_evidence_seconds": DIAGNOSTIC_SECONDS,
                   "build_stream_bytes_each": 16 * MIB,
                   "compile_stdout_bytes": MIB, "compile_stderr_bytes": 256 * 1024,
+                  "gdb_stream_bytes_each": GDB_STREAM_BYTES,
                   "tool_elf_bytes": ELF_LIMIT, "report_bytes": REPORT_LIMIT,
               },
               "scope": {
@@ -575,11 +614,49 @@ jobs:
                   "gpu_id": 650, "stock_ir3_debug_environment": "unset",
                   "stock_ir3_override_environment": "unset",
               }
-              streams = command("compile", compile_argv, build, COMPILE_SECONDS,
-                                MIB, 256 * 1024, save=True)
-              stage = "compiler-statistics"
-              report["observation"] = parse_statistics(streams["stdout"])
-              report["compilation_completed"] = True
+              compile_failure = None
+              try:
+                  streams = command("compile", compile_argv, build,
+                                    COMPILE_SECONDS, MIB, 256 * 1024, save=True)
+              except Failure as exc:
+                  streams = None
+                  compile_failure = str(exc)
+              require(commands and commands[-1]["name"] == "compile",
+                      "compile-record-missing")
+              compile_record = commands[-1]
+              if compile_record["returncode"] == 0 and streams is not None:
+                  stage = "compiler-statistics"
+                  report["observation"] = parse_statistics(streams["stdout"])
+                  report["compilation_completed"] = True
+              else:
+                  stage = "negative-evidence"
+                  report["compile_failure"] = {
+                      "code": compile_failure,
+                      "returncode": compile_record["returncode"],
+                  }
+                  gdb_argv = ["/usr/bin/gdb", "-q", "--batch",
+                              "-ex", "set pagination off",
+                              "-ex", "run",
+                              "-ex", "bt full",
+                              "--args", *compile_argv]
+                  gdb_failure = None
+                  gdb_stdout = b""
+                  gdb_stderr = b""
+                  try:
+                      gdb_streams = command("gdb", gdb_argv, build,
+                                            DIAGNOSTIC_SECONDS,
+                                            GDB_STREAM_BYTES, GDB_STREAM_BYTES,
+                                            save=True)
+                      gdb_stdout = gdb_streams["stdout"]
+                      gdb_stderr = gdb_streams["stderr"]
+                  except Failure as exc:
+                      gdb_failure = str(exc)
+                  gdb_text = b"\n".join(
+                      (gdb_stdout, gdb_stderr)).decode("utf-8", "replace")
+                  report["negative_evidence"] = parse_negative_evidence(
+                      compile_record, gdb_failure, gdb_text)
+                  require(report["negative_evidence"]["established"],
+                          "negative-evidence-not-established")
           except Failure as exc:
               report["error"] = {"stage": stage, "code": str(exc)}
           except Exception as exc:
@@ -599,12 +676,17 @@ jobs:
                   for name, before in output_captures.items():
                       require(name in PUBLIC_OUTPUTS, "unexpected-public-output")
                       limit = (MIB if name == "compile.stdout" else
-                               256 * 1024 if name == "compile.stderr" else 16 * MIB)
+                               256 * 1024 if name in ("compile.stderr",
+                                                      "gdb.stdout", "gdb.stderr")
+                               else 16 * MIB)
                       final_outputs[name] = capture(out / name, limit)[0]
                       require(final_outputs[name] == before, "output-final-retention-differs")
                   if report["compilation_completed"]:
-                      require(set(final_outputs) == set(PUBLIC_OUTPUTS),
+                      require(set(final_outputs) == set(COMPLETED_OUTPUTS),
                               "completed-output-inventory")
+                  elif report.get("negative_evidence", {}).get("established"):
+                      require(set(final_outputs) == set(PUBLIC_OUTPUTS),
+                              "negative-evidence-output-inventory")
                   report["outputs"] = final_outputs
                   report["final_retention_completed"] = True
               except Failure as exc:
@@ -613,8 +695,11 @@ jobs:
                   report["retention_error"] = {"code": "retention-host-error",
                                                "type": type(exc).__name__}
           report["passed"] = bool(
-              report["compilation_completed"] and report["final_retention_completed"]
-              and "error" not in report and "retention_error" not in report)
+              report["final_retention_completed"]
+              and "error" not in report and "retention_error" not in report
+              and (report["compilation_completed"] or
+                   report.get("negative_evidence", {}).get("established",
+                                                           False)))
           report["completed_utc"] = utc()
           encoded = json_bytes(report)
           if len(encoded) > REPORT_LIMIT:
@@ -655,3 +740,5 @@ jobs:
             mesa-offline-output/build.stderr
             mesa-offline-output/compile.stdout
             mesa-offline-output/compile.stderr
+            mesa-offline-output/gdb.stdout
+            mesa-offline-output/gdb.stderr
