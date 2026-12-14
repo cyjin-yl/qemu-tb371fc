@@ -35,6 +35,9 @@ ALT_CAT3_INPUT_WORDS = (0x89ABCDEF, 4, 0x005500AA, 0x13579BDF,
 IMUL_CASES = ("imul-merged", "imul-split", "imul-sat-denied")
 IMUL_INPUT_WORDS = (0x00010001, 0x00010001, 0x13579BDF, 0x2468ACE0,
                     0xFFFFFFFF, 0xFFFFFFFF, 0x89ABCDEF, 0x76543210)
+SEL_B16_CASES = ("sel-b16-merged", "sel-b16-split", "sel-b16-sat-denied")
+SEL_B16_INPUT_HALVES = (0x8000, 0x0001, 0x8001, 0x00AB,
+                       0x7FFF, 0xFFFF, 0x1234, 0xFFFF)
 EXTRA_SOURCES = (
     "tb371fc/tests/test_adreno_a650_ldib.py",
     "tb371fc/docs/adreno-a650-ldib.md",
@@ -133,17 +136,48 @@ def integer_multiply_shader(output, denied=False):
     return struct.pack("<16Q", *(words + [0, 0]))
 
 
-def configuration(merged=True):
+def half_select_shader(output, denied=False):
+    # Independent fixed-ISA words, relocated from the native half-select fixture.
+    # half32..37 are separate from full8..11 outputs and full12..14 pointer math.
+    words = [
+        0x200CC004000000D4,
+        0x5610000420040004,  # group x * 4 halfword coordinates
+        0xC02406200461B100,  # descriptor3 LDIB.U16.4 -> half32..35
+        0x42A0002400210020,  # CMPS.S.lt half36,half32,half33
+        0x6412002500230022,  # SEL.B16 half37,half34,half36,half35
+        0x2008C00800000025,  # COV.U16U32 selected value -> full8
+        0x2008C00900000024,  # condition -> full9, after writing adjacent half37
+        0x2008C00A00000022,  # true arm -> full10
+        0x2008C00B00000023,  # false arm -> full11
+        0x204CC00C00000000 | (output & 0xFFFFFFFF),
+        0x204CC00D00000000 | (output >> 32),
+        0x200CC00E000000D4,
+        0x5610000E2010000E,  # group x * 16 output bytes
+        0x4210000C000E000C,
+        0xC0C6190004800010,  # STG.U32 full8..11 through full12/13
+        0x0300000000000000,
+    ]
+    if denied:
+        words[4] ^= 0x0000040000000000  # Normal SEL.B16 SAT42.
+        require(words[4] == 0x6412042500230022, "authored half-select denial changed")
+    require(0 <= output <= (1 << 39) - 32 and
+            (output & 0xFFFFFFFF) <= 0xFFFFFFFF - 31,
+            "owned half-select output VA exceeds its table or low address word")
+    require(len(words) == 16, "authored half-select control-flow length changed")
+    return struct.pack("<16Q", *words)
+
+
+def configuration(merged=True, half_allocation=False):
     result = ldl_configuration()
     result.update({0xA9BB: 0x104, 0xB990: 1, 0xB991: 2,
                    0xA9E8: DESCRIPTORVA & 0xFFFFFFFF | 3,
                    0xA9E9: DESCRIPTORVA >> 32})
     if not merged:
-        result[0xA9B0] = 0x1000
+        result[0xA9B0] = 0x1020 if half_allocation else 0x1000
     return result
 
 
-def program(merged=True):
+def program(merged=True, half_allocation=False):
     a = Afuc()
     a.emit(0x016DC093)
 
@@ -153,7 +187,7 @@ def program(merged=True):
         a.imm(2, value)
         a.control(0x25, 2)
 
-    for reg, value in configuration(merged).items():
+    for reg, value in configuration(merged, half_allocation=half_allocation).items():
         register(reg, value)
     for reg, value in ((0xB9A1, SHADERVA & 0xFFFFFFFF),
                        (0xB9A2, SHADERVA >> 32), (0xB9A0, 0x760000)):
@@ -212,12 +246,29 @@ def mapped_inputs(rig, mode, input_words=INPUT_WORDS):
     return pages, tables, cb
 
 
+def half_select_inputs(rig):
+    # Reuse the established RO mappings and the U16 runner's finite view layout.
+    # Complete all descriptor/payload writes before run_case captures watched.
+    pages, tables, cb = mapped_inputs(rig, "readonly-inputs")
+    base = INPUTVA + PAGE - 64
+    descriptor = struct.pack("<16I", (0x4B << 22) | 0xA880, 4,
+                             0x800D0010, 0, base & 0xFFFFFFFF, base >> 32,
+                             *([0] * 10))
+    rig.write(pages[DESCRIPTORVA] + DESCRIPTOR_INDEX * 64, descriptor)
+    data = struct.pack("<8H", *SEL_B16_INPUT_HALVES)
+    rig.write(pages[INPUTVA] + PAGE - 12, data[:12])
+    rig.write(pages[INPUTVA + PAGE], data[12:])
+    return pages, tables, cb
+
+
 def run_case(qemu, out, payload, mode):
     alt = mode in ALT_CAT3_CASES
     imul = mode in IMUL_CASES
+    sel_b16 = mode in SEL_B16_CASES
     merged = mode not in ("alt-cat3-split", "alt-cat3-half-denied",
-                          "imul-split", "imul-sat-denied")
-    denied = mode in ("alt-cat3-half-denied", "imul-sat-denied")
+                          "imul-split", "imul-sat-denied",
+                          "sel-b16-split", "sel-b16-sat-denied")
+    denied = mode in ("alt-cat3-half-denied", "imul-sat-denied", "sel-b16-sat-denied")
     out.mkdir()
     result = {"name": mode, "passed": False, "checks": [], "poll_count": 0,
               "qtest_write_bus_return_observed": False,
@@ -235,17 +286,17 @@ def run_case(qemu, out, payload, mode):
         # Keep the original four 60-second windows; new cases have 10 seconds.
         # The existing outer 300-second command includes preparation, launch,
         # close and retention too. Local checks do not interrupt blocking calls.
-        deadline = time.monotonic() + (10 if alt or imul else 60)
+        deadline = time.monotonic() + (10 if alt or imul or sel_b16 else 60)
 
         def read(reg):
             require(time.monotonic() < deadline,
-                    "case exceeded its 10-second boundary" if alt or imul
+                    "case exceeded its 10-second boundary" if alt or imul or sel_b16
                     else "case exceeded its 60-second boundary")
             return rig.r(GPU + reg * 4)
 
         def write(reg, value):
             require(time.monotonic() < deadline,
-                    "case exceeded its 10-second boundary" if alt or imul
+                    "case exceeded its 10-second boundary" if alt or imul or sel_b16
                     else "case exceeded its 60-second boundary")
             rig.w(GPU + reg * 4, value)
 
@@ -257,7 +308,9 @@ def run_case(qemu, out, payload, mode):
                           0xFFFFFFFF, 0xFFFFFFFF, 0, 0])
         check("actual-smc-binds-context-2", values[0] == 0 and values[5] == 1,
               current_el=values[4] >> 2)
-        if imul:
+        if sel_b16:
+            pages, tables, cb = half_select_inputs(rig)
+        elif imul:
             pages, tables, cb = mapped_inputs(rig, "readonly-inputs", IMUL_INPUT_WORDS)
         elif alt:
             pages, tables, cb = mapped_inputs(rig, "readonly-inputs", ALT_CAT3_INPUT_WORDS)
@@ -268,7 +321,9 @@ def run_case(qemu, out, payload, mode):
               bool(rig.r(cb) & 1) and not (rig.r(SMMU) & 1) and
               rig.r(cb + 0x58) == 0x400)
         output, offset = OUTPUTVA + 64, 64
-        if imul:
+        if sel_b16:
+            ir3, (afuc, wait_pc) = half_select_shader(output, denied), program(merged, half_allocation=True)
+        elif imul:
             ir3, (afuc, wait_pc) = integer_multiply_shader(output, denied), program(merged)
         elif alt:
             ir3, (afuc, wait_pc) = alternate_cat3_shader(output, denied), program(merged)
@@ -286,12 +341,17 @@ def run_case(qemu, out, payload, mode):
                                    "descriptor_iova": DESCRIPTORVA + DESCRIPTOR_INDEX * 64,
                                    "descriptor_page_pa": pages[DESCRIPTORVA],
                                    "descriptor_page_mapped": mode != "descriptor-unmapped",
-                                   "data_iova": INPUTVA + PAGE - 24,
+                                   "data_iova": INPUTVA + PAGE - (12 if sel_b16 else 24),
                                    "data_page_pa": pages[INPUTVA],
                                    "data_next_page_pa": pages[INPUTVA + PAGE],
                                    "data_next_page_mapped": mode != "payload-unmapped-prefix",
                                    "data_first_page_user_readable": mode != "payload-user-denied",
                                    "output_iova": output, "output_page_pa": pages[OUTPUTVA]})
+        if sel_b16:
+            result["translation"].update(input_descriptor_element_bytes=4,
+                                         input_component_bytes=2,
+                                         input_descriptor_start_texels=13,
+                                         input_view_bytes=16)
         check("cold-device-has-no-work-or-output",
               read(0x823) == read(0x201) == 0 and
               prop("sp-dispatches") == prop("sp-invocations") == prop("sp-faults") == 0 and
@@ -326,13 +386,14 @@ def run_case(qemu, out, payload, mode):
         if alt:
             result["output_view_hex"] = actual[offset:offset + 40].hex()
             result["sp_register_control"] = read(0xA9B0)
-        elif imul:
+        elif imul or sel_b16:
             result.update(output_view_hex=actual[offset:offset + 32].hex(),
                           sp_register_control=read(0xA9B0),
                           authored_wait_pc=wait_pc,
                           ring_read_pointer=read(0x806), ring_words=prop("ring-words"))
         check("real-sqe-programs-the-compute-registers",
-              all(read(reg) == value for reg, value in configuration(merged).items()))
+              all(read(reg) == value for reg, value in
+                   configuration(merged, half_allocation=sel_b16).items()))
         check("inputs-tables-and-shadow-remain-byte-exact",
               all(rig.read(pa, PAGE) == data for pa, data in watched.items()))
         check("no-unknown-register-or-raster-cache-shortcut",
@@ -435,6 +496,53 @@ def run_case(qemu, out, payload, mode):
                 check("stopped-multiply-denial-does-not-replay-or-create-output",
                       (after_counters, after_fault, after_output) == before)
             require(time.monotonic() < deadline, "multiply case exceeded its 10-second window")
+        elif sel_b16:
+            if not denied:
+                # Independent selected/condition/true-arm/false-arm U32 output.
+                expected[offset:offset + 32] = bytes.fromhex(
+                    "018000000100000001800000ab000000"
+                    "ffff00000000000034120000ffff0000")
+                check("all-half-select-results-and-output-page-guards",
+                      actual == expected)
+                check("two-real-workgroups-execute-half-compare-select-and-stores",
+                      counters["sp-dispatches"] == 1 and counters["sp-invocations"] == 2 and
+                      counters["sp-instructions"] == 32 and
+                      counters["sp-global-bytes-read"] == 16 and
+                      counters["sp-global-bytes-written"] == 32)
+                check("half-select-success-has-no-dma-or-sp-fault",
+                      counters["sp-faults"] == 0 and counters["dma-faults"] == 0 and
+                      fault == {"fsr": 0x400, "far": 0, "fsynr0": 0})
+                check("half-select-event-sequence-finishes-at-empty-waitin",
+                      counters["firmware-pc"] == wait_pc and result["rbbm_busy"] == 0 and
+                      result["ring_read_pointer"] == 0 and result["ring_words"] == 0)
+                check("half-select-compute-does-not-invent-an-interrupt",
+                      result["cp_interrupt"] == 0 and result["rbbm_interrupt"] == 0)
+            else:
+                check("saturated-half-select-denial-preserves-output-page-guards",
+                      actual == expected)
+                check("denial-keeps-four-prior-instructions-and-one-halfword-load",
+                      counters["sp-dispatches"] == 0 and counters["sp-invocations"] == 0 and
+                      counters["sp-instructions"] == 4 and
+                      counters["sp-global-bytes-read"] == 8 and
+                      counters["sp-global-bytes-written"] == 0)
+                check("half-select-denial-has-sp-fault-with-no-dma-fault",
+                      counters["sp-faults"] == 1 and counters["dma-faults"] == 0 and
+                      fault == {"fsr": 0x400, "far": 0, "fsynr0": 0})
+                check("half-select-denial-raises-only-error-status-and-no-success-event",
+                      result["cp_interrupt"] == 0x6 and result["rbbm_interrupt"] == (1 << 9) and
+                      result["rbbm_busy"] != 0 and counters["firmware-pc"] != wait_pc)
+                before = (counters, fault, actual)
+                rig.step(1000000)
+                after_counters = {name: prop(name) for name in counters}
+                after_fault = {"fsr": rig.r(cb + 0x58),
+                               "far": struct.unpack("<Q", rig.read(cb + 0x60, 8))[0],
+                               "fsynr0": rig.r(cb + 0x68)}
+                after_output = rig.read(pages[OUTPUTVA], PAGE) + rig.read(pages[OUTPUTVA + PAGE], PAGE)
+                result["no_replay"] = {"counters": after_counters, "smmu_fault": after_fault,
+                                       "output": identity(after_output)}
+                check("stopped-half-select-denial-does-not-replay-or-create-output",
+                      (after_counters, after_fault, after_output) == before)
+            require(time.monotonic() < deadline, "half-select case exceeded its 10-second window")
         elif mode == "readonly-inputs":
             struct.pack_into("<8I", expected, offset, *values)
             check("readonly-r32-inputs-are-loaded-transformed-and-stored", actual == expected)
@@ -521,7 +629,7 @@ def main():
         _, payload_receipt = snapshot(payload, 8192)
         report.update(sources=sources, qemu=executable, owned_mailbox=payload_receipt,
                       compile=compile_receipt)
-        for mode in CASES + ALT_CAT3_CASES + IMUL_CASES:
+        for mode in CASES + ALT_CAT3_CASES + IMUL_CASES + SEL_B16_CASES:
             report["cases"].append(run_case(qemu, out / mode, payload, mode))
             require(report["cases"][-1]["passed"], "owned case failed: " + mode)
         report["passed"] = True

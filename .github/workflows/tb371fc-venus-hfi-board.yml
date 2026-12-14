@@ -1,8 +1,8 @@
-name: Venus HFI board translating refusal smoke
+name: Venus HFI bounded continuation and board refusal
 
 on:
   push:
-    branches: [codex/venus-hfi-board-20261213-847964cc]
+    branches: [codex/tb371fc-gpu-hfi-20261213-847964cc]
     paths:
       - 'hw/arm/lenovo-tb371fc.c'
       - 'hw/arm/arm-smmuv2.c'
@@ -23,6 +23,10 @@ on:
       - 'migration/migration.c'
       - 'migration/savevm.c'
       - 'hw/core/qdev.c'
+      - 'util/async.c'
+      - 'util/main-loop.c'
+      - 'include/qemu/main-loop.h'
+      - 'include/qemu/aio.h'
       - 'hw/misc/meson.build'
       - 'meson.build'
       - 'tests/unit/test-qcom-venus-hfi.c'
@@ -105,7 +109,7 @@ jobs:
               records[name] = record
           (out / 'executables-before.json').write_text(json.dumps(records, indent=2, sort_keys=True) + '\n')
           PY
-      - name: Execute the unchanged 13-case HFI unit
+      - name: Execute the 16-case HFI unit including bounded continuation
         timeout-minutes: 2
         run: |
           set -euo pipefail
@@ -188,13 +192,13 @@ jobs:
               require((out / 'unit.exit').read_bytes() == b'0\n' and not stderr,
                       'unit exit or stderr differs')
               text = stdout.decode('utf-8', errors='strict')
-              expected = ["/venus-hfi/defaults-no-backend","/venus-hfi/table-contract","/venus-hfi/translated-init-irq","/venus-hfi/msg-rx-req","/venus-hfi/ring-wrap","/venus-hfi/msg-full-retry","/venus-hfi/doorbell-budget","/venus-hfi/translation-faults","/venus-hfi/index-commit-faults","/venus-hfi/partial-output-fault","/venus-hfi/packet-ownership","/venus-hfi/reset-external-gates","/venus-hfi/pm-reconfiguration"]
+              expected = ["/venus-hfi/defaults-no-backend","/venus-hfi/table-contract","/venus-hfi/translated-init-irq","/venus-hfi/msg-rx-req","/venus-hfi/ring-wrap","/venus-hfi/msg-full-retry","/venus-hfi/doorbell-budget","/venus-hfi/translation-faults","/venus-hfi/index-commit-faults","/venus-hfi/partial-output-fault","/venus-hfi/packet-ownership","/venus-hfi/reset-external-gates","/venus-hfi/pm-reconfiguration","/venus-hfi/host-backpressure-continuation","/venus-hfi/continuation-external-gates","/venus-hfi/continuation-cancel"]
               rows = re.findall(r'^ok ([0-9]+) (?:- )?(.+)$', text, re.MULTILINE)
-              require([int(n) for n, _ in rows] == list(range(1, 14)) and
-                      len(rows) == 13 and {name for _, name in rows} == set(expected) and
-                      re.findall(r'^1\.\.([0-9]+)$', text, re.MULTILINE) == ['13'] and
+              require([int(n) for n, _ in rows] == list(range(1, 17)) and
+                      len(rows) == 16 and {name for _, name in rows} == set(expected) and
+                      re.findall(r'^1\.\.([0-9]+)$', text, re.MULTILINE) == ['16'] and
                       not re.search(r'(?im)^(?:not ok\b|Bail out!)|#\s*(?:SKIP|TODO)\b', text),
-                      'complete 13-case TAP contract differs')
+                      'complete 16-case TAP contract differs')
               report.update(unit_cases_verified=True, unit_stdout=stdout_id['identity'],
                             unit_stderr=stderr_id['identity'], unit_cases=[name for _, name in rows])
               raw, receipt = snapshot(out / 'mailbox/report.json', 128 * 1024)
