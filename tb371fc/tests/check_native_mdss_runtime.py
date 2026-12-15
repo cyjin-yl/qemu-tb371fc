@@ -14,6 +14,7 @@ import argparse
 import contextlib
 import copy
 import gzip
+import hashlib
 import importlib.util
 import json
 import os
@@ -66,7 +67,7 @@ def main():
             (memory_fixture_path, {
                 "bytes": 43761, "sha256": "bf09df04eb6b302a59f7152d7801ec1873afb69389d861b5a947477ffa6971a2"}),
             (extract_fixture_path, {
-                "bytes": 36914, "sha256": "37c2927c91bb7002e796a317594c40fe58e8411329ea45d93c025fdae680cee9"})):
+                "bytes": 36914, "sha256": "66058abe4ba02f26f10598f7fbfcd114ae1cbb6e3d3fd0ada5b8186216bcb263"})):
         helper.require(helper.identity(path) == expected, "Reviewed memory authored fixture source differs")
     memory_fixtures = helper.import_pinned_module("memory_runtime_input_fixtures", memory_fixture_path)
     extract_fixtures = helper.import_pinned_module("memory_runtime_extract_fixtures", extract_fixture_path)
@@ -5321,6 +5322,906 @@ def main():
                 self.assertIs(f.report[name]["passed"], True, f.report[name])
             trace.assert_trace(f.report["l3_icc_trace_window"])
 
+    class ConsumerFailureDiagnosticFixtures(unittest.TestCase):
+        """Bounded projections of owned failures, never a substitute runtime verdict."""
+
+        def case(self, *, whole=False, strict=False):
+            trace = TraceWindowRuntimeFixtures("runTest")
+            trace.setUp()
+            self.addCleanup(trace.doCleanups)
+            if strict:
+                trace.v.strict_failure_fixture()
+            elif whole:
+                trace.v.test_venus_whole_finish_keeps_seven_children_before_original_strict_failure()
+            trace.select()
+            return trace
+
+        def failed_transport(self, trace, suffix=b""):
+            f = trace.f
+            serial = trace.v.owned.serial
+            read = consumer.read_observation_snapshot
+            retain = consumer.retain_native_venus
+            captures = []
+            def owned_serial(*positional, **keywords):
+                return serial(*positional, **keywords) + suffix
+            def opened(path, maximum, label):
+                if Path(path) == f.serial_path and label == "authored normal native Venus serial":
+                    raw, capture = consumer._l3_icc_trace_window_read(path, maximum, normal_serial=True)
+                    captures.append(capture)
+                    return raw, consumer.observation_identity(raw, maximum)
+                return read(path, maximum, label)
+            def selected_retain(*positional, **keywords):
+                return retain(*positional, **{**keywords, "l3_icc_trace_window": True})
+            with patch.object(trace.v.owned, "serial", side_effect=owned_serial), \
+                    patch.object(consumer, "read_observation_snapshot", side_effect=opened), \
+                    patch.object(consumer, "retain_native_venus", side_effect=selected_retain):
+                trace.v.refresh()
+            self.assertEqual(len(captures), 1)
+            capture = consumer.l3_icc_trace_window_capture(f.inputs, f.build)
+            for record in (f.launch, f.run):
+                record[helper.L3_TRACE_WINDOW_FIELDS[2]] = copy.deepcopy(capture)
+            with self.assertRaisesRegex(ValueError, "missing, reordered, duplicated or incorrect guest observations") as error:
+                consumer.validate_run_log(f.serial.decode("utf-8"))
+            f.run["error"] = str(error.exception)
+            f.run["failure_observation_artifacts"] = {
+                "serial": {"qualified": False, **helper.observation(f.serial)}}
+            f.run["serial"] = copy.deepcopy(f.run["failure_observation_artifacts"]["serial"])
+            result = consumer.retain_l3_icc_trace_window(
+                f.run, (f.serial, helper.observation(f.serial)), f.out / "guest", f.inputs,
+                f.build, f.payload, capture, captures[0])
+            self.assertFalse(result)
+            producer = f.run[helper.L3_TRACE_WINDOW_FIELDS[3]]
+            self.assertEqual(producer["error"], {
+                "code": "trace-window-input-or-retention-rejected",
+                "detail": "l3-icc-trace-window:wire-unavailable"})
+            self.assertIn("serial_capture", producer)
+            self.assertNotIn("serial_identity", producer)
+            f.seal()
+            return producer
+
+        def assert_binding_failure(self, child):
+            self.assertEqual(child["stage"], "original-normal-serial", child)
+            self.assertEqual(child["error"], {
+                "type": "ValueError",
+                "message": "L3 ICC trace-window serial is not the original normal opened-FD capture"})
+            for key in ("passed", "verification_completed", "diagnostic_available",
+                        "retained_inputs_verified", "retained_serial_verified",
+                        "retained_outputs_verified", *helper.L3_TRACE_WINDOW_FALSE_FIELDS):
+                self.assertIs(child[key], False, (key, child))
+            self.assertNotIn("observation", child)
+
+        def project(self, raw):
+            with tempfile.TemporaryDirectory(prefix="consumer-diagnostic-owned-") as temporary:
+                path = Path(temporary) / "serial"
+                path.write_bytes(raw)
+                original, capture = consumer._l3_icc_trace_window_read(
+                    path, consumer.PDC_TRACE_MAX_BYTES, normal_serial=True)
+                return helper._consumer_serial_diagnostic(
+                    consumer, original, {"serial": helper.observation(original)},
+                    {"serial_capture": capture, "error": {
+                        "code": "trace-window-input-or-retention-rejected",
+                        "detail": "l3-icc-trace-window:wire-unavailable"}},
+                    capture, capture, None)
+
+        def test_real_missing_wire_keeps_primary_run_error_and_split_binding_diagnostics(self):
+            trace = self.case(whole=True)
+            cpu = b"[    7.123456] TB371FC_CPUFREQ_REFERENCE_V1 record=error step=policy-deadline code=-110\r\n"
+            fault = b"BUG: owned /not-for-report/stack 0xfeedface\n"
+            producer = self.failed_transport(trace, cpu + fault)
+            f = trace.f
+            scanner = helper._consumer_serial_failure_scan
+            with patch.object(helper, "_consumer_serial_failure_scan", wraps=scanner) as scanned:
+                with self.assertRaisesRegex(ValueError, "Pre/post-launch flags differ"):
+                    helper.finish(f.call_args, f.report)
+            self.assertEqual(scanned.call_count, 1)
+            self.assertIs(scanned.call_args.args[0], consumer)
+            self.assertEqual(scanned.call_args.args[1], f.serial)
+            child = f.report["l3_icc_trace_window"]
+            self.assert_binding_failure(child)
+            diagnostic = child["consumer_serial_diagnostic"]
+            self.assertEqual(diagnostic["bindings"], {
+                "normal_snapshot_identity_matches_current": True,
+                "producer_serial_identity_matches_current": False,
+                "original_opened_fd_capture_matches_current": True,
+                "producer_serial_identity_present": False})
+            self.assertEqual(diagnostic["producer_error"], producer["error"])
+            scan = diagnostic["scan"]
+            self.assertEqual(scan["guest_markers"]["observed_count"], 1)
+            self.assertEqual(scan["guest_markers"]["matching_prefix_count"], 1)
+            self.assertEqual(scan["guest_markers"]["first_difference"], {
+                "marker_index": 1, "expected": {"step": "uname", "value": 0},
+                "observed": {"state": "not-observed"}})
+            self.assertEqual(scan["cpufreq_errors"]["first"], {
+                "state": "parsed", "step": "policy-deadline", "code": -110,
+                "physical_lf": f.serial[:f.serial.index(cpu)].count(b"\n") + 1,
+                "line_identity": helper.raw_identity(cpu)})
+            self.assertEqual(scan["kernel_fault_patterns"]["BUG:"]["count"], 1)
+            self.assertEqual(scan["kernel_fault_patterns"]["BUG:"]["first"]["line_identity"],
+                             helper.raw_identity(fault))
+            run = f.report["consumer_run_diagnostic"]
+            self.assertEqual(run["original_error"]["text"], f.run["error"])
+            self.assertEqual(run["run_json_identity"], helper.raw_identity(
+                helper.READ_SNAPSHOTS[str((f.out / "guest/run.json").absolute())]))
+            self.assertEqual([run[key] for key in (
+                "guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed", "qemu_exit_code")],
+                [False, True, True, 0])
+            self.assertNotIn("original_consumer_failure", f.report)
+            encoded = json.dumps({"consumer_run_diagnostic": run,
+                                  "consumer_serial_diagnostic": diagnostic},
+                                 indent=2, sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n"
+            self.assertLessEqual(len(encoded.encode("ascii")), 8 * 1024)
+            self.assertNotIn("/not-for-report/stack", encoded)
+            self.assertNotIn("0xfeedface", encoded)
+            self.assertFalse(f.report["passed"])
+            for name in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(f.report[name]["passed"], True, f.report[name])
+
+        def test_snapshot_and_opened_fd_must_each_match_before_any_scan(self):
+            trace = self.case()
+            self.failed_transport(trace)
+            f = trace.f
+            saved = copy.deepcopy(f.run)
+            for mode in ("snapshot", "opened-fd"):
+                f.run = copy.deepcopy(saved)
+                if mode == "snapshot":
+                    f.run["observation_snapshot_identities"]["serial"]["sha256"] = "0" * 64
+                else:
+                    f.run[helper.L3_TRACE_WINDOW_FIELDS[3]]["serial_capture"]["stat"]["st_ino"] += 1
+                with self.subTest(binding=mode), patch.object(
+                        helper, "_consumer_serial_failure_scan",
+                        side_effect=AssertionError("unbound bytes must not be scanned")) as scanned:
+                    child = trace.invoke()["trace"]
+                self.assert_binding_failure(child)
+                self.assertEqual(scanned.call_count, 0)
+                diagnostic = child["consumer_serial_diagnostic"]
+                self.assertEqual(diagnostic["scan"], {
+                    "available": False, "reason": "original-snapshot-or-capture-not-bound"})
+                self.assertIs(diagnostic["bindings"]["normal_snapshot_identity_matches_current"],
+                              mode != "snapshot")
+                self.assertIs(diagnostic["bindings"]["original_opened_fd_capture_matches_current"],
+                              mode != "opened-fd")
+            f.run = saved
+
+        def test_logical_marker_order_and_physical_identities_are_not_conflated(self):
+            first = (consumer.MARKER + "step=pid1 actual=1 expected=1").encode("ascii")
+            second = (consumer.MARKER + "step=uname actual=0 expected=0").encode("ascii")
+            for separator in (b"\v", "\u2028".encode("utf-8"), b"\r"):
+                for code in (-(1 << 63), 0, (1 << 63) - 1):
+                    with self.subTest(separator=separator, code=code):
+                        markers = first + separator + second + b"\r\n"
+                        cpu = ("[ 1.2] " + consumer.CPUFREQ_MARKER +
+                               "record=error step=policy-wait code=" + str(code) + "\n").encode("ascii")
+                        later = (consumer.CPUFREQ_MARKER +
+                                 "record=error step=peer-feedback code=-22\n").encode("ascii")
+                        fault = b"Kernel panic Oops: BUG: Internal error: BUG: /private/not-output 0xabcdef\n"
+                        raw = markers + cpu + later + fault
+                        with self.assertRaisesRegex(ValueError, "missing, reordered, duplicated or incorrect"):
+                            consumer.validate_log(raw.decode("utf-8"))
+                        diagnostic = self.project(raw)
+                        scan = diagnostic["scan"]
+                        self.assertTrue(scan["available"])
+                        self.assertEqual(scan["guest_markers"]["matching_prefix_count"], 2)
+                        self.assertEqual(scan["guest_markers"]["observed_count"], 2)
+                        tail = scan["guest_markers"]["tail_identities"]
+                        self.assertEqual([row["physical_lf"] for row in tail], [1, 1])
+                        self.assertEqual([row["line_identity"] for row in tail],
+                                         [helper.raw_identity(markers)] * 2)
+                        self.assertEqual(scan["cpufreq_errors"]["observed_count"], 2)
+                        self.assertEqual(scan["cpufreq_errors"]["first"]["code"], code)
+                        self.assertEqual(scan["cpufreq_errors"]["first"]["physical_lf"], 2)
+                        self.assertEqual(scan["cpufreq_errors"]["first"]["line_identity"], helper.raw_identity(cpu))
+                        self.assertEqual({key: value["count"] for key, value in
+                                          scan["kernel_fault_patterns"].items()},
+                                         {"Kernel panic": 1, "Oops:": 1, "BUG:": 2, "Internal error:": 1})
+                        encoded = json.dumps(diagnostic)
+                        self.assertNotIn("/private/not-output", encoded)
+                        self.assertNotIn("0xabcdef", encoded)
+
+        def test_unknown_missing_and_unparseable_records_remain_finite_and_unqualified(self):
+            secret = "private-unrecognized-step"
+            raw = ((consumer.MARKER + "step=" + secret + " actual=0 expected=0\n") +
+                   (consumer.CPUFREQ_MARKER + "record=error step=" + secret + " code=-2\n")).encode("ascii")
+            scan = self.project(raw)["scan"]
+            self.assertEqual(scan["guest_markers"]["first_difference"]["observed"], {"state": "unknown-step"})
+            self.assertEqual(scan["cpufreq_errors"]["first"]["state"], "unparsed")
+            self.assertNotIn(secret, json.dumps(scan))
+            empty = self.project(b"owned unrelated line without any selected marker\n")["scan"]
+            self.assertFalse(empty["guest_markers"]["observed"])
+            self.assertEqual(empty["guest_markers"]["observed_count"], 0)
+            self.assertEqual(empty["cpufreq_errors"], {"observed_count": 0, "first": None})
+            self.assertTrue(empty["unobserved_does_not_exclude_failure"])
+            for raw in (b"\xff\n",
+                        (consumer.MARKER + "step=pid1 actual=" + "9" * 80 + " expected=1\n").encode("ascii"),
+                        (consumer.CPUFREQ_MARKER +
+                         "record=error step=policy-wait code=9223372036854775808\n").encode("ascii")):
+                with self.subTest(identity=helper.raw_identity(raw)):
+                    diagnostic = self.project(raw)
+                    self.assertEqual(diagnostic["scan"], {
+                        "available": False, "reason": "projection-unavailable"})
+                    self.assertNotIn("guest_markers", diagnostic["scan"])
+                    self.assertFalse(diagnostic["qualified"])
+
+        def test_diagnostic_exceptions_and_budgets_cannot_replace_the_binding_error(self):
+            trace = self.case()
+            self.failed_transport(trace)
+            for mode in ("scan-exception", "combined-budget", "child-budget"):
+                actual_bound = helper._l3_icc_trace_window_report_bytes
+                actual_scan = helper._consumer_serial_failure_scan
+                def bounded(child):
+                    if mode == "child-budget" and "consumer_serial_diagnostic" in child:
+                        raise ValueError("owned optional-diagnostic budget boundary")
+                    return actual_bound(child)
+                def scan(*positional):
+                    if mode == "scan-exception":
+                        raise ValueError("/private/not-for-error")
+                    result = actual_scan(*positional)
+                    if mode == "combined-budget":
+                        result["owned_oversize"] = "x" * (8 * 1024)
+                    return result
+                with self.subTest(failure=mode), \
+                        patch.object(helper, "_consumer_serial_failure_scan", side_effect=scan), \
+                        patch.object(helper, "_l3_icc_trace_window_report_bytes", side_effect=bounded):
+                    child = trace.invoke()["trace"]
+                self.assert_binding_failure(child)
+                self.assertNotIn("/private/not-for-error", json.dumps(child))
+                if mode == "child-budget":
+                    self.assertNotIn("consumer_serial_diagnostic", child)
+                elif mode == "combined-budget":
+                    self.assertFalse(child["consumer_serial_diagnostic"]["available"])
+                else:
+                    self.assertFalse(child["consumer_serial_diagnostic"]["scan"]["available"])
+                stored, within_budget = helper._l3_icc_trace_window_final_child(
+                    copy.deepcopy(child), "2026-12-13T00:00:00.000000+00:00")
+                self.assertTrue(within_budget)
+                self.assertEqual(stored["error"], child["error"])
+
+        def test_successful_trace_and_real_strict_failure_keep_their_existing_contracts(self):
+            trace = self.case()
+            child = trace.invoke()["trace"]
+            trace.assert_trace(child)
+            self.assertNotIn("consumer_serial_diagnostic", child)
+            trace.doCleanups()
+            trace = self.case(strict=True)
+            f = trace.f
+            with self.assertRaises(ValueError) as error:
+                helper.finish(f.call_args, f.report)
+            self.assertEqual(str(error.exception), trace.v.strict_message)
+            self.assertTrue(f.report["original_consumer_failure"]["same_observation_failure_reproduced"])
+            self.assertTrue(f.report["original_consumer_failure"]["final_retention_verified"])
+            trace.assert_trace(f.report["l3_icc_trace_window"])
+            self.assertNotIn("consumer_serial_diagnostic", f.report["l3_icc_trace_window"])
+            original = f.report["consumer_run_diagnostic"]["original_error"]
+            self.assertEqual(original["text"], trace.v.strict_message[:240])
+            self.assertEqual(original["identity"], helper.raw_identity(trace.v.strict_message.encode("utf-8")))
+            self.assertIs(original["truncated"], len(trace.v.strict_message) > 240)
+            self.assertFalse(f.report["passed"])
+
+    class ProviderCensusDiagnosticFixtures(unittest.TestCase):
+        """Owned census wire through the real decoder and original outer retention."""
+
+        def setUp(self):
+            for name in ("l3_icc_provider_census.py", "test_l3_icc_provider_census_decode.py"):
+                self.assertEqual(helper.identity(directory / name)["sha256"],
+                                 helper.LINUX_FILES[helper.LINUX_PREFIX + name])
+            self.census = helper.import_pinned_module(
+                "l3_icc_provider_census", directory / "l3_icc_provider_census.py")
+            self.fixture = helper.import_pinned_module(
+                "provider_census_outer_owned_fixtures",
+                directory / "test_l3_icc_provider_census_decode.py")
+
+        def case(self, rows=None, *, wire=None, strict=False):
+            trace = TraceWindowRuntimeFixtures("runTest")
+            trace.setUp()
+            self.addCleanup(trace.doCleanups)
+            if strict:
+                trace.v.strict_failure_fixture()
+            census_wire = self.fixture.encoded(rows) if wire is None and rows is not None else (wire or b"")
+            actual_wire = trace.fixture.wire_capture
+            def with_census(*positional, **keywords):
+                return actual_wire(*positional, **keywords) + census_wire
+            with patch.object(trace.fixture, "wire_capture", side_effect=with_census):
+                trace.select()
+            return trace
+
+        def table(self, report, name):
+            return [dict(zip(report[name[:-1] + "_columns"], row)) for row in report[name]]
+
+        def test_complete_same_raw_preserves_all_nodes_unknowns_and_link_errors(self):
+            rows = self.fixture.fixture((0, 2, 6, -1, 4), missing=(13,))
+            node = self.fixture.picked(rows, "node", 2)
+            node.update(link_read_rc=-5, link_close_rc=-9, link_eof=0, link_errors=1)
+            attributes = self.fixture.picked(rows, "node_attributes", 0)
+            attributes.update(state_after_rc=2, state_after=1)
+            trace = self.case(rows)
+            f = trace.f
+            actual_read = consumer._l3_icc_trace_window_read
+            serial_reads = []
+            def read(path, *positional, **keywords):
+                if Path(path) == f.serial_path:
+                    serial_reads.append(str(path))
+                return actual_read(path, *positional, **keywords)
+            original = copy.deepcopy((f.run, f.launch, f.build))
+            with patch.object(consumer, "_l3_icc_trace_window_read", side_effect=read):
+                child = trace.invoke()["trace"]
+            trace.assert_trace(child)
+            self.assertEqual(len(serial_reads), 2)  # Original initial and final reads, no census read.
+            self.assertEqual((f.run, f.launch, f.build), original)
+            observed = child["provider_census_diagnostic"]
+            self.assertTrue(observed["available"])
+            self.assertFalse(observed["qualified"])
+            self.assertTrue(observed["protocol_complete"])
+            self.assertTrue(observed["observation_consistent"])
+            self.assertEqual(observed["serial_identity"], {
+                "bytes": len(f.serial), "sha256": hashlib.sha256(f.serial).hexdigest(),
+                "physical_lines": f.serial.count(b"\n") + int(not f.serial.endswith(b"\n")),
+                "ends_with_newline": f.serial.endswith(b"\n")})
+            nodes = self.table(observed, "nodes")
+            self.assertEqual([node["index"] for node in nodes], list(range(14)))
+            self.assertEqual((nodes[0]["state_before_value"], nodes[0]["state_after_value"]), (0, 1))
+            self.assertEqual((nodes[2]["link_read_rc"], nodes[2]["link_close_rc"],
+                              nodes[2]["link_eof"], nodes[2]["link_errors"]), (-5, -9, False, 1))
+            self.assertEqual((nodes[12]["driver_before_rc"], nodes[12]["state_before_rc"],
+                              nodes[12]["state_before_value"], nodes[12]["state_before_interpretation"]),
+                             (-2, -2, -1, "missing"))
+            self.assertEqual((nodes[13]["matches"], nodes[13]["state_before_rc"],
+                              nodes[13]["state_before_value"], nodes[13]["state_before_interpretation"]),
+                             (0, -125, -1, "not_observed"))
+            links = self.table(observed, "links")
+            self.assertEqual(len(links), 4)
+            self.assertEqual([link["status_value"] for link in links], [0, 2, 6, -1])
+            self.assertEqual(links[3]["status_interpretation"], "invalid_format")
+            self.assertEqual(observed["producer_link_summary"]["status_unknown"], 1)
+            self.assertEqual(observed["producer_link_summary"]["status_unparsed"], 1)
+            self.assertEqual(links[0]["supplier_same_path_node_indices"], [0])
+            self.assertEqual(links[0]["consumer_same_path_node_indices"], [])
+            consumer_path = self.fixture.picked(rows, "link_path", 0, "consumer")["path"].encode("ascii")
+            self.assertEqual(links[0]["consumer_identity"],
+                             [len(consumer_path), hashlib.sha256(consumer_path).hexdigest()])
+            self.assertEqual(observed["sample_verification"]["omitted_nonactive_count"], 0)
+            self.assertEqual(observed["sample_verification"]["unreported_unique_link_count"], 1)
+            self.assertTrue(observed["sample_verification"]["all_nonactive_details_output"])
+            self.assertFalse(observed["sample_verification"]["all_unique_link_details_output"])
+            self.assertTrue(all(value is False for value in observed["scope"].values()))
+            for key in ("source_or_binary_identity_authenticated", "sysfs_reread",
+                        "driver_probe_succeeded_inferred", "nonactive_is_a_blocker_set"):
+                self.assertIs(observed[key], False)
+            rendered = (json.dumps({"provider_census_diagnostic": observed}, indent=2, sort_keys=True,
+                                   ensure_ascii=True) + "\n").encode("ascii")
+            self.assertLessEqual(len(rendered), 40 * 1024)
+            self.assertNotIn("/sys/devices/platform/consumer-", rendered.decode("ascii"))
+
+        def test_all_sixteen_samples_omissions_and_extreme_errors_are_never_silently_trimmed(self):
+            rows = self.fixture.fixture((1,) * 128, long_paths=True)
+            trace = self.case(rows)
+            observed = trace.invoke()["trace"]["provider_census_diagnostic"]
+            self.assertTrue(observed["available"], observed)
+            self.assertEqual(len(observed["nodes"]), 14)
+            self.assertEqual([row[0] for row in observed["links"]],
+                             list(range(8)) + list(range(120, 128)))
+            self.assertEqual(observed["producer_link_summary"]["nonactive"], 128)
+            self.assertEqual(observed["sample_verification"]["sample_count"], 16)
+            self.assertEqual(observed["sample_verification"]["omitted_nonactive_count"], 112)
+            self.assertFalse(observed["sample_verification"]["first_last_selection_fully_verified"])
+            trace.doCleanups()
+            rows = self.fixture.fixture((-1,) * 128, long_paths=True)
+            for row in rows:
+                if row["record"] == "node_attributes":
+                    for phase in ("before", "after"):
+                        for name in ("state", "waiting"):
+                            row[name + "_" + phase + "_rc"] = -(1 << 63)
+                            row[name + "_" + phase] = -1
+                elif row["record"] == "link_sample":
+                    for name in ("status", "sync_only", "runtime_pm", "auto_remove"):
+                        row[name + "_rc"] = -(1 << 63)
+                        row[name] = -1
+            self.fixture.picked(rows, "links")["attribute_errors"] = 4 * 128
+            raw = self.fixture.encoded(rows)
+            decoded = self.census.decode_census(raw)
+            self.assertEqual(len(decoded["output_link_samples"]), 16)
+            observed = helper._provider_census_diagnostic(
+                consumer, args.linux_repo, raw, helper.observation(raw))
+            self.assertTrue(observed["available"], observed)
+            self.assertEqual(len(observed["nodes"]), 14)
+            self.assertEqual(len(observed["links"]), 16)
+            for node in self.table(observed, "nodes"):
+                self.assertEqual((node["state_before_rc"], node["state_before_value"],
+                                  node["state_before_interpretation"]),
+                                 (-(1 << 63), -1, "unavailable_error"))
+            for link in self.table(observed, "links"):
+                self.assertEqual((link["status_rc"], link["status_value"],
+                                  link["status_interpretation"]),
+                                 (-(1 << 63), -1, "unavailable_error"))
+
+        def test_each_original_serial_binding_rejects_before_census_decode(self):
+            trace = self.case(self.fixture.fixture((2,)))
+            f = trace.f
+            original = copy.deepcopy(f.run)
+            for mode in ("normal-snapshot", "producer-identity", "initial-capture"):
+                f.run = copy.deepcopy(original)
+                producer = f.run[helper.L3_TRACE_WINDOW_FIELDS[3]]
+                if mode == "normal-snapshot":
+                    f.run["observation_snapshot_identities"]["serial"]["sha256"] = "0" * 64
+                elif mode == "producer-identity":
+                    producer["serial_identity"]["sha256"] = "0" * 64
+                else:
+                    producer["serial_capture"]["stat"]["st_ino"] += 1
+                with self.subTest(binding=mode), patch.object(
+                        helper, "_provider_census_diagnostic",
+                        side_effect=AssertionError("must not decode unbound bytes")) as decode:
+                    child = trace.invoke()["trace"]
+                self.assertEqual(child["error"]["message"],
+                                 "L3 ICC trace-window serial is not the original normal opened-FD capture")
+                self.assertFalse(child["verification_completed"])
+                self.assertNotIn("provider_census_diagnostic", child)
+                decode.assert_not_called()
+
+        def test_decoder_source_and_projection_errors_are_only_optional_unavailable(self):
+            for mode in ("missing", "truncated", "source", "projection"):
+                rows = self.fixture.fixture((2,))
+                wire = b"" if mode == "missing" else self.fixture.encoded(rows[:-1] if mode == "truncated" else rows)
+                trace = self.case(wire=wire)
+                actual_read, actual_dumps = helper.regular_read, json.dumps
+                def read(path, cap=None, digest_only=False):
+                    if mode == "source" and Path(path) == directory / "l3_icc_provider_census.py" and not digest_only:
+                        return b"owned wrong decoder source\n"
+                    return actual_read(path, cap, digest_only)
+                def dumps(value, *positional, **keywords):
+                    if mode == "projection" and type(value) is dict and set(value) == {"provider_census_diagnostic"}:
+                        raise ValueError("/private/not-for-diagnostic")
+                    return actual_dumps(value, *positional, **keywords)
+                with self.subTest(failure=mode), patch.object(helper, "regular_read", side_effect=read), \
+                        patch.object(helper.json, "dumps", side_effect=dumps):
+                    child = trace.invoke()["trace"]
+                trace.assert_trace(child)
+                observed = child["provider_census_diagnostic"]
+                self.assertFalse(observed["available"])
+                self.assertFalse(observed["qualified"])
+                self.assertNotIn("nodes", observed)
+                self.assertNotIn("/private/", json.dumps(child))
+                if mode in ("missing", "truncated"):
+                    self.assertEqual(observed["stage"], "decode")
+                    self.assertEqual(observed["code"], "census-missing-envelope-or-end")
+                else:
+                    self.assertEqual(observed["stage"], mode)
+                trace.doCleanups()
+
+        def test_final_serial_retention_precedes_publication_and_strict_failure_stays_original(self):
+            trace = self.case(self.fixture.fixture((2,)))
+            f = trace.f
+            actual = helper._provider_census_diagnostic
+            replaced = []
+            def changed_after_decode(*positional):
+                result = actual(*positional)
+                self.assertTrue(result["available"])
+                temporary = f.serial_path.with_name("owned-census-late-serial")
+                temporary.write_bytes(f.serial_path.read_bytes())
+                temporary.replace(f.serial_path)
+                replaced.append(True)
+                return result
+            with patch.object(helper, "_provider_census_diagnostic", side_effect=changed_after_decode), \
+                    patch.object(helper, "verify_l3_icc_trace_window_retention",
+                                 wraps=helper.verify_l3_icc_trace_window_retention) as final:
+                child = trace.invoke()["trace"]
+            self.assertEqual(replaced, [True])
+            self.assertEqual(final.call_count, 1)
+            self.assertEqual(child["error"]["message"],
+                             "Final L3 ICC trace-window original normal serial inode, links or bytes changed")
+            self.assertFalse(child["verification_completed"])
+            self.assertNotIn("provider_census_diagnostic", child)
+            trace.doCleanups()
+            trace = self.case(self.fixture.fixture((2,)), strict=True)
+            f = trace.f
+            with self.assertRaises(ValueError) as error:
+                helper.finish(f.call_args, f.report)
+            self.assertEqual(str(error.exception), trace.v.strict_message)
+            self.assertTrue(f.report["original_consumer_failure"]["same_observation_failure_reproduced"])
+            self.assertTrue(f.report["original_consumer_failure"]["final_retention_verified"])
+            trace.assert_trace(f.report["l3_icc_trace_window"])
+            self.assertTrue(f.report["l3_icc_trace_window"]["provider_census_diagnostic"]["available"])
+            self.assertFalse(f.report["passed"])
+
+        def test_optional_projection_budget_preserves_actual_utc_and_existing_verdict(self):
+            trace = self.case(self.fixture.fixture((2,)))
+            child = trace.invoke()["trace"]
+            diagnostic = child.pop("provider_census_diagnostic")
+            original = copy.deepcopy(child)
+            stamp = "2026-12-13T00:00:00.000000+00:00"
+            bound = len(helper._l3_icc_trace_window_report_bytes({**child, "completed_utc": stamp}))
+            for headroom in (512, 0):
+                with self.subTest(headroom=headroom), patch.object(
+                        helper, "L3_TRACE_WINDOW_REPORT_MAX", bound + headroom):
+                    result = helper._with_provider_census_diagnostic(child, diagnostic)
+                    self.assertNotIn("completed_utc", result)
+                    published, within_budget = helper._l3_icc_trace_window_final_child(result, stamp)
+                    self.assertTrue(within_budget)
+                    self.assertEqual(published["completed_utc"], stamp)
+                    self.assertNotIn("error", published)
+                    if headroom:
+                        self.assertEqual(published["provider_census_diagnostic"], {
+                            "schema": "tb371fc-l3-icc-provider-census-diagnostic-v1",
+                            "available": False, "qualified": False, "reason": "child-budget"})
+                    else:
+                        self.assertNotIn("provider_census_diagnostic", published)
+                    for key, value in original.items():
+                        self.assertEqual(published[key], value)
+
+    class VenusSourceMessageDiagnosticFixtures(unittest.TestCase):
+        """Owned message literals and the existing retained trace/census boundary."""
+
+        MESSAGES = (
+            ("probe-error", b"probe with driver qcom-venus failed with error -5", -5),
+            ("probe-defer", b"Driver qcom-venus requests probe deferral", None),
+            ("probe-reject", b"probe with driver qcom-venus rejects match -19", -19),
+            ("nonlegacy-binding", b"non legacy binding", None),
+            ("opp-table-error", b"invalid OPP table in device tree", None),
+            ("firmware-load-error", b"fail to load video firmware", None),
+            ("firmware-direct-error",
+             b"Direct firmware load for /private/owned-video.mdt failed with error -2", -2),
+            ("firmware-memory-region-missing", b"no memory-region specified", None),
+            ("firmware-memory-region-lookup-error", b"failed to lookup reserved memory-region", None),
+            ("mdt-metadata-error",
+             b"error -2147483648 reading firmware /private/owned-video.mdt metadata", -(1 << 31)),
+            ("mdt-init-error", b"error -12 initializing firmware /private/owned-video.mdt", -12),
+            ("mdt-setup-error", b"error -22 setting up firmware /private/owned-video.mdt", -22),
+            ("mdt-segment-load-error", b"error -2 loading /private/owned-video.b00", -2),
+            ("mdt-segment-range-error", b"segment outside memory range", None),
+            ("hfi-uc-region-error", b"invalid setting for UC_REGION", None),
+            ("hfi-core-reset-error", b"failed to reset venus core", None),
+            ("hfi-command-queue-error", b"write to iface cmd queue failed (-28)", -28),
+        )
+
+        @staticmethod
+        def target(message, ending=b"\n"):
+            return b"<6>[   14.000000] qcom-venus aa00000.video-codec: " + message + ending
+
+        def trace_case(self, messages=b"", *, strict=False):
+            census = ProviderCensusDiagnosticFixtures("runTest")
+            census.setUp()
+            self.addCleanup(census.doCleanups)
+            wire = census.fixture.encoded(census.fixture.fixture((2,))) + messages
+            return census.case(wire=wire, strict=strict)
+
+        def test_seventeen_formats_preserve_attribution_errno_and_source_scope(self):
+            target = [self.target(message, b"\r\n" if i == 16 else b"\n")
+                      for i, (_, message, _) in enumerate(self.MESSAGES)]
+            other = [b"qcom-venus aa00000.video-codec.extra: " + message + b"\n"
+                     for _, message, _ in self.MESSAGES]
+            wrong_driver = [b"qcom-other aa00000.video-codec: " + message + b"\n"
+                            for _, message, _ in self.MESSAGES]
+            unattributed = [b"[ 15.0] " + message + b"\n" for _, message, _ in self.MESSAGES]
+            raw = b"".join(target + other + wrong_driver + unattributed)
+            observed = helper.observe_venus_source_messages(raw)
+            self.assertEqual(observed["schema"], "tb371fc-venus-source-message-observation-v1")
+            self.assertEqual(observed["serial_identity"], helper.raw_identity(raw))
+            self.assertEqual(observed["target_message_count"], 17)
+            self.assertEqual(observed["known_message_other_device_count"], 34)
+            self.assertEqual(observed["known_message_without_device_prefix_count"], 17)
+            self.assertEqual(observed["physical_lf_lines_scanned"], 68)
+            self.assertTrue(observed["format_coverage_complete"])
+            self.assertEqual(observed["categories"], {
+                name: {"count": 1, "first_physical_lf": i + 1, "last_physical_lf": i + 1}
+                for i, (name, _, _) in enumerate(self.MESSAGES)})
+            selected = list(range(1, 9)) + list(range(10, 18))
+            self.assertEqual([row["physical_lf"] for row in observed["samples"]], selected)
+            for row in observed["samples"]:
+                index = row["physical_lf"] - 1
+                self.assertEqual(row["category"], self.MESSAGES[index][0])
+                self.assertEqual(row["message_errno"], self.MESSAGES[index][2])
+                self.assertEqual(row["line_identity"], helper.raw_identity(target[index]))
+                self.assertTrue(row["target_driver_matched"])
+                self.assertTrue(row["target_device_token_matched"])
+            self.assertEqual(observed["omitted_target_message_count"], 1)
+            self.assertEqual(observed["emitted_sample_count"], 16)
+            self.assertEqual(observed["source_format_references"]["repository"], "gregkh/linux")
+            self.assertEqual(observed["source_format_references"]["commit"],
+                             "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e")
+            self.assertEqual(set(observed["source_format_references"]["files"]), {
+                "drivers/base/dd.c", "drivers/base/firmware_loader/main.c",
+                "drivers/media/platform/qcom/venus/pm_helpers.c",
+                "drivers/media/platform/qcom/venus/firmware.c",
+                "drivers/soc/qcom/mdt_loader.c",
+                "drivers/media/platform/qcom/venus/hfi_venus.c"})
+            self.assertEqual({name for name, value in observed["scope"].items() if value}, {
+                "physical_serial_order_only", "only_listed_formats_recognized"})
+            self.assertTrue(all(type(value) is bool for value in observed["scope"].values()))
+            rendered = json.dumps(observed, sort_keys=True)
+            self.assertNotIn("/private/", rendered)
+            self.assertNotIn("probe_errno", observed)
+            for _, message, _ in self.MESSAGES:
+                self.assertNotIn(message.decode("ascii"), rendered)
+
+        def test_physical_line_errno_fragment_and_absence_boundaries_remain_visible(self):
+            def padded(ending):
+                raw = self.target(b"non legacy binding", ending)
+                return raw.replace(b"[", b"[" + b" " * (512 - len(raw)), 1)
+            full_lf, full_crlf = padded(b"\n"), padded(b"\r\n")
+            self.assertEqual((len(full_lf), len(full_crlf)), (512, 512))
+            wires = [
+                full_lf, full_crlf, full_lf.replace(b"[", b"[ ", 1),
+                self.target(b"non\tlegacy binding"), self.target(b"non legacy binding\x80"),
+                self.target(b"non legacy binding", b"\r\r\n"),
+                self.target(b"probe with driver qcom-venus failed with error 0"),
+                self.target(b"probe with driver qcom-venus failed with error -2147483648"),
+                self.target(b"probe with driver qcom-venus failed with error 1"),
+                self.target(b"probe with driver qcom-venus failed with error -2147483649"),
+                self.target(b"probe with driver qcom-venus failed with error -0"),
+                self.target(b"probe with driver qcom-venus failed with error +1"),
+                self.target(b"probe with driver qcom-venus failed with error 00"),
+            ]
+            fragment = b"/private/owned-unterminated-fragment"
+            raw = b"".join(wires) + fragment
+            observed = helper.observe_venus_source_messages(raw)
+            self.assertEqual(observed["physical_lf_lines_scanned"], 13)
+            self.assertEqual(observed["overlong_line_count"], 1)
+            self.assertEqual(observed["control_or_nonascii_line_count"], 3)
+            self.assertEqual(observed["out_of_range_errno_line_count"], 2)
+            self.assertEqual(observed["target_message_count"], 4)
+            self.assertEqual([row["physical_lf"] for row in observed["samples"]], [1, 2, 7, 8])
+            self.assertEqual([row["message_errno"] for row in observed["samples"]],
+                             [None, None, 0, -(1 << 31)])
+            self.assertEqual(observed["samples"][1]["line_identity"], helper.raw_identity(full_crlf))
+            self.assertEqual(observed["unterminated_fragment"], {
+                "physical_lf": 14, "identity": helper.raw_identity(fragment)})
+            self.assertTrue(observed["scan_reached_end"])
+            self.assertFalse(observed["format_coverage_complete"])
+            self.assertNotIn("/private/", json.dumps(observed))
+            with self.assertRaises(ValueError):
+                helper.observe_venus_source_messages(bytearray(b"not-bytes"))
+            for raw in (b"", b"owned unrelated line\n"):
+                with self.subTest(identity=helper.raw_identity(raw)):
+                    diagnostic = helper._venus_source_messages_diagnostic(raw, helper.observation(raw))
+                    self.assertTrue(diagnostic["available"])
+                    self.assertFalse(diagnostic["qualified"])
+                    self.assertEqual(diagnostic["observation"]["observation_status"], "not-observed")
+                    self.assertEqual(diagnostic["observation"]["target_message_count"], 0)
+                    self.assertFalse(diagnostic["observation"]["scope"]["probe_success_proven"])
+
+        def test_million_lf_prefix_keeps_global_first_and_last_samples(self):
+            limit = 1_000_000
+            self.assertEqual(helper.VENUS_MESSAGE_SCAN_LIMIT, limit)
+            target = self.target(b"non legacy binding")
+            ignored = self.target(b"probe with driver qcom-venus failed with error -5")
+            raw = target * 32 + b"\n" * (limit - 33) + target + ignored + b"private-tail"
+            observed = helper.observe_venus_source_messages(raw)
+            self.assertEqual(observed["serial_identity"], helper.raw_identity(raw))
+            self.assertEqual(observed["physical_lf_lines_scanned"], limit)
+            self.assertEqual(observed["target_message_count"], 33)
+            self.assertEqual(observed["categories"], {
+                "nonlegacy-binding": {"count": 33, "first_physical_lf": 1,
+                                      "last_physical_lf": limit}})
+            self.assertEqual([row["physical_lf"] for row in observed["samples"]],
+                             list(range(1, 9)) + list(range(26, 33)) + [limit])
+            self.assertEqual(observed["omitted_target_message_count"], 17)
+            self.assertEqual(observed["emitted_sample_count"], 16)
+            self.assertTrue(all(row["line_identity"] == helper.raw_identity(target)
+                                for row in observed["samples"]))
+            self.assertFalse(observed["scan_reached_end"])
+            self.assertFalse(observed["format_coverage_complete"])
+            self.assertIsNone(observed["unterminated_fragment"])  # Beyond the bounded prefix.
+            self.assertNotIn("probe-error", observed["categories"])
+            self.assertNotIn("private-tail", json.dumps(observed))
+
+        def test_bound_trace_publishes_after_census_and_retention_without_new_serial_reads(self):
+            messages = self.target(b"non legacy binding") + self.target(
+                b"probe with driver qcom-venus failed with error -5")
+            trace = self.trace_case(messages)
+            f = trace.f
+            with patch.object(helper, "_venus_source_messages_diagnostic", return_value=None):
+                baseline = trace.invoke()["trace"]
+            self.assertTrue(baseline["provider_census_diagnostic"]["available"])
+            original = copy.deepcopy((f.run, f.launch, f.build))
+            events, serial_reads = [], []
+            actual_read = consumer._l3_icc_trace_window_read
+            actual_retention = helper.verify_l3_icc_trace_window_retention
+            actual_json = helper.verify_json_snapshots
+            actual_census = helper._with_provider_census_diagnostic
+            actual_observe = helper.observe_venus_source_messages
+            def read(path, *positional, **keywords):
+                if Path(path) == f.serial_path:
+                    serial_reads.append(str(path))
+                return actual_read(path, *positional, **keywords)
+            def retention(*positional, **keywords):
+                result = actual_retention(*positional, **keywords)
+                events.append("retention")
+                return result
+            def snapshots():
+                result = actual_json()
+                events.append("json")
+                return result
+            def census(*positional):
+                result = actual_census(*positional)
+                events.append("census")
+                return result
+            def observe(raw):
+                self.assertEqual(events[-3:], ["retention", "json", "census"])
+                self.assertEqual(raw, f.serial)
+                events.append("venus")
+                return actual_observe(raw)
+            with patch.object(consumer, "_l3_icc_trace_window_read", side_effect=read), \
+                    patch.object(helper, "verify_l3_icc_trace_window_retention", side_effect=retention), \
+                    patch.object(helper, "verify_json_snapshots", side_effect=snapshots), \
+                    patch.object(helper, "_with_provider_census_diagnostic", side_effect=census), \
+                    patch.object(helper, "observe_venus_source_messages", side_effect=observe):
+                child = trace.invoke()["trace"]
+            trace.assert_trace(child)
+            self.assertEqual(events[-4:], ["retention", "json", "census", "venus"])
+            self.assertEqual(len(serial_reads), 2)
+            self.assertEqual((f.run, f.launch, f.build), original)
+            self.assertEqual({key: value for key, value in child.items()
+                              if key != "venus_source_messages_diagnostic"}, baseline)
+            diagnostic = child["venus_source_messages_diagnostic"]
+            self.assertTrue(diagnostic["available"])
+            self.assertTrue(diagnostic["serial_identity_matches_bound_capture"])
+            self.assertTrue(diagnostic["original_normal_serial_only"])
+            self.assertFalse(diagnostic["qualified"])
+            self.assertEqual(diagnostic["serial_identity"], child["serial"])
+            self.assertEqual(diagnostic["observation"]["serial_identity"], helper.raw_identity(f.serial))
+            self.assertGreaterEqual(diagnostic["observation"]["target_message_count"], 2)
+            tail = diagnostic["observation"]["samples"][-2:]
+            self.assertEqual([row["category"] for row in tail], ["nonlegacy-binding", "probe-error"])
+            self.assertEqual([row["message_errno"] for row in tail], [None, -5])
+            self.assertEqual([row["line_identity"] for row in tail], [
+                helper.raw_identity(self.target(b"non legacy binding")),
+                helper.raw_identity(self.target(b"probe with driver qcom-venus failed with error -5"))])
+            self.assertFalse(diagnostic["observation"]["scope"]["probe_callback_entry_proven"])
+            self.assertFalse(diagnostic["observation"]["scope"]["message_errno_is_probe_errno"])
+            venus = trace.invoke("venus")["venus"]
+            trace.v.assert_observation(venus)
+            self.assertIsNone(venus["probe_errno"])
+            self.assertFalse(venus["probe_result_available"])
+
+        def test_unbound_late_changed_and_exceptional_diagnostics_keep_the_old_child(self):
+            messages = self.target(b"non legacy binding")
+            trace = self.trace_case(messages)
+            f = trace.f
+            original = copy.deepcopy(f.run)
+            for mode in ("normal-snapshot", "producer-identity", "initial-capture"):
+                f.run = copy.deepcopy(original)
+                producer = f.run[helper.L3_TRACE_WINDOW_FIELDS[3]]
+                if mode == "normal-snapshot":
+                    f.run["observation_snapshot_identities"]["serial"]["sha256"] = "0" * 64
+                elif mode == "producer-identity":
+                    producer["serial_identity"]["sha256"] = "0" * 64
+                else:
+                    producer["serial_capture"]["stat"]["st_ino"] += 1
+                with self.subTest(binding=mode), patch.object(
+                        helper, "observe_venus_source_messages",
+                        side_effect=AssertionError("must not inspect unbound bytes")) as observe:
+                    child = trace.invoke()["trace"]
+                self.assertEqual(child["error"]["message"],
+                                 "L3 ICC trace-window serial is not the original normal opened-FD capture")
+                self.assertFalse(child["verification_completed"])
+                self.assertNotIn("provider_census_diagnostic", child)
+                self.assertNotIn("venus_source_messages_diagnostic", child)
+                observe.assert_not_called()
+            f.run = copy.deepcopy(original)
+            actual_census = helper._provider_census_diagnostic
+            def changed_after_census(*positional):
+                result = actual_census(*positional)
+                temporary = f.serial_path.with_name("owned-venus-late-serial")
+                temporary.write_bytes(f.serial_path.read_bytes())
+                temporary.replace(f.serial_path)
+                return result
+            with patch.object(helper, "_provider_census_diagnostic", side_effect=changed_after_census), \
+                    patch.object(helper, "observe_venus_source_messages",
+                                 side_effect=AssertionError("must not inspect unretained bytes")) as observe:
+                child = trace.invoke()["trace"]
+            self.assertEqual(child["error"]["message"],
+                             "Final L3 ICC trace-window original normal serial inode, links or bytes changed")
+            self.assertFalse(child["verification_completed"])
+            self.assertNotIn("venus_source_messages_diagnostic", child)
+            observe.assert_not_called()
+            trace.doCleanups()
+
+            trace = self.trace_case(messages)
+            with patch.object(helper, "_venus_source_messages_diagnostic", return_value=None):
+                baseline = trace.invoke()["trace"]
+            actual_dumps = helper.json.dumps
+            def dumps(value, *positional, **keywords):
+                if type(value) is dict and set(value) == {"venus_source_messages_diagnostic"}:
+                    raise ValueError("/private/owned-diagnostic-error")
+                return actual_dumps(value, *positional, **keywords)
+            for mode in ("observer", "projection", "factory", "appender"):
+                with self.subTest(error=mode), contextlib.ExitStack() as stack:
+                    if mode == "projection":
+                        stack.enter_context(patch.object(helper.json, "dumps", side_effect=dumps))
+                    else:
+                        name = {"observer": "observe_venus_source_messages",
+                                "factory": "_venus_source_messages_diagnostic",
+                                "appender": "_with_venus_source_messages_diagnostic"}[mode]
+                        stack.enter_context(patch.object(
+                            helper, name, side_effect=ValueError("/private/owned-diagnostic-error")))
+                    child = trace.invoke()["trace"]
+                trace.assert_trace(child)
+                self.assertEqual({key: value for key, value in child.items()
+                                  if key != "venus_source_messages_diagnostic"}, baseline)
+                self.assertEqual(child["provider_census_diagnostic"], baseline["provider_census_diagnostic"])
+                self.assertNotIn("/private/owned-diagnostic-error", json.dumps(child))
+                if mode in ("observer", "projection"):
+                    self.assertEqual(child["venus_source_messages_diagnostic"], {
+                        "schema": "tb371fc-venus-source-messages-diagnostic-v1",
+                        "available": False, "qualified": False, "reason": "projection-unavailable"})
+                else:
+                    self.assertNotIn("venus_source_messages_diagnostic", child)
+
+        def test_independent_and_actual_utc_budgets_keep_census_and_original_strict_failure(self):
+            raw = b"".join(self.target(message) for _, message, _ in self.MESSAGES)
+            serial_id = helper.observation(raw)
+            diagnostic = helper._venus_source_messages_diagnostic(raw, serial_id)
+            self.assertTrue(diagnostic["available"], diagnostic)
+            self.assertEqual(len(diagnostic["observation"]["categories"]), 17)
+            self.assertEqual(len(diagnostic["observation"]["samples"]), 16)
+            rendered = (json.dumps({"venus_source_messages_diagnostic": diagnostic},
+                                   indent=2, sort_keys=True, ensure_ascii=True,
+                                   allow_nan=False) + "\n").encode("ascii")
+            self.assertEqual(helper.VENUS_MESSAGE_REPORT_LIMIT, 16 * 1024)
+            self.assertLessEqual(len(rendered), 16 * 1024)
+            changed_metadata = {**serial_id, "line_count": serial_id["line_count"] + 1}
+            rejected = helper._venus_source_messages_diagnostic(raw, changed_metadata)
+            self.assertEqual(rejected, {
+                "schema": "tb371fc-venus-source-messages-diagnostic-v1",
+                "available": False, "qualified": False, "reason": "projection-unavailable"})
+
+            trace = self.trace_case(self.target(b"non legacy binding"))
+            child = trace.invoke()["trace"]
+            trace.assert_trace(child)
+            diagnostic = child.pop("venus_source_messages_diagnostic")
+            self.assertTrue(diagnostic["available"])
+            original = copy.deepcopy(child)
+            self.assertTrue(child["provider_census_diagnostic"]["available"])
+            self.assertIs(helper._with_venus_source_messages_diagnostic(child, None), child)
+            with patch.object(helper, "VENUS_MESSAGE_REPORT_LIMIT", 1):
+                unavailable = helper._venus_source_messages_diagnostic(
+                    trace.f.serial, helper.observation(trace.f.serial))
+            self.assertEqual(unavailable, {
+                "schema": "tb371fc-venus-source-messages-diagnostic-v1",
+                "available": False, "qualified": False, "reason": "projection-budget"})
+            limited = helper._with_venus_source_messages_diagnostic(child, unavailable)
+            self.assertEqual(limited["provider_census_diagnostic"], child["provider_census_diagnostic"])
+            self.assertEqual({key: value for key, value in limited.items()
+                              if key != "venus_source_messages_diagnostic"}, original)
+
+            stamp = "2026-12-13T00:00:00.000000+00:00"
+            bound = len(helper._l3_icc_trace_window_report_bytes({**child, "completed_utc": stamp}))
+            for headroom in (512, 0):
+                base = copy.deepcopy(child)
+                with self.subTest(headroom=headroom), patch.object(
+                        helper, "L3_TRACE_WINDOW_REPORT_MAX", bound + headroom):
+                    result = helper._with_venus_source_messages_diagnostic(base, diagnostic)
+                    self.assertEqual(base, original)
+                    self.assertNotIn("completed_utc", result)
+                    if not headroom:
+                        self.assertIs(result, base)
+                    published, within_budget = helper._l3_icc_trace_window_final_child(result, stamp)
+                self.assertTrue(within_budget)
+                self.assertEqual(published["completed_utc"], stamp)
+                self.assertNotIn("error", published)
+                if headroom:
+                    self.assertEqual(published["venus_source_messages_diagnostic"], {
+                        "schema": "tb371fc-venus-source-messages-diagnostic-v1",
+                        "available": False, "qualified": False, "reason": "child-budget"})
+                else:
+                    self.assertNotIn("venus_source_messages_diagnostic", published)
+                for key, value in original.items():
+                    self.assertEqual(published[key], value)
+            trace.doCleanups()
+
+            trace = self.trace_case(self.target(
+                b"probe with driver qcom-venus failed with error -5"), strict=True)
+            f = trace.f
+            with self.assertRaises(ValueError) as error:
+                helper.finish(f.call_args, f.report)
+            self.assertEqual(str(error.exception), trace.v.strict_message)
+            self.assertTrue(f.report["original_consumer_failure"]["same_observation_failure_reproduced"])
+            self.assertTrue(f.report["original_consumer_failure"]["final_retention_verified"])
+            trace.assert_trace(f.report["l3_icc_trace_window"])
+            diagnostic = f.report["l3_icc_trace_window"]["venus_source_messages_diagnostic"]
+            self.assertTrue(diagnostic["available"])
+            self.assertFalse(diagnostic["qualified"])
+            self.assertFalse(diagnostic["observation"]["scope"]["message_errno_is_probe_errno"])
+            self.assertTrue(f.report["l3_icc_trace_window"]["provider_census_diagnostic"]["available"])
+            self.assertFalse(f.report["passed"])
+
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests),
@@ -5331,8 +6232,11 @@ def main():
                                loader.loadTestsFromTestCase(TraceWindowRuntimeFixtures),
                                loader.loadTestsFromTestCase(TraceKernelConfigRuntimeFixtures),
                                loader.loadTestsFromTestCase(MemoryTransportErrorRuntimeFixtures),
-                               loader.loadTestsFromTestCase(TraceProducerCohortFixtures)))
-    helper.require(suite.countTestCases() == 98, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error/cohort fixture method inventory changed")
+                               loader.loadTestsFromTestCase(TraceProducerCohortFixtures),
+                               loader.loadTestsFromTestCase(ConsumerFailureDiagnosticFixtures),
+                               loader.loadTestsFromTestCase(ProviderCensusDiagnosticFixtures),
+                               loader.loadTestsFromTestCase(VenusSourceMessageDiagnosticFixtures)))
+    helper.require(suite.countTestCases() == 116, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error/cohort/diagnostic/census/venus-messages fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 

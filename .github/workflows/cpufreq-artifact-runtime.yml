@@ -2,7 +2,7 @@ name: Full-DT native Venus tracing-kernel runtime
 
 on:
   push:
-    branches: [codex/l3-icc-tracing-kernel-runtime-20261213-847964cc]
+    branches: [codex/l3-trace-buffer-runtime-20261213-847964cc]
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
@@ -60,7 +60,7 @@ jobs:
         with:
           repository: cyjin-yl/TB371FC-6.12
           # Fixed whole-cohort trace-events reader; existing runtime observation API.
-          ref: 9925fb51b5155d7a00b8244fdb2d3a698d850ebf
+          ref: a06df4561f2f9bdbebc9721fc127d865973c8fc0
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies

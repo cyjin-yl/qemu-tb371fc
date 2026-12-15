@@ -33,15 +33,15 @@ PENDING_LINUX_PINS = ()
 # from any firmware/PAS/HFI or overall guest qualification.
 QEMU_COMMIT = "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69"
 QEMU_TREE = "c3938c3b73080e52f644af818f2959f4a8b1da5a"
-LINUX_COMMIT = "9925fb51b5155d7a00b8244fdb2d3a698d850ebf"
-LINUX_TREE = "ea7c6ac2849ff164405e2b3aa98631639b7f6a05"
+LINUX_COMMIT = "a06df4561f2f9bdbebc9721fc127d865973c8fc0"
+LINUX_TREE = "8cd4770c9866e4fa8762b650678c12177b81ded5"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "705aaa974d2a7de64937fd32eabce333f7dca971a832ea5bf0749bb8a7bcb0b7",
+    ".github/workflows/mm8013-ktz-consumer.yml": "5e0f44052ccec7372463d02dd15feb97b32ce17e994e4e0a18a324d9c88d920e",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "c1ca980af2276a4256383c452d690dc9d8398d596e646bf34d30c2cccf7e43f3",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "79ec370dd85b426cb9ad982376cafba7aa54467e090a8ba86224b12eb0d2cbb6",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "05d6fd8bd74fa27e5ae363ad9bb4021762e276582aa0da3eb62f61e366b5d9c5",
@@ -67,7 +67,7 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_provider_census.py": "07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py": "be1305d89f176e01c583f97d9d3aa72a914fc0c8cf8d703912c64cc1ee1555bb",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py": "a3fbcae388e25351710cbd2de46c7ecc1c1d641d7c868e6635ddfd4abea31133",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "37c2927c91bb7002e796a317594c40fe58e8411329ea45d93c025fdae680cee9",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "66058abe4ba02f26f10598f7fbfcd114ae1cbb6e3d3fd0ada5b8186216bcb263",
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-extract.md": "5be031a1c928c1b3c43f2832956ef6fc693037610b873dd6a5734ef2b4847d41",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_runtime.py": "784150fdf915eb971b16ee7bfb77eefeedc857a8ae7cc50aa63bcc941b2fa6fb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-runtime.md": "d6b678f7480b5145937c77834ed36ce6a98484f6f25c36a9111cc0a9e4e0cb14",
@@ -83,10 +83,10 @@ LINUX_FILES = {
 # The extra source inventory is read only when firmware inputs are selected.
 # Metadata hashes are the fixed public declarations in the frozen helper.
 LINUX_FIRMWARE_FILES = {
-    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": "62e41c38e58ec7ac681011e3921117384b00c59aa97cf98b5be4c38766da3e5d",
-    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": "e3b55fdb73c3a7a76d8977d077b330876825f16bc98bbd402aca6c5ddfa54017",
+    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": "9c72c460672fc862415a8d17a7b8f8aec21cdeef466c8e66dd6868246178409c",
+    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": "b8ae4927c8a0bb453698ee122be5d8b047d94f7521e8e49a07852894a9cf129e",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py": "b43ccba82663eb87c831a343f93060d79f54103e0562242e85d58238574a7f56",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": "edeefbae60b1b6cb34ae5e7b31cd1c3475bc628f5764eb0086c3b9821d849afc",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": "a3630633d2c1ea1dfac7d66a1b50550175ce81b1ad904e88124072ed9c481b64",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py": "0a4f97a7c68bcafe8f0c4f03b4fac1671b052d40d9ef555f9e8b77768cf8401f",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-firmware-inputs.md": "9f004ac6714abf479d5d4d357030724f960bad785ecfac8d8766f97f7d166da5",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-firmware-build.md": "24ddc30d0b0d0a519974a71847a7a038d36c79a2f1896fc5bcc793951e5c9b15",
@@ -97,9 +97,9 @@ LINUX_FIRMWARE_FILES = {
 }
 # Read this additional fixed inventory only for the explicit trace selector.
 LINUX_TRACE_WINDOW_FILES = {
-    "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_trace_window.py": "ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_trace_window.py": "52f771b0bc9bc3f8e7b375b5d9bddf2163c80d49ef7e3cd131819a77145f8a01",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-trace-window.md": "53c45a078417414b00f791aab752911dc9c42640bff9b6bc4729cf7ec36182d1",
+    "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_trace_window.py": "4f4e4cc2981ec25ec074ae733a3af68e1dc866371050d47ab4fc3b938cd5c1cf",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_trace_window.py": "c78f6be7be0a7f704d0aeca2aac4fee6f89e033b974d2ea4cd38bff076e20e91",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-trace-window.md": "66c92dfb7e4085947dc76eebf6cbc824bdd14f0a131e084c4898cf33672baf08",
 }
 RUN_ID = 48926229045
 ARTIFACT_ID = 16598391879
@@ -146,7 +146,7 @@ L3_MEMORY_INPUT_FALSE_FIELDS = (
 )
 L3_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 190788, "sha256": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"},
+        "bytes": 191091, "sha256": "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e"},
     "l3_icc_memory_transport.py": {
         "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }
@@ -185,7 +185,7 @@ L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS = (
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/l3-icc-tracing-kernel-runtime-20261213-847964cc"
+BRANCH_REF = "refs/heads/codex/l3-trace-buffer-runtime-20261213-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -1871,9 +1871,9 @@ L3_TRACE_WINDOW_FIELDS = (
 )
 L3_TRACE_WINDOW_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 190788, "sha256": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"},
+        "bytes": 191091, "sha256": "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e"},
     "l3_icc_trace_window.py": {
-        "bytes": 30624, "sha256": "ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc"},
+        "bytes": 30865, "sha256": "4f4e4cc2981ec25ec074ae733a3af68e1dc866371050d47ab4fc3b938cd5c1cf"},
 }
 L3_TRACE_WINDOW_OUTPUTS = {
     "l3-icc-trace-window.wire": 128 * 1024,
@@ -4816,6 +4816,525 @@ def verify_l3_icc_trace_window_retention(module, out, build, child):
                 "Final L3 ICC trace-window output inode, links or bytes changed")
 
 
+def _consumer_run_diagnostic(run, retained_raw):
+    """Project an already-read run record; this is not a failure revalidation."""
+    unavailable = {"available": False, "reason": "projection-unavailable", "qualified": False}
+    try:
+        require(type(run) is dict and type(retained_raw) is bytes, "diagnostic record shape")
+        result = {"available": True, "record_projection_only": True, "qualified": False,
+                  "failure_cause_proven": False, "run_json_identity": raw_identity(retained_raw)}
+        error = run.get("error")
+        result["original_error"] = (
+            {"text": error[:240], "identity": raw_identity(error.encode("utf-8")),
+             "truncated": len(error) > 240} if type(error) is str else
+            {"state": "absent" if "error" not in run else "invalid-type"})
+        invalid = []
+        for key in ("guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"):
+            result[key] = run.get(key) if type(run.get(key)) is bool else None
+            if result[key] is None:
+                invalid.append(key)
+        value = run.get("qemu_exit_code")
+        result["qemu_exit_code"] = value if type(value) is int and -(1 << 31) <= value < (1 << 31) else None
+        if result["qemu_exit_code"] is None:
+            invalid.append("qemu_exit_code")
+        result["invalid_fields"] = invalid
+        encoded = (json.dumps({"consumer_run_diagnostic": result}, indent=2, sort_keys=True,
+                              ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+        require(len(encoded) <= 2048, "diagnostic record budget")
+        return result
+    except Exception:
+        return unavailable
+
+
+def _consumer_serial_failure_scan(module, raw):
+    """One bounded scan; logical parsing follows splitlines, identities use physical LF lines."""
+    require(type(raw) is bytes and len(raw) <= 64 * 1024 * 1024, "diagnostic serial budget")
+    expected = module.expected_steps()
+    known_steps = {name for name, _ in expected}
+    cpu_steps = {
+        "clock-monotonic", "cpu-mask", "dual-icc-domain-edges", "frequency-list",
+        "frequency-list-extra", "icc-phandles", "numeric-attribute", "peer-feedback",
+        "policy-cpu-link", "policy-deadline", "policy-directory", "policy-frequency-range",
+        "policy-inventory", "policy-mask", "policy-wait", "provider-alias",
+        "provider-directory", "provider-identity", "reference-identity", "reference-provenance",
+        "sysfs-open", "sysfs-path", "sysfs-write", "text-attribute",
+    }
+    faults = {name: {"count": 0, "first": None}
+              for name in ("Kernel panic", "Oops:", "BUG:", "Internal error:")}
+    count, prefix, first, tail = 0, 0, None, []
+    cpu_count, cpu_first, at, physical_lf = 0, None, 0, 0
+
+    def signed(text):
+        require(len(text) <= 20, "diagnostic integer length")
+        value = int(text)
+        require(-(1 << 63) <= value < (1 << 63), "diagnostic integer range")
+        return value
+
+    def wanted(index):
+        return ({"step": expected[index][0], "value": expected[index][1]}
+                if index < len(expected) else None)
+
+    while at < len(raw):
+        end = raw.find(b"\n", at)
+        end = len(raw) if end < 0 else end + 1
+        physical = raw[at:end]
+        at, physical_lf = end, physical_lf + 1
+        text = physical.decode("utf-8", errors="strict")
+        line_identity = None
+        def location():
+            nonlocal line_identity
+            if line_identity is None:
+                line_identity = {"physical_lf": physical_lf, "line_identity": raw_identity(physical)}
+            return dict(line_identity)
+        for name, row in faults.items():
+            occurrences = text.count(name)
+            row["count"] += occurrences
+            if occurrences and row["first"] is None:
+                row["first"] = location()
+        # Splitting inside LF lines also honors the old parser's CR/VT/Unicode
+        # separators. Several logical rows can therefore share one physical identity.
+        for line in text.splitlines():
+            if module.MARKER in line:
+                payload = line.split(module.MARKER, 1)[1]
+                match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)", payload)
+                observed = {"state": "malformed"}
+                equal = False
+                if match is not None:
+                    name, actual, declared = match.groups()
+                    actual, declared = signed(actual), signed(declared)
+                    observed = ({"state": "parsed", "step": name, "actual": actual, "expected": declared}
+                                if name in known_steps else {"state": "unknown-step"})
+                    equal = (count < len(expected) and (name, actual) == expected[count] and
+                             actual == declared)
+                row = {"marker_index": count, **location()}
+                tail = (tail + [row])[-4:]
+                if first is None:
+                    if equal:
+                        prefix += 1
+                    else:
+                        first = {**row, "expected": wanted(count), "observed": observed}
+                count += 1
+            if module.CPUFREQ_MARKER in line:
+                console, payload = line.split(module.CPUFREQ_MARKER, 1)
+                if payload != "record=error" and not payload.startswith("record=error "):
+                    continue
+                cpu_count += 1
+                if cpu_first is None:
+                    cpu_first = {"state": "unparsed", **location()}
+                    match = re.fullmatch(r"record=error step=([a-z0-9-]+) code=(-?(?:0|[1-9][0-9]{0,18}))",
+                                         payload)
+                    if (match is not None and match[1] in cpu_steps and
+                            line.count(module.CPUFREQ_MARKER) == 1 and len(line.encode("utf-8")) <= 1024 and
+                            re.fullmatch(r"(?:\[\s*\d+\.\d+\]\s+)?", console) is not None):
+                        value = signed(match[2])
+                        cpu_first.update(state="parsed", step=match[1], code=value)
+    if first is None and count < len(expected):
+        first = {"marker_index": count, "expected": wanted(count),
+                 "observed": {"state": "not-observed"}}
+    return {
+        "available": True, "single_bounded_scan": True, "qualified": False,
+        "failure_cause_proven": False, "unobserved_does_not_exclude_failure": True,
+        "line_identity_preserves_original_terminators": True,
+        "guest_markers": {"observed": count != 0, "expected_count": len(expected),
+                          "observed_count": count, "matching_prefix_count": prefix,
+                          "first_difference": first, "tail_identities": tail},
+        "cpufreq_errors": {"observed_count": cpu_count, "first": cpu_first},
+        "kernel_fault_patterns": faults,
+    }
+
+
+def _consumer_serial_diagnostic(module, raw, original, producer, initial_serial, current_serial,
+                                run_diagnostic):
+    """Explain the original compound rejection without supplying substitute observations."""
+    serial_id = observation(raw)
+    bindings = {
+        "normal_snapshot_identity_matches_current":
+            type(original) is dict and same_json(original.get("serial"), serial_id),
+        "producer_serial_identity_matches_current":
+            same_json(producer.get("serial_identity"), serial_id),
+        "original_opened_fd_capture_matches_current": same_json(current_serial, initial_serial),
+        "producer_serial_identity_present": "serial_identity" in producer,
+    }
+    result = {"available": True, "qualified": False, "failure_cause_proven": False,
+              "bindings": bindings, "serial_identity": serial_id}
+    try:
+        error = producer.get("error")
+        if (type(error) is dict and set(error) == {"code", "detail"} and
+                error.get("code") == "trace-window-input-or-retention-rejected" and
+                type(error.get("detail")) is str and len(error["detail"]) <= 240):
+            result["producer_error"] = dict(error)
+        elif error == {"code": "original-normal-runtime-serial-unavailable"}:
+            result["producer_error"] = dict(error)
+        else:
+            result["producer_error"] = {"state": "absent" if error is None else "unrecognized-shape"}
+        result["scan"] = {"available": False, "reason": "original-snapshot-or-capture-not-bound"}
+        if (bindings["normal_snapshot_identity_matches_current"] and
+                bindings["original_opened_fd_capture_matches_current"]):
+            try:
+                result["scan"] = _consumer_serial_failure_scan(module, raw)
+            except Exception:
+                result["scan"] = {"available": False, "reason": "projection-unavailable"}
+        encoded = (json.dumps({"consumer_run_diagnostic": run_diagnostic,
+                               "consumer_serial_diagnostic": result}, indent=2, sort_keys=True,
+                              ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+        require(len(encoded) <= 8 * 1024, "consumer diagnostics combined budget")
+        return result
+    except Exception:
+        return {"available": False, "reason": "projection-unavailable", "qualified": False,
+                "bindings": bindings}
+
+
+def _provider_census_diagnostic(module, linux_repo, raw, serial_id):
+    """Decode only the already-bound normal bytes; never open a runtime input."""
+    schema = "tb371fc-l3-icc-provider-census-diagnostic-v1"
+    stage, decoder = "source", None
+    try:
+        relative = LINUX_PREFIX + "l3_icc_provider_census.py"
+        path = linux_repo / relative
+        source_raw = regular_read(path, 1024 * 1024)
+        source_id = raw_identity(source_raw)
+        require(source_id == {"bytes": 21990, "sha256": LINUX_FILES[relative]},
+                "census decoder source differs")
+        decoder = module.load_guard("cpufreq_provider_census_finish_decoder", source_raw, path)
+        stage = "decode"
+        observed = decoder.decode_census(raw)
+        stage = "projection"
+        require(same_json(observed["serial_identity"], {
+            "bytes": serial_id["bytes"], "sha256": serial_id["sha256"],
+            "physical_lines": serial_id["line_count"],
+            "ends_with_newline": serial_id["ends_with_newline"]}),
+            "census serial identity differs")
+        require(observed["schema"] == "tb371fc-l3-icc-provider-census-observation-v1" and
+                observed["protocol_complete"] is True and observed["observation_consistent"] is True and
+                observed["qualified"] is False and
+                tuple(node["index"] for node in observed["nodes"]) == tuple(range(14)) and
+                len(observed["output_link_samples"]) <= 16 and
+                set(observed["scope"]) == set(decoder.SCOPE_KEYS) and
+                all(value is False for value in observed["scope"].values()),
+                "census observation shape or scope differs")
+
+        # Fixed columns avoid repeating long keys in the bounded pretty report.
+        # Every node and every output sample is retained, including negative rc.
+        comparison_keys = ("of_before_matches", "of_after_matches", "of_link_equal",
+                           "driver_before_matches", "driver_after_matches", "driver_link_equal")
+        path_keys = ("first_match", "of_before", "of_after", "driver_before", "driver_after")
+        directory_keys = ("open_rc", "read_rc", "close_rc", "eof", "entries", "references", "errors")
+        node_columns = (
+            "index", "matches", "first_match_rc", *comparison_keys,
+            "of_before_rc", "of_after_rc", "driver_before_rc", "driver_after_rc",
+            "state_before_rc", "state_before_value", "state_before_interpretation",
+            "state_after_rc", "state_after_value", "state_after_interpretation",
+            "waiting_before_rc", "waiting_before_value", "waiting_before_interpretation",
+            "waiting_after_rc", "waiting_after_value", "waiting_after_interpretation",
+            "link_open_rc", "link_read_rc", "link_close_rc", "link_eof",
+            "link_entries", "link_references", "link_errors",
+            "first_match_identity", "of_before_identity", "of_after_identity",
+            "driver_before_identity", "driver_after_identity",
+            "node_physical_lf", "attributes_physical_lf")
+        link_columns = (
+            "index", "origin_supplier_mask", "origin_consumer_mask", "relation_errors",
+            "status_rc", "status_value", "status_interpretation",
+            "sync_only_rc", "sync_only_value", "sync_only_interpretation",
+            "runtime_pm_rc", "runtime_pm_value", "runtime_pm_interpretation",
+            "auto_remove_rc", "auto_remove_value", "auto_remove_interpretation",
+            "devlink_identity", "supplier_rc", "supplier_same_path_node_indices", "supplier_identity",
+            "consumer_rc", "consumer_same_path_node_indices", "consumer_identity", "physical_lf")
+
+        def path_identity(value):
+            if value["rc"] != 1:
+                return None
+            identity = raw_identity(value["value"].encode("ascii"))
+            return [identity["bytes"], identity["sha256"]]
+
+        def same_path_nodes(value):
+            if value["rc"] != 1:
+                return []
+            return [node["index"] for node in observed["nodes"]
+                    if node["producer_match_count"] == 1 and
+                    node["paths"]["first_match"]["rc"] == 1 and
+                    node["paths"]["first_match"]["value"] == value["value"]]
+
+        nodes = []
+        for node in observed["nodes"]:
+            paths = node["paths"]
+            attributes = (node["state_synced"]["before"], node["state_synced"]["after"],
+                          node["waiting_for_supplier"]["before"], node["waiting_for_supplier"]["after"])
+            row = [
+                node["index"], node["producer_match_count"], paths["first_match"]["rc"],
+                *(node["comparison_bits"][key] for key in comparison_keys),
+                *(paths[key]["rc"] for key in path_keys[1:]),
+                *(attribute[key] for attribute in attributes for key in ("rc", "value", "interpretation")),
+                *(node["link_directory"][key] for key in directory_keys),
+                *(path_identity(paths[key]) for key in path_keys),
+                node["node_record"]["physical_lf"], node["attributes_record"]["physical_lf"]]
+            require(len(row) == len(node_columns), "census node projection width differs")
+            nodes.append(row)
+        links = []
+        for link in observed["output_link_samples"]:
+            paths = link["paths"]
+            attributes = link["attributes"]
+            row = [
+                link["index"], link["origin_supplier_mask"], link["origin_consumer_mask"],
+                link["relation_errors"],
+                *(attributes[name][key] for name in ("status", "sync_only", "runtime_pm", "auto_remove")
+                  for key in ("rc", "value", "interpretation")),
+                path_identity(paths["devlink"]),
+                paths["supplier"]["rc"], same_path_nodes(paths["supplier"]), path_identity(paths["supplier"]),
+                paths["consumer"]["rc"], same_path_nodes(paths["consumer"]), path_identity(paths["consumer"]),
+                link["record"]["physical_lf"]]
+            require(len(row) == len(link_columns), "census link projection width differs")
+            links.append(row)
+        require(len(links) == observed["sample_verification"]["sample_count"],
+                "census projection lost a sample")
+        compact = json.dumps(observed, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                             allow_nan=False).encode("ascii")
+        projection = {
+            "schema": schema, "available": True, "qualified": False,
+            "decoder_identity": source_id, "decoded_report_identity": raw_identity(compact),
+            "serial_identity": observed["serial_identity"],
+            "protocol_complete": True, "observation_consistent": True,
+            "records": observed["records"], "protocol_bytes": observed["protocol_bytes"],
+            "post_extract_call_reported": observed["post_extract_call_reported"],
+            "collection_finished_reported": observed["collection_finished_reported"],
+            "platform_directory": observed["platform_directory"],
+            "target_columns": ["index", "expected_of", "expected_driver"],
+            "targets": [[node["index"], node["expected_of"], node["expected_driver"]]
+                        for node in observed["nodes"]],
+            "node_columns": list(node_columns), "nodes": nodes,
+            "link_columns": list(link_columns), "links": links,
+            "path_identity_columns": ["ascii_bytes", "sha256"],
+            "path_identity_covers_terminator": False,
+            "same_path_node_indices_are_binding_proof": False,
+            "producer_link_summary": observed["producer_link_summary"],
+            "sample_verification": observed["sample_verification"],
+            "scope": observed["scope"],
+            **{name: observed[name] for name in (
+                "source_or_binary_identity_authenticated", "sysfs_reread",
+                "driver_probe_succeeded_inferred", "nonactive_is_a_blocker_set", "raw_serial_in_report")},
+            "report_bytes_limit": 40 * 1024,
+        }
+        require(all(projection[name] is False for name in (
+                    "source_or_binary_identity_authenticated", "sysfs_reread",
+                    "driver_probe_succeeded_inferred", "nonactive_is_a_blocker_set", "raw_serial_in_report")),
+                "census projection scope differs")
+        rendered = (json.dumps({"provider_census_diagnostic": projection}, indent=2, sort_keys=True,
+                               ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+        require(len(rendered) <= 40 * 1024, "census-projection-budget")
+        return projection
+    except Exception as error:
+        unavailable = {"schema": schema, "available": False, "qualified": False,
+                       "stage": stage, "reason": "projection-unavailable"}
+        if decoder is not None and type(error) is getattr(decoder, "CensusError", None):
+            code = str(error)
+            if re.fullmatch(r"census-[a-z0-9-]{1,64}", code):
+                unavailable["code"] = code
+        elif type(error) is ValueError and str(error) == "census-projection-budget":
+            unavailable["reason"] = "projection-budget"
+        return unavailable
+
+
+def _with_provider_census_diagnostic(child, diagnostic):
+    """Optional publication after original retention, with no verdict replacement."""
+    if diagnostic is None:
+        return child
+    for value in (diagnostic, {
+            "schema": "tb371fc-l3-icc-provider-census-diagnostic-v1",
+            "available": False, "qualified": False, "reason": "child-budget"}):
+        try:
+            candidate = {**child, "provider_census_diagnostic": value}
+            # This is admission headroom only. The unchanged final-child helper
+            # still checks the actual UTC and the complete published object.
+            _l3_icc_trace_window_report_bytes({
+                **candidate, "completed_utc": "9999-12-31T23:59:59.999999+00:00"})
+            return candidate
+        except Exception:
+            pass
+    return child
+
+
+# Reuse only the bounded public matcher from l3_memory_artifact_review.py at
+# bc9f252cbef16e749e7fb5c3db699c8d11690d4c. No old-reader import or input read.
+# The Linux format identities below are source references, not runtime captures.
+VENUS_MESSAGE_SOURCE_COMMIT = "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e"
+VENUS_MESSAGE_SOURCES = {
+    "drivers/base/dd.c": {"bytes": 38838, "sha256": "d7321d96a19b4dbf2fdea8bae5ac3cbd1956a775668c70f34845c6594cab6689"},
+    "drivers/base/firmware_loader/main.c": {"bytes": 43901, "sha256": "3978495072e91a47c362f0af8f122860ce6f4ee3a980f7f3ccf32d6b443b5bea"},
+    "drivers/media/platform/qcom/venus/pm_helpers.c": {"bytes": 25726, "sha256": "04e8647f7886696f892db754529c722341336f87a4959708a5a8d1278a0a410c"},
+    "drivers/media/platform/qcom/venus/firmware.c": {"bytes": 8426, "sha256": "faf2f558e6a3c559f37783956c699a578580e2f8ee30a0bd45514bc4909bb8a6"},
+    "drivers/soc/qcom/mdt_loader.c": {"bytes": 13187, "sha256": "135cca918b03f795d31cd12831aa84cab03a21ee39cda8665d09218d2cca5567"},
+    "drivers/media/platform/qcom/venus/hfi_venus.c": {"bytes": 41698, "sha256": "89e0dbeac4cf94d200eb9ebfc6a7798079408935cb3f5bdc4109e0c73f634b43"},
+}
+VENUS_MESSAGE_LINE_LIMIT = 512  # Includes LF and an optional single preceding CR.
+VENUS_MESSAGE_SCAN_LIMIT = 1_000_000
+VENUS_MESSAGE_SAMPLE_LIMIT = 16
+VENUS_MESSAGE_PREFIX = re.compile(
+    rb"(?:<[0-7]>)?(?:\[[ ]*[0-9]{1,12}(?:\.[0-9]{1,9})?\][ ]+)?"
+    rb"(?:(?P<driver>[A-Za-z0-9_.-]{1,64}) "
+    rb"(?P<device>[A-Za-z0-9_.:@+-]{1,96}): )?(?P<message>[ -~]+)")
+VENUS_MESSAGE_RC = rb"(?P<rc>0|-?[1-9][0-9]{0,9})"
+VENUS_MESSAGE_TOKEN = rb"[!-~]{1,192}"  # Matched but never emitted, including paths.
+VENUS_MESSAGE_FORMATS = (
+    ("probe-error", rb"probe with driver qcom-venus failed with error " + VENUS_MESSAGE_RC),
+    ("probe-defer", rb"Driver qcom-venus requests probe deferral"),
+    ("probe-reject", rb"probe with driver qcom-venus rejects match " + VENUS_MESSAGE_RC),
+    ("nonlegacy-binding", rb"non legacy binding"),
+    ("opp-table-error", rb"invalid OPP table in device tree"),
+    ("firmware-load-error", rb"fail to load video firmware"),
+    ("firmware-direct-error", rb"Direct firmware load for " + VENUS_MESSAGE_TOKEN
+     + rb" failed with error " + VENUS_MESSAGE_RC),
+    ("firmware-memory-region-missing", rb"no memory-region specified"),
+    ("firmware-memory-region-lookup-error", rb"failed to lookup reserved memory-region"),
+    ("mdt-metadata-error", rb"error " + VENUS_MESSAGE_RC + rb" reading firmware "
+     + VENUS_MESSAGE_TOKEN + rb" metadata"),
+    ("mdt-init-error", rb"error " + VENUS_MESSAGE_RC + rb" initializing firmware " + VENUS_MESSAGE_TOKEN),
+    ("mdt-setup-error", rb"error " + VENUS_MESSAGE_RC + rb" setting up firmware " + VENUS_MESSAGE_TOKEN),
+    ("mdt-segment-load-error", rb"error " + VENUS_MESSAGE_RC + rb" loading " + VENUS_MESSAGE_TOKEN),
+    ("mdt-segment-range-error", rb"segment outside memory range"),
+    ("hfi-uc-region-error", rb"invalid setting for UC_REGION"),
+    ("hfi-core-reset-error", rb"failed to reset venus core"),
+    ("hfi-command-queue-error", rb"write to iface cmd queue failed \(" + VENUS_MESSAGE_RC + rb"\)"),
+)
+
+VENUS_MESSAGE_REPORT_LIMIT = 16 * 1024
+
+
+def _venus_message_ends(rows, limit):
+    return rows if len(rows) <= limit else rows[:limit // 2] + rows[-(limit // 2):]
+
+
+def observe_venus_source_messages(raw):
+    """Project listed formats in physical LF order; no probe/errno causality."""
+    require(type(raw) is bytes and len(raw) <= 64 * 1024 * 1024,
+            "venus-message-input-budget")
+    cursor = lines = matched = other_device = unattributed = 0
+    overlong = controls = rc_out_of_range = 0
+    categories, samples, fragment = {}, [], None
+    while cursor < len(raw) and lines < VENUS_MESSAGE_SCAN_LIMIT:
+        end = raw.find(b"\n", cursor)
+        if end < 0:
+            fragment = {"physical_lf": lines + 1, "identity": raw_identity(raw[cursor:])}
+            cursor = len(raw)
+            break
+        lines += 1
+        wire = raw[cursor:end + 1]
+        cursor = end + 1
+        if len(wire) > VENUS_MESSAGE_LINE_LIMIT:
+            overlong += 1
+            continue
+        body = wire[:-1]
+        if body.endswith(b"\r"):
+            body = body[:-1]
+        if any(value < 32 or value > 126 for value in body):
+            controls += 1
+            continue
+        prefix = VENUS_MESSAGE_PREFIX.fullmatch(body)
+        if prefix is None:
+            continue
+        for category, pattern in VENUS_MESSAGE_FORMATS:
+            message = re.fullmatch(pattern, prefix["message"])
+            if message is None:
+                continue
+            rc = message.groupdict().get("rc")
+            rc = None if rc is None else int(rc)
+            if rc is not None and not -(2**31) <= rc <= 0:
+                rc_out_of_range += 1
+                break
+            if prefix["driver"] is None:
+                unattributed += 1
+                break
+            if prefix["driver"] != b"qcom-venus" or prefix["device"] != b"aa00000.video-codec":
+                other_device += 1
+                break
+            matched += 1
+            row = categories.setdefault(category, {"count": 0, "first_physical_lf": lines,
+                                                   "last_physical_lf": lines})
+            row["count"] += 1
+            row["last_physical_lf"] = lines
+            samples.append({"category": category, "physical_lf": lines, "message_errno": rc,
+                            "target_driver_matched": True, "target_device_token_matched": True,
+                            "line_identity": raw_identity(wire)})
+            samples = _venus_message_ends(samples, VENUS_MESSAGE_SAMPLE_LIMIT)
+            break
+    return {
+        "schema": "tb371fc-venus-source-message-observation-v1",
+        "serial_identity": raw_identity(raw),
+        "source_format_references": {"repository": "gregkh/linux",
+                                     "commit": VENUS_MESSAGE_SOURCE_COMMIT,
+                                     "files": VENUS_MESSAGE_SOURCES},
+        "target": {"driver": "qcom-venus", "device": "aa00000.video-codec"},
+        "line_identity_includes_lf_and_any_terminal_cr": True,
+        "physical_lf_lines_scanned": lines, "physical_lf_limit": VENUS_MESSAGE_SCAN_LIMIT,
+        "line_bytes_limit": VENUS_MESSAGE_LINE_LIMIT,
+        "scan_reached_end": cursor == len(raw),
+        "format_coverage_complete": cursor == len(raw) and fragment is None
+                                    and overlong == controls == rc_out_of_range == 0,
+        "unterminated_fragment": fragment,
+        "overlong_line_count": overlong, "control_or_nonascii_line_count": controls,
+        "out_of_range_errno_line_count": rc_out_of_range,
+        "known_message_other_device_count": other_device,
+        "known_message_without_device_prefix_count": unattributed,
+        "target_message_count": matched,
+        "observation_status": "observed" if matched else "not-observed",
+        "categories": categories, "samples": samples,
+        "sample_limit": VENUS_MESSAGE_SAMPLE_LIMIT, "emitted_sample_count": len(samples),
+        "omitted_target_message_count": matched - len(samples),
+        "sample_selection": "first eight and last eight target matches in the scanned LF prefix",
+        "scope": {
+            "physical_serial_order_only": True, "only_listed_formats_recognized": True,
+            "other_device_messages_counted_as_target": False, "raw_lines_or_paths_emitted": False,
+            "source_bytes_reobserved": False, "complete_capture_proven": False,
+            "single_probe_attempt_associated": False, "probe_callback_entry_proven": False,
+            "probe_success_proven": False, "message_errno_is_probe_errno": False,
+            "firmware_or_hfi_success_proven": False, "failure_cause_inferred": False,
+            "seq0_associated": False, "runtime_qualified": False, "physical_qualified": False,
+        },
+    }
+
+
+def _venus_source_messages_diagnostic(raw, serial_id):
+    """Project only retained normal bytes; source messages do not supply probe errno."""
+    schema = "tb371fc-venus-source-messages-diagnostic-v1"
+    try:
+        observed = observe_venus_source_messages(raw)
+        require(same_json(observed["serial_identity"], identity_pair(serial_id)) and
+                same_json(observation(raw), serial_id),
+                "venus-message-serial-binding")
+        result = {
+            "schema": schema, "available": True, "qualified": False,
+            "original_normal_serial_only": True,
+            "serial_identity_matches_bound_capture": True,
+            "serial_identity": serial_id, "observation": observed,
+            "report_bytes_limit": VENUS_MESSAGE_REPORT_LIMIT,
+        }
+        rendered = (json.dumps({"venus_source_messages_diagnostic": result},
+                               indent=2, sort_keys=True, ensure_ascii=True,
+                               allow_nan=False) + "\n").encode("ascii")
+        require(len(rendered) <= VENUS_MESSAGE_REPORT_LIMIT,
+                "venus-message-projection-budget")
+        return result
+    except Exception as error:
+        reason = ("projection-budget" if type(error) is ValueError and
+                  str(error) == "venus-message-projection-budget" else "projection-unavailable")
+        return {"schema": schema, "available": False, "qualified": False, "reason": reason}
+
+
+def _with_venus_source_messages_diagnostic(child, diagnostic):
+    """Keep the existing child and census when optional source messages do not fit."""
+    if diagnostic is None:
+        return child
+    for value in (diagnostic, {
+            "schema": "tb371fc-venus-source-messages-diagnostic-v1",
+            "available": False, "qualified": False, "reason": "child-budget"}):
+        try:
+            candidate = {**child, "venus_source_messages_diagnostic": value}
+            _l3_icc_trace_window_report_bytes({
+                **candidate, "completed_utc": "9999-12-31T23:59:59.999999+00:00"})
+            return candidate
+        except Exception:
+            pass
+    return child
+
+
 def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_retained, *,
                                 native_mdss=False, native_qfprom_word_reference=None,
                                 l3_icc_memory_snapshot_inputs=False,
@@ -4828,6 +5347,8 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
     cohort = selected_bundle_cohort(native_venus=native_venus,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     child = _l3_icc_trace_window_unavailable("shared-inputs")
+    serial_diagnostic = None
+    census_diagnostic = None
     child.update(
         workflow_commit=report["workflow_commit"], workflow_run_id=report["workflow_run_id"],
         workflow_run_attempt=report["workflow_run_attempt"], prepare_receipt_sha256=args.prepare_sha256,
@@ -4943,6 +5464,12 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
         raw, current_serial = module._l3_icc_trace_window_read(out / "guest/serial.log", 64 * 1024 * 1024)
         serial_id = observation(raw)
         original = run.get("observation_snapshot_identities")
+        try:
+            serial_diagnostic = _consumer_serial_diagnostic(
+                module, raw, original, producer, initial_serial, current_serial,
+                report.get("consumer_run_diagnostic"))
+        except Exception:
+            serial_diagnostic = {"available": False, "reason": "projection-unavailable", "qualified": False}
         require(type(original) is dict and same_json(original.get("serial"), serial_id) and
                 same_json(producer.get("serial_identity"), serial_id) and
                 same_json(current_serial, initial_serial),
@@ -4951,6 +5478,7 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
         require("Linux version " + BUNDLE_RELEASE + " " in serial and module.BOOT_BANNER in serial and
                 module.MARKER + "step=pid1 actual=1 expected=1" in serial,
                 "L3 ICC trace-window kernel/PID1 markers differ")
+        census_diagnostic = _provider_census_diagnostic(module, args.linux_repo, raw, serial_id)
         decoder_path = module.HERE / "l3_icc_trace_window.py"
         decoder_raw, decoder_capture = module._l3_icc_trace_window_read(
             decoder_path, 1024 * 1024, wanted=L3_TRACE_WINDOW_SOURCES[decoder_path.name])
@@ -5049,10 +5577,24 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
                          retained_receipts={name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())])
                                             for name in receipt_names})
         _l3_icc_trace_window_report_bytes(completed)
-        child = completed
+        child = _with_provider_census_diagnostic(completed, census_diagnostic)
+        try:
+            child = _with_venus_source_messages_diagnostic(
+                child, _venus_source_messages_diagnostic(raw, serial_id))
+        except Exception:
+            pass  # Optional messages cannot replace the retained child or census.
     except Exception as error:
         child.update(verification_completed=False,
                      error={"type": type(error).__name__, "message": str(error)[:240]})
+    if serial_diagnostic is not None and "error" in child:
+        try:
+            candidate = {**child, "consumer_serial_diagnostic": serial_diagnostic}
+            # Reserve the longest existing UTC representation; this value is never published.
+            _l3_icc_trace_window_report_bytes({
+                **candidate, "completed_utc": "9999-12-31T23:59:59.999999+00:00"})
+            child = candidate
+        except Exception:
+            pass  # Optional diagnosis cannot replace the already recorded failure.
     try:
         _l3_icc_trace_window_report_bytes(child)
     except Exception as error:
@@ -5188,6 +5730,13 @@ def finish(args, report):
 
     build, launch, run = (read_json(out / name) for name in
                           ("inputs/build.json", "guest/launch.json", "guest/run.json"))
+    if type(run) is dict and "error" in run:
+        try:
+            report["consumer_run_diagnostic"] = _consumer_run_diagnostic(
+                run, READ_SNAPSHOTS[str((out / "guest/run.json").absolute())])
+        except Exception:
+            report["consumer_run_diagnostic"] = {
+                "available": False, "reason": "projection-unavailable", "qualified": False}
     json_fields(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
                        "kernel_rebuilt": False, "modules_rebuilt": False,
                        "tsens_reference_configuration": CONFIGURATION,
