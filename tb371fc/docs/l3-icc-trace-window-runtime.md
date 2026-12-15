@@ -1,13 +1,17 @@
 # Same-window ICC trace observation in the artifact runtime
 
-This change connects the existing explicit Linux trace-window selector to the
-artifact runtime's prepare, build, run, independent checks and final retention.
-It runs the same full-DT N32 consumer against the same QEMU 39d9 executable.
-Firmware inputs remain off. The added observation does not change the kernel
-configuration, a QEMU model, a clock table, an ICC aggregate or a device link.
-The follow-up adds an authenticated configuration diagnostic from the existing
-bundle bytes, so a tracefs setup failure can be interpreted without guessing
-which tracing options were built into the selected Image.
+This follow-up selects the complete, publicly reviewed trace-events N32 kernel
+bundle through the existing native-Venus and memory selectors. It retains the
+independent historical MSM28 memory delivery and the original non-memory
+bindings. There is no new CLI selector, per-file hash alternative, receipt-driven
+fallback or configuration-only repin.
+
+The same full-DT consumer still runs against the same QEMU 39d9 executable.
+Firmware inputs remain off. This source change does not modify a QEMU model,
+clock table, ICC aggregate, device link, strict CPU/L3 oracle or Linux trace
+decoder. The selected kernel is a different authenticated public build; the
+42-key configuration projection describes that Image's existing config.
+A successful public input review is not a successful runtime observation.
 
 ## Fixed sources
 
@@ -15,18 +19,20 @@ which tracing options were built into the selected Image.
 | --- | --- |
 | Selector integration parent | QEMU 3cb777bcb0d2ba3f2e341195548a3d84ffe35724 |
 | Configuration diagnostic parent | QEMU 75b93d581908e8185cbcf965cb9c47869ec5c736 |
+| Complete-cohort integration parent | QEMU 9534ec4ce9c1b49dab2acdc5de396e079a59d741 |
 | Executed QEMU model | 39d9bd999c5f126e6cd4b30dad0ec7a556c32c69 |
 | Executed QEMU tree | c3938c3b73080e52f644af818f2959f4a8b1da5a |
-| Linux runtime | 352a1478c7d5c772cb9a1ffe4b738bbff9d8dd64 |
-| Linux runtime tree | 5844a09f79730e5d9d70ac50b03a38d596cee906 |
-| Consumer | 608960 bytes, a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70 |
+| Linux runtime and complete-cohort reader | 9925fb51b5155d7a00b8244fdb2d3a698d850ebf |
+| Linux runtime tree | ea7c6ac2849ff164405e2b3aa98631639b7f6a05 |
+| Consumer | 638041 bytes, 481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6 |
 | PID1 C | 190788 bytes, d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f |
 | Decoder | 30624 bytes, ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc |
 
 The outer fixed commit/tree and source map authenticate these actual files.
-The ordinary inventory updates the changed consumer, C, workflow and old test
-pins. The existing firmware inventory updates its helper, bridge and bridge
-test pins, but is still read only with the firmware selector. The additional
+The ordinary inventory updates the complete-cohort reader, its test, its README
+and Linux workflow pins. PID1 C and both observation decoders remain unchanged.
+The existing firmware inventory updates its helper, bridge and bridge-test
+pins, but is still read only with the firmware selector. The additional
 trace inventory contains the decoder, its owned test and its short Linux
 document, and is read only with the trace selector.
 
@@ -50,9 +56,84 @@ The new child retained an authentic unavailable observation: stage
 mount-tracefs, rc -19, setup_done 0 and marker_writes 0. Its 31 empty role
 placeholders retained rc -125; those placeholders are not 31 independent
 failed reads. The raw capture and producer status remain unchanged. That
-workflow did not report the selected CONFIG_TRACING or related values, so the
-actual configuration remains unknown pending this diagnostic's normal run.
+workflow did not report the selected CONFIG_TRACING or related values. The
+later authenticated configuration diagnostic established FTRACE=n and
+KPROBES=n, nineteen absent entries and twenty-one y entries in its fixed
+42-key inventory. That was the older config, not the newly selected build.
 An ENODEV setup result alone does not establish a particular Kconfig value.
+
+## Complete producer cohorts
+
+The existing native-Venus plus memory selection chooses one complete tracing
+delivery. Memory without native Venus chooses the independent historical MSM28
+delivery. Selection happens before supplied metadata is interpreted and is
+reused for prepare, the seven existing children, the trace child, whole finish
+and not-reached reports. Other pre-existing non-memory paths keep their original
+bindings; the MSM28 pins do not grant new provenance to N23 or printk inputs.
+
+| Fixed delivery field | Tracing N32 | Historical memory MSM28 |
+| --- | --- | --- |
+| Source workflow head | bf6038b13a3483406a99a3eee9647f9ae67e392d | 337fd256fa9120add2280273f820f6979455769b |
+| Actual producer commit | bf6038b13a3483406a99a3eee9647f9ae67e392d | 08eba2752e1796175a43505d6cd0fbb523856f11 |
+| Producer tree | 25bfd761a0cc2013f3cd30599cd9d44c9b503447 | 8fda694fd246eca3d4bc139f513f2b2b67dce16c |
+| Event / attempt | push / 1 | pull_request / 1 |
+| Source run / artifact | 49087115373 / 16665119840 | 48975126517 / 16618297557 |
+| ZIP bytes | 17129714 | 15847951 |
+| ZIP SHA256 | 33ce0bd315a4e2936ba0752b1ae0e9362dc4cb64ef2a1267f25c8099c2657481 | 50dd480b73ecf4d161e740dd9fe901e5f9d7d9fc09d1e8cb6f16d8087e02f349 |
+| Manifest bytes | 191865 | 86725 |
+| Manifest SHA256 | 6731ee62ff4988d38a7088dbb2d4a480f8a847277977e6d0a391f8338145ff7e | cc9d457278687595a57bffc6b8f77ae40befa7ef4441395b09516b8025165fed |
+| Source-only inventory SHA256 | a7826bf08301985832a82f4a777667b2f1f7a06d24a06c1c29828fe789b801a3 | 7bb1f74db5b6487f8001aa76a63066439ea6eb7dbaa1cabd6e33aa03f76263ec |
+
+Both source groups retain kernel source
+920e1db2525283d98831803c4be2ee217c396aa6 and release
+6.12.114-tb371fc-icc1. Their producer Python, recipe JSON and 0008 patch identities
+are compared as a complete three-source group. The newer producer Python is
+166391 bytes / 0efa8ea573d8576a30d5149a5a6f858ef25df5081d7ac28f6dde23ac627ff2f7;
+its recipe is 56517 bytes /
+c269ebf12d4ff4a28258212770270e1124a0f109bad655bcbef76b730716181a.
+The historical Python is 118640 bytes /
+65daa9da6b14b3d360a5e99a7b1df3d3eeb280dcf92d20f7c7c8d176ceb48179 and
+its recipe is 40118 bytes /
+cd14865984358a0bd70034af02407713cf8d20ddc61244bc2457914b3865e499.
+The respective 0008 identities remain 7937 bytes / 2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707
+and 7754 bytes / a5e309a7481996eb0e7d63527b6eee812c55c07d952bec573be050520df1e973.
+Changing only the config, inventory or one producer source cannot select the
+other delivery.
+
+The fixed public input reader at
+35c282a9ab07c96601079d003303efb52bd174f4 completed its normal run
+49091174224 using consumer 9925. Its actual report identified 39 regular leaves,
+32 selected modules and 48559528 expanded bytes, with the complete consumer CLI
+returning zero, empty stderr and retained inputs unchanged. This supplied the
+manifest and all 38 payload byte identities used here. The tracing Image is
+42178568 bytes / 3b7344bcf8f461f3e63d03423f010cc61eb3c702a6cffabf8b3254ce75b90aa5.
+The outer authoring work did not reopen that ZIP or a CI log.
+
+The Linux reader owns the fixed 34-source policy and its typed BEFORE,
+requested/effective and same-Image config checks. The outer consumes that
+reader's complete summary. For tracing N32 it requires exactly six sidecar
+keys: producer_inputs, two actual public-byte checks equal to true, and three
+private-input/source-byte checks equal to false. It binds the profile identity,
+N32 selection, effective config and unchanged false qualification flags.
+Historical memory input rejects the sidecar as an orphan; tracing input rejects
+its absence. A top-level trace_events_profile cannot substitute for the
+consumer sidecar.
+
+The complete l3_icc_trace_events_inputs object stays inside the original
+icc_kernel_bundle in all four phases and participates in their existing exact
+comparisons. Child proofs add only two canonical bytes/SHA256 identities and
+the fixed profile, not a second copy of the 34-source policy.
+producer_policy_replayed and runtime_event_availability_proven remain false.
+The original 16 KiB and 128 KiB budgets, initial and final source checks,
+original serial tuple and protected strict-error ordering are unchanged.
+
+The workflow fetches the new fixed push run and artifact, checks that same
+selection through selected_bundle_cohort, and checks the exact ZIP length and
+digest. Its QEMU checkout, run 48926229045, artifact 16598391879 and executable
+70195368 bytes / ae90d9ac517f49c168f10d2f6e964f46aa76516366dbd72f73e6b85d791c2182
+remain unchanged. The runtime of this new combination is pending its own
+normal CI; the public reader result does not prove tracefs registration, event
+capture, provider synchronization or a changed strict-L3 result.
 
 ## One explicit selector
 
@@ -98,8 +179,10 @@ payload path and compares it with prepare. Whole finish repeats the comparison
 inside the protected final block after reproducing the original strict error.
 The projection never opens another config pathname or substitutes a new reader.
 
-The retained public config is pinned to 297210 bytes and SHA256
-f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3.
+For the selected tracing N32 cohort, the public config is pinned to 298780 bytes
+and SHA256 94ede4ae14b385de8c0b54d6de2ac96cdc82dce54b91ccdca778074fdc6a5765.
+The historical MSM28 memory cohort retains its distinct 297210-byte
+f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3 config.
 The result carries that original config_identity and exactly 42 named fields.
 Each field records present, value and explicit_disabled. A missing declaration
 is {present:false,value:null,explicit_disabled:false}. Both a canonical
@@ -134,7 +217,9 @@ kernel_event_availability_proven, runtime_qualified, strict_l3_qualified and
 qualified remain false. No y value is required for success of this descriptive
 check; absent or explicitly disabled entries are useful diagnostic evidence.
 Actual tracefs mounting, event files and capture status remain separate runtime
-observations. No kernel config, producer profile, model or source pin changes.
+observations. The projection itself writes no configuration and performs no
+build. The complete-cohort selection below supplies the already built Image
+and config together; it does not infer an event's runtime availability.
 
 ## Original normal serial and existing outputs
 
@@ -271,11 +356,39 @@ substitute, and no final-retention, runtime or causal qualification is granted.
 The selected memory completion gate and the reproduced strict L3 error retain
 their original order and failure behavior.
 
-This follow-up preserves the prior 87 method bodies and order, and appends
-four owned methods for 91 per mode. They exercise the real decoder's three
-extractor stages and finite integer/line identities, its other rejection
+That diagnostic slice preserved the prior 87 method bodies and order and
+appended four owned methods for 91 per mode. They exercise the real decoder's
+three extractor stages and finite integer/line identities, its other rejection
 categories, forged or malformed details after a real decoder exception, and
 the real whole-finish strict validator followed by the unchanged selected
-memory failure gate. The new methods are authored and unexecuted until their
-normal CI runs. The existing workflow, Linux source pins, C, decoder, runtime
-selectors and all acceptance predicates are unchanged.
+memory failure gate. It left its workflow, Linux source pins, C, decoder,
+runtime selectors and acceptance predicates unchanged. Those four methods
+remain intact in this complete-cohort follow-up.
+
+
+## Complete-cohort owned regressions
+
+This slice preserves the preceding 91 method bodies and their suite order and
+appends seven methods, for 98 in each ordinary and optimized invocation.
+Historical fixture setup now composes the reviewed trace-input fixture with
+the existing runtime-only config and builtin additions. Its external source-pin
+substitution is explicit and is not used as the independent cohort oracle.
+
+The new source-group fixtures define two distinct literal external source
+tables. Their supplied manifests and delivery metadata are independently
+written as literals, not copied from the production selector or expected table.
+They use the actual 35/39-leaf readers, Image/config checks, source declarations,
+plans and owned ZIP admission. Both positive deliveries and both directions of
+run, artifact, head, event, attempt, producer, tree, config, inventory and
+producer-source mixing are covered. Metadata failures occur before any selected
+ZIP-member read. Missing tracing sidecars, historical orphan sidecars, wrong
+actual/private flags and mismatched effective config are rejected.
+
+The runtime continuation exercises the existing children and the trace child
+with one complete sidecar and seven descriptor roles. A separate case first
+runs the real old strict validator to its original failure, then changes a
+sidecar field in the actual retained bundle.json. Whole finish must keep that
+strict message, record a final-verification error and leave final retention
+false. These are authored host fixtures, not a guest run, a producer build or
+fresh public-artifact evidence. No execution result is claimed for the seven
+new methods until their normal workflow has run.

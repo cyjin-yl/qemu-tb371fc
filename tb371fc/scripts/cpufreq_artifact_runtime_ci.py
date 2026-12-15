@@ -33,14 +33,14 @@ PENDING_LINUX_PINS = ()
 # from any firmware/PAS/HFI or overall guest qualification.
 QEMU_COMMIT = "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69"
 QEMU_TREE = "c3938c3b73080e52f644af818f2959f4a8b1da5a"
-LINUX_COMMIT = "352a1478c7d5c772cb9a1ffe4b738bbff9d8dd64"
-LINUX_TREE = "5844a09f79730e5d9d70ac50b03a38d596cee906"
+LINUX_COMMIT = "9925fb51b5155d7a00b8244fdb2d3a698d850ebf"
+LINUX_TREE = "ea7c6ac2849ff164405e2b3aa98631639b7f6a05"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "34df39c0c8b034353e75c276792cfc709c7cf56ef3e1e01a3283e8e7ab945af6",
+    ".github/workflows/mm8013-ktz-consumer.yml": "705aaa974d2a7de64937fd32eabce333f7dca971a832ea5bf0749bb8a7bcb0b7",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6",
     "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "79ec370dd85b426cb9ad982376cafba7aa54467e090a8ba86224b12eb0d2cbb6",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
@@ -72,21 +72,21 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_runtime.py": "784150fdf915eb971b16ee7bfb77eefeedc857a8ae7cc50aa63bcc941b2fa6fb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-runtime.md": "d6b678f7480b5145937c77834ed36ce6a98484f6f25c36a9111cc0a9e4e0cb14",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_consumer.py": "d58cb57f2e716f32c1288af5d48bc943c55c7e2d87c39cd6db3c72d7d23927a8",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py": "7d70988485eed16ab0415f786c5c5c89db57f70b7f12baea7651976f8e75d7bc",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py": "9cf94f5e25be4b9caddb5f2561956dd251062d7e68b6560bb70e0d1c9c02205e",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_compile_headers.py": "676fecd30b08788b04b31a93d3eb6bd5185395cf432bf3c3828ac1eaa153b957",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-consumer.md": "a7fe7f39b2548c2a7765f341931b1ebd68fac852dbef4064a083bd14ef3965f4",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-compile-headers.md": "101a0ee815481a9d820827ab24a8eff96c865f8f6a899500e888aeeff5150c22",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-cpufreq-venus-core-bundle.md": "dc20625a32b6f49695d71c5b0b24c126f65877f1d7fab61ff0f25badc4c4c9aa",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-cpufreq-venus-core-bundle.md": "22ce1c1314249757455ef933c81f399a509c72eed9e444ea73fd5818ee86dea0",
     "scripts/research/system-kernel/research7-rpmh-clock/test_mm8013_ktz_consumer.py": "f1bc81306023a255e53b7cc9ed5ab24797b0f7069aa48a573c4c9491490e9664",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py": "1c6e9214acab9fef6a2af6d19baaf8276629b822822fa8eed1fd9b8068bc46ba"
 }
 # The extra source inventory is read only when firmware inputs are selected.
 # Metadata hashes are the fixed public declarations in the frozen helper.
 LINUX_FIRMWARE_FILES = {
-    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": "be3974ece0202d9aa4cec18661a9df016d49ec801dfa4829270e01740f659d34",
-    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": "9b9de14a967588fa863d85abf7f1f30261570b51feb3ac00c7296022164f89f9",
+    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": "62e41c38e58ec7ac681011e3921117384b00c59aa97cf98b5be4c38766da3e5d",
+    "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": "e3b55fdb73c3a7a76d8977d077b330876825f16bc98bbd402aca6c5ddfa54017",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py": "b43ccba82663eb87c831a343f93060d79f54103e0562242e85d58238574a7f56",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": "ef32ccdc013fbc9e949efa5fe9ff4f10fa8a57dc65df17790f05d8957364dda9",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": "edeefbae60b1b6cb34ae5e7b31cd1c3475bc628f5764eb0086c3b9821d849afc",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py": "0a4f97a7c68bcafe8f0c4f03b4fac1671b052d40d9ef555f9e8b77768cf8401f",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-firmware-inputs.md": "9f004ac6714abf479d5d4d357030724f960bad785ecfac8d8766f97f7d166da5",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-firmware-build.md": "24ddc30d0b0d0a519974a71847a7a038d36c79a2f1896fc5bcc793951e5c9b15",
@@ -134,7 +134,7 @@ L3_MEMORY_PUBLIC_PINS = {
     "modules/icc-bwmon.ko": {"bytes": 21217, "sha256": "4e53e3359c11b5d7a0376edefe2a25a5fafdb2ac644dddcf99ab874c80075930"},
     "modules/msm.ko": {"bytes": 1560953, "sha256": "2ed4d4367a82a1e6dc6f11728bb12c37cf8075dea42f11f76478fabcd31fae48"},
 }
-L3_MEMORY_SOURCE_INVENTORY_SHA256 = "23ab1b8932f9878d336ee29384c67d05aba0767f9284c0ad4fcddd6bcf59fff7"
+L3_MEMORY_SOURCE_INVENTORY_SHA256 = "7bb1f74db5b6487f8001aa76a63066439ea6eb7dbaa1cabd6e33aa03f76263ec"
 L3_MEMORY_INPUT_FALSE_FIELDS = (
     "consumer_producer_source_bytes_read", "consumer_debugfs_source_bytes_read",
     "consumer_private_baseline_read", "consumer_preflight_receipt_read",
@@ -185,7 +185,7 @@ L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS = (
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/l3-icc-trace-runtime-20261213-847964cc"
+BRANCH_REF = "refs/heads/codex/l3-icc-tracing-kernel-runtime-20261213-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -438,16 +438,93 @@ VENUS_MODULES = (*MDSS_MODULES, *VENUS_EXTRA_MODULES)
 VENUS_PUBLIC_LEAVES = MDSS_PUBLIC_LEAVES | {"modules/" + name for name in VENUS_EXTRA_MODULES}
 VENUS_BUNDLE_LEAVES = VENUS_PUBLIC_LEAVES | {"bundle.json"}
 VENUS_BUNDLE_MANIFEST_ID = {
-    "bytes": 134662, "sha256": "c2c23dc3b8d6d1fdeb62ab32b8e979861f8c4b55d975e8dc29993255f4eeebd1",
+    "bytes": 191865, "sha256": "6731ee62ff4988d38a7088dbb2d4a480f8a847277977e6d0a391f8338145ff7e",
 }
 VENUS_PUBLIC_PINS = {
-    "Image": {"bytes": 38373384, "sha256": "611ec8ab398ea8643174c863c983b3be914bb33128c320a4da5f5ea45c5b5f70"},
-    "config": {"bytes": 297210, "sha256": "f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3"},
-    "modules/qcrypto.ko": {"bytes": 24729, "sha256": "67996e5614155f0a22c68fceebe0677d0b9da793c3a1cfab631f9cf055139750"},
-    "modules/icc-bwmon.ko": {"bytes": 21217, "sha256": "bcc657e33180c20629896d38429fd94f82fa8c5b26f88a9261945b6eb6eb2498"},
-    "modules/msm.ko": {"bytes": 1560953, "sha256": "3091f6adf519c5042d37488f32c02edcd34241bb444201ab402a44edebea2dbd"},
-    "modules/venus-core.ko": {"bytes": 164145, "sha256": "81f79256625ed00ce030bde57247d4d821c1ca10c73f89f35e4e49c132069cf3"},
+    "Image": {"bytes": 42178568, "sha256": "3b7344bcf8f461f3e63d03423f010cc61eb3c702a6cffabf8b3254ce75b90aa5"},
+    "Module.symvers": {"bytes": 1305471, "sha256": "e58d232986545babbc83d49e8657a928a3ea25e27d9cb52537ea68a8f4996b33"},
+    "config": {"bytes": 298780, "sha256": "94ede4ae14b385de8c0b54d6de2ac96cdc82dce54b91ccdca778074fdc6a5765"},
+    "modules.builtin": {"bytes": 54064, "sha256": "b64bd9f6bac5f74ebc87b02f64d74ebad899b73069b60248a9e6e06839407663"},
+    "modules.order": {"bytes": 44496, "sha256": "e4798d5fbe7094634189580df982f03291e1d8bfb0b7a837f7a6ea08836c471d"},
+    "signing-certificate.der": {"bytes": 1324, "sha256": "4094b569290c50497a2b0da00e78aa2d4b7320d585ce8a72ead70814fe461461"},
+    "modules/aux-bridge.ko": {"bytes": 10513, "sha256": "31759e9615cb7f7407b1b4b67f87691647b12710553ec1463629dfd4c3b72a09"},
+    "modules/aux-hpd-bridge.ko": {"bytes": 12297, "sha256": "7cc216b9e7333a7f218337f99958eb6ac942246a33a6529d09d70c095e782cc6"},
+    "modules/ctn730-wlc.ko": {"bytes": 17361, "sha256": "3a615372e91aafddb74743f9fb40e63ab63e56ba7bd18060e0d5c8bd252d1fac"},
+    "modules/drm.ko": {"bytes": 798593, "sha256": "5a596e1b8a493f5e1bba2fbe5028f2f0a617073c2ed1148c9ec94066cdfc386d"},
+    "modules/drm_display_helper.ko": {"bytes": 238169, "sha256": "9d2c5804423221bdc843c11cf9e8cc818c108a20f7a02b7d9ed00b60b01bc932"},
+    "modules/drm_dp_aux_bus.ko": {"bytes": 14241, "sha256": "e7880ad641bf5a70f765d3305b0c4501d342c080d959b764fb1bb5408af600cb"},
+    "modules/drm_exec.ko": {"bytes": 11137, "sha256": "309ff9f9eb46a19eaaabcb462be5da3f18661f0d1c604b40ea76c62090902224"},
+    "modules/drm_kms_helper.ko": {"bytes": 255833, "sha256": "71e0a0e09654459fbc55ac651996b0d2f91f201fe6c773d8d28cb7947f1e8b5e"},
+    "modules/drm_panel_orientation_quirks.ko": {"bytes": 4865, "sha256": "d6ac4a033dffa51a84512bc74b73407b2f19150c0997f16060e0c957046f74a5"},
+    "modules/gpu-sched.ko": {"bytes": 68985, "sha256": "57ee96a1d8de72502c42b7e967288511c4e4b3cc699e3b40d7828a1d19396e0a"},
+    "modules/gt9772.ko": {"bytes": 12761, "sha256": "ee9912c58cc641ff457f90470425aa0f9f2512745f95ef1819f6d3c79b55bf3c"},
+    "modules/hi1339.ko": {"bytes": 14689, "sha256": "2657e3dbf72bbca096c6897248fce1c48f97d6a66837cc054cc178bf00745a5f"},
+    "modules/icc-bwmon.ko": {"bytes": 27345, "sha256": "10953ee41d58c4063b02469148d7b4a233e194cd4e4d67808ff5e10db61f1e52"},
+    "modules/mdt_loader.ko": {"bytes": 10993, "sha256": "84e182993256285c52d39ffcc2d74ac16a98931c5326060ee63eee9c14f59b19"},
+    "modules/msm.ko": {"bytes": 1832241, "sha256": "1a903f691897df545f9e41e7069e93c12cd90bea91dc4656c7be5fc86a6e3a5e"},
+    "modules/nt36523_ts.ko": {"bytes": 77281, "sha256": "d82f8a918f1edaf89abc75e811c96f5d63d82dd41d5067f48871cad4e18d15a8"},
+    "modules/panel-novatek-nt36523.ko": {"bytes": 124705, "sha256": "7b6a82c4beeb8471eed488bbeb1505a100395cd883fc2619970b595228c4d902"},
+    "modules/phy-qcom-qmp-combo.ko": {"bytes": 169049, "sha256": "24cadd7007e73383ec8485f85274fc4bdf06af586ddb0a400a77a253d564f90e"},
+    "modules/phy-qcom-snps-femto-v2.ko": {"bytes": 19481, "sha256": "fe56486781f8f89eb78521f1d9329def9a7b514d18fd00f5ac5f3140ddb05d4a"},
+    "modules/ps5169.ko": {"bytes": 19425, "sha256": "aafea062781098f0e2bbb8d06fb36f150920d26955c69c9d4e1c945b5a7c11e2"},
+    "modules/qcom_pmic_tcpm.ko": {"bytes": 26353, "sha256": "be0417ad2120403a09964ecd7eb5babe92ed9323031d8baba74c2b40bf2b3ebb"},
+    "modules/qcom_usb_vbus-regulator.ko": {"bytes": 9937, "sha256": "84a744d60346bc600f4376a1fe8599ea04bc47a07b51067cc3147dbfdcb04b05"},
+    "modules/qcrypto.ko": {"bytes": 24793, "sha256": "77bfaaef9da53fbd060da10257c392cc1dd3a419b0ef4686f582be82fed47483"},
+    "modules/s5k4h7.ko": {"bytes": 22273, "sha256": "1f7d5c968a011ae3a53276885064fc180db4777dec3fa06815428036956470bb"},
+    "modules/snd-soc-tfa98xx.ko": {"bytes": 197345, "sha256": "60936467aef0527961598559733d5f9015ced87941954bb555f6a3744e5c8bad"},
+    "modules/tb371fc-ktz8866.ko": {"bytes": 11881, "sha256": "5f7c13bb4a4aaf1dfd88d16c8e85465445de91f7cd11c2c69f201d0180122e22"},
+    "modules/tcpm.ko": {"bytes": 97529, "sha256": "72acfb6a2d9fd87651fe7d2ee541fe2620b7f360be7e6b3082079e74827187fd"},
+    "modules/v4l2-cci.ko": {"bytes": 8657, "sha256": "1785427f3541d4be5264be53b8180cba64afe7aadc1cd43e5d29de1321ac6205"},
+    "modules/v4l2-mem2mem.ko": {"bytes": 48993, "sha256": "84a3769c29d177cf74c6a891958127e34038f6b4edef37e53898c8dc443f52b4"},
+    "modules/venus-core.ko": {"bytes": 164209, "sha256": "a1dd876838bb93e1bf49df50f86be0a5a65fbd78503e5ac0eb211c8f491a0585"},
+    "modules/videobuf2-common.ko": {"bytes": 92641, "sha256": "fc9d90ae5e52e1062cdea7a74677ab7e1a3b5fde1e15d7584d8448bcd604b07b"},
+    "modules/videobuf2-v4l2.ko": {"bytes": 40385, "sha256": "77c8f5b7a866c12212c2de8859c10f1a11ad7128aec76c4d62a8f23c15ff1aff"},
 }
+VENUS_SOURCE_INVENTORY_SHA256 = "a7826bf08301985832a82f4a777667b2f1f7a06d24a06c1c29828fe789b801a3"
+# These are separate complete deliveries. The existing selectors choose one;
+# a config/inventory update cannot turn the historical MSM28 delivery into N32.
+VENUS_BUNDLE_SOURCE = {
+    "run_id": 49087115373, "artifact_id": 16665119840,
+    "head_commit": "bf6038b13a3483406a99a3eee9647f9ae67e392d",
+    "producer_commit": "bf6038b13a3483406a99a3eee9647f9ae67e392d",
+    "producer_tree": "25bfd761a0cc2013f3cd30599cd9d44c9b503447",
+    "event": "push", "run_attempt": 1,
+    "zip": {"bytes": 17129714, "sha256": "33ce0bd315a4e2936ba0752b1ae0e9362dc4cb64ef2a1267f25c8099c2657481"},
+    "source_commit": "920e1db2525283d98831803c4be2ee217c396aa6",
+    "kernel_release": "6.12.114-tb371fc-icc1",
+}
+L3_MEMORY_BUNDLE_SOURCE = {
+    "run_id": 48975126517, "artifact_id": 16618297557,
+    "head_commit": "337fd256fa9120add2280273f820f6979455769b",
+    "producer_commit": "08eba2752e1796175a43505d6cd0fbb523856f11",
+    "producer_tree": "8fda694fd246eca3d4bc139f513f2b2b67dce16c",
+    "event": "pull_request", "run_attempt": 1,
+    "zip": {"bytes": 15847951, "sha256": "50dd480b73ecf4d161e740dd9fe901e5f9d7d9fc09d1e8cb6f16d8087e02f349"},
+    "source_commit": "920e1db2525283d98831803c4be2ee217c396aa6",
+    "kernel_release": "6.12.114-tb371fc-icc1",
+}
+L3_MEMORY_PRODUCER_SOURCES = {
+    "scripts/research/build/icc_kernel_bundle.py": {
+        "bytes": 118640, "sha256": "65daa9da6b14b3d360a5e99a7b1df3d3eeb280dcf92d20f7c7c8d176ceb48179", "mode": "0644"},
+    "scripts/research/build/icc_kernel_bundle.json": {
+        "bytes": 40118, "sha256": "cd14865984358a0bd70034af02407713cf8d20ddc61244bc2457914b3865e499", "mode": "0644"},
+    "mainline-port/backports/linux-6.12/icc-bundle/0008-interconnect-snapshot-l3-init-floor.patch": {
+        "bytes": 7754, "sha256": "a5e309a7481996eb0e7d63527b6eee812c55c07d952bec573be050520df1e973", "mode": "0644"},
+}
+VENUS_PRODUCER_SOURCES = {
+    "scripts/research/build/icc_kernel_bundle.py": {
+        "bytes": 166391, "sha256": "0efa8ea573d8576a30d5149a5a6f858ef25df5081d7ac28f6dde23ac627ff2f7", "mode": "0644"},
+    "scripts/research/build/icc_kernel_bundle.json": {
+        "bytes": 56517, "sha256": "c269ebf12d4ff4a28258212770270e1124a0f109bad655bcbef76b730716181a", "mode": "0644"},
+    "mainline-port/backports/linux-6.12/icc-bundle/0008-interconnect-snapshot-l3-init-floor.patch": {
+        "bytes": 7937, "sha256": "2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707", "mode": "0644"},
+}
+TRACE_EVENTS_FIELD = "l3_icc_trace_events_inputs"
+TRACE_EVENTS_PROFILE = "icc-l3-trace-events-v1"
+TRACE_EVENTS_PROFILE_ID = {
+    "bytes": 15605, "sha256": "eb4fc280c1d047619e381a244377ab0d2a9c06176ac5e99579744a6a37905f60",
+}
+
 NATIVE_VENUS_FIELDS = (
     "native_venus_configuration", "native_venus_plan", "native_venus_compile_headers",
     "native_venus_header", "native_venus_init", "native_venus_sources",
@@ -839,6 +916,77 @@ def json_fields(record, fields, label):
         require(same_json(record.get(key), expected), label + " differs: " + key)
 
 
+def selected_bundle_cohort(*, native_venus=False, l3_icc_memory_snapshot_inputs=False):
+    """Select a whole fixed delivery, never infer it from a supplied receipt."""
+    require(type(native_venus) is bool and type(l3_icc_memory_snapshot_inputs) is bool,
+            "Bundle cohort selectors must be explicit booleans")
+    require(not native_venus or l3_icc_memory_snapshot_inputs,
+            "Native Venus bundle cohort requires memory inputs")
+    if native_venus:
+        return {**VENUS_BUNDLE_SOURCE, "manifest": VENUS_BUNDLE_MANIFEST_ID,
+                "public_pins": VENUS_PUBLIC_PINS, "inventory": VENUS_SOURCE_INVENTORY_SHA256,
+                "producer_sources": VENUS_PRODUCER_SOURCES, "trace_events": True}
+    if l3_icc_memory_snapshot_inputs:
+        return {**L3_MEMORY_BUNDLE_SOURCE, "manifest": L3_MEMORY_BUNDLE_MANIFEST_ID,
+                "public_pins": L3_MEMORY_PUBLIC_PINS, "inventory": L3_MEMORY_SOURCE_INVENTORY_SHA256,
+                "producer_sources": L3_MEMORY_PRODUCER_SOURCES, "trace_events": False}
+    # Preserve the pre-existing non-memory paths without assigning them a new
+    # historical qualification. Their original inventory/profile gates remain.
+    return {"run_id": BUNDLE_RUN_ID, "artifact_id": BUNDLE_ARTIFACT_ID,
+            "head_commit": BUNDLE_HEAD_COMMIT, "producer_commit": BUNDLE_PRODUCER_COMMIT,
+            "producer_tree": BUNDLE_PRODUCER_TREE, "zip": BUNDLE_ZIP_ID,
+            "event": BUNDLE_EVENT, "run_attempt": 1,
+            "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+            "manifest": None, "public_pins": {}, "inventory": None,
+            "producer_sources": None, "trace_events": False}
+
+
+def bundle_source_receipt(cohort):
+    return {"id": cohort["run_id"], "head_sha": cohort["head_commit"],
+            "actual_producer_commit": cohort["producer_commit"],
+            "actual_producer_tree": cohort["producer_tree"],
+            "artifact_id": cohort["artifact_id"]}
+
+
+def verify_trace_events_summary(bundle, cohort):
+    """Check the small outer binding; the pinned Linux reader owns the policy."""
+    require(type(bundle) is dict and "trace_events_profile" not in bundle,
+            "Trace profile must stay inside the admitted consumer sidecar")
+    if not cohort["trace_events"]:
+        require(TRACE_EVENTS_FIELD not in bundle,
+                "Historical bundle cannot carry an orphan trace-events receipt")
+        return None
+    receipt = bundle.get(TRACE_EVENTS_FIELD)
+    expected_flags = {
+        "consumer_effective_config_reverified": True, "consumer_image_ikconfig_reverified": True,
+        "consumer_baseline_config_reverified": False, "consumer_requested_config_reverified": False,
+        "consumer_dependency_source_bytes_reverified": False,
+    }
+    require(type(receipt) is dict and set(receipt) == {"producer_inputs", *expected_flags},
+            "Trace-events consumer sidecar shape differs")
+    json_fields(receipt, expected_flags, "Trace-events actual-byte and private-input scope")
+    producer = receipt["producer_inputs"]
+    json_fields(producer, {
+        "schema": "tb371fc-icc-trace-events-build-inputs-v1",
+        "trace_events_profile": TRACE_EVENTS_PROFILE,
+        "diagnostic_profile": "icc-l3-floor-memory-snapshot-v1",
+        "required_module_profile": VENUS_MODULE_PROFILE, "required_module_count": 32,
+        "profile_identity": TRACE_EVENTS_PROFILE_ID,
+        "effective_config": cohort["public_pins"]["config"],
+        "configuration_closure_verified": True,
+        "function_instrumentation_requested": False, "tracefs_registration_verified": False,
+        "interconnect_events_available_verified": False, "physical_or_guest_qualification": False,
+    }, "Trace-events producer declaration")
+    # The full sidecar remains in the original bundle summary. Only identities
+    # are added to child proofs, avoiding another copy of its 34-source policy.
+    canonical = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                         ensure_ascii=True, allow_nan=False).encode("ascii")
+    return {"profile": TRACE_EVENTS_PROFILE,
+            "producer_inputs_identity": raw_identity(canonical(producer)),
+            "consumer_sidecar_identity": raw_identity(canonical(receipt)),
+            "producer_policy_replayed": False, "runtime_event_availability_proven": False}
+
+
 def pins_ready():
     require(PINS_READY is True, "Review template has incomplete source/artifact pins")
     for value in (QEMU_COMMIT, QEMU_TREE, LINUX_COMMIT, LINUX_TREE,
@@ -852,6 +1000,18 @@ def pins_ready():
                 type(value["bytes"]) is int and 0 < value["bytes"] <= 512 * 1024 * 1024 and
                 type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]),
                 "Missing exact artifact byte identity")
+    for cohort in (selected_bundle_cohort(l3_icc_memory_snapshot_inputs=True),
+                   selected_bundle_cohort(native_venus=True, l3_icc_memory_snapshot_inputs=True)):
+        require(all(type(cohort[key]) is str and re.fullmatch(r"[0-9a-f]{40}", cohort[key])
+                    for key in ("head_commit", "producer_commit", "producer_tree", "source_commit")) and
+                all(type(cohort[key]) is int and cohort[key] > 0 for key in ("run_id", "artifact_id")) and
+                cohort["run_attempt"] == 1 and cohort["event"] in ("push", "pull_request"),
+                "Fixed complete bundle source identity is incomplete")
+        for value in (cohort["zip"], cohort["manifest"], *cohort["public_pins"].values()):
+            require(type(value) is dict and set(value) == {"bytes", "sha256"} and
+                    type(value["bytes"]) is int and 0 < value["bytes"] <= 512 * 1024 * 1024 and
+                    type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]),
+                    "Fixed complete bundle byte identity is incomplete")
     require(type(LINUX_FILES) is dict and LINUX_PREFIX + "mm8013_ktz_consumer.py" in LINUX_FILES and
             LINUX_PREFIX + "mm8013_ktz_consumer_init.c" in LINUX_FILES and len(LINUX_FILES) >= 3,
             "Final reviewed Linux file inventory is absent")
@@ -905,6 +1065,8 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
     l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False,
     native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False):
     require(type(native_mdss) is bool, "MDSS preparation selector must be a boolean")
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     firmware_selection = native_venus_firmware_selection(
         out, native_venus_firmware_inputs, native_venus_firmware_directory,
         native_venus=native_venus)
@@ -931,10 +1093,10 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
     # before any selected member is read. Never extract the ZIP as a directory.
     metadata, run = read_json(args.bundle_metadata), read_json(args.bundle_run_metadata)
     public_repository(read_json(args.bundle_repository_metadata), "cyjin-yl/TB371FC-6.12")
-    qualified_artifact(metadata, run, "cyjin-yl/TB371FC-6.12", BUNDLE_HEAD_COMMIT,
-                       BUNDLE_RUN_ID, BUNDLE_ARTIFACT_ID, BUNDLE_ZIP_ID,
-                       f"tb371fc-icc-kernel-{BUNDLE_RUN_ID}-1", BUNDLE_EVENT)
-    require(identity(args.bundle_archive) == BUNDLE_ZIP_ID, "ICC artifact ZIP identity differs")
+    qualified_artifact(metadata, run, "cyjin-yl/TB371FC-6.12", cohort["head_commit"],
+                       cohort["run_id"], cohort["artifact_id"], cohort["zip"],
+                       f"tb371fc-icc-kernel-{cohort['run_id']}-1", cohort["event"])
+    require(identity(args.bundle_archive) == cohort["zip"], "ICC artifact ZIP identity differs")
     directory = out / "icc-bundle"
     (directory / "modules").mkdir(parents=True)
     leaves = {}
@@ -967,17 +1129,16 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
             path.chmod(0o644)
             leaves[name] = raw_identity(raw)
     if native_mdss:
-        expected_manifest = (VENUS_BUNDLE_MANIFEST_ID if native_venus else
-                             L3_MEMORY_BUNDLE_MANIFEST_ID if l3_icc_memory_snapshot_inputs else MDSS_BUNDLE_MANIFEST_ID)
+        expected_manifest = cohort["manifest"] if l3_icc_memory_snapshot_inputs else MDSS_BUNDLE_MANIFEST_ID
         require(same_json(leaves["bundle.json"], expected_manifest),
                 "MSM28 manifest identity differs from the independently read original")
     manifest = read_json(directory / "bundle.json")
     json_fields(manifest, {"schema": "tb371fc-icc-kernel-bundle-v1",
                           "qualified_bundle": True, "physical_or_guest_qualification": False,
-                          "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+                          "source_commit": cohort["source_commit"], "kernel_release": BUNDLE_RELEASE,
                           "private_key_removed": True, "module_profile": expected_profile}, "ICC manifest")
-    json_fields(manifest.get("producer"), {"commit": BUNDLE_PRODUCER_COMMIT,
-                                         "tree": BUNDLE_PRODUCER_TREE, "tracked_status": ""},
+    json_fields(manifest.get("producer"), {"commit": cohort["producer_commit"],
+                                         "tree": cohort["producer_tree"], "tracked_status": ""},
                 "Actual ICC producer checkout")
     require(type(manifest.get("public_files")) is dict and
             set(manifest["public_files"]) == expected_public, "ICC public inventory differs")
@@ -1052,7 +1213,7 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
             # The third compiled header also binds the not-yet-built standalone ELF.
             # Do not manufacture its identity from a prior compilation or fixture.
     if l3_icc_memory_snapshot_inputs:
-        for name, wanted in (VENUS_PUBLIC_PINS if native_venus else L3_MEMORY_PUBLIC_PINS).items():
+        for name, wanted in cohort["public_pins"].items():
             require(same_json(leaves[name], wanted), "L3 memory independent public-leaf pin differs: " + name)
         verify_l3_icc_memory_summary(summary, leaves["bundle.json"],
                                      **native_venus_options(native_venus, native_mdss=native_mdss))
@@ -1068,13 +1229,11 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
     if trace_config is not None:
         report[L3_TRACE_WINDOW_FIELDS[0]] = trace_config
         report[L3_TRACE_KERNEL_CONFIG_FIELD] = l3_icc_trace_window_kernel_configuration(module, payload["config"])
+    verify_trace_events_summary(summary, cohort)
     report["icc_kernel_bundle"] = summary
-    report["bundle_archive"] = {"path": str(args.bundle_archive), **BUNDLE_ZIP_ID}
+    report["bundle_archive"] = {"path": str(args.bundle_archive), **cohort["zip"]}
     report["bundle_leaves"] = leaves
-    report["bundle_source_run"] = {"id": BUNDLE_RUN_ID, "head_sha": BUNDLE_HEAD_COMMIT,
-                                  "actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
-                                  "actual_producer_tree": BUNDLE_PRODUCER_TREE,
-                                  "artifact_id": BUNDLE_ARTIFACT_ID}
+    report["bundle_source_run"] = bundle_source_receipt(cohort)
     for name, value in (("bundle-artifact-metadata.json", metadata),
                         ("bundle-source-workflow-run.json", run)):
         write_json(out / name, value)
@@ -1359,6 +1518,8 @@ def prepare(args, report):
     videocc_options = native_videocc_options(native_videocc, native_mdss=native_mdss)
     diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
     memory_inputs = getattr(args, "l3_icc_memory_snapshot_inputs", False)
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=memory_inputs)
     memory_extract = getattr(args, "l3_icc_memory_snapshot_extract", False)
     l3_icc_input_options(diagnostic, memory_inputs, native_mdss=native_mdss)
     l3_icc_memory_extract_options(memory_extract, memory_inputs=memory_inputs, native_mdss=native_mdss)
@@ -1548,7 +1709,7 @@ def prepare(args, report):
     report["qemu"] = ELF_ID
     report["component_execution_repeated"] = False
     report["guest_executed"] = False
-    require(identity(args.archive) == ZIP_ID and identity(args.bundle_archive) == BUNDLE_ZIP_ID,
+    require(identity(args.archive) == ZIP_ID and identity(args.bundle_archive) == cohort["zip"],
             "An original artifact ZIP changed during preparation")
     if word_options:
         require(same_json(read_native_qfprom_word_sources(args.qemu_source), word_sources),
@@ -1936,9 +2097,10 @@ def reviewed_l3_icc_memory_extract_configuration(module, enabled, *, memory_inpu
 
 
 def verify_l3_icc_memory_summary(bundle, manifest, *, native_venus=False):
-    """Bind the #122 bytes and #124 actually derived plan without replaying a build."""
+    """Bind the selected complete memory cohort without replaying a build."""
     require(type(native_venus) is bool, "Native Venus memory selection must be boolean")
-    expected_manifest = VENUS_BUNDLE_MANIFEST_ID if native_venus else L3_MEMORY_BUNDLE_MANIFEST_ID
+    cohort = selected_bundle_cohort(native_venus=native_venus, l3_icc_memory_snapshot_inputs=True)
+    expected_manifest = cohort["manifest"]
     expected_profile = VENUS_MODULE_PROFILE if native_venus else MDSS_MODULE_PROFILE
     expected_count = VENUS_MODULE_COUNT if native_venus else 28
     require(type(bundle) is dict and same_json(manifest, expected_manifest) and
@@ -1946,8 +2108,8 @@ def verify_l3_icc_memory_summary(bundle, manifest, *, native_venus=False):
             "L3 memory manifest differs from its independently read original")
     json_fields(bundle, {
         "module_profile": expected_profile, "new_signed_module_count": expected_count,
-        "producer_commit": BUNDLE_PRODUCER_COMMIT, "producer_tree": BUNDLE_PRODUCER_TREE,
-        "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+        "producer_commit": cohort["producer_commit"], "producer_tree": cohort["producer_tree"],
+        "source_commit": cohort["source_commit"], "kernel_release": BUNDLE_RELEASE,
         "consumer_cryptographic_reverification": False,
         "consumer_dependency_graph_reverification": False,
         "physical_or_guest_qualification": False}, "L3 memory bundle provenance")
@@ -1959,16 +2121,19 @@ def verify_l3_icc_memory_summary(bundle, manifest, *, native_venus=False):
         "module_profile": expected_profile,
         "producer_contract_base_operations": 43, "producer_contract_total_operations": 44,
         "producer_contract_appended_sequence": 44,
-        "producer_source_only_inventory_sha256": L3_MEMORY_SOURCE_INVENTORY_SHA256,
+        "producer_source_only_inventory_sha256": cohort["inventory"],
         "consumer_effective_config_reverified": True, "consumer_image_ikconfig_reverified": True,
         **{name: False for name in L3_MEMORY_INPUT_FALSE_FIELDS}},
         "L3 memory effective-input verification and declaration scope")
+    require(same_json(declaration.get("producer_source_declarations"), cohort["producer_sources"]),
+            "L3 memory complete producer-source group differs")
+    trace_events = verify_trace_events_summary(bundle, cohort)
     producer = declaration.get("producer_memory_snapshot")
     json_fields(producer, {
         "schema": "tb371fc-l3-memory-snapshot-inputs-v1",
         "diagnostic_profile": "icc-l3-floor-memory-snapshot-v1",
         "transport": "debugfs-readonly-per-open-committed-prefix", "configuration_phase": "effective",
-        "config": L3_MEMORY_PUBLIC_PINS["config"],
+        "config": cohort["public_pins"]["config"],
         "configuration": {
             "CONFIG_DEBUG_FS": {"present": True, "value": "y"},
             "CONFIG_DEBUG_FS_ALLOW_ALL": {"present": True, "value": "y"},
@@ -2010,6 +2175,7 @@ def verify_l3_icc_memory_summary(bundle, manifest, *, native_venus=False):
         return {
             "declaration": declaration, "manifest": manifest,
             "venus_declared_module_plan_sha256": plan["sha256"], "selected_module_count": VENUS_MODULE_COUNT,
+            "trace_events_input_verification": trace_events,
             "input_review_scope": {name: False for name in L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS},
         }
     plan = bundle.get("msm_module_plan")
@@ -2248,6 +2414,8 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
                                     native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False,
                                     _trace_kernel_configuration=False):
     """Re-read shared payloads; do not infer observed votes or a sync-floor cause."""
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     require(type(_trace_kernel_configuration) is bool and
             (not _trace_kernel_configuration or (l3_icc_trace_window is True and native_venus is True)),
             "Private trace kernel config projection requires its selected N32 observation")
@@ -2279,10 +2447,15 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
         for _, record in records:
             if type(record) is dict:
                 bundle = record.get("icc_kernel_bundle")
+                if type(bundle) is dict:
+                    verify_trace_events_summary(bundle, cohort)
                 for key in ("l3_icc_diagnostic_inputs", "l3_icc_memory_snapshot_inputs"):
                     require(key not in record and not (type(bundle) is dict and key in bundle),
                             "L3 input metadata requires its explicit selector")
         return None
+    if l3_icc_memory_snapshot_inputs:
+        require(same_json(before.get("bundle_source_run"), bundle_source_receipt(cohort)),
+                "Prepared bundle delivery differs from the selected complete cohort")
     manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
     if native_venus:
         bundle, payload = module.check_native_venus_payloads(
@@ -2306,7 +2479,7 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
         require(same_json(record.get("icc_kernel_bundle"), bundle),
                 "L3 diagnostic " + label + " bundle selection differs")
     if l3_icc_memory_snapshot_inputs:
-        for name, wanted in (VENUS_PUBLIC_PINS if native_venus else L3_MEMORY_PUBLIC_PINS).items():
+        for name, wanted in cohort["public_pins"].items():
             require(same_json(raw_identity(payload[name]), wanted),
                     "L3 memory independent public-leaf pin differs: " + name)
         result = verify_l3_icc_memory_summary(bundle, manifest,
@@ -2766,6 +2939,8 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
                          native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False):
     """Seal this child independently; a later CPUFreq failure stays a failure."""
     out = args.output
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     child = {"schema": "tb371fc-ufs-reference-v1", "phase": "finish", "passed": False,
              "verification_completed": False, "stage": "shared-inputs",
              "synthetic_lun": 0, "configuration": UFS_CONFIGURATION,
@@ -2774,9 +2949,9 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
              "prepare_receipt_sha256": args.prepare_sha256,
              "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
              "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
-             "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
-             "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
-             "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+             "bundle_source_run_id": cohort["run_id"], "bundle_source_artifact_id": cohort["artifact_id"],
+             "bundle_actual_producer_commit": cohort["producer_commit"],
+             "bundle_actual_producer_tree": cohort["producer_tree"],
              "qemu": ELF_ID, "initial_disk_bytes_independently_reread": False,
              "individual_dma_translations_verified": False,
              "synchronize_cache_opcode_verified": False, "physical_durability_verified": False,
@@ -2985,6 +3160,8 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                          native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False):
     """Seal USB metadata independently of both UFS data and CPU/L3 success."""
     out = args.output
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     expected_usb = None if native_venus else MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION
     expected_modules = VENUS_MODULES if native_venus else MDSS_MODULES if native_mdss else NATIVE_MODULES if native_qce_bwmon else MODULES
     expected_profile = VENUS_MODULE_PROFILE if native_venus else MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE if native_qce_bwmon else "usb21-v1"
@@ -3000,9 +3177,9 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
              "prepare_receipt_sha256": args.prepare_sha256,
              "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
              "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
-             "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
-             "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
-             "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+             "bundle_source_run_id": cohort["run_id"], "bundle_source_artifact_id": cohort["artifact_id"],
+             "bundle_actual_producer_commit": cohort["producer_commit"],
+             "bundle_actual_producer_tree": cohort["producer_tree"],
              "qemu": ELF_ID, "physical_hardware_tested": False,
              "complete_board_qualified": False, "cpu_frequency_qualified_by_this_child": False,
              "ufs_data_qualified_by_this_child": False, "phy_ready_mmio_qualified": False,
@@ -3090,9 +3267,9 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                     same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
                     for name in leaves), "USB bundle used different prepared bytes")
         json_fields(bundle, {"manifest": manifest, "module_profile": expected_profile,
-                             "producer_commit": BUNDLE_PRODUCER_COMMIT,
-                             "producer_tree": BUNDLE_PRODUCER_TREE,
-                             "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+                             "producer_commit": cohort["producer_commit"],
+                             "producer_tree": cohort["producer_tree"],
+                             "source_commit": cohort["source_commit"], "kernel_release": BUNDLE_RELEASE,
                              "new_signed_module_count": expected_count, "old_modules_reused": 0,
                              "producer_signature_verification": True,
                              "consumer_cryptographic_reverification": False,
@@ -3319,6 +3496,8 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
                          l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False,
                          native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False):
     """Bind current input bytes and producer claims without reopening runtime FDs."""
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     require(type(native_mdss) is bool, "MDSS native-input selector must be boolean")
     native_videocc_options(native_videocc, native_mdss=native_mdss)
     native_venus_options(native_venus, native_mdss=native_mdss)
@@ -3352,8 +3531,8 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
                 for name in expected_leaves), "Native inputs are not the qualified same-cohort bytes")
     json_fields(bundle, {
         "manifest": manifest, "module_profile": expected_profile,
-        "producer_commit": BUNDLE_PRODUCER_COMMIT, "producer_tree": BUNDLE_PRODUCER_TREE,
-        "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+        "producer_commit": cohort["producer_commit"], "producer_tree": cohort["producer_tree"],
+        "source_commit": cohort["source_commit"], "kernel_release": BUNDLE_RELEASE,
         "new_signed_module_count": expected_count, "old_modules_reused": 0,
         "producer_signature_verification": True, "consumer_cryptographic_reverification": False,
         "producer_dependency_closure_verification": True,
@@ -3439,6 +3618,8 @@ def finish_native_references(args, report, before, build, launch, run, common_re
     require(type(native_mdss) is bool, "MDSS native-child selector must be boolean")
     expected_configuration = None if native_venus else MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
     out = args.output
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     definitions = (
         ("qce_native_hash", "tb371fc-native-qce-hash-finish-v1",
          "binding and three exact-driver userspace digest vectors", "qce_checks_passed"),
@@ -3455,9 +3636,9 @@ def finish_native_references(args, report, before, build, launch, run, common_re
             "prepare_receipt_sha256": args.prepare_sha256, "qemu": ELF_ID,
             "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
             "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
-            "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
-            "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
-            "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+            "bundle_source_run_id": cohort["run_id"], "bundle_source_artifact_id": cohort["artifact_id"],
+            "bundle_actual_producer_commit": cohort["producer_commit"],
+            "bundle_actual_producer_tree": cohort["producer_tree"],
             "cpu_frequency_qualified_by_this_child": False,
             "runtime_fd_inode_independently_reverified": False,
             "runtime_pass_fds_independently_observed": False,
@@ -3776,6 +3957,8 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
                            native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False):
     """Seal actual MDSS parent/PM observations before the independent CPU/L3 gate."""
     out = args.output
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     child = {
         "schema": "tb371fc-native-mdss-finish-v1", "phase": "finish", "passed": False,
         "verification_completed": False, "stage": "shared-inputs",
@@ -3786,9 +3969,9 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
         "prepare_receipt_sha256": args.prepare_sha256, "qemu": ELF_ID,
         "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
         "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
-        "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
-        "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
-        "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+        "bundle_source_run_id": cohort["run_id"], "bundle_source_artifact_id": cohort["artifact_id"],
+        "bundle_actual_producer_commit": cohort["producer_commit"],
+        "bundle_actual_producer_tree": cohort["producer_tree"],
         "cpu_frequency_qualified_by_this_child": False, "ufs_data_qualified_by_this_child": False,
         "runtime_resume_callback_observed": False, "runtime_fd_inode_independently_reverified": False,
         "runtime_pass_fds_independently_observed": False,
@@ -4029,6 +4212,8 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
                                   native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False):
     """Verify a retained post-complete transport independently of global CPU/L3."""
     out = args.output
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     child = {
         "schema": "tb371fc-l3-icc-memory-extract-finish-v1", "phase": "finish",
         "passed": False, "verification_completed": False, "diagnostic_available": False,
@@ -4039,9 +4224,9 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         "prepare_receipt_sha256": args.prepare_sha256, "qemu": ELF_ID,
         "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
         "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
-        "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
-        "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
-        "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+        "bundle_source_run_id": cohort["run_id"], "bundle_source_artifact_id": cohort["artifact_id"],
+        "bundle_actual_producer_commit": cohort["producer_commit"],
+        "bundle_actual_producer_tree": cohort["producer_tree"],
         "input_review_scope": {name: False for name in L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS},
         "runtime_fd_inode_independently_reverified": False,
         "runtime_pass_fds_independently_observed": False,
@@ -4301,6 +4486,8 @@ def finish_native_venus(args, report, before, build, launch, run, common_retaine
                         native_venus_firmware_inputs=False, native_venus_firmware_directory=None, l3_icc_trace_window=False):
     """Retain the original normal-snapshot observation without granting probe success."""
     out = args.output
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     child = {
         "schema": "tb371fc-native-venus-finish-v1", "phase": "finish", "passed": False,
         "verification_completed": False, "diagnostic_available": False,
@@ -4312,9 +4499,9 @@ def finish_native_venus(args, report, before, build, launch, run, common_retaine
         "prepare_receipt_sha256": args.prepare_sha256, "qemu": ELF_ID,
         "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
         "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
-        "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
-        "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
-        "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+        "bundle_source_run_id": cohort["run_id"], "bundle_source_artifact_id": cohort["artifact_id"],
+        "bundle_actual_producer_commit": cohort["producer_commit"],
+        "bundle_actual_producer_tree": cohort["producer_tree"],
         "runtime_qualified": False, "probe_result_available": False, "probe_errno": None,
         "live_seq0_associated": False,
         "runtime_fd_inode_independently_reverified": False,
@@ -4638,13 +4825,15 @@ def finish_l3_icc_trace_window(args, report, before, build, launch, run, common_
                                 native_venus_firmware_directory=None, l3_icc_trace_window=False):
     """Read the original normal capture and retained outputs without rewriting them."""
     out = args.output
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
     child = _l3_icc_trace_window_unavailable("shared-inputs")
     child.update(
         workflow_commit=report["workflow_commit"], workflow_run_id=report["workflow_run_id"],
         workflow_run_attempt=report["workflow_run_attempt"], prepare_receipt_sha256=args.prepare_sha256,
         qemu=ELF_ID, qemu_source_commit=QEMU_COMMIT, qemu_source_tree=QEMU_TREE,
         linux_source_commit=LINUX_COMMIT, linux_source_tree=LINUX_TREE,
-        bundle_source_run_id=BUNDLE_RUN_ID, bundle_source_artifact_id=BUNDLE_ARTIFACT_ID)
+        bundle_source_run_id=cohort["run_id"], bundle_source_artifact_id=cohort["artifact_id"])
     checked = dict(common_retained)
 
     def retain(path, wanted):
@@ -4913,6 +5102,8 @@ def finish(args, report):
     native_videocc_options(native_videocc, native_mdss=native_mdss)
     diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
     memory_inputs = getattr(args, "l3_icc_memory_snapshot_inputs", False)
+    cohort = selected_bundle_cohort(native_venus=native_venus,
+                                    l3_icc_memory_snapshot_inputs=memory_inputs)
     memory_extract = getattr(args, "l3_icc_memory_snapshot_extract", False)
     l3_icc_input_options(diagnostic, memory_inputs, native_mdss=native_mdss)
     l3_icc_memory_extract_options(memory_extract, memory_inputs=memory_inputs, native_mdss=native_mdss)
@@ -4983,7 +5174,7 @@ def finish(args, report):
         retained[name] = wanted
 
     retain(before["archive"]["path"], ZIP_ID)
-    retain(before["bundle_archive"]["path"], BUNDLE_ZIP_ID)
+    retain(before["bundle_archive"]["path"], cohort["zip"])
     retain(out / "qemu-system-aarch64", ELF_ID)
     retain(out / "qemu-artifact-contract.json", before["contract"])
     for item in before["selected_members"]:
@@ -5002,8 +5193,8 @@ def finish(args, report):
                        "tsens_reference_configuration": CONFIGURATION,
                        "icc_kernel_bundle": before["icc_kernel_bundle"]}, "New consumer input build")
     bundle = before["icc_kernel_bundle"]
-    json_fields(bundle, {"producer_commit": BUNDLE_PRODUCER_COMMIT, "producer_tree": BUNDLE_PRODUCER_TREE,
-                        "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+    json_fields(bundle, {"producer_commit": cohort["producer_commit"], "producer_tree": cohort["producer_tree"],
+                        "source_commit": cohort["source_commit"], "kernel_release": BUNDLE_RELEASE,
                         "new_signed_module_count": expected_count, "old_modules_reused": 0,
                         "module_profile": expected_profile,
                         "producer_signature_verification": True,
@@ -5683,17 +5874,19 @@ def main():
                         "bundle_archive", "bundle_metadata", "bundle_run_metadata", "bundle_repository_metadata")
     if args.phase == "prepare" and any(getattr(args, name) is None for name in required_prepare):
         parser.error("prepare requires both original archives and all six repository/run/artifact metadata files")
+    cohort = selected_bundle_cohort(native_venus=args.native_venus,
+                                    l3_icc_memory_snapshot_inputs=args.l3_icc_memory_snapshot_inputs)
     report = {
         "schema": "tb371fc-cpufreq-artifact-runtime-ci-v1", "phase": args.phase, "passed": False,
         "started_utc": datetime.now(timezone.utc).isoformat(),
         "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
         "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
         "source_run_id": RUN_ID, "source_artifact_id": ARTIFACT_ID,
-        "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
-        "bundle_pr_head_commit": BUNDLE_HEAD_COMMIT,
-        "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
-        "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
-        "bundle_kernel_source_commit": BUNDLE_SOURCE_COMMIT,
+        "bundle_source_run_id": cohort["run_id"], "bundle_source_artifact_id": cohort["artifact_id"],
+        "bundle_pr_head_commit": cohort["head_commit"],
+        "bundle_actual_producer_commit": cohort["producer_commit"],
+        "bundle_actual_producer_tree": cohort["producer_tree"],
+        "bundle_kernel_source_commit": cohort["source_commit"],
         "workflow_commit": os.environ.get("GITHUB_SHA"),
         "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
         "workflow_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
@@ -5760,7 +5953,7 @@ def main():
                     "workflow_commit": report["workflow_commit"], "workflow_run_id": report["workflow_run_id"],
                     "workflow_run_attempt": report["workflow_run_attempt"],
                     "qemu_source_commit": QEMU_COMMIT, "linux_source_commit": LINUX_COMMIT,
-                    "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
+                    "bundle_source_run_id": cohort["run_id"], "bundle_source_artifact_id": cohort["artifact_id"],
                     **({"diagnostic_available": False,
                         "input_review_scope": {name: False for name in L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS},
                         **{name: False for name in L3_MEMORY_RESULT_FALSE_FIELDS}}

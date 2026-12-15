@@ -83,6 +83,20 @@ def main():
                    "Reviewed firmware authored fixture source differs")
     firmware_input_fixtures = helper.import_pinned_module(
         "native_venus_firmware_outer_owned_inputs", firmware_fixture_path)
+    original_cohort_selector = helper.selected_bundle_cohort
+    original_runtime_bundle = venus_runtime_fixtures.make_bundle
+
+    def trace_runtime_bundle(root, helper_count=3):
+        """Compose the reviewed trace fixture with the old runtime-only additions."""
+        original_fixture = venus_runtime_fixtures.fixture.fixture
+        def trace_input(destination, **_keywords):
+            with patch.object(venus_runtime_fixtures.fixture, "fixture", original_fixture):
+                return venus_runtime_fixtures.fixture.trace_fixture(destination)
+        with patch.object(venus_runtime_fixtures.fixture, "fixture", side_effect=trace_input):
+            record, _ = original_runtime_bundle(root, helper_count)
+        venus_runtime_fixtures.fixture.trace_replace_config(root, record, (root / "config").read_bytes())
+        return record, fixtures.hash22.save_record(root, record)
+
     print(json.dumps({
         "scope": "authored owned-file host contracts only",
         "helper": helper.identity(helper_path), "guard": helper.identity(guard_path),
@@ -191,6 +205,18 @@ def main():
             self.executable.write_bytes(b"owned inert QEMU identity fixture, never executed\n")
             self.stack = contextlib.ExitStack()
             self.addCleanup(self.stack.close)
+            # The 91 historical methods substitute external artifact provenance.
+            # Keep that boundary in setup, not in a production admission predicate.
+            # New cohort tests below call the unpatched selector with independent
+            # literal source records and do not rely on this compatibility seam.
+            def owned_cohort(**keywords):
+                cohort = original_cohort_selector(**keywords)
+                cohort.update(run_id=helper.BUNDLE_RUN_ID, artifact_id=helper.BUNDLE_ARTIFACT_ID,
+                    head_commit=helper.BUNDLE_HEAD_COMMIT, producer_commit=helper.BUNDLE_PRODUCER_COMMIT,
+                    producer_tree=helper.BUNDLE_PRODUCER_TREE, zip=helper.BUNDLE_ZIP_ID,
+                    event=helper.BUNDLE_EVENT, source_commit=helper.BUNDLE_SOURCE_COMMIT)
+                return cohort
+            self.stack.enter_context(patch.object(helper, "selected_bundle_cohort", side_effect=owned_cohort))
             self.stack.enter_context(patch.object(helper, "ELF_ID", helper.identity(self.executable)))
             self.stack.enter_context(patch.object(
                 consumer, "read_dtb", return_value=(self.nodes, self.strings)))
@@ -255,6 +281,7 @@ def main():
                     "qemu": helper.ELF_ID, "sources": sources,
                     "contract": helper.identity(self.out / "qemu-artifact-contract.json"),
                     "icc_kernel_bundle": self.bundle,
+                    "bundle_source_run": helper.bundle_source_receipt(helper.selected_bundle_cohort()),
                     "bundle_leaves": helper.bundle_snapshot(bundle_root, native_qce_bwmon=True, native_mdss=True),
                     "usb_reference_configuration": copy.deepcopy(helper.MDSS_USB_CONFIGURATION),
                     "usb_kernel_config": self.bundle["usb_required_config"],
@@ -1646,6 +1673,8 @@ def main():
                 bundle_root, native_qce_bwmon=True, native_mdss=True)
             for name, value in self.authored_memory_pins(self.payload, self.bundle).items():
                 self.stack.enter_context(patch.object(helper, name, value))
+            self.before["bundle_source_run"] = helper.bundle_source_receipt(
+                helper.selected_bundle_cohort(l3_icc_memory_snapshot_inputs=True))
             self.memory_enabled = True
             self.call_args.native_mdss = True
             self.call_args.l3_icc_diagnostic_inputs = False
@@ -2712,7 +2741,8 @@ def main():
             f = self.f = v.f
             self.old_records = copy.deepcopy((f.before, f.build, f.launch, f.run))
             owned = self.owned = venus_runtime_fixtures.NativeVenusRuntimeTests("runTest")
-            owned.setUp()
+            with patch.object(venus_runtime_fixtures, "make_bundle", side_effect=trace_runtime_bundle):
+                owned.setUp()
             self.addCleanup(owned.doCleanups)
             owned.manifest["producer"].update(commit=helper.BUNDLE_PRODUCER_COMMIT,
                                                tree=helper.BUNDLE_PRODUCER_TREE)
@@ -2747,9 +2777,7 @@ def main():
                 "VENUS_BUNDLE_MANIFEST_ID": helper.raw_identity(f.payload["bundle.json"]),
                 "VENUS_PUBLIC_PINS": {name: helper.raw_identity(f.payload[name])
                                      for name in helper.VENUS_PUBLIC_PINS},
-                "L3_MEMORY_PUBLIC_PINS": {name: helper.raw_identity(f.payload[name])
-                                         for name in helper.L3_MEMORY_PUBLIC_PINS},
-                "L3_MEMORY_SOURCE_INVENTORY_SHA256":
+                "VENUS_SOURCE_INVENTORY_SHA256":
                     f.bundle["l3_icc_memory_snapshot_inputs"]["producer_source_only_inventory_sha256"],
             }
             for name, value in pins.items():
@@ -2773,6 +2801,8 @@ def main():
             for key in forbidden_prepare:
                 f.before.pop(key, None)
             f.before.update(
+                bundle_source_run=helper.bundle_source_receipt(helper.selected_bundle_cohort(
+                    native_venus=True, l3_icc_memory_snapshot_inputs=True)),
                 icc_kernel_bundle=copy.deepcopy(f.bundle),
                 bundle_leaves=helper.bundle_snapshot(f.out / "icc-bundle",
                     native_qce_bwmon=True, native_mdss=True, native_venus=True),
@@ -4967,6 +4997,330 @@ def main():
             self.assertEqual(f.run["error"], previous_error)
             self.assertFalse(f.report["passed"])
 
+    class TraceProducerCohortFixtures(unittest.TestCase):
+        """Distinct literal deliveries around real owned readers and old validators.
+
+        The two source tables below are external authored pins. The input
+        manifests and delivery metadata are written separately as literals in
+        case(); neither is generated from selected_bundle_cohort or those tables.
+        Payload hashes authenticate owned bytes only, not a real producer run.
+        """
+        MEMORY_SOURCE = {
+            "head_commit": "1" * 40, "producer_commit": "2" * 40, "producer_tree": "3" * 40,
+            "run_id": 101, "artifact_id": 201, "event": "pull_request", "run_attempt": 1,
+            "source_commit": "920e1db2525283d98831803c4be2ee217c396aa6",
+            "kernel_release": "6.12.114-tb371fc-icc1",
+        }
+        VENUS_SOURCE = {
+            "head_commit": "4" * 40, "producer_commit": "5" * 40, "producer_tree": "6" * 40,
+            "run_id": 102, "artifact_id": 202, "event": "push", "run_attempt": 1,
+            "source_commit": "920e1db2525283d98831803c4be2ee217c396aa6",
+            "kernel_release": "6.12.114-tb371fc-icc1",
+        }
+
+        @contextlib.contextmanager
+        def case(self, native):
+            import zipfile
+            with tempfile.TemporaryDirectory(prefix="tb371fc-owned-cohort-") as temporary, \
+                    contextlib.ExitStack() as stack:
+                root = Path(temporary)
+                bundle_root = root / "bundle"
+                if native:
+                    record, _ = trace_runtime_bundle(bundle_root)
+                    record["producer"].update(commit="5" * 40, tree="6" * 40)
+                    record["source_only_inventory_sha256"] = "b" * 64
+                    run = {"id": 102, "head_sha": "4" * 40, "event": "push"}
+                    metadata = {"id": 202, "name": "tb371fc-icc-kernel-102-1",
+                                "workflow_run": {"id": 102, "head_sha": "4" * 40}}
+                else:
+                    bundle_root.mkdir()
+                    record = fixtures.input_fixture(bundle_root)[0]
+                    wanted = {**dict.fromkeys(helper.UFS_CONFIG_KEYS, "y"), **memory_fixtures.CONFIG}
+                    prefixes = tuple((name + "=").encode("ascii") for name in wanted)
+                    disabled = {("# " + name + " is not set").encode("ascii") for name in wanted}
+                    config = b"\n".join(line for line in (bundle_root / "config").read_bytes().splitlines()
+                                        if not line.startswith(prefixes) and line not in disabled) + b"\n"
+                    config += "".join(name + "=y\n" if value == "y" else
+                                      "# " + name + " is not set\n"
+                                      for name, value in wanted.items()).encode("ascii")
+                    fixtures.msm.replace_config(bundle_root, record, config)
+                    memory_fixtures.select_memory(record, config)
+                    record["producer"].update(commit="2" * 40, tree="3" * 40)
+                    record["source_only_inventory_sha256"] = "a" * 64
+                    run = {"id": 101, "head_sha": "1" * 40, "event": "pull_request"}
+                    metadata = {"id": 201, "name": "tb371fc-icc-kernel-101-1",
+                                "workflow_run": {"id": 101, "head_sha": "1" * 40}}
+                record["source_commit"] = "920e1db2525283d98831803c4be2ee217c396aa6"
+                pin = fixtures.hash22.save_record(bundle_root, record)
+                options = {"venus_core_inputs": True} if native else {"msm_inputs": True}
+                bundle, payload = consumer.read_cpufreq_bundle(
+                    bundle_root, pin, l3_icc_memory_snapshot_inputs=True, **options)
+                archive = root / "owned.zip"
+                with zipfile.ZipFile(archive, "x") as stream:
+                    for name, raw in sorted(payload.items()):
+                        stream.writestr(name, raw)
+                archive_id = helper.identity(archive)
+                metadata.update(size_in_bytes=archive_id["bytes"],
+                                digest="sha256:" + archive_id["sha256"], expired=False)
+                run.update(run_attempt=1, status="completed", conclusion="success",
+                           repository={"full_name": "cyjin-yl/TB371FC-6.12", "private": False})
+                manifest = helper.raw_identity(payload["bundle.json"])
+                if native:
+                    pins = {
+                        "VENUS_BUNDLE_SOURCE": {**self.VENUS_SOURCE, "zip": archive_id},
+                        "VENUS_BUNDLE_MANIFEST_ID": manifest,
+                        "VENUS_PUBLIC_PINS": {name: helper.raw_identity(raw) for name, raw in payload.items()
+                                             if name != "bundle.json"},
+                        "VENUS_SOURCE_INVENTORY_SHA256": "b" * 64,
+                    }
+                else:
+                    plan = bundle["msm_module_plan"]
+                    pins = {
+                        "L3_MEMORY_BUNDLE_SOURCE": {**self.MEMORY_SOURCE, "zip": archive_id},
+                        "L3_MEMORY_BUNDLE_MANIFEST_ID": manifest,
+                        "L3_MEMORY_PUBLIC_PINS": {name: helper.raw_identity(payload[name])
+                                                 for name in helper.L3_MEMORY_PUBLIC_PINS},
+                        "L3_MEMORY_SOURCE_INVENTORY_SHA256": "a" * 64,
+                        "L3_MEMORY_MSM_PLAN_SHA256": plan["sha256"],
+                        "L3_MEMORY_MSM_PLAN_COUNT": plan["selected_module_count"],
+                        "L3_MEMORY_MSM_LOAD_ORDER": tuple(plan["load_order"]),
+                    }
+                for name, value in pins.items():
+                    stack.enter_context(patch.object(helper, name, value))
+                stack.enter_context(patch.object(helper, "selected_bundle_cohort", original_cohort_selector))
+                def imported(_name, path):
+                    self.assertEqual(Path(path), consumer_path)
+                    return consumer
+                stack.enter_context(patch.object(helper, "import_pinned_module", side_effect=imported))
+                yield SimpleNamespace(root=root, native=native, record=record, summary=bundle,
+                                      payload=payload, manifest=manifest, archive=archive,
+                                      metadata=metadata, run=run, calls=0)
+
+        def verify(self, case, summary=None):
+            return helper.verify_l3_icc_memory_summary(
+                case.summary if summary is None else summary, case.manifest, native_venus=case.native)
+
+        def prepare(self, case, *, metadata=None, run=None):
+            case.calls += 1
+            current = case.root / ("prepare-" + str(case.calls))
+            current.mkdir()
+            for name, value in (
+                    ("metadata.json", case.metadata if metadata is None else metadata),
+                    ("run.json", case.run if run is None else run),
+                    ("repository.json", {"full_name": "cyjin-yl/TB371FC-6.12",
+                                         "private": False, "visibility": "public"})):
+                helper.write_json(current / name, value)
+            out = current / "out"
+            out.mkdir()
+            call = SimpleNamespace(linux_repo=args.linux_repo, bundle_archive=case.archive,
+                bundle_metadata=current / "metadata.json", bundle_run_metadata=current / "run.json",
+                bundle_repository_metadata=current / "repository.json")
+            helper.READ_SNAPSHOTS.clear()
+            report = {}
+            options = dict(native_mdss=True, l3_icc_memory_snapshot_inputs=True,
+                           l3_icc_memory_snapshot_extract=True)
+            if case.native:
+                options.update(native_venus=True, native_videocc=True)
+            result = helper.prepare_bundle(call, out, report, **options)
+            return result, report
+
+        def test_complete_fixed_delivery_selection_and_legacy_defaults_are_distinct(self):
+            old = original_cohort_selector(l3_icc_memory_snapshot_inputs=True)
+            new = original_cohort_selector(native_venus=True, l3_icc_memory_snapshot_inputs=True)
+            self.assertEqual({key: old[key] for key in (
+                "head_commit", "producer_commit", "producer_tree", "run_id", "artifact_id", "event")},
+                {"head_commit": "337fd256fa9120add2280273f820f6979455769b",
+                 "producer_commit": "08eba2752e1796175a43505d6cd0fbb523856f11",
+                 "producer_tree": "8fda694fd246eca3d4bc139f513f2b2b67dce16c",
+                 "run_id": 48975126517, "artifact_id": 16618297557, "event": "pull_request"})
+            self.assertEqual({key: new[key] for key in (
+                "head_commit", "producer_commit", "producer_tree", "run_id", "artifact_id", "event")},
+                {"head_commit": "bf6038b13a3483406a99a3eee9647f9ae67e392d",
+                 "producer_commit": "bf6038b13a3483406a99a3eee9647f9ae67e392d",
+                 "producer_tree": "25bfd761a0cc2013f3cd30599cd9d44c9b503447",
+                 "run_id": 49087115373, "artifact_id": 16665119840, "event": "push"})
+            self.assertEqual(old["inventory"],
+                             "7bb1f74db5b6487f8001aa76a63066439ea6eb7dbaa1cabd6e33aa03f76263ec")
+            self.assertEqual(new["inventory"],
+                             "a7826bf08301985832a82f4a777667b2f1f7a06d24a06c1c29828fe789b801a3")
+            self.assertFalse(old["trace_events"])
+            self.assertTrue(new["trace_events"])
+            self.assertNotEqual(old["public_pins"]["config"], new["public_pins"]["config"])
+            self.assertNotEqual(old["producer_sources"], new["producer_sources"])
+            self.assertEqual(len(new["public_pins"]), 38)
+            legacy = original_cohort_selector()
+            self.assertEqual((legacy["run_id"], legacy["producer_commit"], legacy["zip"]),
+                             (helper.BUNDLE_RUN_ID, helper.BUNDLE_PRODUCER_COMMIT, helper.BUNDLE_ZIP_ID))
+            self.assertIsNone(legacy["inventory"])
+            self.assertFalse(legacy["trace_events"])
+            for bad in (None, 0, 1, "true"):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    original_cohort_selector(native_venus=bad, l3_icc_memory_snapshot_inputs=True)
+            with self.assertRaises(ValueError):
+                original_cohort_selector(native_venus=True)
+
+        def test_owned_old_and_new_zip_readers_bind_whole_literal_deliveries(self):
+            for native, count, producer, run_id in ((False, 28, "2" * 40, 101),
+                                                    (True, 32, "5" * 40, 102)):
+                with self.subTest(native=native), self.case(native) as case:
+                    summary, report = self.prepare(case)
+                    self.assertEqual(summary["producer_commit"], producer)
+                    self.assertEqual(summary["new_signed_module_count"], count)
+                    self.assertEqual(report["bundle_source_run"]["id"], run_id)
+                    self.assertEqual(summary["manifest"], case.manifest)
+                    self.assertEqual(len(report["bundle_leaves"]), count + 7)
+                    self.assertEqual(helper.TRACE_EVENTS_FIELD in summary, native)
+                    proof = self.verify(case)
+                    self.assertFalse(any(proof["input_review_scope"].values()))
+                    if native:
+                        small = proof["trace_events_input_verification"]
+                        self.assertFalse(small["producer_policy_replayed"])
+                        self.assertFalse(small["runtime_event_availability_proven"])
+                        self.assertEqual(small["consumer_sidecar_identity"], helper.raw_identity(
+                            json.dumps(summary[helper.TRACE_EVENTS_FIELD], sort_keys=True,
+                                       separators=(",", ":"), ensure_ascii=True).encode("ascii")))
+                        self.assertNotIn("dependency_sources", small)
+                        self.assertLess(len(json.dumps(small)), 1024)
+                    else:
+                        self.assertNotIn("trace_events_input_verification", proof)
+
+        def test_both_delivery_directions_and_producer_hybrids_reject(self):
+            with self.case(False) as old, self.case(True) as new:
+                for selected, other in ((old, new), (new, old)):
+                    for label in ("run", "artifact", "head", "event", "attempt"):
+                        metadata, run = copy.deepcopy((selected.metadata, selected.run))
+                        if label == "run":
+                            run["id"] = other.run["id"]
+                            metadata["workflow_run"]["id"] = other.run["id"]
+                        elif label == "artifact":
+                            metadata["id"] = other.metadata["id"]
+                        elif label == "head":
+                            run["head_sha"] = other.run["head_sha"]
+                            metadata["workflow_run"]["head_sha"] = other.run["head_sha"]
+                        elif label == "event":
+                            run["event"] = other.run["event"]
+                        else:
+                            run["run_attempt"] = 2
+                        with self.subTest(native=selected.native, field=label), \
+                                patch.object(helper, "selected_member", wraps=helper.selected_member) as members, \
+                                self.assertRaises(ValueError):
+                            self.prepare(selected, metadata=metadata, run=run)
+                        self.assertEqual(members.call_count, 0)
+                    for field in ("producer_commit", "producer_tree"):
+                        changed = copy.deepcopy(selected.summary)
+                        changed[field] = other.summary[field]
+                        with self.subTest(native=selected.native, field=field), \
+                                self.assertRaisesRegex(ValueError, "L3 memory bundle provenance differs"):
+                            self.verify(selected, changed)
+
+        def test_config_inventory_and_producer_source_members_never_mix(self):
+            with self.case(False) as old, self.case(True) as new:
+                for selected, other in ((old, new), (new, old)):
+                    for label in ("config", "inventory", "source-group"):
+                        changed = copy.deepcopy(selected.summary)
+                        target = changed["l3_icc_memory_snapshot_inputs"]
+                        foreign = other.summary["l3_icc_memory_snapshot_inputs"]
+                        if label == "config":
+                            target["producer_memory_snapshot"]["config"] = copy.deepcopy(
+                                foreign["producer_memory_snapshot"]["config"])
+                        elif label == "inventory":
+                            target["producer_source_only_inventory_sha256"] = \
+                                foreign["producer_source_only_inventory_sha256"]
+                        else:
+                            source = "scripts/research/build/icc_kernel_bundle.py"
+                            target["producer_source_declarations"][source] = copy.deepcopy(
+                                foreign["producer_source_declarations"][source])
+                        with self.subTest(native=selected.native, field=label), self.assertRaises(ValueError):
+                            self.verify(selected, changed)
+                    self.verify(selected)
+
+        def test_new_receipt_presence_and_small_actual_private_scope_are_exact(self):
+            with self.case(False) as old, self.case(True) as new:
+                changed = copy.deepcopy(new.summary)
+                changed.pop(helper.TRACE_EVENTS_FIELD)
+                with self.assertRaisesRegex(ValueError, "sidecar shape differs"):
+                    self.verify(new, changed)
+                changed = copy.deepcopy(old.summary)
+                changed[helper.TRACE_EVENTS_FIELD] = copy.deepcopy(new.summary[helper.TRACE_EVENTS_FIELD])
+                with self.assertRaisesRegex(ValueError, "orphan trace-events"):
+                    self.verify(old, changed)
+                for field in ("consumer_effective_config_reverified", "consumer_image_ikconfig_reverified",
+                              "consumer_baseline_config_reverified", "consumer_requested_config_reverified",
+                              "consumer_dependency_source_bytes_reverified"):
+                    for value in (not new.summary[helper.TRACE_EVENTS_FIELD][field], 1):
+                        changed = copy.deepcopy(new.summary)
+                        changed[helper.TRACE_EVENTS_FIELD][field] = value
+                        with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                            self.verify(new, changed)
+                changed = copy.deepcopy(new.summary)
+                changed[helper.TRACE_EVENTS_FIELD]["producer_inputs"]["effective_config"] = \
+                    old.summary["l3_icc_memory_snapshot_inputs"]["producer_memory_snapshot"]["config"]
+                with self.assertRaisesRegex(ValueError, "producer declaration differs: effective_config"):
+                    self.verify(new, changed)
+                changed = copy.deepcopy(new.summary)
+                changed["trace_events_profile"] = "icc-l3-trace-events-v1"
+                with self.assertRaisesRegex(ValueError, "inside the admitted consumer sidecar"):
+                    self.verify(new, changed)
+
+        def test_runtime_children_preserve_complete_sidecar_and_delivery_binding(self):
+            # Runtime control flow uses the existing explicitly authored compiler,
+            # DT and serial fixture. The independent source-group tests are above.
+            trace = TraceWindowRuntimeFixtures("runTest")
+            trace.setUp()
+            self.addCleanup(trace.doCleanups)
+            trace.select()
+            children = trace.invoke("ufs", "usb", "native", "mdss", "memory", "venus", "trace")
+            for name in ("ufs", "usb", "qce_native_hash", "bwmon_native", "mdss"):
+                self.assertIs(children[name]["passed"], True, children[name])
+            trace.f.assert_extract_complete(children["memory"])
+            trace.v.assert_observation(children["venus"])
+            trace.assert_trace(children["trace"])
+            sidecar = trace.f.before["icc_kernel_bundle"][helper.TRACE_EVENTS_FIELD]
+            for record in (trace.f.build, trace.f.launch, trace.f.run):
+                self.assertEqual(record["icc_kernel_bundle"][helper.TRACE_EVENTS_FIELD], sidecar)
+            self.assertEqual(len(trace.f.fd_roles()), 7)
+            original = copy.deepcopy(trace.f.before["bundle_source_run"])
+            trace.f.before["bundle_source_run"]["id"] = 101
+            rejected = trace.invoke("trace")["trace"]
+            self.assertFalse(rejected["verification_completed"])
+            self.assertIn("selected complete cohort", rejected["error"]["message"])
+            trace.f.before["bundle_source_run"] = original
+
+        def test_late_bundle_sidecar_change_cannot_replace_reproduced_strict_failure(self):
+            trace = TraceWindowRuntimeFixtures("runTest")
+            trace.setUp()
+            self.addCleanup(trace.doCleanups)
+            trace.v.strict_failure_fixture()
+            trace.select()
+            f = trace.f
+            original = consumer.validate_profile_run
+            changed = []
+            def after_original_failure(*positional, **keywords):
+                try:
+                    return original(*positional, **keywords)
+                except ValueError as error:
+                    self.assertEqual(str(error), trace.v.strict_message)
+                    path = f.inputs / "icc-bundle/bundle.json"
+                    record = json.loads(path.read_bytes())
+                    self.assertTrue(record[helper.TRACE_EVENTS_FIELD]["configuration_closure_verified"])
+                    record[helper.TRACE_EVENTS_FIELD]["configuration_closure_verified"] = False
+                    path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="ascii")
+                    changed.append(path)
+                    raise
+            with patch.object(consumer, "validate_profile_run", side_effect=after_original_failure), \
+                    self.assertRaises(ValueError) as failure:
+                helper.finish(f.call_args, f.report)
+            self.assertEqual(str(failure.exception), trace.v.strict_message)
+            self.assertEqual(len(changed), 1)
+            retained = f.report["original_consumer_failure"]
+            self.assertTrue(retained["same_observation_failure_reproduced"])
+            self.assertFalse(retained["final_retention_verified"])
+            self.assertIn("finish_verification_error", retained)
+            self.assertFalse(f.report["passed"])
+            for name in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(f.report[name]["passed"], True, f.report[name])
+            trace.assert_trace(f.report["l3_icc_trace_window"])
+
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests),
@@ -4976,8 +5330,9 @@ def main():
                                loader.loadTestsFromTestCase(NativeVenusFirmwareRuntimeFixtures),
                                loader.loadTestsFromTestCase(TraceWindowRuntimeFixtures),
                                loader.loadTestsFromTestCase(TraceKernelConfigRuntimeFixtures),
-                               loader.loadTestsFromTestCase(MemoryTransportErrorRuntimeFixtures)))
-    helper.require(suite.countTestCases() == 91, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error fixture method inventory changed")
+                               loader.loadTestsFromTestCase(MemoryTransportErrorRuntimeFixtures),
+                               loader.loadTestsFromTestCase(TraceProducerCohortFixtures)))
+    helper.require(suite.countTestCases() == 98, "MDSS/QFPROM/L3/memory/VIDEOCC/Venus/firmware/trace/config/error/cohort fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
