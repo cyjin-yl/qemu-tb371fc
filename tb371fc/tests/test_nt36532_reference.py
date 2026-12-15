@@ -207,19 +207,42 @@ def main():
         check("release-publishes-next-edge", r.r(IRQ + 12) == 1)
         check("release-clears-contact", decode(r.report())["id"] == 0)
         r.w(IRQ + 12, 0)
+        # A tap may finish before the guest even starts its first SPI read.
+        r.pointer(0x7fff, 0, False)
+        check("hover-does-not-occupy-input", not r.touch_prop("report-pending")
+              and r.r(IRQ + 12) == 0)
+        r.pointer(0x7fff, 0x7fff, True)
+        r.pointer(0, 0, False)
+        check("tap-short-read-keeps-press", r.nread(EVENT, 6) == data[:6]
+              and r.touch_prop("report-pending") and r.r(IRQ + 12) == 1)
+        r.w(IRQ + 12, 0)
+        check("tap-first-edge-acknowledged", r.r(IRQ + 12) == 0)
+        check("tap-delivers-press-before-release", r.report() == data)
+        check("tap-release-has-fresh-edge", r.touch_prop("report-pending")
+              and r.r(IRQ + 4) & 1 and r.r(IRQ + 12) == 1)
+        r.w(IRQ + 12, 0)
+        check("tap-release-retires-once", r.report() == bytes(108)
+              and not r.touch_prop("report-pending") and not r.r(IRQ + 4) & 1
+              and r.r(IRQ + 12) == 0)
         r.pointer(0, 0, True)
         r.start_report()
         r.step(10_000)
         check("partial-dma-remains-active", r.prop("command-active"))
         r.pointer(0x7fff, 0x7fff, True)
         r.w(IRQ + 12, 0)
-        old = decode(r.finish_report())
-        check("report-snapshot-is-not-torn", old["x"] == old["y"] == 0)
+        old_packet = r.finish_report()
+        old = decode(old_packet)
+        check("report-snapshot-is-not-torn", old == dict(point, x=0, y=0))
         check("new-frame-during-read-retained-and-reasserted",
               r.touch_prop("report-pending") and r.r(IRQ + 12) == 1)
         check("next-read-delivers-new-frame", decode(r.report())["x"] == 18400)
-        # Pending state and SRAM must survive actual migration.
+        # A fresh press must not overwrite an unread release either.
+        r.pointer(0x7fff, 0x7fff, False)
         r.pointer(0, 0, True)
+        check("release-before-next-press", r.report() == bytes(108)
+              and r.touch_prop("report-pending"))
+        # Migrate an unread press, its deferred release and SRAM together.
+        r.pointer(0x7fff, 0x7fff, False)
         migration = args.out / "pending.migration"
         clock = r.clock_ns
         r.monitor("migrate", {"uri": "file:" + str(migration)})
@@ -231,8 +254,13 @@ def main():
         r.monitor("cont")
         r.clock_ns = int(r.command(f"clock_set {clock}")[0], 0)
         r.monitor("stop")
+        r.w(IRQ + 12, 0)
+        check("migration-clears-previous-edge", r.r(IRQ + 12) == 0)
         check("migration-preserves-pending-input", r.touch_prop("report-pending")
-              and decode(r.report())["id"] == 1)
+              and r.report() == old_packet)
+        check("migration-preserves-deferred-release", r.r(IRQ + 12) == 1
+              and r.touch_prop("report-pending") and r.report() == bytes(108)
+              and not r.touch_prop("report-pending") and not r.r(IRQ + 4) & 1)
         check("migration-preserves-sram", r.nread(0x100080, len(SRAM_DATA)) == SRAM_DATA)
         # The source says reset GPIO56 is active-low. Drive through TLMM.
         r.w(RESET, 1 << 9)
@@ -244,12 +272,21 @@ def main():
         check("reset-release-restores-identity", not r.touch_prop("reset-held")
               and r.nread(0x1fb104, 6) == bytes.fromhex("ffffff326503"))
         check("hardware-reset-clears-sram", r.nread(0x100080, len(SRAM_DATA)) == bytes(len(SRAM_DATA)))
-        r.nwrite(EVENT + 0x50, b"\x11")
-        r.pointer(0x7fff, 0x7fff, True)
-        check("sleep-command-suppresses-input", not r.touch_prop("report-pending"))
-        r.nwrite(0x1fb43e, b"\x69")
-        r.pointer(0, 0, True)
-        check("reset-command-reenables-reference-input", decode(r.report())["id"] == 1)
+        for command in (0x11, 0x13):
+            r.pointer(0x7fff, 0x7fff, True)
+            if command == 0x13:
+                r.pointer(0, 0, False)
+            check(f"contact-before-{command:02x}", r.touch_prop("report-pending"))
+            r.nwrite(EVENT + 0x50, bytes([command]))
+            r.w(IRQ + 12, 0)
+            r.pointer(0x7fff, 0x7fff, True)
+            check(f"sleep-{command:02x}-clears-and-suppresses-contact",
+                  not r.touch_prop("report-pending") and r.report() == bytes(108)
+                  and not r.r(IRQ + 4) & 1 and r.r(IRQ + 12) == 0)
+            r.nwrite(0x1fb43e, b"\x69")
+            r.pointer(0, 0, True)
+            check(f"reset-after-{command:02x}-restores-input",
+                  r.report() == old_packet and not r.touch_prop("report-pending"))
         check("no-firmware-execution-claim-after-reset", not r.touch_prop("firmware-executed"))
         close()
         result["passed"] = True

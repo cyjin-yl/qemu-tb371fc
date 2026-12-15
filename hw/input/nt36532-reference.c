@@ -52,16 +52,21 @@ static void nt36532_update_irq(NT36532State *s)
     qemu_set_irq(s->irq, s->pending && !s->reset_held && !s->sleeping);
 }
 
+static void nt36532_clear_contact(NT36532State *s)
+{
+    s->pending = s->down = s->dirty = false;
+    memset(s->report, 0, sizeof(s->report));
+    memset(s->snapshot, 0, sizeof(s->snapshot));
+}
+
 static void nt36532_clear(NT36532State *s, bool power_on)
 {
     s->page = s->address = s->transferred = s->page_tmp = 0;
     s->command = s->phase = 0;
     s->sequence = s->read_sequence = 0;
-    s->pending = s->event_read = s->sleeping = s->boot_requested = false;
-    s->down = s->dirty = false;
+    s->event_read = s->sleeping = s->boot_requested = false;
     s->x = s->y = 0;
-    memset(s->report, 0, sizeof(s->report));
-    memset(s->snapshot, 0, sizeof(s->snapshot));
+    nt36532_clear_contact(s);
     if (power_on) {
         memset(s->sram, 0, sizeof(s->sram));
         s->last_reset = 0;
@@ -138,9 +143,8 @@ static void nt36532_write(NT36532State *s, uint32_t address, uint8_t value)
         (address == ENGINE_RESET && value == 0x5a)) {
         /* Preserve the live transaction cursor until chip select releases. */
         s->last_reset = value;
-        s->pending = s->sleeping = s->boot_requested = false;
-        s->down = s->dirty = false;
-        memset(s->report, 0, sizeof(s->report));
+        s->sleeping = s->boot_requested = false;
+        nt36532_clear_contact(s);
         nt36532_update_irq(s);
         return;
     }
@@ -150,7 +154,7 @@ static void nt36532_write(NT36532State *s, uint32_t address, uint8_t value)
     }
     if (address == EVENT_BASE + 0x50 && (value == 0x11 || value == 0x13)) {
         s->sleeping = true;
-        s->pending = false;
+        nt36532_clear_contact(s);
         nt36532_update_irq(s);
         return;
     }
@@ -213,6 +217,16 @@ static uint32_t nt36532_transfer(SSIPeripheral *dev, uint32_t value)
     return byte;
 }
 
+static void nt36532_publish(NT36532State *s);
+
+/* Keep one unread contact transition and the latest host state. Both the
+ * packet and the host coordinates/button already migrate in VMState v1.
+ */
+static bool nt36532_deferred(const NT36532State *s)
+{
+    return s->pending && s->down != (s->report[0] != 0);
+}
+
 static int nt36532_cs(SSIPeripheral *dev, bool high)
 {
     NT36532State *s = NT36532_REFERENCE(dev);
@@ -223,11 +237,14 @@ static int nt36532_cs(SSIPeripheral *dev, bool high)
         }
         if (s->event_read && s->transferred >= EVENT_BYTES) {
             if (s->read_sequence == s->sequence) {
-                s->pending = false;
-            } else {
-                /* A new host frame arrived during this SPI read. Preserve
-                 * it and reassert a real edge after retiring the old frame.
-                 */
+                if (!s->dirty && nt36532_deferred(s)) {
+                    nt36532_publish(s);
+                } else {
+                    s->pending = false;
+                }
+            }
+            if (s->pending) {
+                /* A deferred transition or a new frame needs a fresh edge. */
                 qemu_set_irq(s->irq, 0);
             }
             nt36532_update_irq(s);
@@ -269,14 +286,10 @@ static void nt36532_input_event(DeviceState *dev, QemuConsole *src,
     }
 }
 
-static void nt36532_input_sync(DeviceState *dev)
+static void nt36532_publish(NT36532State *s)
 {
-    NT36532State *s = NT36532_REFERENCE(dev);
     uint8_t checksum = 0;
 
-    if (!s->dirty || s->reset_held || s->sleeping) {
-        return;
-    }
     memset(s->report, 0, sizeof(s->report));
     if (s->down) {
         s->report[0] = (1 << 3) | 2; /* Contact 1, down/moving. */
@@ -293,7 +306,21 @@ static void nt36532_input_sync(DeviceState *dev)
     s->report[64] = -checksum;
     s->sequence++;
     s->pending = true;
+}
+
+static void nt36532_input_sync(DeviceState *dev)
+{
+    NT36532State *s = NT36532_REFERENCE(dev);
+
+    if (!s->dirty || s->reset_held || s->sleeping) {
+        return;
+    }
     s->dirty = false;
+    /* Hover must not occupy the slot before the first press. */
+    if (nt36532_deferred(s) || (!s->down && !s->report[0])) {
+        return;
+    }
+    nt36532_publish(s);
     nt36532_update_irq(s);
 }
 
@@ -325,6 +352,10 @@ static int nt36532_post_load(void *opaque, int version_id)
         (s->event_read && ((s->command & 0x80) ||
          s->address != EVENT_BASE + s->transferred))) {
         return -EINVAL;
+    }
+    if (s->sleeping) {
+        /* Older senders could retain a pre-sleep contact. */
+        nt36532_clear_contact(s);
     }
     nt36532_update_irq(s);
     return 0;
