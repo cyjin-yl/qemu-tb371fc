@@ -42,6 +42,14 @@ If a new input frame arrives during the read, it remains pending and IRQ is
 lowered and raised at completion to deliver a new edge. Pending state, partial
 transactions, reset/sleep state and the bounded SRAM window migrate.
 
+For this single-contact reference, a press followed by release before the
+first SPI read produces two reports. A complete read retires the press and
+raises a fresh edge for the release. The same rule protects an unread release
+when a new press arrives. The pending packet and latest host state migrate
+using the existing fields. Hover does not queue empty reports. Motion within
+a contact and additional transitions before the pending packet is consumed
+can coalesce. This policy does not specify a hardware FIFO depth.
+
 ## Deliberate reference limits
 
 This is one host-pointer contact, not a model of the touchscreen's processor
@@ -58,8 +66,9 @@ chip's complete physical memory map. Unsupported XDATA reads return `0xff`
 with an unimplemented-access log. Unsupported commands do not acknowledge
 success. Hardware reset clears SRAM. Software/bootloader resets clear pending
 input but preserve reference SRAM. Sleep and gesture-mode commands suppress
-input; gesture decoding, stylus, multiple contacts, firmware execution and
-hardware CRC are outside this profile.
+input and clear pending and deferred contact data. Gesture decoding, stylus,
+multiple contacts, firmware execution and hardware CRC are outside this
+profile.
 
 The host reference input remains usable after reset without claiming that the
 vendor firmware ran. Therefore passing this test proves the QEMU input and
