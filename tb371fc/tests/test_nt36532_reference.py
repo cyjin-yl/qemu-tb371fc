@@ -26,6 +26,8 @@ TLMM = 0x0F000000
 RESET = TLMM + 0x538000
 IRQ = TLMM + 0x944000
 SRAM_DATA = b"actual SPI data"
+NO_PEN = b"\xff" + bytes(12) + b"\x01"
+RELEASE = bytes(65) + NO_PEN + bytes(29)
 
 
 class TouchRig(SpiRig):
@@ -124,6 +126,8 @@ class TouchRig(SpiRig):
 def decode(data):
     assert len(data) == 108
     assert sum(data[:65]) & 255 == 0, "vendor checksum rejected"
+    assert data[65:79] == NO_PEN, "expected an explicit no-pen report"
+    assert sum(data[65:79]) & 255 == 0, "pen checksum rejected"
     return {"id": data[0] >> 3, "state": data[0] & 7,
             "x": int.from_bytes(data[1:3], "big"),
             "y": int.from_bytes(data[3:5], "big"),
@@ -201,11 +205,13 @@ def main():
             "width": 1, "pressure": 1}, point)
         check("complete-packet-retires-irq", not r.touch_prop("report-pending")
               and not r.r(IRQ + 4) & 1)
+        check("pen-format-only-in-event-stream", r.nread(EVENT + 65, 1) == b"\0")
         r.w(IRQ + 12, 0)
         check("tlmm-acknowledges-edge", r.r(IRQ + 12) == 0)
         r.pointer(0, 0, False)
         check("release-publishes-next-edge", r.r(IRQ + 12) == 1)
-        check("release-clears-contact", decode(r.report())["id"] == 0)
+        release = r.report()
+        check("release-clears-contact", decode(release)["id"] == 0 and release == RELEASE)
         r.w(IRQ + 12, 0)
         # A tap may finish before the guest even starts its first SPI read.
         r.pointer(0x7fff, 0, False)
@@ -221,7 +227,7 @@ def main():
         check("tap-release-has-fresh-edge", r.touch_prop("report-pending")
               and r.r(IRQ + 4) & 1 and r.r(IRQ + 12) == 1)
         r.w(IRQ + 12, 0)
-        check("tap-release-retires-once", r.report() == bytes(108)
+        check("tap-release-retires-once", r.report() == RELEASE
               and not r.touch_prop("report-pending") and not r.r(IRQ + 4) & 1
               and r.r(IRQ + 12) == 0)
         r.pointer(0, 0, True)
@@ -239,7 +245,7 @@ def main():
         # A fresh press must not overwrite an unread release either.
         r.pointer(0x7fff, 0x7fff, False)
         r.pointer(0, 0, True)
-        check("release-before-next-press", r.report() == bytes(108)
+        check("release-before-next-press", r.report() == RELEASE
               and r.touch_prop("report-pending"))
         # Migrate an unread press, its deferred release and SRAM together.
         r.pointer(0x7fff, 0x7fff, False)
@@ -259,7 +265,7 @@ def main():
         check("migration-preserves-pending-input", r.touch_prop("report-pending")
               and r.report() == old_packet)
         check("migration-preserves-deferred-release", r.r(IRQ + 12) == 1
-              and r.touch_prop("report-pending") and r.report() == bytes(108)
+              and r.touch_prop("report-pending") and r.report() == RELEASE
               and not r.touch_prop("report-pending") and not r.r(IRQ + 4) & 1)
         check("migration-preserves-sram", r.nread(0x100080, len(SRAM_DATA)) == SRAM_DATA)
         # The source says reset GPIO56 is active-low. Drive through TLMM.
@@ -271,6 +277,7 @@ def main():
         r.w(RESET + 4, 2)
         check("reset-release-restores-identity", not r.touch_prop("reset-held")
               and r.nread(0x1fb104, 6) == bytes.fromhex("ffffff326503"))
+        check("reset-clears-the-entire-report", r.report() == bytes(108))
         check("hardware-reset-clears-sram", r.nread(0x100080, len(SRAM_DATA)) == bytes(len(SRAM_DATA)))
         for command in (0x11, 0x13):
             r.pointer(0x7fff, 0x7fff, True)
