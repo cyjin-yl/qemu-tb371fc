@@ -14,6 +14,11 @@ import zlib
 
 WIDTH, HEIGHT, STRIDE = 2944, 1840, 11776
 BASE = 0x9c000000
+# Separate XNU firmware fixture. Keep the board's original default unchanged.
+VIDEO_BASE = 0xbe000000
+VIDEO_ARGS = 0x95600000
+VIDEO_MACHINE = ('tb371fc,ufs-enabled=off,kernel-load-base=0x80000000,'
+                 f'firmware-framebuffer=on,firmware-framebuffer-base={VIDEO_BASE:#x}')
 # The generated board DTB occupies 0x80000000..0x80100000.
 MAILBOX = 0x80180000
 PALETTE = [(216, 79, 87), (49, 181, 165), (65, 125, 224), (230, 186, 74)]
@@ -23,7 +28,7 @@ if not __debug__:
 
 
 class Guest:
-    def __init__(self, qemu, out, enabled=True, probe=None, incoming=False):
+    def __init__(self, qemu, out, enabled=True, probe=None, incoming=False, video=None):
         self.out = out
         out.mkdir()
         # Each temporary PPM is discarded after a lossless PNG is saved.
@@ -39,14 +44,18 @@ class Guest:
         machine = 'tb371fc,ufs-enabled=off'
         if enabled:
             machine += ',firmware-framebuffer=on'
+        if video is not None:
+            machine = VIDEO_MACHINE
         self.argv = [qemu, '-M', machine, '-accel', 'tcg,thread=single',
-                     '-m', '512M', '-smp', '8', '-S', '-display', 'none',
+                     '-m', '1027M' if video is not None else '512M', '-smp', '8', '-S', '-display', 'none',
                      '-serial', 'null', '-serial', 'null', '-monitor', 'none',
                      '-qmp', f'unix:{self.qmp_path},server=on,wait=off',
                      '-qtest', f'unix:{self.qt_path},server=on,wait=off',
                      '-qtest-log', str(out / 'qtest.log')]
         if probe:
             self.argv += ['-device', f'loader,file={probe},cpu-num=0']
+        if video is not None:
+            self.argv += ['-device', f'loader,file={video},addr={VIDEO_ARGS:#x},force-raw=on']
         if incoming:
             self.argv += ['-incoming', 'defer']
         self.process = subprocess.Popen(self.argv, stdin=subprocess.DEVNULL,
@@ -169,6 +178,24 @@ def wait_migration(g):
     raise TimeoutError('migration did not complete')
 
 
+def paint(producer):
+    producer.qmp('cont')
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        if int(producer.qt(f'readl {MAILBOX:#x}'), 0) == 0x46574231:
+            break
+        time.sleep(.02)
+    else:
+        raise TimeoutError('TCG producer did not finish')
+    producer.qmp('stop')
+    image = producer.dump('guest-painted.ppm')
+    for y in (0, 1, HEIGHT // 2, HEIGHT - 1):
+        for band, rgb in enumerate(PALETTE):
+            assert pixel(image, band * 736, y) == rgb
+            assert pixel(image, band * 736 + 735, y) == rgb
+    return image
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--qemu', required=True)
@@ -242,24 +269,42 @@ def main():
             '-Wl,-Ttext=0x80200000', str(assembly), '-o', str(probe)], check=True, timeout=30)
         producer = Guest(args.qemu, args.out / 'tcg', probe=probe)
         guests.append(producer)
-        producer.qmp('cont')
-        end = time.monotonic() + 20
-        while time.monotonic() < end:
-            if int(producer.qt(f'readl {MAILBOX:#x}'), 0) == 0x46574231:
-                break
-            time.sleep(.02)
-        else:
-            raise TimeoutError('TCG producer did not finish')
-        producer.qmp('stop')
-        image = producer.dump('guest-painted.ppm')
-        for y in (0, 1, HEIGHT // 2, HEIGHT - 1):
-            for band, rgb in enumerate(PALETTE):
-                assert pixel(image, band * 736, y) == rgb
-                assert pixel(image, band * 736 + 735, y) == rgb
+        image = paint(producer)
         results['cases'].append('real AArch64 CPU stores produce all four full-height RGB bands')
         results['guest_image_sha256'] = hashlib.sha256(image).hexdigest()
         producer.close()
         guests.remove(producer)
+        # 0xbe000000 has only 32 MiB left in 1 GiB. The device checks
+        # the full 35 MiB inherited region, even though one frame is smaller.
+        short = subprocess.run([args.qemu, '-M', VIDEO_MACHINE, '-m', '1024M',
+            '-smp', '8', '-display', 'none', '-serial', 'null', '-serial', 'null'],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+        assert short.returncode != 0 and b'firmware framebuffer region' in short.stderr, short.stderr
+        results['cases'].append('relocated display rejects truncated firmware reservation')
+
+        # Supply just the six arm64 boot_args.Video fields at their ABI
+        # offset. No Apple executable or system image is involved.
+        video = args.out / 'video.bin'
+        video.write_bytes(bytes(0x28) + struct.pack('<6Q', VIDEO_BASE | 1, 1,
+                                                    STRIDE, WIDTH, HEIGHT, 32))
+        relocated = args.out / 'video.elf'
+        subprocess.run([args.cc, '-nostdlib', '-static', '-Wl,--build-id=none',
+            '-Wl,-Ttext=0x80200000', f'-DBOOT_ARGS_PA={VIDEO_ARGS:#x}',
+            str(assembly), '-o', str(relocated)], check=True, timeout=30)
+        guest = Guest(args.qemu, args.out / 'video', probe=relocated, video=video)
+        guests.append(guest)
+        # A write to the old base must not show up in the relocated console.
+        guest.write_pixel(0, 0, 0xffabcdef)
+        assert pixel(guest.dump('before.ppm'), 0, 0) == (0, 0, 0)
+        other = paint(guest)
+        assert other == image
+        assert int(guest.qt(f'readl {BASE:#x}'), 0) == 0xffabcdef
+        assert int(guest.qt(f'readl {VIDEO_BASE:#x}'), 0) == 0xffd84f57
+        assert int(guest.qt(f'readl {VIDEO_BASE + HEIGHT * STRIDE - 4:#x}'), 0) == 0xffe6ba4a
+        results['video_image_sha256'] = hashlib.sha256(other).hexdigest()
+        results['cases'].append('TCG Boot_Video stores match every original RGB byte at the new base')
+        guest.close()
+        guests.remove(guest)
         results['passed'] = True
     finally:
         for guest in guests:
