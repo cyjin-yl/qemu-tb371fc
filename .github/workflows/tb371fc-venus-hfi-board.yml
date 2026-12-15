@@ -44,7 +44,7 @@ defaults:
 
 jobs:
   board-refusal:
-    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
