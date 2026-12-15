@@ -304,6 +304,9 @@ static void nt36532_publish(NT36532State *s)
         checksum += s->report[i];
     }
     s->report[64] = -checksum;
+    /* Driver point_data[66]: 0xff releases the pen, 0 is an unknown ID. */
+    s->report[65] = 0xff;
+    s->report[78] = 1; /* Two's complement checksum for the 14-byte pen field. */
     s->sequence++;
     s->pending = true;
 }
