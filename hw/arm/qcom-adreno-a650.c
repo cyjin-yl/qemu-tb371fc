@@ -93,6 +93,11 @@ enum {
     CP_IB2_BASE = 0x092b,
     CP_IB2_BASE_HI = 0x092c,
     CP_IB2_REM_SIZE = 0x092d,
+    CP_MRB_BASE = 0x0931,
+    CP_MRB_BASE_HI = 0x0932,
+    CP_MRB_REM_SIZE = 0x0933,
+    CP_ROQ_AVAIL_IB1 = 0x0949,
+    CP_ROQ_AVAIL_IB2 = 0x094a,
     CP_ALWAYS_ON_COUNTER_LO = 0x0980,
     CP_ALWAYS_ON_COUNTER_HI = 0x0981,
     PC_DRAW_INITIATOR = 0x9e0b,
@@ -580,6 +585,23 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
         return 0;
     case CP_IB2_BASE ... CP_IB2_REM_SIZE:
         *value = qcom_adreno_sqe_control(s->sqe, 0x014 + reg - CP_IB2_BASE);
+        return 0;
+    case CP_MRB_BASE ... CP_MRB_REM_SIZE:
+        /* Actual $addr cursor, not a modeled MRB prefetch queue. */
+        *value = qcom_adreno_sqe_control(s->sqe, 0x018 + reg - CP_MRB_BASE);
+        return 0;
+    case CP_ROQ_AVAIL_IB1:
+    case CP_ROQ_AVAIL_IB2:
+        /*
+         * A6xx progress uses REM[31:16] for fetched, unconsumed IB words.
+         * Expose our actual FIFO occupancy, not physical prefetch timing or
+         * capacity. The reserved low half is model-zero; reads do no work.
+         */
+        if (qcom_adreno_sqe_ib_buffered_words(s->sqe,
+                reg == CP_ROQ_AVAIL_IB1 ? 1 : 2, value)) {
+            return -1;
+        }
+        *value <<= 16;
         return 0;
     case CP_ALWAYS_ON_COUNTER_LO:
         *value = adreno_xo_ticks(s);

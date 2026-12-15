@@ -62,5 +62,11 @@ const char *qcom_adreno_sqe_fault(const QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_gpr(const QcomAdrenoSqe *s, unsigned reg);
 uint32_t qcom_adreno_sqe_control(const QcomAdrenoSqe *s, unsigned reg);
 uint32_t qcom_adreno_sqe_packet_pc(const QcomAdrenoSqe *s, unsigned opcode);
+/*
+ * Actual buffered, not yet consumed IB words; this query never fetches data.
+ * Only IB 1 and 2 are accepted. Invalid arguments leave *words unchanged.
+ */
+int qcom_adreno_sqe_ib_buffered_words(const QcomAdrenoSqe *s, unsigned ib,
+                                      uint32_t *words);
 
 #endif

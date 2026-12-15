@@ -1,0 +1,273 @@
+name: A650 owned buffered IB progress and MRB cursors
+
+on:
+  push:
+    branches:
+      - codex/adreno-roq-20261213-847964cc
+      - codex/adreno-mrb-20261213-847964cc
+    paths:
+      - 'hw/arm/qcom-adreno-a650.c'
+      - 'hw/arm/qcom-adreno-sqe.c'
+      - 'include/hw/arm/qcom-adreno-sqe.h'
+      - 'hw/arm/qcom-adreno-smmu.c'
+      - 'hw/arm/arm-smmuv2.c'
+      - 'hw/arm/lenovo-tb371fc.c'
+      - 'tb371fc/tests/test_adreno_sqe_roq.c'
+      - 'tb371fc/tests/test_adreno_sqe_register_stream.c'
+      - 'tb371fc/tests/test_adreno_a650_roq.py'
+      - 'tb371fc/tests/test_adreno_a650_pm4_fence.py'
+      - 'tb371fc/tests/test_eud_reference.py'
+      - 'tb371fc/tests/test_ufs_scm_reference.py'
+      - 'tb371fc/tests/test_ufs_sm8250.py'
+      - 'tb371fc/tests/test_ufs_migration.py'
+      - 'tb371fc/tests/test_geni_migration.py'
+      - 'tb371fc/tests/test_geni_uart.py'
+      - 'tb371fc/docs/adreno-a650-roq.md'
+      - '.github/workflows/tb371fc-adreno-roq.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adreno-roq-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  owned-roq:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Capture the clean triggering source and complete selected files
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/adreno-roq-results"
+          python3 -B - "$GITHUB_SHA" "$RUNNER_TEMP/adreno-roq-results" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          expected, out = sys.argv[1], Path(sys.argv[2])
+          helper = runpy.run_path('tb371fc/tests/test_adreno_a650_roq.py', run_name='source_capture')
+          source = helper['source_snapshot'](Path.cwd())
+          helper['require'](source['head'] == expected and len(source['files']) == 25,
+                            'triggering commit or selected source count differs')
+          (out / 'source-before.json').write_text(json.dumps(source, sort_keys=True, indent=2) + '\n')
+          PY
+      - name: Install established public build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+            python3 python3-venv python3-distlib ninja-build meson pkg-config \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev \
+            binutils-aarch64-linux-gnu
+      - name: Build minimal AArch64 system QEMU with Werror
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/adreno-roq-build"
+          cd "$RUNNER_TEMP/adreno-roq-build"
+          "$GITHUB_WORKSPACE/configure" \
+            --target-list=aarch64-softmmu --with-devices-aarch64=tb371fc \
+            --without-default-devices --without-default-features \
+            --enable-system --enable-tcg --enable-fdt --enable-gcrypt --enable-pixman \
+            --disable-docs --disable-tools --disable-guest-agent --enable-werror \
+            > "$RUNNER_TEMP/adreno-roq-results/configure.log" 2>&1 || {
+              configure_rc=$?
+              tail -c 65536 "$RUNNER_TEMP/adreno-roq-results/configure.log" || true
+              exit "$configure_rc"
+            }
+          ninja -j2 qemu-system-aarch64 \
+            > "$RUNNER_TEMP/adreno-roq-results/build.log" 2>&1 || {
+              build_rc=$?
+              tail -c 65536 "$RUNNER_TEMP/adreno-roq-results/build.log" || true
+              exit "$build_rc"
+            }
+      - name: Compile real SQE C with owned and existing no-firmware fixtures
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -fno-sanitize-recover=all -DQCOM_ADRENO_SQE_STANDALONE -Iinclude \
+            hw/arm/qcom-adreno-sqe.c tb371fc/tests/test_adreno_sqe_roq.c \
+            -o "$RUNNER_TEMP/adreno-roq-build/adreno-sqe-roq"
+          cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -fno-sanitize-recover=all -DQCOM_ADRENO_SQE_STANDALONE -Iinclude \
+            hw/arm/qcom-adreno-sqe.c tb371fc/tests/test_adreno_sqe_register_stream.c \
+            -o "$RUNNER_TEMP/adreno-roq-build/adreno-sqe-register-stream"
+          python3 -B - "$RUNNER_TEMP/adreno-roq-build" "$RUNNER_TEMP/adreno-roq-results" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          build, out = map(Path, sys.argv[1:])
+          helper = runpy.run_path('tb371fc/tests/test_adreno_a650_roq.py', run_name='elf_capture')
+          result = {}
+          for name in ('qemu-system-aarch64', 'adreno-sqe-roq', 'adreno-sqe-register-stream'):
+              raw, capture = helper['snapshot'](build / name, 256 * 1024 * 1024)
+              helper['require'](raw[:6] == b'\x7fELF\x02\x01', 'complete host ELF differs: ' + name)
+              result[name] = capture
+          (out / 'executables-before.json').write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
+          PY
+      - name: Execute bounded ROQ and unchanged owned regressions
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/adreno-roq-build" "$RUNNER_TEMP/adreno-roq-results" <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+          build, out = map(Path, sys.argv[1:])
+          commands = (
+              ('roq-c', [str(build / 'adreno-sqe-roq')], 30),
+              ('register-stream', [str(build / 'adreno-sqe-register-stream')], 30),
+              ('roq-qemu', [sys.executable, '-B', 'tb371fc/tests/test_adreno_a650_roq.py',
+                            '--repo', str(Path.cwd()), '--qemu', str(build / 'qemu-system-aarch64'),
+                            '--out', str(out / 'owned')], 300),
+              ('pm4', [sys.executable, '-B', 'tb371fc/tests/test_adreno_a650_pm4_fence.py',
+                       '--qemu', str(build / 'qemu-system-aarch64'),
+                       '--out', str(out / 'pm4')], 300),
+          )
+          for name, argv, seconds in commands:
+              with (out / (name + '.stdout')).open('xb') as stdout, \
+                   (out / (name + '.stderr')).open('xb') as stderr:
+                  try:
+                      rc = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=stdout,
+                                          stderr=stderr, timeout=seconds).returncode
+                  except subprocess.TimeoutExpired:
+                      rc = 124
+              (out / (name + '.exit')).write_text(str(rc) + '\n')
+              for suffix in ('.stdout', '.stderr'):
+                  raw = (out / (name + suffix)).read_bytes()
+                  if len(raw) > 65536:
+                      raise SystemExit(name + suffix + ' exceeds the 64 KiB print budget')
+                  print(raw.decode('utf-8', errors='replace'), end='')
+              if rc != 0:
+                  raise SystemExit(name + ' failed with exit ' + str(rc))
+          PY
+      - name: Recheck all source and executable identities and exact suite contracts
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/adreno-roq-build" "$RUNNER_TEMP/adreno-roq-results" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          build, out = map(Path, sys.argv[1:])
+          report = {
+              'schema': 'tb371fc-adreno-roq-ci-v1', 'passed': False,
+              'source_retained': False, 'executables_retained': False,
+              'roq_c_verified': False, 'register_stream_verified': False,
+              'owned_roq_verified': False, 'owned_pm4_verified': False,
+              'oem_firmware_used': False, 'host_gpu_used': False,
+              'physical_roq_capacity_qualified': False, 'prefetch_timing_qualified': False,
+              'gpu_driver_boot_qualified': False, 'rendering_qualified': False,
+              'qtest_write_bus_return_observed': False,
+          }
+          try:
+              helper = runpy.run_path('tb371fc/tests/test_adreno_a650_roq.py', run_name='final_retention')
+              require, snapshot = helper['require'], helper['snapshot']
+              before = json.loads((out / 'source-before.json').read_bytes())
+              require(helper['source_snapshot'](Path.cwd()) == before, 'source final retention differs')
+              report.update(source_retained=True, source=before)
+              elfs = json.loads((out / 'executables-before.json').read_bytes())
+              for name in ('qemu-system-aarch64', 'adreno-sqe-roq', 'adreno-sqe-register-stream'):
+                  require(snapshot(build / name, 256 * 1024 * 1024)[1] == elfs[name],
+                          'executable final retention differs: ' + name)
+              report.update(executables_retained=True, executables=elfs)
+              outputs = {}
+              for name in ('roq-c', 'register-stream', 'roq-qemu', 'pm4'):
+                  require((out / (name + '.exit')).read_bytes() == b'0\n', name + ' exit differs')
+                  stdout, stdout_id = snapshot(out / (name + '.stdout'), 65536)
+                  stderr, stderr_id = snapshot(out / (name + '.stderr'), 65536)
+                  outputs[name] = {'stdout': stdout_id['identity'], 'stderr': stderr_id['identity']}
+                  if name in ('roq-c', 'register-stream'):
+                      require(not stderr, name + ' has unexpected stderr')
+                  if name == 'roq-c':
+                      expected = ['cold-invalid', 'ib-ownership-progress', 'five-word-preflight',
+                                  'failed-prefix-retention', 'halt-reset-start',
+                                  'mrb-peek-consume-carry', 'mrb-fault-prefix', 'mrb-halt-reset-start']
+                      require(stdout.decode('utf-8').splitlines() ==
+                              ['1..8'] + ['ok ' + str(i + 1) + ' - ' + item for i, item in enumerate(expected)],
+                              'complete eight-case ROQ/MRB TAP differs')
+                      report.update(roq_c_verified=True, roq_c_cases=expected)
+                  if name == 'register-stream':
+                      require(stdout.decode('utf-8').splitlines() == [
+                          'direct/fixed writes and 18-bit CP aperture preservation passed',
+                          'fixed-port reads and failed-read prefix preservation passed',
+                          'front-end transaction order, failed-prefix retention and no direct fallback passed',
+                          'unknown modes and command readback rejected without alias writes or publication',
+                          'SQE control faults are distinct from decode faults and remain stopped',
+                          'cache flush retirement, underflow, reset and fault retention passed',
+                          'PASS: native SQE tagged-register behavior'],
+                          'unchanged register-stream regression differs')
+                      report['register_stream_verified'] = True
+              report['outputs'] = outputs
+              raw, capture = snapshot(out / 'owned/report.json', 128 * 1024)
+              owned = json.loads(raw)
+              expected_cases = ['ownership', 'first-dma-fault', 'partial-dma-fault', 'sqe-write-refused',
+                                'mrb-ownership', 'mrb-first-dma-fault',
+                                'mrb-later-dma-fault', 'mrb-sqe-write-refused']
+              require(owned.get('schema') == 'tb371fc-adreno-roq-owned-v1' and
+                      owned.get('passed') is True and owned.get('source_and_elf_retained') is True and
+                      owned['sources'] == before and owned['qemu'] == elfs['qemu-system-aarch64'] and
+                      [row['name'] for row in owned['cases']] == expected_cases,
+                      'owned whole-run identity or case list differs')
+              counts = [11, 8, 8, 9, 13, 8, 12, 9]
+              for row, count in zip(owned['cases'], counts):
+                  require(row.get('passed') is True and row.get('qemu_exit') == 0 and
+                          len(row['checks']) == count and all(x.get('passed') is True for x in row['checks']) and
+                          len({x['name'] for x in row['checks']}) == count and
+                          type(row['poll_count']) is int and 0 < row['poll_count'] <= 64 and
+                          row.get('qtest_write_bus_return_observed') is False,
+                          'owned case did not execute its complete predicates')
+              for key in ('oem_firmware_used', 'host_gpu_used', 'physical_roq_capacity_qualified',
+                          'prefetch_timing_qualified', 'gpu_driver_boot_qualified', 'rendering_qualified',
+                          'cpu_irq_delivery_observed', 'qtest_write_bus_return_observed',
+                          'mrb_prefetch_qualified', 'mrb_roq_capacity_qualified'):
+                  require(owned.get(key) is False, 'owned scope grew: ' + key)
+              report.update(owned_roq_verified=True, owned_roq_report=capture['identity'],
+                            owned_cases=expected_cases, owned_check_count=sum(counts))
+              raw, capture = snapshot(out / 'pm4/result.json', 128 * 1024)
+              pm4 = json.loads(raw)
+              expected_pm4 = ['native-ring-low-iova', 'native-ring-high-iova', 'write-without-interrupt',
+                              'no-event-no-completion', 'readonly-fence', 'unmapped-fence', 'unaligned-fence',
+                              'timestamp-counter-unsupported', 'invalid-control', 'missing-data',
+                              'stale-data-rejected', 'counter-underflow', 'pending-draw', 'bad-pm4-parity']
+              require(pm4.get('passed') is True and
+                      [x['name'] for x in pm4['cases']] == expected_pm4 and
+                      all(x.get('passed') is True for x in pm4['cases']),
+                      'unchanged fourteen-case owned PM4 summary differs')
+              for name in expected_pm4:
+                  raw, _ = snapshot(out / 'pm4' / name / 'result.json', 128 * 1024)
+                  item = json.loads(raw)
+                  require(item.get('passed') is True and item.get('qemu_exit_status') == 0 and
+                          item.get('scope') == 'authored AFUC, real PM4/SMMU/IRQ; not OEM firmware boot' and
+                          item['checks'] and all(x.get('passed') is True for x in item['checks']),
+                          'owned PM4 case did not complete: ' + name)
+              report.update(owned_pm4_verified=True, owned_pm4_report=capture['identity'],
+                            owned_pm4_cases=expected_pm4, passed=True)
+          except Exception as exc:
+              report['error'] = type(exc).__name__ + ': ' + str(exc)[:1024]
+          encoded = (json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + '\n').encode('utf-8')
+          if len(encoded) > 65536:
+              raise SystemExit('complete CI report exceeds 64 KiB')
+          (out / 'result.json').write_bytes(encoded)
+          print(encoded.decode('utf-8'), end='')
+          if not report['passed']:
+              raise SystemExit(1)
+          PY
+      - name: Preserve finite results and the exact tested executables
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: adreno-roq-${{ github.sha }}-1
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/adreno-roq-results/
+            ${{ runner.temp }}/adreno-roq-build/qemu-system-aarch64
+            ${{ runner.temp }}/adreno-roq-build/adreno-sqe-roq
+            ${{ runner.temp }}/adreno-roq-build/adreno-sqe-register-stream
