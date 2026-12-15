@@ -76,6 +76,8 @@ typedef struct VideoccReset {
 
 #include "qcom-sm8250-videocc-data.inc"
 
+#define MVS0C_RESET_CBCR 0x0c34
+
 #define PREG(s, p, field) ((s)->regs[videocc_plls[p].reg[field]])
 #define RREG(s, r, field) ((s)->regs[videocc_rcgs[r].reg[field]])
 
@@ -234,6 +236,14 @@ static void videocc_rates(QcomSm8250VideoccState *s, uint64_t *rates)
     }
 }
 
+static void videocc_mvs0c_publish_known(QcomSm8250VideoccState *s)
+{
+    qemu_set_irq(s->mvs0c_reset_known_out,
+                 s->enabled_reference && s->venus_hfi_observation &&
+                 !s->venus_observation_loading &&
+                 s->mvs0c_reset_observed == 1);
+}
+
 static void videocc_reset_outputs(QcomSm8250VideoccState *s)
 {
     unsigned i;
@@ -242,6 +252,7 @@ static void videocc_reset_outputs(QcomSm8250VideoccState *s)
         qemu_set_irq(s->reset_out[i], s->enabled_reference &&
                      (s->regs[videocc_resets[i].reg] & videocc_resets[i].mask));
     }
+    videocc_mvs0c_publish_known(s);
 }
 
 static void videocc_publish(QcomSm8250VideoccState *s, bool propagate)
@@ -547,6 +558,11 @@ static MemTxResult videocc_write(void *opaque, hwaddr address, uint64_t value,
     }
     videocc_update(s);
     old = s->regs[id];
+    if (s->venus_hfi_observation &&
+        w->offset + address == MVS0C_RESET_CBCR) {
+        /* Publish first evidence after the existing reset level. */
+        s->mvs0c_reset_observed = 1;
+    }
     s->regs[id] = val;
     if (reg->kind == REG_PLL) {
         videocc_pll_write(s, reg->index, reg->field, old, val);
@@ -581,6 +597,9 @@ static void videocc_reset_enter(Object *obj, ResetType type)
     unsigned i;
 
     s->ready = false;
+    s->venus_observation_loading = false;
+    s->mvs0c_reset_observed = 0;
+    videocc_mvs0c_publish_known(s);
     s->updating = false;
     timer_del(s->timer);
     memset(s->regs, 0, sizeof(s->regs));
@@ -606,12 +625,24 @@ static void videocc_reset_hold(Object *obj, ResetType type)
     videocc_publish(s, true);
 }
 
+static int videocc_pre_save(void *opaque)
+{
+    QcomSm8250VideoccState *s = opaque;
+
+    s->migrated_venus_hfi_observation = s->venus_hfi_observation;
+    return 0;
+}
+
 static int videocc_pre_load(void *opaque)
 {
     QcomSm8250VideoccState *s = opaque;
     unsigned i;
 
     s->ready = false;
+    s->venus_observation_loading = true;
+    s->migrated_venus_hfi_observation = 0;
+    s->mvs0c_reset_observed = 0;
+    videocc_mvs0c_publish_known(s);
     timer_del(s->timer);
     for (i = 0; i < VIDEOCC_CLOCKS; i++) {
         clock_set_hz(s->clocks[i], 0);
@@ -642,6 +673,11 @@ static int videocc_post_load(void *opaque, int version_id)
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     unsigned i;
 
+    if (s->migrated_venus_hfi_observation != s->venus_hfi_observation ||
+        s->mvs0c_reset_observed > 1 ||
+        (!s->venus_hfi_observation && s->mvs0c_reset_observed)) {
+        return videocc_bad_state("Venus observation profile/state", 0);
+    }
     if (now < 0) {
         return videocc_bad_state("virtual clock", 0);
     }
@@ -709,6 +745,7 @@ static int videocc_post_load(void *opaque, int version_id)
     }
     s->updating = false;
     s->ready = true;
+    s->venus_observation_loading = false;
     /* Derive outputs before first target MMIO, without consuming deadlines. */
     videocc_publish(s, false);
     videocc_reset_outputs(s);
@@ -716,10 +753,28 @@ static int videocc_post_load(void *opaque, int version_id)
     return 0;
 }
 
+static bool videocc_venus_observation_needed(void *opaque)
+{
+    return QCOM_SM8250_VIDEOCC(opaque)->venus_hfi_observation;
+}
+
+static const VMStateDescription vmstate_videocc_venus_observation = {
+    .name = TYPE_QCOM_SM8250_VIDEOCC "/venus-hfi-observation",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = videocc_venus_observation_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(migrated_venus_hfi_observation, QcomSm8250VideoccState),
+        VMSTATE_UINT32(mvs0c_reset_observed, QcomSm8250VideoccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_videocc = {
     .name = TYPE_QCOM_SM8250_VIDEOCC,
     .version_id = 1,
     .minimum_version_id = 1,
+    .pre_save = videocc_pre_save,
     .pre_load = videocc_pre_load,
     .post_load = videocc_post_load,
     .fields = (const VMStateField[]) {
@@ -755,6 +810,10 @@ static const VMStateDescription vmstate_videocc = {
                            VIDEOCC_REMOTE_VOTES),
         VMSTATE_ARRAY_CLOCK(input, QcomSm8250VideoccState, VIDEOCC_INPUTS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_videocc_venus_observation,
+        NULL
     },
 };
 
@@ -877,6 +936,11 @@ static void videocc_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250VideoccState *s = QCOM_SM8250_VIDEOCC(dev);
 
+    if (s->venus_hfi_observation && !s->enabled_reference) {
+        error_setg(errp, TYPE_QCOM_SM8250_VIDEOCC
+                   ": venus-hfi-observation requires enabled-reference=on");
+        return;
+    }
     if (s->mainline_lucid && !s->enabled_reference) {
         error_setg(errp, TYPE_QCOM_SM8250_VIDEOCC
                    ": mainline-lucid requires enabled-reference=on");
@@ -1082,6 +1146,8 @@ static void videocc_init(Object *obj)
     qdev_init_gpio_in_named(dev, videocc_remote_vote, "remote-vote",
                            VIDEOCC_REMOTE_VOTES);
     qdev_init_gpio_out_named(dev, s->reset_out, "reset", VIDEOCC_RESETS);
+    qdev_init_gpio_out_named(dev, &s->mvs0c_reset_known_out,
+                            "mvs0c-reset-known", 1);
     s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, videocc_timer, s);
 }
 
@@ -1095,6 +1161,8 @@ static void videocc_finalize(Object *obj)
 static const Property videocc_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250VideoccState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("venus-hfi-observation", QcomSm8250VideoccState,
+                     venus_hfi_observation, false),
     DEFINE_PROP_BOOL("mainline-lucid", QcomSm8250VideoccState,
                      mainline_lucid, false),
 };

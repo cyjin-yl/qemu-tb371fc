@@ -29,6 +29,8 @@ struct QcomSm8250GccState {
     qemu_irq power_out[GCC_POWER_DOMAINS];
     qemu_irq retention_out[GCC_POWER_DOMAINS];
     qemu_irq branch_open_out[GCC_CLOCKS];
+    qemu_irq video_axi0_gate_known_out;
+    qemu_irq video_axi0_reset_known_out;
     QEMUTimer *timer;
     uint32_t regs[GCC_REGISTER_WORDS];
     uint32_t active_cfg[GCC_CLOCKS];
@@ -45,6 +47,10 @@ struct QcomSm8250GccState {
     bool hw_request[GCC_CLOCKS];
     bool boot_configured;
     bool parentless_gate_reference;
+    bool venus_hfi_observation;
+    bool venus_observation_loading;
+    uint32_t migrated_venus_hfi_observation;
+    uint32_t video_axi0_observed;
     uint32_t migrated_parentless_profile;
     bool ufs_qref_handoff;
     uint32_t migrated_ufs_qref_handoff;

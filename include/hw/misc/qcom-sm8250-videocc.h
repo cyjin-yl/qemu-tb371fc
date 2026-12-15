@@ -49,10 +49,15 @@ struct QcomSm8250VideoccState {
     Clock *input[VIDEOCC_INPUTS];
     Clock *clocks[VIDEOCC_CLOCKS];
     qemu_irq reset_out[VIDEOCC_RESETS];
+    qemu_irq mvs0c_reset_known_out;
     QEMUTimer *timer;
 
     bool enabled_reference;
     bool mainline_lucid;
+    bool venus_hfi_observation;
+    bool venus_observation_loading;
+    uint32_t migrated_venus_hfi_observation;
+    uint32_t mvs0c_reset_observed;
     bool ready, updating;
     uint32_t reference_profile, reference_identity;
     uint32_t register_count, clock_count, input_count, pll_count;

@@ -1,0 +1,309 @@
+name: Venus provider observation boundaries
+
+on:
+  push:
+    branches: [codex/venus-provider-observations-20261213-847964cc]
+    paths:
+      - '.github/workflows/tb371fc-venus-provider-observations.yml'
+      - 'hw/misc/qcom-sm8250-gcc.c'
+      - 'include/hw/misc/qcom-sm8250-gcc.h'
+      - 'hw/misc/qcom-sm8250-videocc.c'
+      - 'include/hw/misc/qcom-sm8250-videocc.h'
+      - 'tb371fc/tests/test_venus_provider_observations.py'
+      - 'tb371fc/docs/venus-provider-observations.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: venus-provider-observations-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  providers:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Retain the triggering source and finite component dependency set
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/venus-provider-results"
+          python3 -B - "$GITHUB_SHA" "$RUNNER_TEMP/venus-provider-results" <<'PY'
+          import hashlib, json, stat, subprocess, sys
+          from pathlib import Path
+          expected, out = sys.argv[1], Path(sys.argv[2])
+          paths = (
+              '.github/workflows/tb371fc-venus-provider-observations.yml',
+              'hw/misc/qcom-sm8250-gcc.c', 'include/hw/misc/qcom-sm8250-gcc.h',
+              'hw/misc/qcom-sm8250-gcc-data.inc',
+              'hw/misc/qcom-sm8250-videocc.c', 'include/hw/misc/qcom-sm8250-videocc.h',
+              'hw/misc/qcom-sm8250-videocc-data.inc', 'hw/arm/lenovo-tb371fc.c',
+              'configs/devices/aarch64-softmmu/tb371fc.mak', 'tb371fc/scripts/build.sh',
+              'tb371fc/docs/venus-provider-observations.md',
+              'tb371fc/tests/test_venus_provider_observations.py',
+              'tb371fc/tests/test_geni_uart.py', 'tb371fc/tests/test_geni_migration.py',
+              'tb371fc/tests/test_gcc_sm8250.py', 'tb371fc/tests/test_gpucc_sm8250.py',
+              'tb371fc/tests/test_videocc_sm8250.py',
+              'tb371fc/tests/test_videocc_mainline_lucid.py',
+              'tb371fc/tests/test_camera_gdsc.py', 'tb371fc/tests/test_video_gdsc.py',
+              'tb371fc/tests/test_mdss_gdsc.py', 'tb371fc/tests/test_npu_gdsc.py',
+              'tb371fc/tests/test_rpmh_display.py', 'tb371fc/tests/test_rpmh_sm8250.py',
+          )
+          def snap(path, cap):
+              before = path.lstat()
+              if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= cap:
+                  raise ValueError('source type/size: ' + str(path))
+              with path.open('rb') as stream:
+                  raw = stream.read(cap + 1)
+              after = path.lstat()
+              fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+              named = {key: getattr(before, key) for key in fields}
+              if named != {key: getattr(after, key) for key in fields} or len(raw) != before.st_size:
+                  raise ValueError('source changed during read: ' + str(path))
+              return {'identity': {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()},
+                      'named_stat': named}
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
+          dirty = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], text=True)
+          if head != expected or dirty:
+              raise SystemExit('source checkout is not the clean triggering commit')
+          report = {'head': head, 'tree': tree, 'sources': {p: snap(Path(p), 2 * 1024 * 1024) for p in paths}}
+          encoded = (json.dumps(report, sort_keys=True, indent=2) + '\n').encode()
+          if len(encoded) > 65536:
+              raise SystemExit('source receipt exceeds 64 KiB')
+          (out / 'source-before.json').write_bytes(encoded)
+          PY
+      - name: Install the existing public QEMU build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+            python3 python3-venv python3-distlib ninja-build meson pkg-config \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev
+      - name: Build the actual AArch64 system target with warnings as errors
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/venus-provider-build"
+          cd "$RUNNER_TEMP/venus-provider-build"
+          "$GITHUB_WORKSPACE/configure" \
+            --target-list=aarch64-softmmu --with-devices-aarch64=tb371fc \
+            --without-default-devices --without-default-features \
+            --enable-system --enable-tcg --enable-fdt --enable-gcrypt --enable-pixman \
+            --disable-docs --disable-tools --disable-guest-agent --enable-werror \
+            2>&1 | tee "$RUNNER_TEMP/venus-provider-results/configure.log"
+          ninja -j2 qemu-system-aarch64 \
+            2>&1 | tee "$RUNNER_TEMP/venus-provider-results/build.log"
+      - name: Retain the complete executable before component tests
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/venus-provider-build/qemu-system-aarch64" \
+            "$RUNNER_TEMP/venus-provider-results" <<'PY'
+          import hashlib, json, stat, sys
+          from pathlib import Path
+          binary, out = map(Path, sys.argv[1:])
+          before = binary.lstat()
+          if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= 256 * 1024 * 1024:
+              raise SystemExit('real QEMU executable type/size differs')
+          with binary.open('rb') as stream:
+              raw = stream.read(256 * 1024 * 1024 + 1)
+          after = binary.lstat()
+          fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+          named = {key: getattr(before, key) for key in fields}
+          if raw[:6] != b'\x7fELF\x02\x01' or len(raw) != before.st_size or named != {
+                  key: getattr(after, key) for key in fields}:
+              raise SystemExit('executable changed or is not the actual ELF')
+          record = {'identity': {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()},
+                    'named_stat': named}
+          (out / 'executable-before.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')
+          PY
+      - name: Exercise the selected observation and migration boundaries
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=5s 360s \
+            python3 -B tb371fc/tests/test_venus_provider_observations.py \
+              --qemu "$RUNNER_TEMP/venus-provider-build/qemu-system-aarch64" \
+              --out "$RUNNER_TEMP/venus-provider-results/observations" \
+            > "$RUNNER_TEMP/venus-provider-results/observations.stdout" \
+            2> "$RUNNER_TEMP/venus-provider-results/observations.stderr"
+          provider_rc=$?
+          set -e
+          printf '%s\n' "$provider_rc" > "$RUNNER_TEMP/venus-provider-results/observations.exit"
+          for provider_log in observations.stdout observations.stderr; do
+            provider_bytes=$(wc -c < "$RUNNER_TEMP/venus-provider-results/$provider_log")
+            if (( provider_bytes > 131072 )); then
+              printf '%s\n' "$provider_log exceeds the 128 KiB print budget" >&2
+              exit 1
+            fi
+          done
+          cat "$RUNNER_TEMP/venus-provider-results/observations.stdout" "$RUNNER_TEMP/venus-provider-results/observations.stderr"
+          test "$provider_rc" -eq 0
+      - name: Keep the existing GCC and mainline VIDEOCC migration gates
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          run_provider() {
+            provider_label=$1
+            shift
+            set +e
+            timeout --signal=TERM --kill-after=5s 180s "$@" \
+              > "$RUNNER_TEMP/venus-provider-results/$provider_label.stdout" \
+              2> "$RUNNER_TEMP/venus-provider-results/$provider_label.stderr"
+            provider_rc=$?
+            set -e
+            printf '%s\n' "$provider_rc" > "$RUNNER_TEMP/venus-provider-results/$provider_label.exit"
+            for provider_suffix in stdout stderr; do
+              provider_bytes=$(wc -c < "$RUNNER_TEMP/venus-provider-results/$provider_label.$provider_suffix")
+              if (( provider_bytes > 131072 )); then
+                printf '%s\n' "$provider_label.$provider_suffix exceeds the 128 KiB print budget" >&2
+                return 1
+              fi
+            done
+            cat "$RUNNER_TEMP/venus-provider-results/$provider_label.stdout" "$RUNNER_TEMP/venus-provider-results/$provider_label.stderr"
+            test "$provider_rc" -eq 0
+          }
+          run_provider legacy-gcc python3 -B tb371fc/tests/test_gcc_sm8250.py \
+            --qemu "$RUNNER_TEMP/venus-provider-build/qemu-system-aarch64" \
+            --work-dir "$RUNNER_TEMP/venus-provider-results/legacy-gcc" --migration-only
+          run_provider legacy-videocc python3 -B tb371fc/tests/test_videocc_mainline_lucid.py \
+            --qemu "$RUNNER_TEMP/venus-provider-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/venus-provider-results/legacy-videocc"
+      - name: Always recheck source and ELF retention and emit a finite verdict
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 -B - "$GITHUB_SHA" "$RUNNER_TEMP/venus-provider-build/qemu-system-aarch64" \
+            "$RUNNER_TEMP/venus-provider-results" <<'PY'
+          import hashlib, json, stat, subprocess, sys
+          from pathlib import Path
+          expected, binary, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+          out.mkdir(parents=True, exist_ok=True)
+          report = {
+              'schema': 'tb371fc-venus-provider-observations-ci-v1', 'passed': False,
+              'source_retained': False, 'executable_retained': False,
+              'observation_tests_passed': False, 'legacy_tests_passed': False,
+              'guest_cpu_executed': False, 'firmware_used': False,
+              'firmware_executed': False, 'pas_qualified': False, 'hfi_qualified': False,
+              'native_probe_qualified': False, 'physical_runtime_qualified': False,
+          }
+          def require(ok, reason):
+              if not ok:
+                  raise ValueError(reason)
+          def snap(path, cap):
+              before = path.lstat()
+              require(stat.S_ISREG(before.st_mode) and 0 < before.st_size <= cap, 'file type/size: ' + str(path))
+              with path.open('rb') as stream:
+                  raw = stream.read(cap + 1)
+              after = path.lstat()
+              fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+              named = {key: getattr(before, key) for key in fields}
+              require(named == {key: getattr(after, key) for key in fields} and len(raw) == before.st_size,
+                      'file changed during read: ' + str(path))
+              return raw, {'identity': {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}, 'named_stat': named}
+          def document(path, cap=128 * 1024):
+              raw, receipt = snap(path, cap)
+              return json.loads(raw), receipt['identity']
+          try:
+              before, _ = document(out / 'source-before.json', 65536)
+              require(len(before['sources']) == 24, 'source inventory differs')
+              require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() ==
+                      before['head'] == expected and
+                      subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip() == before['tree'] and
+                      not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], text=True),
+                      'checkout identity/cleanliness changed')
+              for name, record in before['sources'].items():
+                  require(snap(Path(name), 2 * 1024 * 1024)[1] == record, 'source changed: ' + name)
+              report.update(source_retained=True, source=before)
+              executable, _ = document(out / 'executable-before.json', 65536)
+              require(snap(binary, 256 * 1024 * 1024)[1] == executable, 'QEMU executable changed')
+              report.update(executable_retained=True, executable=executable)
+              for name in ('observations', 'legacy-gcc', 'legacy-videocc'):
+                  require((out / (name + '.exit')).read_bytes() == b'0\n', 'test exit: ' + name)
+                  require((out / (name + '.stderr')).stat().st_size == 0, 'test stderr: ' + name)
+              observed, observed_id = document(out / 'observations/report.json')
+              expected_names = [
+                  'gcc-gate-policy', 'gcc-reset-observation', 'videocc-reset-observation',
+                  'legacy-registers-and-base-wire', 'gcc-migration-roundtrip',
+                  'videocc-migration-roundtrip', 'gcc-migration-rejections',
+                  'videocc-migration-rejections', 'videocc-observation-requires-reference']
+              require(observed.get('schema') == 'tb371fc-venus-provider-observations-v1' and
+                      observed.get('passed') is True and observed.get('checks') == expected_names and
+                      observed['qemu_before'] == observed['qemu_after'] == executable['identity'],
+                      'observation test contract differs')
+              source_ids = {Path(name).name: value['identity'] for name, value in before['sources'].items()
+                            if Path(name).name in ('test_venus_provider_observations.py',
+                                                  'test_geni_uart.py', 'test_geni_migration.py')}
+              require(observed['sources_before'] == observed['sources_after'] == source_ids,
+                      'observation test source identities differ')
+              children = observed['owned_children']
+              require(len(children) == 28 and all(row['exit_verified'] is True and
+                      type(row['actual_exit']) is int and row['actual_exit'] == row['expected_exit'] for row in children) and
+                      sum(row['actual_exit'] == 0 for row in children) == 17 and
+                      sum(row['actual_exit'] == 1 for row in children) == 11, 'owned child exits differ')
+              require(len(observed['streams']) == 8 and len(observed['migrations']) == 5 and
+                      all(row['completed'] is True for row in observed['migrations']) and
+                      len(observed['rejected_migrations']) == 10 and
+                      all(row['exit'] == 1 and row['known_ever_raised'] is False and
+                          row['stream_unchanged'] is True for row in observed['rejected_migrations']),
+                      'observation migration matrix differs')
+              scopes = ('guest_cpu_executed', 'kernel_probe_observed', 'firmware_executed',
+                        'pas_authentication_observed', 'hfi_ready_observed',
+                        'physical_hardware_tested', 'clock_carrier_fabricated')
+              require(all(observed.get(key) is False for key in scopes), 'observation scope promoted')
+              report.update(observation_tests_passed=True, observation_report=observed_id,
+                            observation_checks=expected_names, observed_owned_children=28)
+              gcc, gcc_id = document(out / 'legacy-gcc.stdout')
+              require(gcc.get('success') is True and gcc.get('expected_checks') == 5 and
+                      len(gcc['checks']) == 5 and all(row['status'] == 'pass' for row in gcc['checks']) and
+                      gcc['qemu_sha256'] == executable['identity']['sha256'] and
+                      gcc['migration']['source']['status'] == gcc['migration']['target']['status'] == 'completed',
+                      'unchanged GCC migration gate differs')
+              video, video_id = document(out / 'legacy-videocc/result.json')
+              require(video.get('schema') == 'tb371fc-videocc-mainline-lucid-v1' and
+                      video.get('passed') is True and video.get('binary_unchanged') is True and
+                      len(video['checks']) == 18 and all(row['passed'] is True for row in video['checks']) and
+                      video['qemu_elf_before'] == video['qemu_elf_after'] == executable['identity'] and
+                      len(video['owned_children']) == 23 and
+                      all(row['exit_verified'] is True for row in video['owned_children']) and
+                      len(video['migrations']) == 3 and len(video['rejected_migrations']) == 4 and
+                      video['vmstate_version'] == 1 and video['vmstate_payload_bytes'] == 474 and
+                      video['guest_cpu_executed'] is False, 'unchanged VIDEOCC gate differs')
+              report.update(legacy_tests_passed=True, legacy_gcc_report=gcc_id,
+                            legacy_videocc_report=video_id, passed=True)
+          except Exception as exc:
+              report['error'] = type(exc).__name__ + ': ' + str(exc)[:1024]
+          encoded = (json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + '\n').encode()
+          if len(encoded) > 65536:
+              raise SystemExit('CI verdict exceeds 64 KiB')
+          (out / 'result.json').write_bytes(encoded)
+          print(encoded.decode(), end='')
+          if not report['passed']:
+              raise SystemExit(1)
+          PY
+      - name: Retain finite reports, command receipts and the tested executable
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: venus-provider-observations-${{ github.sha }}-1
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/venus-provider-results/*.json
+            ${{ runner.temp }}/venus-provider-results/*.stdout
+            ${{ runner.temp }}/venus-provider-results/*.stderr
+            ${{ runner.temp }}/venus-provider-results/*.exit
+            ${{ runner.temp }}/venus-provider-results/*.log
+            ${{ runner.temp }}/venus-provider-results/**/*.json
+            ${{ runner.temp }}/venus-provider-results/**/qemu.stderr
+            ${{ runner.temp }}/venus-provider-build/qemu-system-aarch64
