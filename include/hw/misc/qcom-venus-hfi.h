@@ -3,7 +3,8 @@
  * Finite SM8250/IRIS2 HFI transport reference.
  *
  * This is not a Venus CPU, firmware loader, PAS service, codec or silicon
- * reset image. No board instantiates it. See the source-contract document.
+ * reset image. Explicit board wiring does not attach a production backend.
+ * See the source-contract document for the finite reference boundary.
  */
 #ifndef HW_MISC_QCOM_VENUS_HFI_H
 #define HW_MISC_QCOM_VENUS_HFI_H
@@ -111,6 +112,8 @@ struct QcomVenusHfiState {
     bool reset_known, reset_held;
 
     QcomVenusHfiPhase phase;
+    QEMUBH *continuation_bh;
+    bool continuation_pending;
     QcomVenusHfiFault fault;
     uint32_t config_valid;
     uint32_t uc_addr, uc_size, qt_addr, qt_info, sfr_addr;
