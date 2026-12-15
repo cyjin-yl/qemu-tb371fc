@@ -28,8 +28,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/tb371fc-results"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+          # All build dependencies are in Ubuntu. Ignore unrelated vendor
+          # feeds on hosted runners without changing their configuration.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources
+                          -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu_sources[@]}" update
+          sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends build-essential git ca-certificates \
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
             libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
@@ -1022,8 +1027,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/a77-results"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+          # All build dependencies are in Ubuntu. Ignore unrelated vendor
+          # feeds on hosted runners without changing their configuration.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources
+                          -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu_sources[@]}" update
+          sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends build-essential git ca-certificates \
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
             libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
@@ -1105,8 +1115,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/el0-results"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+          # All build dependencies are in Ubuntu. Ignore unrelated vendor
+          # feeds on hosted runners without changing their configuration.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources
+                          -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu_sources[@]}" update
+          sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends build-essential git ca-certificates \
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
             libglib2.0-dev zlib1g-dev gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
       - name: Build qemu-aarch64 (linux-user)
