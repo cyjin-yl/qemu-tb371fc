@@ -42,6 +42,7 @@
 #define LTSSM_DETECT_QUIET 0
 #define LTSSM_DISABLED 0x19
 #define LTSSM_L0 0x11
+#define CFG0_TEST_HOST_TYPE "tb371fc-rc0-config-test-host"
 #define CFG0_TEST_TYPE "tb371fc-rc0-config-test-endpoint"
 #define CFG0_TEST_ID 0x8250
 #define DBI_BUS_NUMBERS 0x018
@@ -893,10 +894,16 @@ static const TypeInfo cfg0_endpoint_info = {
     },
 };
 
+static const TypeInfo cfg0_host_info = {
+    .name = CFG0_TEST_HOST_TYPE,
+    .parent = TYPE_PCI_HOST_BRIDGE,
+};
+
 static void pcie_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250PcieState *s = QCOM_SM8250_PCIE(dev);
-    PCIBus *bus;
+    DeviceState *host_dev;
+    PCIHostState *host;
     PCIDevice *ep;
 
     if (!s->cfg0_test) {
@@ -913,11 +920,18 @@ static void pcie_realize(DeviceState *dev, Error **errp)
     }
     memory_region_init(&s->cfg0_mem, OBJECT(dev), "cfg0-test-mem", UINT64_MAX);
     memory_region_init(&s->cfg0_io, OBJECT(dev), "cfg0-test-io", 0x10000);
-    bus = pci_register_root_bus(dev, "cfg0-test", NULL, NULL, NULL,
-                                 &s->cfg0_mem, &s->cfg0_io, 0, 0,
-                                 TYPE_PCIE_BUS);
+    host_dev = qdev_new(CFG0_TEST_HOST_TYPE);
+    host = PCI_HOST_BRIDGE(host_dev);
+    object_property_add_child(OBJECT(dev), "cfg0-test-host", OBJECT(host));
+    host->bus = pci_register_root_bus(host_dev, "cfg0-test", NULL, NULL, NULL,
+                                      &s->cfg0_mem, &s->cfg0_io, 0, 0,
+                                      TYPE_PCIE_BUS);
+    if (!qdev_realize_and_unref(host_dev, NULL, errp)) {
+        migrate_del_blocker(&s->cfg0_migration_blocker);
+        return;
+    }
     ep = pci_new(PCI_DEVFN(0, 0), CFG0_TEST_TYPE);
-    if (!pci_realize_and_unref(ep, bus, errp)) {
+    if (!pci_realize_and_unref(ep, host->bus, errp)) {
         migrate_del_blocker(&s->cfg0_migration_blocker);
         return;
     }
@@ -961,6 +975,7 @@ static const TypeInfo pcie_info = {
 
 static void pcie_register_types(void)
 {
+    type_register_static(&cfg0_host_info);
     type_register_static(&cfg0_endpoint_info);
     type_register_static(&pcie_info);
 }
