@@ -126,7 +126,7 @@ A650 或 Metal 就绪资格；模块加载、设备枚举、提交完成、正�
 | `boot.abl-entry / boot.kexec-entry` | ABL 只能从分区启动 boot image，无 `fastboot boot`；入口为 EL1。Linux kexec 可把 arm64 Image 形式载荷以 EL1、MMU 关闭、x0=FDT 送入任意 2 MiB 对齐地址 | 需要一种“EL1、MMU 关闭、x0=FDT、任意 2 MiB 对齐装载地址”的入口方式来复现实机交接；该路径不应向 guest 提供 EL2 |
 | `cpu.boot-core-id` | 启动核无指针认证，支持 4K/16K/64K 页，PARange 40 位，CNTFRQ 19.2 MHz（仅读了 CPU0） | 小核 CPU 模型的特性集合应与读数一致（无 PAC） |
 | `cpu.firmware-interfaces` | PSCI 1.1（SMC）；GICv3，`GICD_CTRL.DS=0`、`SCR_EL3.FIQ=1`；进入后约 35 s 内不喂狗会被复位 | GIC 安全配置；可选的“引导程序留下已启动看门狗”行为 |
-| `mem.ram-map` | 真实 System RAM 分段；0x80000000 起始段属于固件／hyp，RAM 内容不跨复位保留 | 应提供与实机一致的 RAM 分段 profile，而不仅是连续 RAM |
+| `mem.ram-map` | Linux 可见的 System RAM 分段（首段自 0x80600000 开始）；0x80000000–0x80600000 缺口不是 System RAM，但其归属未被该证据确立；RAM 内容不跨复位保留 | 应提供与实机一致的 RAM 分段 profile，而不仅是连续 RAM；缺口归属另有两处来源，调整模型预留前先调和：本仓库 vendored 的上游主线 sm8250.dtsi 把它保留为 `hyp_mem`（0x80000000+0x600000，no-map），而 `evidence/tb371fc-generated.dts` 把同一 bank 记为连续可见 DRAM（0x80000000+0x3bb00000，无该保留区） |
 | `display.bootloader-framebuffer` | 引导程序留下点亮的面板，扫描 0x9c000000（2944×1840，stride 11776，XRGB8888） | 交接时 0x9c000000 为帧缓冲 RAM，且 DPU 处于 continuous-splash 状态 |
 | `display.panel-pipeline` | 原生 DPU→DSI(DSC)→NT36532 可出图；首次使能后黑屏，需第二次使能；双 KTZ8866 背光 | 面板／背光模型应接受两次使能序列 |
 | `gpu.a650` | A650 6.5.0.2；固件组合与 120 fps 实际渲染结果 | A650 模型身份与固件预期 |
