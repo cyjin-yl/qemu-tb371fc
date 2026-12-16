@@ -34,6 +34,8 @@
 #define LTSSM_ENABLE BIT(8)
 #define LTSSM_DETECT_QUIET 0
 #define LTSSM_DISABLED 0x19
+#define DBI_BUS_NUMBERS 0x018
+#define DBI_BUS_NUMBERS_MASK UINT32_C(0x00ffffff)
 #define IRQ_MASK UINT32_C(0x7ffffffe)
 
 typedef struct PciePhyRegister {
@@ -108,6 +110,7 @@ struct QcomSm8250PcieState {
     uint32_t parf[ARRAY_SIZE(parf_registers)];
     uint32_t dbi[ARRAY_SIZE(dbi_registers)];
     uint32_t iatu[IATU_WINDOWS * IATU_WORDS];
+    uint32_t bus_numbers;
     uint8_t phy[ARRAY_SIZE(pcie_phy_registers)];
     uint8_t seen[ARRAY_SIZE(pcie_phy_registers)];
     uint8_t gates;
@@ -282,6 +285,7 @@ static void pcie_clock(void *opaque, ClockEvent event)
 
 static void clear_core(QcomSm8250PcieState *s)
 {
+    s->bus_numbers = 0;
     for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
         s->parf[i] = parf_registers[i].reset;
     }
@@ -303,6 +307,9 @@ static void clear_phy(QcomSm8250PcieState *s)
 
 static bool core_is_reset(QcomSm8250PcieState *s)
 {
+    if (s->bus_numbers) {
+        return false;
+    }
     for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
         if (s->parf[i] != parf_registers[i].reset) {
             return false;
@@ -464,6 +471,10 @@ static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
         v = s->phy[i];
         break;
     case DBI:
+        if (word == DBI_BUS_NUMBERS) {
+            v = s->bus_numbers;
+            break;
+        }
         i = register_index(dbi_registers, ARRAY_SIZE(dbi_registers), word);
         if (i < 0) {
             return invalid_access(b, off, false);
@@ -547,6 +558,13 @@ static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
                          (1U << (size * 8)) - 1) << ((off & 3) * 8);
         uint32_t supplied = v << ((off & 3) * 8);
 
+        if (word == DBI_BUS_NUMBERS) {
+            /* Type 1 bus-number bytes are RW; the PCIe latency byte is RO 0. */
+            mask &= DBI_BUS_NUMBERS_MASK;
+            s->bus_numbers = (s->bus_numbers & ~mask) | (supplied & mask);
+            break;
+        }
+
         i = register_index(dbi_registers, ARRAY_SIZE(dbi_registers), word);
         if (i < 0) {
             return invalid_access(b, off, true);
@@ -624,6 +642,7 @@ static int pcie_pre_load(void *opaque)
     QcomSm8250PcieState *s = opaque;
 
     s->loading = true;
+    s->bus_numbers = 0; /* Legacy streams do not carry the extension. */
     timer_del(s->timer);
     return 0;
 }
@@ -632,7 +651,8 @@ static int pcie_post_load(void *opaque, int version_id)
 {
     QcomSm8250PcieState *s = opaque;
 
-    if ((!s->power && (!core_is_reset(s) || !phy_is_reset(s))) ||
+    if ((s->bus_numbers & ~DBI_BUS_NUMBERS_MASK) ||
+        (!s->power && (!core_is_reset(s) || !phy_is_reset(s))) ||
         (s->core_reset && !core_is_reset(s)) ||
         (s->phy_reset && !phy_is_reset(s))) {
         return -EINVAL;
@@ -686,6 +706,25 @@ static int pcie_post_load(void *opaque, int version_id)
     return 0;
 }
 
+static bool pcie_bus_numbers_needed(void *opaque)
+{
+    QcomSm8250PcieState *s = opaque;
+
+    return s->bus_numbers != 0;
+}
+
+/* Preserve the v1 base payload and accept old streams with reset bus numbers. */
+static const VMStateDescription vmstate_pcie_bus_numbers = {
+    .name = TYPE_QCOM_SM8250_PCIE "/bus-numbers",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = pcie_bus_numbers_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(bus_numbers, QcomSm8250PcieState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_pcie = {
     .name = TYPE_QCOM_SM8250_PCIE,
     .version_id = 1,
@@ -714,6 +753,10 @@ static const VMStateDescription vmstate_pcie = {
         VMSTATE_INT64(deadline, QcomSm8250PcieState),
         VMSTATE_ARRAY_CLOCK(clocks, QcomSm8250PcieState, QCOM_PCIE_CLOCKS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_pcie_bus_numbers,
+        NULL,
     },
 };
 
