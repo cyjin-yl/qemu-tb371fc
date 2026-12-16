@@ -351,6 +351,18 @@ def main():
         r.w(GPIO79, 1 << 9)
         check("gpio-output-enable-qualifies-the-perst-wire", r.r(ELBI + 8) == 0)
 
+        check("type1-bus-numbers-reset-to-zero", r.r(DBI + 0x18) == 0)
+        r.w(DBI + 0x18, 0xA5070100)
+        check("type1-bus-number-dword-masks-pcie-latency-byte",
+              r.r(DBI + 0x18) == 0x00070100)
+        r.command(f"writeb {DBI + 0x19:#x} 0x02")
+        r.command(f"writew {DBI + 0x1A:#x} 0xFF08")
+        check("type1-byte-and-word-writes-preserve-neighboring-fields",
+              r.r(DBI + 0x18) == 0x00080200 and
+              int(r.command(f"readw {DBI + 0x18:#x}")[0], 0) == 0x0200)
+        check("type1-bus-number-writes-do-not-invent-link-or-config-function",
+              r.r(DBI + 0x72C) == 0 and r.r(CONF) == 0xFFFFFFFF)
+
         for size, op, expected in ((1, "b", 0xFF), (2, "w", 0xFFFF),
                                    (4, "l", 0xFFFFFFFF)):
             actual = int(r.command(f"read{op} {CONF + 0x12000:#x}")[0], 0)
@@ -467,7 +479,7 @@ def main():
         check("power-cycle-clears-core-phy-and-iatu-configuration",
               r.r(PARF + 0x1000) == 0 and r.r(PHY + 0x840) == 0 and
               r.r(PHY + 0x800) == 1 and r.r(IATU + 4) == 0 and
-              r.r(DBI + 0x154) == 0)
+              r.r(DBI + 0x154) == 0 and r.r(DBI + 0x18) == 0)
         parf_setup(r)
         r.w(GCC + VOTE, 0x3F)
         program_phy(r)
@@ -487,7 +499,11 @@ def main():
         r.step(200_000)
         check("migration-source-has-a-pending-phy-event",
               r.period("phy-pipe-clk") == 0 and r.r(PHY + 0x814) == 0x40)
+        r.w(DBI + 0x18, 0x00030100)
         r, pending = save_load("pending-phy", r)
+        check("type1-bus-numbers-migrate-without-exposing-endpoint",
+              r.r(DBI + 0x18) == 0x00030100 and r.r(CONF) == 0xFFFFFFFF)
+        r.w(DBI + 0x18, 0)
         check("migration-preserves-all-99-programmed-values",
               all(r.r(PHY + x["offset"]) == x["value"] for x in sequence))
         r.step(799_999)
