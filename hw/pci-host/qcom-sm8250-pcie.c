@@ -25,6 +25,7 @@
 #include "migration/blocker.h"
 #include "qapi/error.h"
 #include "qemu/log.h"
+#include "system/qtest.h"
 #include "qemu/module.h"
 #include "qemu/timer.h"
 
@@ -552,7 +553,8 @@ static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
 
         if (cfg0_test_address(s, off, size, &cfg)) {
             *value = pci_host_config_read_common(s->cfg0_endpoint, cfg,
-                                                  PCIE_CONFIG_SPACE_SIZE, size);
+                                                  pci_config_size(s->cfg0_endpoint),
+                                                  size);
             return MEMTX_OK;
         }
         v = UINT32_MAX;
@@ -677,7 +679,8 @@ static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
 
         if (cfg0_test_address(s, off, size, &cfg)) {
             pci_host_config_write_common(s->cfg0_endpoint, cfg,
-                                          PCIE_CONFIG_SPACE_SIZE, v, size);
+                                          pci_config_size(s->cfg0_endpoint),
+                                          v, size);
         }
         break;
     }
@@ -897,6 +900,10 @@ static void pcie_realize(DeviceState *dev, Error **errp)
     PCIDevice *ep;
 
     if (!s->cfg0_test) {
+        return;
+    }
+    if (!qtest_enabled()) {
+        error_setg(errp, "native CFG0 test endpoint requires qtest");
         return;
     }
     error_setg(&s->cfg0_migration_blocker,
