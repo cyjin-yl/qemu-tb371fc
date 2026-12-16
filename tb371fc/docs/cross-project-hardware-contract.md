@@ -112,6 +112,30 @@ A650 或 Metal 就绪资格；模块加载、设备枚举、提交完成、正�
 - [Mesa Freedreno 文档](https://docs.mesa3d.org/drivers/freedreno.html)与[固定控制寄存器 XML](https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/f6bdffbb8f936d4615ed981bf609e23d5a5c5332/src/freedreno/registers/adreno/adreno_control_regs.xml)：SQE/IR3/PM4 等资料入口，仍需保留未知项。
 - [Arm SMMUv2 IHI 0062D.c](https://documentation-service.arm.com/static/5f900d34f86e16515cdc08fb)：架构语义参考；Qualcomm 扩展和本板集成另核对。
 
+## 2026-12-16 实机共用事实（三仓库同一份）
+
+2026-12-16 在一台已解锁的零售 TB371FC 上，由原厂 ABL 直接启动 Linux 6.12.114 取得了一批与内核无关的板级事实。
+它们集中记录在 Linux 仓库的固定版本
+[`docs/evidence/2026-12-16-direct-abl-hardware-facts.json`](https://github.com/cyjin-yl/TB371FC-6.12/blob/a45ed63f0772f17c51e3e78f7909137f8260cadf/docs/evidence/2026-12-16-direct-abl-hardware-facts.json)
+（过程与原始日志见同一 commit 的 [`docs/research/direct-abl-boot-20261216.md`](https://github.com/cyjin-yl/TB371FC-6.12/blob/a45ed63f0772f17c51e3e78f7909137f8260cadf/docs/research/direct-abl-boot-20261216.md)）。
+每条带 `observed` / `inferred` 状态，以及 Linux、QEMU、XNU 三个消费者各自应对齐的内容；`inferred` 条目是待验证假设，不能当作事实引用。
+本节只建立引用关系，不表示本仓库的任何模型或驱动已按这些事实修改或通过验证。
+
+| 事实 id | 内容摘要 | 对本仓库的含义 |
+| --- | --- | --- |
+| `boot.abl-entry / boot.kexec-entry` | ABL 只能从分区启动 boot image，无 `fastboot boot`；入口为 EL1。Linux kexec 可把 arm64 Image 形式载荷以 EL1、MMU 关闭、x0=FDT 送入任意 2 MiB 对齐地址 | 需要一种“EL1、MMU 关闭、x0=FDT、任意 2 MiB 对齐装载地址”的入口方式来复现实机交接；该路径不应向 guest 提供 EL2 |
+| `cpu.boot-core-id` | 启动核无指针认证，支持 4K/16K/64K 页，PARange 40 位，CNTFRQ 19.2 MHz（仅读了 CPU0） | 小核 CPU 模型的特性集合应与读数一致（无 PAC） |
+| `cpu.firmware-interfaces` | PSCI 1.1（SMC）；GICv3，`GICD_CTRL.DS=0`、`SCR_EL3.FIQ=1`；进入后约 35 s 内不喂狗会被复位 | GIC 安全配置；可选的“引导程序留下已启动看门狗”行为 |
+| `mem.ram-map` | 真实 System RAM 分段；0x80000000 起始段属于固件／hyp，RAM 内容不跨复位保留 | 应提供与实机一致的 RAM 分段 profile，而不仅是连续 RAM |
+| `display.bootloader-framebuffer` | 引导程序留下点亮的面板，扫描 0x9c000000（2944×1840，stride 11776，XRGB8888） | 交接时 0x9c000000 为帧缓冲 RAM，且 DPU 处于 continuous-splash 状态 |
+| `display.panel-pipeline` | 原生 DPU→DSI(DSC)→NT36532 可出图；首次使能后黑屏，需第二次使能；双 KTZ8866 背光 | 面板／背光模型应接受两次使能序列 |
+| `gpu.a650` | A650 6.5.0.2；固件组合与 120 fps 实际渲染结果 | A650 模型身份与固件预期 |
+| `tlmm.reserved` | GPIO 28–31 必须保留，否则探测 TLMM 即挂死 | 非安全世界访问 GPIO 28–31 寄存器不应表现为普通引脚 |
+| `storage.microsd / storage.ufs` | microSD 供电、卡检测极性；UFS 器件身份、原厂 HS-G4 Rate A，以及 6.12 下仅出现在启动最初几秒的链路错误 | SD 卡检测极性；UFS 器件身份与 gear/rate |
+| `input.touch / input.keys` | NT36532 触摸走 SE14 SPI，上电需下载固件；音量上键在 PMIC GPIO | SPI 触摸模型与固件下载协议；PMIC GPIO 按键 |
+
+更新规则：新的实机测量先写入 Linux 仓库的事实文件并提交，再在这里把固定 commit 前移；与本仓库现有假设冲突时保留两边并写明适用范围。
+
 ## 历史基线与既有合同
 
 
