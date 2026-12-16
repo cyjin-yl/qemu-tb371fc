@@ -18,6 +18,12 @@
 #include "hw/core/qdev-clock.h"
 #include "hw/core/resettable.h"
 #include "migration/vmstate.h"
+#include "hw/core/qdev-properties.h"
+#include "hw/pci/pci.h"
+#include "hw/pci/pci_device.h"
+#include "hw/pci/pci_host.h"
+#include "migration/blocker.h"
+#include "qapi/error.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
 #include "qemu/timer.h"
@@ -34,6 +40,9 @@
 #define LTSSM_ENABLE BIT(8)
 #define LTSSM_DETECT_QUIET 0
 #define LTSSM_DISABLED 0x19
+#define LTSSM_L0 0x11
+#define CFG0_TEST_TYPE "tb371fc-rc0-config-test-endpoint"
+#define CFG0_TEST_ID 0x8250
 #define DBI_BUS_NUMBERS 0x018
 #define DBI_BUS_NUMBERS_MASK UINT32_C(0x00ffffff)
 #define IRQ_MASK UINT32_C(0x7ffffffe)
@@ -111,6 +120,10 @@ struct QcomSm8250PcieState {
     uint32_t dbi[ARRAY_SIZE(dbi_registers)];
     uint32_t iatu[IATU_WINDOWS * IATU_WORDS];
     uint32_t bus_numbers;
+    bool cfg0_test;
+    PCIDevice *cfg0_endpoint;
+    MemoryRegion cfg0_mem, cfg0_io;
+    Error *cfg0_migration_blocker;
     uint8_t phy[ARRAY_SIZE(pcie_phy_registers)];
     uint8_t seen[ARRAY_SIZE(pcie_phy_registers)];
     uint8_t gates;
@@ -210,7 +223,8 @@ static unsigned ltssm(QcomSm8250PcieState *s)
     return core_access(s) && pcs_ready(s) && s->perst_n &&
            (s->gates & data_gates) == data_gates &&
            (parf_value(s, 0x1b0) & LTSSM_ENABLE) ?
-           LTSSM_DETECT_QUIET : LTSSM_DISABLED;
+           (s->cfg0_endpoint ? LTSSM_L0 : LTSSM_DETECT_QUIET) :
+           LTSSM_DISABLED;
 }
 
 static void pcie_update_once(QcomSm8250PcieState *s)
@@ -286,6 +300,9 @@ static void pcie_clock(void *opaque, ClockEvent event)
 static void clear_core(QcomSm8250PcieState *s)
 {
     s->bus_numbers = 0;
+    if (s->cfg0_endpoint) {
+        pci_device_reset(s->cfg0_endpoint);
+    }
     for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
         s->parf[i] = parf_registers[i].reset;
     }
@@ -379,6 +396,9 @@ static void pcie_perst(void *opaque, int n, int level)
 {
     QcomSm8250PcieState *s = opaque;
 
+    if (!level && s->perst_n && s->cfg0_endpoint) {
+        pci_device_reset(s->cfg0_endpoint);
+    }
     s->perst_n = !!level;
     pcie_update(s);
 }
@@ -426,6 +446,37 @@ static bool iatu_valid(const uint32_t *v)
            v[4] < QCOM_SM8250_PCIE_CONF_BASE + QCOM_SM8250_PCIE_CONF_SIZE &&
            v[4] >= v[2] && !(v[2] & 0xfff) && (v[4] & 0xfff) == 0xfff &&
            !(v[5] & 0xfff);
+}
+
+/* Direct test endpoint only: no bridge, outbound MEM or requester DMA. */
+static bool cfg0_test_address(QcomSm8250PcieState *s, hwaddr off,
+                              unsigned size, uint32_t *cfg)
+{
+    uint64_t addr = QCOM_SM8250_PCIE_CONF_BASE + off;
+    unsigned secondary = (s->bus_numbers >> 8) & 0xff;
+    unsigned subordinate = (s->bus_numbers >> 16) & 0xff;
+
+    if (!s->cfg0_endpoint || ltssm(s) != LTSSM_L0 ||
+        !secondary || subordinate < secondary) {
+        return false;
+    }
+    for (unsigned i = 0; i < IATU_WINDOWS; ++i) {
+        const uint32_t *v = &s->iatu[i * IATU_WORDS];
+
+        if (!(v[1] & BIT(31)) || addr < v[2] || addr + size - 1 > v[4]) {
+            continue;
+        }
+        /* First matching outbound window owns the transaction. Linux v6.12
+         * pcie-designware-host.c programs BDF in target bits [31:16].
+         * The isolated endpoint is fixed at device 0, function 0. */
+        if (v[0] != 4 || v[5] != secondary << 24 || v[6] ||
+            addr - v[2] + size > PCIE_CONFIG_SPACE_SIZE) {
+            return false;
+        }
+        *cfg = addr - v[2];
+        return true;
+    }
+    return false;
 }
 
 static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
@@ -480,6 +531,9 @@ static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
             return invalid_access(b, off, false);
         }
         v = s->dbi[i];
+        if (ltssm(s) == LTSSM_L0) {
+            v |= word == 0x72c ? BIT(4) : word == 0x80 ? BIT(29) : 0;
+        }
         break;
     case ELBI:
         if (off != 4 && off != 8) {
@@ -493,10 +547,17 @@ static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
         }
         v = s->iatu[(off / 0x200) * IATU_WORDS + (off & 0x1ff) / 4];
         break;
-    case CONF:
-        /* Every BDF in this aperture is absent, standard PCI config result. */
+    case CONF: {
+        uint32_t cfg;
+
+        if (cfg0_test_address(s, off, size, &cfg)) {
+            *value = pci_host_config_read_common(s->cfg0_endpoint, cfg,
+                                                  PCIE_CONFIG_SPACE_SIZE, size);
+            return MEMTX_OK;
+        }
         v = UINT32_MAX;
         break;
+    }
     default:
         g_assert_not_reached();
     }
@@ -611,8 +672,15 @@ static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
         memcpy(target, copy, sizeof(copy));
         break;
     }
-    case CONF:
-        break; /* a configuration write cannot instantiate an absent function */
+    case CONF: {
+        uint32_t cfg;
+
+        if (cfg0_test_address(s, off, size, &cfg)) {
+            pci_host_config_write_common(s->cfg0_endpoint, cfg,
+                                          PCIE_CONFIG_SPACE_SIZE, v, size);
+        }
+        break;
+    }
     default:
         g_assert_not_reached();
     }
@@ -802,10 +870,66 @@ static void pcie_init(Object *obj)
     clear_phy(s);
 }
 
+static void cfg0_endpoint_class_init(ObjectClass *klass, const void *data)
+{
+    PCIDeviceClass *pc = PCI_DEVICE_CLASS(klass);
+
+    pc->vendor_id = 0x1234; /* QEMU test identity, not the physical WLAN. */
+    pc->device_id = CFG0_TEST_ID;
+    pc->class_id = 0xff00;
+    DEVICE_CLASS(klass)->user_creatable = false;
+}
+
+static const TypeInfo cfg0_endpoint_info = {
+    .name = CFG0_TEST_TYPE,
+    .parent = TYPE_PCI_DEVICE,
+    .class_init = cfg0_endpoint_class_init,
+    .interfaces = (const InterfaceInfo[]) {
+        { INTERFACE_PCIE_DEVICE },
+        { }
+    },
+};
+
+static void pcie_realize(DeviceState *dev, Error **errp)
+{
+    QcomSm8250PcieState *s = QCOM_SM8250_PCIE(dev);
+    PCIBus *bus;
+    PCIDevice *ep;
+
+    if (!s->cfg0_test) {
+        return;
+    }
+    error_setg(&s->cfg0_migration_blocker,
+               "TB371FC native CFG0 test endpoint cannot migrate");
+    if (migrate_add_blocker(&s->cfg0_migration_blocker, errp) < 0) {
+        return;
+    }
+    memory_region_init(&s->cfg0_mem, OBJECT(dev), "cfg0-test-mem", UINT64_MAX);
+    memory_region_init(&s->cfg0_io, OBJECT(dev), "cfg0-test-io", 0x10000);
+    bus = pci_register_root_bus(dev, "cfg0-test", NULL, NULL, NULL,
+                                 &s->cfg0_mem, &s->cfg0_io, 0, 0,
+                                 TYPE_PCIE_BUS);
+    ep = pci_new(PCI_DEVFN(0, 0), CFG0_TEST_TYPE);
+    if (!pci_realize_and_unref(ep, bus, errp)) {
+        migrate_del_blocker(&s->cfg0_migration_blocker);
+        return;
+    }
+    s->cfg0_endpoint = ep;
+}
+
 static void pcie_finalize(Object *obj)
 {
-    timer_free(QCOM_SM8250_PCIE(obj)->timer);
+    QcomSm8250PcieState *s = QCOM_SM8250_PCIE(obj);
+
+    if (s->cfg0_migration_blocker) {
+        migrate_del_blocker(&s->cfg0_migration_blocker);
+    }
+    timer_free(s->timer);
 }
+
+static const Property pcie_properties[] = {
+    DEFINE_PROP_BOOL("cfg0-test-endpoint", QcomSm8250PcieState, cfg0_test, false),
+};
 
 static void pcie_class_init(ObjectClass *klass, const void *data)
 {
@@ -814,6 +938,8 @@ static void pcie_class_init(ObjectClass *klass, const void *data)
 
     dc->desc = "SM8250 RC0 digital initialization with an absent endpoint";
     dc->vmsd = &vmstate_pcie;
+    dc->realize = pcie_realize;
+    device_class_set_props(dc, pcie_properties);
     rc->phases.enter = pcie_reset;
 }
 
@@ -828,6 +954,7 @@ static const TypeInfo pcie_info = {
 
 static void pcie_register_types(void)
 {
+    type_register_static(&cfg0_endpoint_info);
     type_register_static(&pcie_info);
 }
 type_init(pcie_register_types)
