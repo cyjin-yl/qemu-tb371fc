@@ -74,6 +74,10 @@ class PcieRig(Rig):
             self.monitor("qmp_capabilities")
             if enabled:
                 self.command("irq_intercept_out /machine/pcie0 sysbus-irq")
+        except Exception as exc:
+            self.close()
+            stderr = (self.d / "qemu.stderr").read_text(errors="replace")[-4096:]
+            raise RuntimeError(f"QEMU startup failed in {self.d.name}: {stderr}") from exc
         except BaseException:
             self.close()
             raise
