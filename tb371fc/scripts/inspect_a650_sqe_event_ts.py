@@ -12,9 +12,10 @@ docs/a650-sqe-event-ts-throttle.md describes:
 - that routine selects CP_SQE_STAT index 0x2a, adds bits 15:12 of the data
   to control 0x03b and loops back to the 0x03b read unless the sum is below 4;
 - its return's delay slot sets bit 4 in the register that its only direct
-  caller then writes to EVENT_CMD together with TS_WRITE;
-- among EVENT_CMD writes whose value is an immediate, that one alone has
-  TS_WRITE or bit 4;
+  caller then ORs with EVENT | TS_WRITE into EVENT_CMD;
+- no EVENT_CMD write of a whole immediate has TS_WRITE or bit 4, and among
+  those that OR an immediate into a register, that one alone has either bit
+  in its immediate field;
 - each $00-based write of control 0x032 is followed, within three
   instructions, by an OR that sets bit 3.
 
@@ -22,9 +23,13 @@ What it cannot decide is reported under "undetermined", not assumed:
 
 - control accesses through a non-zero base register, whose target depends
   on a run-time value;
-- EVENT_CMD writes whose value comes from a register or memory;
-- EVENT_CMD writes that do not load $addr with an immediate 0xe7 << 24, and
-  calls or jumps through a computed target, which it does not look for;
+- the final value of an EVENT_CMD write with a register operand: the
+  immediate field of an OR is read, the bits the register brings are not,
+  and a write with no immediate is not read at all;
+- EVENT_CMD writes that do not load $addr with an immediate 0xe7 << 24, or
+  that come past the delay slot of a branch, call or return following that
+  load, and calls
+  or jumps through a computed target, none of which it looks for;
 - whether an OR next to a 0x032 write reaches an EVENT_CMD write, unless it
   is that write.
 
@@ -41,7 +46,7 @@ from pathlib import Path
 import struct
 import sys
 
-ADDR, REGDATA, DATA = 29, 30, 31
+ADDR, USRADDR, REGDATA, DATA = 29, 30, 30, 31  # $30 reads as $regdata
 EVENT_CMD, STAT_ADDR, STAT_DATA, STAT_INDEX = 0xe7, 0x908, 0x909, 0x2a
 REG_WRITE_ADDR, REG_WRITE, REG_READ_ADDR = 0x24, 0x25, 0x27
 OR, AND, USHR, CMP = 6, 5, 10, 16
@@ -52,10 +57,34 @@ def fields(word):
 
 
 def control(word, kind):
-    """(register, offset) of a cwrite/cread with base $00, else None."""
+    """(register, offset) of a cwrite/cread with base $00, else None.
+
+    Bit 14 asks for the base to be updated; with base $00 that is discarded
+    and the access still goes to the 12-bit offset, so it counts here. Bits
+    13:12 make a write take more words after the first and are invalid on a
+    read. Bit 15 selects a different instruction.
+    """
     top, base, reg, imm = fields(word)
-    if top == (21 if kind == 'write' else 23) and not base and not imm & 0xf000:
-        return reg, imm
+    if base or imm & 0x8000:
+        return None
+    if top == 21 or top == 23 and not imm & 0x3000:
+        return (reg, imm & 0xfff) if (top == 21) == (kind == 'write') else None
+    return None
+
+
+def written(word):
+    """Registers an instruction may write, or None where the next
+    instruction is not simply the following one (or the word is not one
+    this script decodes)."""
+    top, a, b, imm = fields(word)
+    if not top:
+        return set() if word & 0x01000000 else None
+    if top <= 18:
+        return {b}
+    if top == 19:
+        return {word >> 11 & 31}
+    if top <= 23:
+        return ({b} if top >= 22 else set()) | ({a} if imm & 0x4000 else set())
     return None
 
 
@@ -129,29 +158,53 @@ def inspect(code):
     need(mov(at(issue)) == (ADDR, EVENT_CMD << 24) and alu_imm(at(issue + 1), OR) == (DATA, command, 5),
          'the caller issues EVENT_CMD with EVENT | TS_WRITE next')
 
-    immediate, unresolved, selects = {}, [], set()
-    for pc, w in enumerate(code):
-        if mov(w) != (ADDR, EVENT_CMD << 24):
+    # Every $data write that follows an immediate EVENT_CMD selection in
+    # straight-line code, until $addr may change or control leaves the line.
+    exact, ored, unresolved, cut = {}, {}, [], []
+    for select, w in enumerate(code):
+        if mov(w) != (ADDR, EVENT_CMD << 24) or w >> 26 & 1:
             continue
-        selects.add(pc)
-        value_at, hit = find(pc + 1, pc + 4, lambda w: fields(w)[2] == DATA and (alu_imm(w, OR) or mov(w)) or
-                             (w >> 27 == 19 and w >> 11 & 31 == DATA and ('register',)) or None,
-                             'an EVENT_CMD value within three instructions of PC 0x%x' % pc)
-        if hit[0] == 'register':
-            unresolved.append(value_at)
-        else:
-            immediate[value_at] = hit[-1]
-    need({pc: v for pc, v in immediate.items() if v & 0x14} == {issue + 1: 5},
-         'no other immediate-form EVENT_CMD has TS_WRITE or bit 4')
+        stop = len(code)
+        for pc in range(select + 1, len(code) + 1):
+            if pc >= stop:
+                cut.append(select)
+                break
+            targets = written(code[pc])
+            if targets is None:
+                # A branch, call or return still runs the next instruction.
+                if stop == len(code) and 48 <= code[pc] >> 26 <= 53:
+                    stop = min(pc + 2, stop)
+                    continue
+                cut.append(select)
+                break
+            if targets & {ADDR, USRADDR}:
+                break
+            if DATA not in targets:
+                continue
+            w, value, merged = code[pc], mov(code[pc]), alu_imm(code[pc], OR)
+            if w >> 26 & 1:
+                unresolved.append(pc)
+            elif value:
+                exact[pc] = value[1]
+            elif merged and not merged[1]:
+                exact[pc] = merged[2]
+            elif merged:
+                ored[pc] = merged[1:]
+            else:
+                unresolved.append(pc)
+    need(not any(v & 0x14 for v in exact.values()),
+         'no EVENT_CMD write of a whole immediate has TS_WRITE or bit 4')
+    need({pc: v for pc, v in ored.items() if v[1] & 0x14} == {issue + 1: (command, 5)},
+         'no other EVENT_CMD write ORs an immediate with TS_WRITE or bit 4 into a register')
 
     flushes = []
     for pc in sites(0x32, 'write'):
         value_at, hit = find(pc + 1, pc + 4, lambda w: (a := alu_imm(w, OR)) and a[2] & 8 and a,
                              'an OR setting bit 3 within three instructions of the 0x032 write at PC 0x%x' % pc)
         need(hit[0] in (command, DATA), 'bit 3 goes to the command register or to $data')
-        direct = hit[0] == DATA and value_at in immediate
-        flushes.append({'increment': hex(pc), 'bit3': hex(value_at),
-                        'reaches_event_cmd': 'yes: it is that EVENT_CMD write' if direct else
+        flushes.append({'increment': hex(pc), 'bit3': hex(value_at), 'reaches_event_cmd':
+                        'yes: it is an EVENT_CMD write' if value_at in exact or value_at in ored else
+                        'undetermined: a $data write not shown to go to EVENT_CMD' if hit[0] == DATA else
                         'undetermined: set in the command register, path to a write not traced'})
     need(flushes, 'a $00-based 0x032 write')
     indexed = [pc for pc, w in enumerate(code) if w >> 27 in (21, 23) and not w & 0x8000 and w >> 21 & 31]
@@ -159,14 +212,21 @@ def inspect(code):
              'bit4_delay_slot': write + 2, 'caller': callers[0], 'event_cmd_write': issue + 1}
     return {
         'found': {**{k: hex(v) for k, v in found.items()}, 'command_register': command,
-                  'immediate_event_cmd_writes': {hex(pc): hex(v) for pc, v in immediate.items()},
+                  'event_cmd_whole_immediates': {hex(pc): hex(v) for pc, v in exact.items()},
+                  'event_cmd_immediates_ored_into_a_register': {
+                      hex(pc): {'register': v[0], 'immediate': hex(v[1])} for pc, v in ored.items()},
                   'cache_flush_increments': flushes},
-        'scope': 'control accesses with base $00; EVENT_CMD writes after an immediate $addr = 0xe7 << 24; '
+        'scope': 'control accesses with base $00; $data writes that follow an immediate $addr = 0xe7 << 24 '
+                 'in straight-line code, up to the delay slot of the first branch, call or return; '
                  'direct calls and relative branches',
         'undetermined': {
-            'event_cmd_writes_from_a_register': [hex(pc) for pc in unresolved],
+            'event_cmd_final_values_with_a_register_operand': sorted(hex(pc) for pc in ored),
+            'event_cmd_writes_without_an_immediate': [hex(pc) for pc in unresolved],
+            'event_cmd_selections_not_followed_past_control_flow': [hex(pc) for pc in cut],
             'control_accesses_through_a_base_register': len(indexed),
-            'not_searched': ['EVENT_CMD writes through a computed $addr', 'computed call or jump targets'],
+            'not_searched': ['EVENT_CMD writes through a computed $addr',
+                             'EVENT_CMD writes past the delay slot of a branch, call or return that follows the selection',
+                             'computed call or jump targets'],
         },
     }
 

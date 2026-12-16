@@ -35,19 +35,33 @@ tablet image before relying on this for that image.
 
 Its reach is narrower than the image, and its report says so:
 
-- It resolves control accesses whose base register is `$00`. "0x033 is
-  written once, 0x03b is read once" is a statement about those. The public
+- It resolves control accesses whose base register is `$00`, including the
+  form that also asks for the base to be updated (bit 14): with `$00` the
+  update is discarded and the access still happens. "0x033 is written once,
+  0x03b is read once" is a statement about those. The public
   image also has 123 control accesses through a non-zero base register, whose
   target is a run-time value; the report counts them as undetermined.
-- It reads the value of an EVENT_CMD write only where that value is an
-  immediate. "No other EVENT_CMD has TS_WRITE or bit 4" covers the eleven
-  immediate-form writes in the public image. Three more (PC 0x185, 0x1ca2,
-  0x1ca8) take their value from a register and are listed as undetermined.
+- It attributes a `$data` write to EVENT_CMD only in straight-line code after
+  an immediate `$addr = 0xe7 << 24`: it stops when `$addr` or `$usraddr` may
+  be written again, and at the delay slot of the first branch, call or
+  return. Ten selections in the public image end at such a point; writes
+  beyond it are not followed.
+- For the fourteen writes it attributes in the public image, what it knows
+  differs by form:
+  - six write a whole immediate (0x274, 0x278, 0x4c3, 0xa5f, 0xdf9, 0xe7d).
+    Their final value is known, and none has TS_WRITE or bit 4;
+  - five OR an immediate into `$04` (0x13e, 0x155, 0x178, 0x17b, 0x17e).
+    Only the immediate field is known. 0x155 is the one whose field has
+    TS_WRITE; no field has bit 4. What `$04` already holds is not traced, so
+    the script does not rule those bits out of the other four final values;
+  - three have no immediate (0x185, 0x1ca2, 0x1ca8) and are not read at all.
 - It does not look for EVENT_CMD writes through a computed `$addr`, or for
   calls and jumps through a computed target. "One caller" means one direct
   `call`, and no relative branch into the routine from outside it.
 - Next to each `$00`-based 0x032 write it finds an OR setting bit 3. At
-  PC 0x17e that OR is itself the EVENT_CMD write. At PC 0x148 it sets the bit
+  PC 0x17e that OR is itself an attributed EVENT_CMD write. An OR into
+  `$data` after the address has been selected again is not counted as one.
+  At PC 0x148 it sets the bit
   in `$04`, and the report says the path from there to a write was not
   traced; the table below gives that path as read by hand (0x148 to 0x155
   through the call), not as something the script checked.
@@ -88,13 +102,16 @@ Within the forms the script resolves (listed above), across the image:
   touched. Accesses through a base register are not resolved;
 - the routine has one direct caller, 0x152, and no relative branch enters it
   from outside;
-- among EVENT_CMD writes with an immediate value, the one at 0x155 alone has
-  TS_WRITE (bit 2) or bit 4. Three others take their value from a register
-  (0x185, and the preemption-restore replays at 0x1ca2 and 0x1ca8); what they
-  write is not determined here;
+- among attributed EVENT_CMD writes, the one at 0x155 alone has TS_WRITE
+  (bit 2) in an immediate field, and none has bit 4 there. This is about
+  immediate fields. Final values are known only for the six whole-immediate
+  writes; for the rest see the list above;
 - both `$00`-based writes of control 0x032 (0x147, 0x17c) have an OR setting
   bit 3 within three instructions. At 0x17e that OR is the EVENT_CMD write;
   at 0x148 it reaches EVENT_CMD at 0x155 by the hand-read path in the table.
+
+That `$04` holds only bit 3 and bit 4 when 0x155 runs, giving 0x1d, is also
+a hand reading of the handler (it clears `$04` on entry), not a script result.
 
 ## What the sequence supports, and what it does not
 
