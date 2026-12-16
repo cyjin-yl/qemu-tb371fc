@@ -55,6 +55,13 @@
 | Audio / sensors / camera | 智能功放、FM 等控制 reference 与 camera GDSC 不能替代实际媒体链。 | **部分/未实现**：SoundWire/WCD938x/ASoC routing、真实 DSP 音频起止/错误、传感器坐标/采样、电源依赖、摄像头真实像素。 |
 | 全板故障/迁移和长期使用 | 多个独立设备迁移、Linux UFS 恢复、组件 CI 绿。 | **未验收**。同时在途 SCSI/USB/GPU/网络、挂起唤醒、autonomous power sequencing、冷启动/多次重启；不能把组件分数相加当全板通过。 |
 
+## 显示、输入和 USB：模型与真实来宾证据的边界
+
+- `tb371fc_create_dsi_hosts()`（`hw/arm/lenovo-tb371fc.c`）有两个 DSI host。显式开启的 NT36532 面板同时接两路，GPIO69 的输出及使能控制低有效复位，GPIO66 接面板 TE。面板支持范围内的 DCS、BTA 和 PPS；DPU 的 DSC 参考只验证几何/时序后合成 RGBA，不产生真实压缩 bitstream。现有面板 QOM 的 `te-enabled` 是命令状态，不是波形证据：`hw/display/qcom-dsi-panel-nt36532.c` 仅在 reset hold 将 TE 输出拉低，没有定时、断电或跨迁移的脉冲合同。不要将 [#240](https://github.com/cyjin-yl/qemu-tb371fc/pull/240) 的固件 RAM scanout 或物理板 FD650 桌面当成 QEMU DSI/KMS。
+- 既有 KTZ8866 reference 挂在 GENI SE5/SE11，各为 I²C 0x11，共用 TLMM GPIO54 HWEN。[#160](https://github.com/cyjin-yl/qemu-tb371fc/pull/160) 复读真实未通过的 Linux 来宾：`wait-ktz-initial`，SE5 指针 0x05 后有 RX 0x10，而消费者预期 0x96；SE11 未看到该地址 RX。指针写的 trace 不证明 ACK，差值不能证明实体板 ID，也不应修成无条件返回 0x96。
+- [#185](https://github.com/cyjin-yl/qemu-tb371fc/pull/185) 的 MSM28 全 DT 真实 Linux 来宾，MDSS 独立子项通过：29 条记录、6 模块加载、MDSS/DISPCC/RPMh 绑定；可见 runtime-PM `auto/suspended → on/active → auto/suspending`。未证明最终 suspend、底层 callback、MMCX/UBWC/ICC、GPU 或画面，整套 gate 未通过。[#170](https://github.com/cyjin-yl/qemu-tb371fc/pull/170) 的真实 Linux USB 子项 11 模块/8 providers/60 条记录、Type-C port 和 role-switch class 通过；总 gate 因 CPU/L3 仍未通过。未证明实际 USB gadget/ADB 的枚举或数据、PD/alt-mode、热插拔和睡眠恢复。
+- Novatek 是板级 GENI SPI reference，已有 CS/IRQ/reset 接线及有限 tap 状态；物理 R34 五点驱动验证和 Weston 竖屏矩阵只作硬件对照，仍欠真实 QEMU guest 的触摸窗口命中、拖动、笔压/悬停、挂起唤醒。音频的功放/FМ 控制面、TSENS 模型、MM8013 电池计和 ADC 都不是实际 PCM、运动/光传感器采样恢复或整机温控与充电联动，必须分别验收。
+
 ## 推进策略
 
 1. 先并行可归因的小改动：生成 DT 的 TLMM 28–31 保留；RC 的有证据链路/复位负例；独立外设的可重复状态转换。每一条都有独立 Draft 和可失败的项目级检查，避免多工作线改同一文件。
