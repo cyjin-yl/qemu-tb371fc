@@ -25,6 +25,7 @@
 #define SOURCE_OFFSET (4 * 1024 * 1024)
 #define TARGET_OFFSET (8 * 1024 * 1024)
 #define TEST_BYTES 32768
+#define TAIL_OFFSET (DISK_BYTES - TEST_BYTES)
 
 static unsigned failures, checks;
 
@@ -472,12 +473,27 @@ int main(void)
     check("target_direct_readback",
           pread(fd, readbuf, TEST_BYTES, TARGET_OFFSET) == TEST_BYTES &&
           !memcmp(readbuf, writebuf, TEST_BYTES));
+    /* End exactly at the LUN boundary. Distinguish all eight 4 KiB
+     * sectors so a duplicated or reordered sector cannot pass. */
+    if (failures) {
+        goto done;
+    }
+    for (unsigned i = 0; i < TEST_BYTES; i++) {
+        writebuf[i] = (i * 71 + 0x29 + i / 4096) & 0xff;
+    }
+    check("target_tail_write",
+          pwrite(fd, writebuf, TEST_BYTES, TAIL_OFFSET) == TEST_BYTES);
+    check("target_tail_flush", fsync(fd) == 0);
     check("target_close", close(fd) == 0);
     fd = open("/dev/sda", flags);
     check("target_reopen", fd >= 0);
     if (fd < 0) {
         goto done;
     }
+    memset(readbuf, 0, TEST_BYTES);
+    check("target_reopen_tail_payload",
+          pread(fd, readbuf, TEST_BYTES, TAIL_OFFSET) == TEST_BYTES &&
+          !memcmp(readbuf, writebuf, TEST_BYTES));
     pattern(writebuf, 37, 0x61);
     memset(readbuf, 0, TEST_BYTES);
     check("target_reopen_source_payload",

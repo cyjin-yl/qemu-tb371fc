@@ -35,7 +35,9 @@ TARGET_CHECKS = [
     "preserved_monotonic", "eight_online_cpus_after",
     "ufs_translated_dma_domain_after", "target_open", "logical_sector_4096_after",
     "capacity_64_mib_after", "target_reads_source_payload", "target_direct_write",
-    "target_flush", "target_direct_readback", "target_close", "target_reopen",
+    "target_flush", "target_direct_readback", "target_tail_write",
+    "target_tail_flush", "target_close", "target_reopen",
+    "target_reopen_tail_payload",
     "target_reopen_source_payload", "target_reopen_target_payload",
     "target_final_close",
 ]
@@ -227,6 +229,9 @@ def verify_disk(path, include_target):
     if include_target:
         payloads.append((TARGET_OFFSET, bytes((i * 53 + 0xb7) & 255
                                              for i in range(PAYLOAD_BYTES))))
+        tail = bytes((i * 71 + 0x29 + i // 4096) & 255
+                     for i in range(PAYLOAD_BYTES))
+        payloads.append((DISK_BYTES - PAYLOAD_BYTES, tail))
     expected_hash, observed_hash = hashlib.sha256(), hashlib.sha256()
     first_mismatch = None
     compared = 0
