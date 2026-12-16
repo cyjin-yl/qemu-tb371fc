@@ -1,9 +1,10 @@
 # A650 SQE: the event-timestamp throttle (control 0x033 / 0x03b)
 
-Status: the instruction sequence is **binary-observed** in one public image.
+Status: the instruction sequence is **binary-observed** in one public image,
+and by the script alone in the tablet's own image (2026-12-16, below).
 The counter meaning is a **hypothesis** that the sequence supports. The reset
 values, the status field's value and the retirement point are the functional
-model's **policy**. Nothing here was measured on the tablet. The three are
+model's **policy**. No register value here was measured on the tablet. The three are
 kept apart below; what a tablet run would add is listed at the end.
 
 ## What was blocking
@@ -24,14 +25,35 @@ policy the model adopts so that sequence can run.
 linux-firmware `qcom/a650_sqe.fw`: 31,964 bytes, SHA-256
 `c863ceac3a823af215205d7803776bfdc68098c2c2a5d2fd05b4aa77cd336b4b`, version
 word 0x016dd112. PCs are instruction indices after the file's first dword.
-The tablet's own SQE image is a different file (31,632 bytes, `b4c27420…`)
-and was not available for this work; the owner has seen the same loop in it
-one instruction later.
+The tablet's own SQE image is a different file: 31,632 bytes, SHA-256
+`b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487`, version
+word 0x016dd093. It was not available when the tables below were read by
+hand. On 2026-12-16 the script (SHA-256 `e771c60c…`, this commit's parent)
+was run on the tablet itself against `/vendor/firmware/a650_sqe.fw`, read in
+place under stock Android; the file was not copied off the device.
+
+It found every shape, one to four instructions away from the public image:
+
+| | public 0x016dd112 | tablet 0x016dd093 |
+| --- | --- | --- |
+| routine | 0x15e | 0x15f |
+| 0x03b read / loop branch | 0x161 / 0x16c | 0x162 / 0x16d |
+| 0x033 write / bit 4 delay slot | 0x16e / 0x170 | 0x16f / 0x171 |
+| direct caller / EVENT_CMD write | 0x152 / 0x155 | 0x156 / 0x159 |
+| 0x032 writes | 0x147, 0x17c | 0x14b, 0x17d |
+| EVENT_CMD writes: whole immediate / OR into `$04` / no immediate | 6 / 5 / 3 | 6 / 5 / 3 |
+| control accesses through a base register (undetermined) | 123 | 149 |
+
+In the tablet image too, 0x159 is the only attributed write whose immediate
+field has TS_WRITE, and no field has bit 4. The same limits apply as for the
+public image, and the tablet image was not read by hand: the per-instruction
+tables below are the public image's. This says the two images share the
+sequence the script checks. It says nothing about what the tablet's hardware
+returns for index 0x2a or holds in 0x03b.
 
 `tb371fc/scripts/inspect_a650_sqe_event_ts.py <a650_sqe.fw>` finds the
 sequence below by instruction shape, prints the PCs with the file's hash, and
-fails if a shape is missing or the image ends inside one. Run it on the
-tablet image before relying on this for that image.
+fails if a shape is missing or the image ends inside one.
 
 Its reach is narrower than the image, and its report says so:
 
@@ -202,4 +224,8 @@ still refuses migration.
 UniXNU's `tb371fc-gpu-sqe=1` probe reads `CP_SQE_STAT` and looks for a
 control-register mirror. A run would show the idle value of index 0x2a and,
 if the mirror exists, of control 0x03b, and whether either moves between
-fences. A non-zero idle value would mean the reset values above are wrong.
+fences. The samples come after boot, initialisation or a submit, so earlier
+activity may already have changed the registers: a non-zero idle value has
+to be checked against what preceded the sample and what the model expects at
+the same stage, and a zero one is only consistent with the policy. Either
+way the reset values stay to be verified independently.
