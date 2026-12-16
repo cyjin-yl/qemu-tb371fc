@@ -35,7 +35,8 @@ PHY_DELAY = 1_000_000
 
 
 class PcieRig(Rig):
-    def __init__(self, qemu, directory, *, enabled=True, incoming=False):
+    def __init__(self, qemu, directory, *, enabled=True, incoming=False,
+                 cfg0_test=False):
         self.d = directory
         self.irq, self.events, self.connections = {}, [], []
         self.clock_ns = 0
@@ -51,6 +52,9 @@ class PcieRig(Rig):
                     "-qtest-log", "/dev/null", "-qmp",
                     f"unix:{run}/qmp,server=on,wait=off", "-S",
                     "-d", "unimp,guest_errors"]
+        if cfg0_test:
+            assert enabled
+            self.cmd += ["-global", "qcom-sm8250-pcie.cfg0-test-endpoint=on"]
         if not enabled:
             # Match GCC's immutable profile only in the off comparison. On
             # machines must get this qualification from the board PCIe option.
@@ -567,6 +571,51 @@ def main():
         stale_path = args.out / "stale-powered-off.migration"
         stale_path.write_bytes(stale)
         rejected_load("stale-powered-off-receiver", stale_path, "qcom-sm8250-pcie")
+        r = start("native-cfg0-test", cfg0_test=True)
+        power_and_clocks(r)
+        parf_setup(r)
+        r.w(GCC + VOTE, 0x3F)
+        program_phy(r)
+        r.step(PHY_DELAY + 20_000)
+        r.w(DBI + 0x18, 0x00010100)
+        r.w(PARF + 0x1B0, r.r(PARF + 0x1B0) | 0x100)
+
+        def cfg_window(kind, bdf):
+            r.w(IATU + 4, 0)
+            for i, value in enumerate((kind, 0, CONF, 0, CONF + 0xFFF, bdf, 0)):
+                r.w(IATU + 4 * i, value)
+            r.w(IATU + 4, 1 << 31)
+
+        cfg_window(4, 1 << 24)
+        r.perst(False)
+        check("cfg0-endpoint-hidden-while-perst-asserted",
+              r.r(CONF) == 0xFFFFFFFF and not r.r(DBI + 0x72C))
+        r.perst(True)
+        check("cfg0-reads-real-inert-endpoint-on-native-config-aperture",
+              r.r(CONF) == 0x82501234 and bool(r.r(DBI + 0x72C) & (1 << 4)))
+        r.command(f"writeb {CONF + 0x3C:#x} 0x5a")
+        check("cfg0-real-pci-config-write-read",
+              int(r.command(f"readb {CONF + 0x3C:#x}")[0], 0) == 0x5A)
+        for why, kind, target in (
+                ("wrong-bus", 4, 2 << 24), ("wrong-device", 4, (1 << 24) | (1 << 19)),
+                ("wrong-function", 4, (1 << 24) | (1 << 16)), ("cfg1", 5, 1 << 24)):
+            cfg_window(kind, target)
+            r.command(f"writeb {CONF + 0x3C:#x} 0xff")
+            check("cfg0-" + why + "-does-not-reach-endpoint", r.r(CONF) == 0xFFFFFFFF)
+        cfg_window(4, 1 << 24)
+        check("cfg0-wrong-target-writes-left-config-intact",
+              int(r.command(f"readb {CONF + 0x3C:#x}")[0], 0) == 0x5A)
+        check("cfg0-outside-enabled-window", r.r(CONF + 0x1000) == 0xFFFFFFFF)
+        r.w(IATU + 4, 0)
+        check("cfg0-disabled-window", r.r(CONF) == 0xFFFFFFFF)
+        cfg_window(4, 1 << 24)
+        r.w(GCC + REF, 0)
+        check("cfg0-refclock-loss-masks-endpoint-and-link",
+              r.r(CONF) == 0xFFFFFFFF and not r.r(DBI + 0x72C))
+        r.w(GCC + REF, 1)
+        r.step(PHY_DELAY + 20_000)
+        check("cfg0-refclock-restoration-returns-endpoint", r.r(CONF) == 0x82501234)
+        close()
         report["passed"] = True
     except BaseException:
         report["error"] = traceback.format_exc()
