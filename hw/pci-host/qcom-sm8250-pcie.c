@@ -926,7 +926,7 @@ static void pcie_realize(DeviceState *dev, Error **errp)
     host->bus = pci_register_root_bus(host_dev, "cfg0-test", NULL, NULL, NULL,
                                       &s->cfg0_mem, &s->cfg0_io, 0, 0,
                                       TYPE_PCIE_BUS);
-    if (!qdev_realize_and_unref(host_dev, NULL, errp)) {
+    if (!sysbus_realize_and_unref(SYS_BUS_DEVICE(host_dev), errp)) {
         migrate_del_blocker(&s->cfg0_migration_blocker);
         return;
     }
