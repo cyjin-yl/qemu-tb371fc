@@ -299,10 +299,17 @@ static void pcie_clock(void *opaque, ClockEvent event)
     pcie_update(opaque);
 }
 
-static void clear_core(QcomSm8250PcieState *s)
+/*
+ * @reset_endpoint: also reset the CFG0 test endpoint. This must only be done
+ * outside of a reset phase: reached from the resettable enter handler, the
+ * endpoint is already part of this device's subtree and the reset tree walk
+ * has reset it on its own. A top-level pci_device_reset() there would re-enter
+ * resettable_assert_reset() and trip its !enter_phase_in_progress assertion.
+ */
+static void clear_core(QcomSm8250PcieState *s, bool reset_endpoint)
 {
     s->bus_numbers = 0;
-    if (s->cfg0_endpoint) {
+    if (reset_endpoint && s->cfg0_endpoint) {
         pci_device_reset(s->cfg0_endpoint);
     }
     for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
@@ -365,7 +372,7 @@ static void pcie_power(void *opaque, int n, int level)
     bool on = !!level;
 
     if (s->power && !on && !s->loading) {
-        clear_core(s);
+        clear_core(s, true);
         clear_phy(s);
     }
     s->power = on;
@@ -377,7 +384,7 @@ static void pcie_core_reset(void *opaque, int n, int level)
     QcomSm8250PcieState *s = opaque;
 
     if (level && !s->core_reset && !s->loading) {
-        clear_core(s);
+        clear_core(s, true);
     }
     s->core_reset = !!level;
     pcie_update(s);
@@ -704,7 +711,12 @@ static void pcie_reset(Object *obj, ResetType type)
 {
     QcomSm8250PcieState *s = QCOM_SM8250_PCIE(obj);
 
-    clear_core(s);
+    /*
+     * Runs as the resettable enter handler, so this device's whole subtree
+     * (including the CFG0 test endpoint) is already being reset here; only
+     * the register state is ours to clear.
+     */
+    clear_core(s, false);
     clear_phy(s);
     pcie_update(s);
 }
@@ -870,7 +882,7 @@ static void pcie_init(Object *obj)
     qdev_init_gpio_in_named(dev, pcie_core_reset, "core-reset", 1);
     qdev_init_gpio_in_named(dev, pcie_phy_reset, "phy-reset", 1);
     qdev_init_gpio_in_named(dev, pcie_perst, "perst-n", 1);
-    clear_core(s);
+    clear_core(s, false);
     clear_phy(s);
 }
 
