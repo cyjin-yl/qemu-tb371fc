@@ -178,6 +178,7 @@ struct QcomAdrenoA650State {
     uint32_t event_ts[4]; /* ADDR lo/hi, CTRL, DATA: supplied seqno only. */
     uint8_t event_ts_valid;
     uint64_t cache_events;
+    uint32_t cache_flush_pending;
     /*
      * One in-flight front-end descriptor is sufficient for the supported
      * synchronous pipeline. Its three words remain separate from ordinary
@@ -253,6 +254,12 @@ static bool adreno_enabled(QcomAdrenoA650State *s)
 static bool adreno_constants_pending(QcomAdrenoA650State *s)
 {
     return s->stage_constants[0].remaining || s->stage_constants[1].remaining;
+}
+
+static void adreno_sync_cache_flush_pending(QcomAdrenoA650State *s)
+{
+    s->cache_flush_pending = s->sqe ?
+        qcom_adreno_sqe_cache_flush_pending(s->sqe) : 0;
 }
 
 static void adreno_update_irq(QcomAdrenoA650State *s)
@@ -1421,6 +1428,7 @@ static void adreno_run(void *opaque)
         return;
     }
     result = qcom_adreno_sqe_run(s->sqe, SQE_RUN_BUDGET);
+    adreno_sync_cache_flush_pending(s);
     s->firmware_steps = qcom_adreno_sqe_steps(s->sqe);
     s->firmware_pc = qcom_adreno_sqe_pc(s->sqe);
     s->firmware_instruction = qcom_adreno_sqe_instruction(s->sqe);
@@ -1480,6 +1488,7 @@ static void adreno_reset(DeviceState *dev)
     if (s->sqe) {
         qcom_adreno_sqe_reset(s->sqe);
     }
+    adreno_sync_cache_flush_pending(s);
     memset(s->regs, 0, sizeof(s->regs));
     s->regs[CP_SQE_CNTL] = CP_SQE_ENABLE | CP_SQE_HALT;
     s->started = s->faulted = s->base_changed = s->dma_faulted = false;
@@ -1565,6 +1574,7 @@ static int adreno_post_load(void *opaque, int version)
         return -EINVAL;
     }
     qcom_adreno_sqe_reset(s->sqe);
+    adreno_sync_cache_flush_pending(s);
     adreno_update_irq(s);
     qemu_set_irq(s->busy_irq, s->busy);
     return 0;
@@ -1809,6 +1819,9 @@ static void adreno_init(Object *obj)
     object_property_add_uint64_ptr(obj, "unknown-writes", &s->unknown_writes,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "cache-events", &s->cache_events,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "cache-flush-pending",
+                                   &s->cache_flush_pending,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "context-rollovers",
                                    &s->context_rollovers, OBJ_PROP_FLAG_READ);

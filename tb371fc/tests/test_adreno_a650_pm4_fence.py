@@ -315,7 +315,7 @@ def run_case(qemu, test, out):
                                                 iteration != 0)
             seqno = SEQNO ^ (iteration * 0x55aa55aa)
             previous_store = 0xcafe6500 | iteration
-            flush_counter_before = regr(0x886)
+            flush_counter_before = prop("cache-flush-pending")
             # Same single-word prologue events as NativeAdrenoRing gen6.
             words = sum((packet7(0x46, [e]) for e in (0x31, 0x18, 0x19)), [])
             words += packet7(0x3d, [OUTPUTVA, 0, previous_store])
@@ -365,12 +365,14 @@ def run_case(qemu, test, out):
                 check("real-CB2-fault-address", fsr != 0 and far == fence,
                       {"fsr": hex(fsr), "far": hex(far)})
                 check("SQE-flush-counter-retained-after-DMA-fault",
-                      regr(0x886) == flush_counter_before,
-                      {"before": flush_counter_before, "after": regr(0x886)})
+                      prop("cache-flush-pending") == flush_counter_before + 1,
+                      {"before": flush_counter_before,
+                       "after": prop("cache-flush-pending")})
             if not expected_fault:
                 check("RPTR-and-shadow-are-not-fence",
                       regr(0x806) == write_pointer and data[0] == write_pointer)
-                check("SQE-flush-counter-retired", regr(0x886) == 0)
+                check("SQE-flush-counter-retired",
+                      prop("cache-flush-pending") == 0)
                 check("no-busy-work-remains", regr(0x210) == 0)
             check("masked-IRQ-line", bool(r.irq.get(0, False)) ==
                   (expected_fault or (expect_irq and
