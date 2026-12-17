@@ -45,6 +45,8 @@ PINNED_INPUTS = {
     "scripts/boot_smoke.py": "e8a0148414b8f0e3752f6df7050e9bc89b3b417b6f5f28b8dd0f32e5470c516d",
     "scripts/boot_verdict.py": "e0505903c5f52986a8650ffa38933db183501bca416e9876fac4560b08537cdf",
     "scripts/boot_verdict_actual_dt.py": "2e1a7d8d7e60abbede54385cba11ed1e50067b5f209ab119d15739e537b989ef",
+    "scripts/boot_qmp.py": "b0d95776470110fd682371d393ffda4e2996fb295b1d3c81b41c46980be7a54c",
+    "scripts/model_only.py": "3a4c50d6930712cf544900a7e0a7239d82030436a70c39d39308831d08bb1ecd",
     "scripts/build_arch_probe.sh": "70b27ae44f78e0f7d4479ae51d72de53fe7c191bfee0c6936ebda1b0612bbf2c",
 }
 

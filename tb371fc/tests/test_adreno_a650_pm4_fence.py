@@ -315,6 +315,7 @@ def run_case(qemu, test, out):
                                                 iteration != 0)
             seqno = SEQNO ^ (iteration * 0x55aa55aa)
             previous_store = 0xcafe6500 | iteration
+            flush_counter_before = regr(0x886)
             # Same single-word prologue events as NativeAdrenoRing gen6.
             words = sum((packet7(0x46, [e]) for e in (0x31, 0x18, 0x19)), [])
             words += packet7(0x3d, [OUTPUTVA, 0, previous_store])
@@ -363,6 +364,9 @@ def run_case(qemu, test, out):
                 far = struct.unpack("<Q", r.read(cb + 0x60, 8))[0]
                 check("real-CB2-fault-address", fsr != 0 and far == fence,
                       {"fsr": hex(fsr), "far": hex(far)})
+                check("SQE-flush-counter-retained-after-DMA-fault",
+                      regr(0x886) == flush_counter_before,
+                      {"before": flush_counter_before, "after": regr(0x886)})
             if not expected_fault:
                 check("RPTR-and-shadow-are-not-fence",
                       regr(0x806) == write_pointer and data[0] == write_pointer)
