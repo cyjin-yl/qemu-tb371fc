@@ -98,9 +98,10 @@ needed for the actual firmware/HFI result below.
 
 This fixture deliberately isolates the command path from secure bootstrap.
 It is not evidence that the full original SQE startup, Android graphics or
-the physical GPU has passed. The earlier model stopped the original SQE startup explicitly at
-unsupported SETSECURE mode 2. The following section describes the later
-startup implementation and its remaining limits.
+the physical GPU has passed. Separately, the original SQE startup executes
+its initialization instructions until the model's explicit unsupported
+behavior boundary. The current modeled SETSECURE and CP_CP2GMU_STATUS behavior
+is described below.
 
 ## Unmodified SQE startup without a zap shader (2026-12-10)
 
@@ -258,10 +259,6 @@ check. Raw firmware and process logs remain outside
 the public artifact paths; the bounded summary records both case identities
 and the actual ELF digest before and after execution.
 
-The separate [NativeMetal device consumer](adreno-a650-nativemetal-device.md)
-uses the fixed IR3 fixture through the real SQE, register, SMMU and SP paths.
-It does not turn either public-firmware timestamp boundary into a fence pass.
-
 ## Retired historical host GPU path
 
 **This path is disabled.** TB371FC now requires software hardware models and
@@ -270,6 +267,8 @@ prohibits graphics and all other hardware passthrough/host forwarding.
 execution. The following historical description/results are retained for
 provenance and are not current instructions or A650 acceptance. See
 [the execution contract](model-only.md).
+
+## Native IR3 on a physical host GPU
 
 The default `sp-backend=cpu` retains the native instruction interpreter.
 `sp-backend=vulkan` selects a bounded hybrid executor for compute: one

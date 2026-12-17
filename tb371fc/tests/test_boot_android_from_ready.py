@@ -34,6 +34,7 @@ FALSE_QUALIFICATIONS = (
 )
 RUNNER_NAMES = (
     "boot_android.py", "android_boot_inputs.py", "boot_qmp.py", "legacy_printk.py",
+    "model_only.py",
 )
 
 
@@ -562,7 +563,7 @@ class ReadyBootTests(unittest.TestCase):
                 self.assert_rejected_without_runner()
                 path.write_bytes(original)
 
-    def test_all_four_runner_dependency_hashes_are_enforced(self):
+    def test_all_five_runner_dependency_hashes_are_enforced(self):
         for name in RUNNER_NAMES:
             with self.subTest(dependency=name):
                 original = self.binding["runner_dependencies"][name]

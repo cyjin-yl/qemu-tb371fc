@@ -3,6 +3,7 @@
 """Check actual no-forwarding gates without using any host hardware."""
 import argparse
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -29,7 +30,21 @@ def launcher_checks():
         assert "-no-user-config" in good and "-nodefaults" in good
         validate_command(base + ["-qmp", "tcp:[::1]:4444,server=on"])
         validate_command(base + ["-global", "ps5169-reference.handoff-file=" + str(raw)])
+        validate_command(base + ["-global", "qcom-sm8250-ufs.rpmb-file=" +
+                                 str(root / "rpmb.bin")])
         validate_command(base + ["-global", "arm-smmuv2.aarch64-granules=7"])
+        comma_raw = root / "image,with-comma.raw"
+        comma_raw.write_bytes(bytes(512))
+        encoded_comma_raw = str(comma_raw).replace(",", ",,")
+        validate_command(base + ["-drive", f"file={encoded_comma_raw},format=raw,if=none"])
+
+        with tempfile.TemporaryDirectory(
+                prefix=f"tb371fc-policy-shm-{os.getpid()}-", dir="/dev/shm") as shm_directory:
+            shm_root = Path(shm_directory)
+            shm_raw = shm_root / "image.raw"
+            shm_raw.write_bytes(bytes(512))
+            validate_command(base + ["-kernel", str(shm_raw)])
+            validate_command(base + ["-qmp", f"unix:{shm_root}/qmp,server=on"])
 
         def reject(extra, command=base):
             try:

@@ -26,8 +26,10 @@ class ActualDtFixtureInputTests(unittest.TestCase):
             "e8a0148414b8f0e3752f6df7050e9bc89b3b417b6f5f28b8dd0f32e5470c516d",
         )
 
-    def test_unapproved_observer_change_is_rejected(self):
-        for relative in ("scripts/boot_smoke_gdb.py", "scripts/boot_smoke.py"):
+    def test_unapproved_fixture_dependency_change_is_rejected(self):
+        for relative in (
+                "scripts/boot_smoke_gdb.py", "scripts/boot_smoke.py",
+                "scripts/boot_qmp.py", "scripts/model_only.py"):
             with self.subTest(relative=relative), tempfile.TemporaryDirectory(
                     prefix="tb371fc-fixture-inputs-") as directory:
                 root = Path(directory)
