@@ -141,8 +141,27 @@ def main():
                   all(n["device_type"] and n["psci"] and
                       n["path"].startswith("/cpus/cpu@") and n["path"].count("/") == 2 and
                       "cortex-m3" not in n["compatible"] for n in cpu_nodes), cpu_nodes)
+            tlmm = "/soc/pinctrl@f100000"
+            reservation = "gpio-reserved-ranges"
+            generated_tlmm = guestnodes.get(tlmm, {})
+            observed_reserved = generated_tlmm.get(reservation)
+            if not a.dtb:
+                phandle = generated_tlmm.get("phandle", b"")
+                gpio_range = generated_tlmm.get("gpio-ranges")
+                check("generated-tlmm-reserves-only-gpio-28-to-31",
+                      observed_reserved == struct.pack(">II", 28, 4) and
+                      len(phandle) == 4 and phandle != bytes(4) and
+                      gpio_range == phandle + struct.pack(">III", 0, 0, 181),
+                      {"reservation_hex": (observed_reserved or b"").hex(),
+                       "gpio_range_hex": (gpio_range or b"").hex()})
             if a.dtb:
                 supplied = parse_dtb(a.dtb.read_bytes())
+                supplied_tlmm = supplied.get(tlmm, {})
+                check("supplied-tlmm-reservation-preserved",
+                      (tlmm in guestnodes) == (tlmm in supplied) and
+                      observed_reserved == supplied_tlmm.get(reservation),
+                      {"present": tlmm in guestnodes,
+                       "reservation_hex": (observed_reserved or b"").hex()})
                 memory_nodes = [
                     name for name, props in supplied.items()
                     if name.count("/") == 1 and

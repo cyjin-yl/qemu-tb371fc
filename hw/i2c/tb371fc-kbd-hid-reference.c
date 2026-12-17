@@ -585,8 +585,18 @@ static void kbd_hid_set_inject_report(Object *obj, const char *value,
     uint8_t bytes[8];
     unsigned i;
 
-    if (!s->mcu_ready) {
+    if (!s->mcu_ready || s->power_state != KBD_HID_POWER_ON) {
         error_setg(errp, "keyboard cover is detached or held in reset/sleep");
+        return;
+    }
+    /*
+     * A single report slot backs the input register. Do not lose a key
+     * transition or let a read of an older snapshot consume a new report.
+     * The producer may retry after STOP and consumption of the pending data.
+     */
+    if (s->input_report_pending || s->reset_sentinel_pending ||
+        (s->phase == KBD_PHASE_RECV && s->rx_consumes_input)) {
+        error_setg(errp, "keyboard cover input is busy");
         return;
     }
     if (strlen(value) != 16) {
