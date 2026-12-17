@@ -170,6 +170,10 @@ def run_case(qemu, test, out):
     finally:
         if r is not None:
             r.close()
+            result["qemu_exit_status"] = r.p.returncode
+            if r.p.returncode != 0:
+                result["passed"] = False
+                result.setdefault("error", "QEMU did not exit cleanly")
         (out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps({"case": test["name"], "passed": result["passed"],
                           "error": result.get("error")}), flush=True)

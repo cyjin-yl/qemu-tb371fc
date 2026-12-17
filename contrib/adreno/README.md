@@ -1,5 +1,11 @@
 # Native A650 compute on a physical Vulkan device
 
+**Retired historical material.** Host graphics and all other hardware
+forwarding are prohibited for TB371FC. A650 now rejects the backend/socket
+properties below before connecting, and the old diagnostic refuses execution.
+Do not build, deploy or activate this historical helper as an emulation path.
+See [the current execution contract](../../tb371fc/docs/model-only.md).
+
 The default `sp-backend=cpu` retains the native IR3 interpreter. The explicit
 `vulkan` choice translates supported 32-bit integer compute ALU prefixes to
 SPIR-V and executes them on a selected physical GPU. It does not substitute a

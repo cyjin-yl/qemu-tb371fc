@@ -498,6 +498,136 @@ static void budget_and_barrier_faults(void)
     passed++;
 }
 
+static void single_wave_scalar_dispatch(void)
+{
+    Fixture *f = fixture();
+    const uint32_t local[] = { 64, 1, 1 }, groups[] = { 2, 1, 1 };
+    const uint64_t code[] = { UINT64_C(0x46d000c0200600c0), END };
+    shape(f, local, groups, 1);
+    wr(f, ADRENO_SP_HLSQ_CS_CNTL0, 0x00fcfcc0);
+    program(f, code, 2);
+    AdrenoSPResult r;
+    CHECK(dispatch(f, &r) == ADRENO_SP_COMPLETE);
+    CHECK(r.groups_completed == 2 && r.invocations_completed == 128);
+    CHECK(r.scalar_instructions == 2 && r.instructions == 256);
+    CHECK(f->group[0].shared[0] == 0 && f->group[1].shared[0] == 64);
+    CHECK(!r.global_stores && !r.local_stores);
+    destroy(f);
+    passed++;
+}
+
+static void scalar_scope_and_budget_faults(void)
+{
+    const uint64_t code[] = { UINT64_C(0x46d000c0200600c0), END };
+    const uint32_t one[] = { 1, 1, 1 };
+    AdrenoSPResult r;
+    for (unsigned mode = 0; mode < 3; mode++) {
+        Fixture *f = fixture();
+        const uint32_t local[] = { mode == 0 ? 65 : 64, 1, 1 };
+        shape(f, local, one, 1);
+        program(f, code, 2);
+        if (mode == 1) {
+            wr(f, ADRENO_SP_CS_CTRL0, 0x80101000); /* THREAD128. */
+            wr(f, ADRENO_SP_HLSQ_CS_CNTL1, 0x2fc);
+        } else if (mode == 2) {
+            wr(f, ADRENO_SP_HLSQ_CS_CNTL1, 0x4fc); /* Scalar-thread mode. */
+        }
+        CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 0);
+        CHECK(!r.instructions && !r.scalar_instructions && !r.groups_completed);
+        CHECK(f->group[0].shared[0] == 0xa5a5a5a5 && !f->completed);
+        destroy(f);
+    }
+
+    Fixture *f = fixture();
+    const uint32_t four[] = { 4, 1, 1 };
+    shape(f, four, one, 1);
+    program(f, code, 2);
+    AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+    limits.instruction_budget = 3;
+    CHECK(adreno_sp_compute_dispatch(&ops, f, &limits, &r) == ADRENO_SP_RESOURCE_LIMIT);
+    CHECK(r.ir3_status == ADRENO_IR3_BUDGET && !r.instructions);
+    CHECK(!r.scalar_instructions && f->group[0].shared[0] == 0xa5a5a5a5);
+    destroy(f);
+
+    f = fixture();
+    const uint32_t two[] = { 2, 1, 1 };
+    const uint64_t divergent[] = {
+        UINT64_C(0x429400f820000000), /* cmps.u.eq p0.x,r0.x,0 */
+        UINT64_C(0x0080000000000002), /* br p0.x,+2 */
+        UINT64_C(0x46d000c0200600c0),
+        END,
+    };
+    shape(f, two, one, 1);
+    program(f, divergent, 4);
+    CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 2);
+    CHECK(!r.scalar_instructions && !r.groups_completed && !f->completed);
+    CHECK(f->group[0].shared[0] == 0xa5a5a5a5);
+    destroy(f);
+    passed++;
+}
+
+static void register_footprint_dispatch(void)
+{
+    const uint32_t one[] = { 1, 1, 1 };
+    const uint64_t half_code[] = { UINT64_C(0x205100050000ffff), END };
+    /* mov.s16s16 hr1.y,-1: fits one merged full vec4, needs two split half vec4. */
+    const uint32_t controls[] = { 0x800000fe, 0x82, 0x84 };
+    AdrenoSPResult r;
+    for (unsigned mode = 0; mode < 3; mode++) {
+        Fixture *f = fixture();
+        shape(f, one, one, 1);
+        wr(f, ADRENO_SP_CS_CTRL0, controls[mode]);
+        program(f, half_code, 2);
+        AdrenoSPStatus result = dispatch(f, &r);
+        const AdrenoIR3State *s = &f->group[0].fibers[0];
+        CHECK(s->full_reg_count == 4);
+        if (mode == 1) {
+            CHECK(result == ADRENO_SP_IR3_FAULT && r.ir3_status == ADRENO_IR3_BAD_REGISTER);
+            CHECK(s->half_reg_count == 4 && s->h[5] == 0xa1b2);
+            CHECK(!r.instructions && !f->completed);
+        } else {
+            CHECK(result == ADRENO_SP_COMPLETE && s->half_reg_count == 8);
+            if (mode == 0) {
+                CHECK(s->r[2] == 0xffff0000 && s->h[5] == 0xa1b2);
+            } else {
+                CHECK(s->h[5] == 0xffff && s->r[2] == 0);
+            }
+        }
+        destroy(f);
+    }
+
+    Fixture *f = fixture();
+    const uint64_t outside[] = { UINT64_C(0x200cc004000000d4), END };
+    shape(f, one, one, 1);
+    wr(f, ADRENO_SP_CS_CTRL0, 0x80000080);
+    program(f, outside, 2); /* r1.x is outside one full vec4. */
+    CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_BAD_REGISTER && !r.instructions);
+    CHECK(f->group[0].fibers[0].r[4] == 0x1234f00d && !f->completed);
+    destroy(f);
+
+    const uint32_t bad_ctrl[] = { 0x80000000, 0x80000080, 0x80000080,
+                                  0x80001880, 0x000000e2 };
+    for (unsigned mode = 0; mode < 5; mode++) {
+        f = fixture();
+        shape(f, one, one, 1);
+        wr(f, ADRENO_SP_CS_CTRL0, bad_ctrl[mode]);
+        if (mode == 1) {
+            wr(f, ADRENO_SP_HLSQ_CS_CNTL0, 0x03fcfcfc); /* xyz at r0.w exceeds footprint. */
+        } else if (mode == 2) {
+            wr(f, ADRENO_SP_HLSQ_CS_CNTL0, 0xfcfcfcfc);
+            wr(f, ADRENO_SP_HLSQ_CS_CNTL1, 4); /* Linear ID outside r0. */
+        }
+        CHECK(dispatch(f, &r) == (mode < 3 ? ADRENO_SP_BAD_CONFIG :
+                                            ADRENO_SP_UNSUPPORTED_CONFIG));
+        CHECK(!f->reads && !f->acquires && !r.instructions);
+        destroy(f);
+    }
+    passed++;
+}
+
 static void original_zap(const char *path)
 {
     Fixture *f = fixture();
@@ -559,6 +689,9 @@ int main(int argc, char **argv)
     global_memory_dispatch();
     global_dma_faults();
     budget_and_barrier_faults();
+    single_wave_scalar_dispatch();
+    scalar_scope_and_budget_faults();
+    register_footprint_dispatch();
     if (argc == 2) {
         original_zap(argv[1]);
     }

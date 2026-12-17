@@ -15,6 +15,7 @@ import traceback
 
 from boot_smoke import cpio_entry, sha256
 from validate_machine import QMP, ValidationError
+from model_only import validate_command
 
 
 DISK_BYTES = 64 * 1024 * 1024
@@ -115,6 +116,7 @@ class Guest:
         self.receipt = {"command": self.command, "qmp": self.transcript}
 
     def start(self):
+        validate_command(self.command)
         self.log = self.serial.open("wb")
         self.process = subprocess.Popen(self.command, stdin=subprocess.PIPE,
                                         stdout=self.log, stderr=subprocess.STDOUT)

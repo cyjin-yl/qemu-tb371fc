@@ -1836,14 +1836,12 @@ class PrngPlanTests(unittest.TestCase):
             case = matches[0]
             self.assertIs(case, cases[-2])
             self.assertEqual(cases[-3].name, "dsu-pmu-cycle-only")
-            self.assertEqual((case.expected_count, case.timeout), (11, 240))
+            self.assertEqual((case.expected_count, case.timeout), (1, 30))
             self.assertEqual(case.expected_lengths,
-                             {"processes": 9, "migrations": 3, "rejected_migrations": 2,
-                              "access_rejections": 24})
-            self.assertTrue(case.expected_values["real_host_backend_observed"])
+                             {"processes": 1})
+            self.assertFalse(case.expected_values["real_host_backend_observed"])
             for field in ("guest_cpu_executed", "original_android_executed",
-                          "physical_rng_verified", "entropy_quality_verified",
-                          "migration_payloads_modified"):
+                          "physical_rng_verified", "entropy_quality_verified"):
                 self.assertFalse(case.expected_values[field])
 
 

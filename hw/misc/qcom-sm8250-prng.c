@@ -280,39 +280,13 @@ static void prng_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250PrngState *s = QCOM_SM8250_PRNG(dev);
 
-    if (!s->enabled) {
-        s->profile_id = 0;
-        s->ready = true;
+    if (s->enabled) {
+        error_setg(errp, "virtual PRNG host-entropy substitution is disabled; "
+                   "the physical PRNG behavior is not implemented");
         return;
     }
-    if (!s->rng) {
-        Object *backend;
-
-        if (!object_class_by_name(TYPE_RNG_RANDOM)) {
-            error_setg(errp, "virtual PRNG requires the rng-random backend");
-            return;
-        }
-        backend = object_new(TYPE_RNG_RANDOM);
-        object_property_set_str(backend, "filename", "/dev/urandom",
-                                &error_abort);
-        if (!user_creatable_complete(USER_CREATABLE(backend), errp)) {
-            object_unref(backend);
-            return;
-        }
-        object_property_add_child(OBJECT(dev), "default-backend", backend);
-        object_unref(backend);
-        object_property_set_link(OBJECT(dev), "rng", backend, &error_abort);
-        s->profile_id = PRNG_PROFILE_HOST;
-    } else {
-        s->profile_id = PRNG_PROFILE_EXTERNAL;
-    }
-    if (!object_property_get_bool(OBJECT(s->rng), "opened", &error_abort) ||
-        !RNG_BACKEND_GET_CLASS(s->rng)->request_entropy) {
-        error_setg(errp, "virtual PRNG needs an opened entropy backend");
-        return;
-    }
+    s->profile_id = 0;
     s->ready = true;
-    prng_request(s);
 }
 
 static void prng_unrealize(DeviceState *dev)

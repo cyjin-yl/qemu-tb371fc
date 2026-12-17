@@ -24,6 +24,7 @@ from boot_smoke import cpio_entry, sha256
 from boot_qmp import QMP, connect, has_guest_shutdown
 from boot_verdict import CHECKS, validate_counter_probe
 from validate_machine import inspect_tb371fc_cpus
+from model_only import validate_command
 
 MAGIC = 0x3153455243464254
 RECORD_SIZE = 3120
@@ -275,6 +276,7 @@ def main():
             command.extend(["-dtb", str(args.dtb.resolve())])
             report["dtb_sha256"] = sha256(args.dtb)
         report["command"] = command
+        validate_command(command)
         serial = (out / "serial.log").open("wb")
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
                                    stdout=serial, stderr=subprocess.STDOUT)

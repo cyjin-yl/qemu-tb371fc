@@ -22,6 +22,7 @@ import tempfile
 import time
 
 from board_profile import normalize
+from model_only import validate_command
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -458,6 +459,7 @@ def runtime_capture(qemu: Path, fdtget: str, timeout: float, dtb_output: Path | 
                    '-S', '-display', 'none', '-serial', 'null', '-monitor', 'none',
                    '-qmp', f'unix:{socket_path},server=on,wait=off']
         qmp = None
+        validate_command(command)
         with (directory / 'stderr.log').open('wb') as log:
             process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log)
             try:

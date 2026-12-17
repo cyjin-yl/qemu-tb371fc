@@ -12,6 +12,7 @@ import subprocess
 import time
 from legacy_printk import capture_kernel_log
 from observe_aop import capture_aop_peer, initial_observation, reference_profile_selected
+from model_only import validate_command
 
 def sha256(path):
     h=hashlib.sha256()
@@ -123,6 +124,7 @@ def main():
                     return message["return"]
         raise TimeoutError("QMP command: "+name)
     with (out/"serial.log").open("wb") as serial:
+        validate_command(cmd)
         proc=subprocess.Popen(cmd,stdout=serial,stderr=subprocess.STDOUT)
         try:
             deadline=start+5

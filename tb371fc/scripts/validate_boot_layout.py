@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 from inventory_dtb import decode_reg, integer, parse_dtb, u32s
 from validate_machine import QMP, ValidationError, inspect_tb371fc_cpus
+from model_only import validate_command
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -96,6 +97,7 @@ def main():
     def check(name, passed, observed):
         result["checks"].append({"name": name, "passed": bool(passed), "observed": observed})
     try:
+        validate_command(command)
         with (a.work_dir/"qemu.log").open("wb") as log:
             process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
                                        stdout=subprocess.DEVNULL, stderr=log)

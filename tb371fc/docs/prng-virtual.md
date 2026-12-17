@@ -1,5 +1,11 @@
 # Explicit virtual PRNG for TB371FC
 
+**Retired historical material.** Enabling `prng-virtual` is now rejected
+before opening an entropy backend. Host entropy is not an implementation of
+the board's PRNG behavior. The current CI case checks this refusal; the
+former behavior and observations below are retained only as history. See
+[the current execution contract](model-only.md).
+
 The `prng-virtual=on` machine option provides a host-entropy data path for the
 preserved `/soc/qrng@793000` node. It is **off by default**. This is a virtual
 device contract, not a Qualcomm silicon RNG, a firmware boot, or a measurement

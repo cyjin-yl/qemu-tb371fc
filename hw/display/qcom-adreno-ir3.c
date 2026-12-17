@@ -197,6 +197,13 @@ void adreno_ir3_set_cat5_bindless(AdrenoIR3State *s, bool enabled)
     }
 }
 
+void adreno_ir3_set_scalar_alu(AdrenoIR3State *s, bool enabled)
+{
+    if (s) {
+        s->enable_scalar_alu = enabled;
+    }
+}
+
 bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
                                    unsigned half_vec4)
 {
@@ -704,7 +711,8 @@ static AdrenoIR3Status float_result(float result, bool half, uint32_t *bits)
     return ADRENO_IR3_RUNNING;
 }
 
-static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
+static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
+                            uint32_t *scalar_destination)
 {
     unsigned op = field(word, 53, 6), repeat = field(word, 40, 2);
     bool half = !field(word, 52, 1), dst_half = half ^ field(word, 46, 1);
@@ -865,9 +873,101 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
             result &= width_mask(dst_half);
         }
         unsigned dst = field(word, 32, 8) + i;
-        if (!adreno_ir3_reg_write(s, dst, dst_half, result)) {
+        if (scalar_destination) {
+            /* Only release_scalar() supplies this staged, validated bank. */
+            scalar_destination[dst - ADRENO_IR3_SHARED_BASE] = result;
+        } else if (!adreno_ir3_reg_write(s, dst, dst_half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
+static bool shared_destination(uint64_t word)
+{
+    unsigned dst = field(word, 32, 8);
+    return word >> 61 == 2 && dst >= ADRENO_IR3_SHARED_BASE &&
+           dst < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS;
+}
+
+static bool scalar_source(uint16_t encoded, unsigned increment)
+{
+    switch ((encoded >> 11) & 7) {
+    case 0: {
+        unsigned reg = encoded & 0x7ff;
+        return reg >= ADRENO_IR3_SHARED_BASE &&
+               reg + increment < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS;
+    }
+    case 2:
+    case 6: /* Constant validity and range are checked by multisrc(). */
+    case 4: /* Signed immediate. */
+        return true;
+    default: /* No per-lane GPR, address, predicate or relative source. */
+        return false;
+    }
+}
+
+AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
+    uint32_t *shared_registers, size_t shared_dwords)
+{
+    if (!fibers || !count || count > 64 || !shared_registers ||
+        shared_dwords > ADRENO_IR3_SHARED_DWORDS) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    const AdrenoIR3State *first = &fibers[0];
+    uint64_t word = first->scalar_instruction;
+    unsigned op = field(word, 53, 6), repeat = field(word, 40, 2);
+    unsigned dst = field(word, 32, 8);
+    if (!shared_destination(word) || !field(word, 52, 1) ||
+        field(word, 46, 1) || op < 16 || op == 57 ||
+        dst - ADRENO_IR3_SHARED_BASE + repeat >= shared_dwords) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    for (unsigned i = 0; i <= repeat; i++) {
+        if (!scalar_source(word, field(word, 43, 1) ? i : 0) ||
+            (!cat2_unary(op) &&
+             !scalar_source(word >> 16, field(word, 51, 1) ? i : 0))) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+    }
+    for (size_t i = 0; i < count; i++) {
+        const AdrenoIR3State *s = &fibers[i];
+        if (!s->enable_scalar_alu || s->status != ADRENO_IR3_WAIT_SCALAR ||
+            s->workgroup != fibers || s->workgroup_fibers != count ||
+            s->pc != first->pc || s->scalar_instruction != word ||
+            s->shared_registers != shared_registers ||
+            s->shared_register_dwords != shared_dwords ||
+            s->constants != first->constants ||
+            s->constant_dwords != first->constant_dwords ||
+            s->constant_valid != first->constant_valid ||
+            s->barrier_generation != first->barrier_generation ||
+            s->pc == UINT64_MAX || s->executed == UINT64_MAX) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+    }
+    if (fegetround() != FE_TONEAREST) {
+        return ADRENO_IR3_NUMERIC_RANGE;
+    }
+    /*
+     * A650 has the scalar ALU (Mesa freedreno_devices.py a6xx_gen3).
+     * ir3.c:is_scalar_alu/ir3_validate.c require uniform scalar sources.
+     * One wave owns one bank. Stage the complete issue so a failed repeat
+     * cannot leak a prefix, or advance some lanes but leave others behind.
+     */
+    uint32_t staged[ADRENO_IR3_SHARED_DWORDS];
+    memcpy(staged, shared_registers, shared_dwords * sizeof(*staged));
+    AdrenoIR3State next = *first;
+    next.shared_registers = staged;
+    AdrenoIR3Status status = cat2(&next, word, staged);
+    if (status != ADRENO_IR3_RUNNING) {
+        return status;
+    }
+    memcpy(shared_registers, staged, shared_dwords * sizeof(*staged));
+    for (size_t i = 0; i < count; i++) {
+        fibers[i].pc++;
+        fibers[i].executed++;
+        fibers[i].status = ADRENO_IR3_RUNNING;
+        fibers[i].scalar_instruction = 0;
     }
     return ADRENO_IR3_RUNNING;
 }
@@ -1162,6 +1262,85 @@ static AdrenoIR3Status cat6_global(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+static AdrenoIR3Status cat6_ibo_store(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned base_slot = field(word, 1, 3);
+    unsigned count = field(word, 12, 2) + 1;
+    unsigned coordinate_reg = field(word, 24, 8);
+    unsigned data_reg = field(word, 32, 8);
+    unsigned descriptor = field(word, 41, 8);
+    uint32_t coordinate;
+    uint8_t data[16];
+
+    /*
+     * Mesa ir3-cat6.xml: the A6xx IBO opcode is bits 14..19, not the
+     * old LDG/STG bits 54..58. A650 has no SSBO immediate-offset form.
+     * Scope: STIB.B.untyped.1d.u32.{1..4}.imm, bindless bases 0..4.
+     */
+    if (field(word, 0, 1) || field(word, 4, 4) || !field(word, 8, 1) ||
+        field(word, 9, 3) || field(word, 14, 6) != 0x1d ||
+        field(word, 20, 4) != 6 || field(word, 40, 1) ||
+        field(word, 49, 3) != U32 || field(word, 52, 2) != 2 ||
+        field(word, 54, 5) || base_slot >= 5) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (!memory_source(s, coordinate_reg, false, &coordinate)) {
+        return ADRENO_IR3_BAD_REGISTER;
+    }
+    for (unsigned i = 0; i < count; i++) {
+        uint32_t value;
+        if (!memory_source(s, data_reg + i, false, &value)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+        for (unsigned j = 0; j < 4; j++) {
+            data[i * 4 + j] = value >> (j * 8);
+        }
+    }
+    s->global_fault_address = 0;
+    s->global_fault_bytes_completed = 0;
+    s->global_fault_write = false;
+    if (!s->ibo_ops || !s->ibo_ops->resolve_store) {
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    /* ir3_a6xx.c store_ssbo offsets are shifted by log2(bit_size / 8). */
+    size_t bytes = count * 4;
+    AdrenoIR3Status status = s->ibo_ops->resolve_store(s->ibo_opaque,
+        base_slot, descriptor, (uint64_t)coordinate * 4, bytes,
+        &s->global_fault_address, &s->global_fault_write);
+    if (status != ADRENO_IR3_RUNNING) {
+        if (status == ADRENO_IR3_END || status == ADRENO_IR3_WAIT_BARRIER ||
+            status == ADRENO_IR3_WAIT_SCALAR) {
+            /* A descriptor callback cannot end or suspend a guest shader. */
+            return ADRENO_IR3_BACKEND_FAULT;
+        }
+        return status;
+    }
+    uint64_t va = s->global_fault_address;
+    s->global_fault_write = true;
+    if (bytes - 1 > UINT64_MAX - va) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    if (!s->global_ops || !s->global_ops->write) {
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    size_t completed = 0;
+    bool ok = s->global_ops->write(s->global_opaque, va, data, bytes, &completed);
+    if (completed > bytes) {
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    s->global_bytes_written += completed;
+    if (!ok || completed != bytes) {
+        s->global_fault_bytes_completed = completed;
+        s->global_fault_address = completed < bytes ? va + completed : va;
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    s->global_store_instructions++;
+    s->global_fault_address = 0;
+    s->global_fault_bytes_completed = 0;
+    s->global_fault_write = false;
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
 {
     unsigned op = field(word, 54, 5), type = field(word, 49, 3);
@@ -1170,6 +1349,9 @@ static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
     int64_t offset = signed_value((field(word, 9, 5) << 8) |
                                   field(word, 32, 8), 13);
 
+    if (field(word, 53, 1) && field(word, 14, 6) == 0x1d) {
+        return cat6_ibo_store(s, word);
+    }
     if (op == 0 || op == 3) {
         return cat6_global(s, word);
     }
@@ -1512,7 +1694,20 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         switch (category) {
         case 0: status = cat0(&next, instruction, instruction_count); break;
         case 1: status = cat1(&next, instruction); break;
-        case 2: status = cat2(&next, instruction); break;
+        case 2:
+            if (shared_destination(instruction)) {
+                if (!s->enable_scalar_alu) {
+                    status = ADRENO_IR3_UNSUPPORTED;
+                } else {
+                    /* No lane advances or writes a shared bank on arrival. */
+                    s->scalar_instruction = instruction;
+                    s->status = ADRENO_IR3_WAIT_SCALAR;
+                    return s->status;
+                }
+            } else {
+                status = cat2(&next, instruction, NULL);
+            }
+            break;
         case 3: status = cat3(&next, instruction); break;
         case 4: status = cat4(&next, instruction); break;
         case 5: status = cat5(&next, instruction); break;
@@ -1576,6 +1771,7 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status)
         "running", "end", "unsupported", "bad-encoding", "bad-register",
         "bad-constant", "bad-branch", "numeric-range", "instruction-budget",
         "bad-memory", "wait-barrier", "global-memory-fault", "backend-fault",
+        "wait-scalar",
     };
     return (unsigned)status < sizeof(names) / sizeof(names[0]) ?
            names[status] : "invalid-status";

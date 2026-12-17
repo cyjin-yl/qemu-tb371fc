@@ -47,6 +47,9 @@ void qcom_adreno_sqe_reset(QcomAdrenoSqe *s);
 void qcom_adreno_sqe_start(QcomAdrenoSqe *s, uint64_t instruction_base);
 void qcom_adreno_sqe_halt(QcomAdrenoSqe *s);
 QcomAdrenoSqeResult qcom_adreno_sqe_run(QcomAdrenoSqe *s, uint32_t budget);
+/* Device event retirement, after its memory side effects have succeeded. */
+uint32_t qcom_adreno_sqe_cache_flush_pending(const QcomAdrenoSqe *s);
+int qcom_adreno_sqe_cache_flush_complete(QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_pc(const QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_instruction(const QcomAdrenoSqe *s);
 uint64_t qcom_adreno_sqe_steps(const QcomAdrenoSqe *s);

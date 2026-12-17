@@ -133,6 +133,12 @@ class AndroidRunnerTests(unittest.TestCase):
                                machine="tb371fc,rpmh-profile=off",
                                global_properties=["qcom-camera-gdsc.enabled-reference=on"])
 
+    def mock_overlays(self, plan):
+        # Fake Popen uses regular stand-ins; keep the real launch guard active.
+        for item in plan["overlays"]:
+            Path(item["path"]).write_bytes(b"mock overlay for fake Popen")
+        return []
+
     def test_exact_original_boot_inputs_and_arguments_are_preserved(self):
         plan = self.plan()
         cmd = plan["command"]
@@ -353,6 +359,7 @@ class AndroidRunnerTests(unittest.TestCase):
     def test_bounded_observation_pauses_before_printk_and_quits_cleanly(self):
         self.add_lun(0)
         plan, process, clock = self.plan(), Process(), Clock()
+        self.mock_overlays(plan)
         monitor = Monitor(process, clock, plan["overlays"])
         capture_count = []
 
@@ -446,7 +453,7 @@ class AndroidRunnerTests(unittest.TestCase):
         if early_stop:
             argv.append("--stop-on-kernel-failure")
         with (patch("android_boot_inputs.load_prepared_manifest", return_value=self.manifest),
-              patch.object(boot, "prepare_overlays", return_value=[]) as overlays,
+              patch.object(boot, "prepare_overlays", side_effect=self.mock_overlays) as overlays,
               patch.object(boot, "observe", side_effect=run_observation),
               patch.object(boot, "verify_preserved", wraps=boot.verify_preserved) as preserved,
               patch("builtins.print")):
@@ -590,6 +597,7 @@ class AndroidRunnerTests(unittest.TestCase):
     def test_writable_factory_node_is_rejected_before_guest_runs(self):
         self.add_lun(0)
         plan, process, clock = self.plan(), Process(), Clock()
+        self.mock_overlays(plan)
         monitor = Monitor(process, clock, plan["overlays"], readonly=False)
         observed = boot.observe(plan, seconds=1, max_log_bytes=4096,
                     popen=lambda *a, **k: process,
@@ -780,7 +788,8 @@ class QMPShutdownTests(unittest.TestCase):
         worker.start()
         try:
             with tempfile.TemporaryDirectory(prefix="qmp-shutdown-test-") as directory:
-                plan = {"out": directory, "command": ["synthetic-qmp-peer"],
+                plan = {"out": directory,
+                        "command": ["synthetic-qmp-peer", "-M", "tb371fc", "-accel", "tcg"],
                         "qmp_socket": "unused", "overlays": [{"lun": 0}]}
                 report = boot.observe(plan, seconds=.01, max_log_bytes=4096,
                                       popen=lambda *a, **k: process,

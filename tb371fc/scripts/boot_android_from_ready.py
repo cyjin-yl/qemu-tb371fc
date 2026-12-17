@@ -37,7 +37,10 @@ SCHEMA = "tb371fc-full-lun-boot-binding-v1"
 MAPPED_SCHEMA = "tb371fc-full-lun-boot-binding-v2"
 RESULT_SCHEMA = "tb371fc-full-lun-boot-result-v1"
 MAX_JSON = 16 * 1024 * 1024
-DEPENDENCIES = ("boot_qmp.py", "legacy_printk.py", "android_boot_inputs.py", "boot_android.py")
+DEPENDENCIES = (
+    "boot_qmp.py", "legacy_printk.py", "android_boot_inputs.py",
+    "model_only.py", "boot_android.py",
+)
 CORE = ("kernel", "initrd", "dtb", "bootargs")
 FALSE_FLAGS = ("snapshot_consistent", "source_immutable_claim_verified",
                "pristine_factory_images", "restore_tested", "android_boot_tested")
@@ -780,7 +783,7 @@ def validate(binding, ready_path, tracked, out):
     require(str(ready_path) == binding["ready"]["path"], "CLI ready path differs from binding")
     ready = tracked.file(binding["ready"], json_file=True)
     hashes = binding.get("runner_dependencies")
-    require(type(hashes) is dict and set(hashes) == set(DEPENDENCIES), "bind all four runner dependencies")
+    require(type(hashes) is dict and set(hashes) == set(DEPENDENCIES), "bind all five runner dependencies")
     for filename in DEPENDENCIES:
         tracked.file({"path": str(Path(__file__).resolve().parent / filename), "sha256": hashes[filename]})
     prepared = tracked.file(binding["prepared_manifest"], json_file=True)

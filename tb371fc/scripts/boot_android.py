@@ -26,6 +26,7 @@ import time
 
 from boot_qmp import QMP, connect
 from legacy_printk import capture_kernel_log
+from model_only import validate_command
 
 MAX_QMP_MESSAGES = 32768
 MAX_QMP_BUFFER = 1024 * 1024
@@ -458,6 +459,7 @@ def observe(plan, *, seconds, max_log_bytes, symbols=None, snapshot_interval=15,
               "qmp_events": [], "base_files_opened_read_only": False}
     start = clock()
     try:
+        validate_command(plan["command"])
         with (out / "serial.log").open("xb") as serial, (out / "stderr.log").open("xb") as stderr:
             os.chmod(out / "serial.log", 0o600)
             os.chmod(out / "stderr.log", 0o600)

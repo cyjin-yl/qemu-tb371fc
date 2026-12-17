@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Exercise the explicit virtual PRNG with real and finite entropy backends.
+"""Reject the retired host-entropy PRNG substitute before opening a backend.
+
+The old fixture remains below as history; main now tests only refusal.
 
 Ordinary QTest only: no guest CPU execution, original Android, physical MMIO,
 forged migration payloads, or entropy-quality claim.
@@ -247,7 +249,7 @@ def pending_cancellation(args, out, report):
             pipe_root.rmdir()
 
 
-def main():
+def historical_main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--qemu', required=True)
     parser.add_argument('--out', required=True, type=Path)
@@ -451,6 +453,34 @@ def main():
         put_json(out / 'result.json', report)
     print(json.dumps(dict(passed=report['passed'], checks=len(report['checks']),
                           report=str(out / 'result.json'))))
+    return 0 if report['passed'] else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--qemu', required=True)
+    parser.add_argument('--out', required=True, type=Path)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=False)
+    command = [str(Path(args.qemu).resolve()), '-M', 'tb371fc,prng-virtual=on',
+               '-accel', 'tcg', '-display', 'none', '-monitor', 'none',
+               '-serial', 'null', '-S', '-no-user-config', '-nodefaults']
+    report = dict(schema='tb371fc-prng-virtual-rejected-v1', passed=False,
+                  checks=[], processes=[], real_host_backend_observed=False,
+                  guest_cpu_executed=False, original_android_executed=False,
+                  physical_rng_verified=False, entropy_quality_verified=False)
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        report['processes'].append(dict(command=command, returncode=result.returncode,
+                                        stdout=result.stdout, stderr=result.stderr))
+        passed = (result.returncode != 0 and
+                  'prng-virtual host-entropy substitution is disabled' in result.stderr)
+        report['checks'].append(dict(name='host-entropy-refused-before-backend', passed=passed))
+        report['passed'] = passed
+    except Exception as error:
+        report['error'] = repr(error)
+    put_json(args.out / 'result.json', report)
+    print(json.dumps(report))
     return 0 if report['passed'] else 1
 
 

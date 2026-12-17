@@ -100,8 +100,8 @@ needed for the actual firmware/HFI result below.
 This fixture deliberately isolates the command path from secure bootstrap.
 It is not evidence that the full original SQE startup, Android graphics or
 the physical GPU has passed. Separately, the original SQE startup executes
-its initialization instructions and stops explicitly at unsupported
-SETSECURE mode 2.
+its initialization instructions and reports unsupported behavior explicitly.
+The current modeled SETSECURE and CP_CP2GMU_STATUS behavior is described below.
 
 ## Unmodified SQE startup without a zap shader (2026-12-10)
 
@@ -238,6 +238,15 @@ Both cases run with one command, which writes `driver/` and `rust/` under
 python3 tb371fc/tests/native-adreno/generate_a650_pm4_fixture.py \
   --unixnu /path/to/UniXNU-tb371fc --check
 ```
+
+## Retired historical host GPU path
+
+**This path is disabled.** TB371FC now requires software hardware models and
+prohibits graphics and all other hardware passthrough or host forwarding.
+`sp-backend=vulkan`, any `vulkan-socket`, and the diagnostic below refuse
+execution. The following historical description and results are retained for
+provenance and are not current instructions or A650 acceptance. See
+[the execution contract](model-only.md).
 
 ## Native IR3 on a physical host GPU
 

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Native CP_EXEC_CS -> IR3 LDG -> host Vulkan ADD/XOR -> SMMU STG.
+"""RETIRED historical CP_EXEC_CS -> IR3 -> host Vulkan diagnostic.
+
+Host graphics forwarding is prohibited. This source is retained as history;
+its entry points refuse execution. Use the software A650 model tests.
 
 The same guest shader runs with two variable input pages, a read-only output
 page, and a store crossing into a read-only page. All output bytes come from
@@ -68,6 +71,7 @@ def pkt7(opcode, count):
 
 
 def run_case(args, out, name, inputs, expected_words, denied_page):
+    raise RuntimeError("Retired: host Vulkan forwarding is prohibited on TB371FC")
     out.mkdir(parents=True, exist_ok=False)
     result = {
         "passed": False, "case": name, "checks": [],
@@ -262,6 +266,7 @@ def run_case(args, out, name, inputs, expected_words, denied_page):
 
 
 def main():
+    raise SystemExit("Retired: host Vulkan forwarding is prohibited on TB371FC")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", required=True, type=Path)
     parser.add_argument("--sqe", required=True, type=Path)
