@@ -7,19 +7,19 @@ native-adreno/a6xx-cpinit-ring.json, which the driver itself produced on the
 host (see its provenance and generate_a6xx_cpinit_fixture.py): CP_ME_INIT,
 CP_SCRATCH(2) = 1, then the fence, CP_EVENT_WRITE CACHE_FLUSH_TS with IRQ.
 
-What the hardware does next depends on SQE control 0x03b and CP_SQE_STAT
-index 0x2a, which the firmware's CACHE_FLUSH_TS wait loop reads and which
-nothing has measured on the tablet. The model does not invent them, so the
-first unknown access must stop the CP visibly: this test asserts that it
-stops at that read (PC 0x161 in the public firmware 0x016dd112), after the
-packet before the fence ran, without writing the fence or raising its
-interrupt. It is the boundary of the model, not a fence result.
+The public firmware first writes seven A650 startup controls whose hardware
+effects are unmodeled: 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c.
+The model faults at the first such write instead of silently latching it.
+This test asserts that startup boundary before any ring word is consumed,
+without writing the scratch, marker or fence pages. It is the boundary of the
+model, not a CP-init or fence result.
 
 A second case runs the Rust a650-pm4 encoder's words the same way
 (native-adreno/a650-pm4-stream.json, from generate_a650_pm4_fixture.py): the
 driver's CP_ME_INIT, then the encoder's CP_MEM_WRITE of a marker and its a6xx
-timestamp. The SQE must write the marker and stop at the same read. Requires
-an externally supplied SQE file; no GPU firmware is in this repository.
+timestamp. The startup fault must happen before those words are consumed.
+Requires an externally supplied SQE file; no GPU firmware is in this
+repository.
 """
 import argparse
 import hashlib
@@ -36,21 +36,21 @@ from test_eud_reference import EudRig
 FIXTURE = Path(__file__).resolve().parent / 'native-adreno' / 'a6xx-cpinit-ring.json'
 RUST_FIXTURE = Path(__file__).resolve().parent / 'native-adreno' / 'a650-pm4-stream.json'
 CP_ME_INIT_WORDS = 9
-PUBLIC_SQE_VERSION = 0x016dd112
 CP_HW_ERROR, CP_CACHE_FLUSH_TS = 1 << 9, 1 << 20
+STARTUP_CONTROLS = (0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087, 0x08c)
 
 
 def run_case(qemu, sqe, out, case):
     out.mkdir(parents=True, exist_ok=False)
     fixture = json.loads(FIXTURE.read_text())
     result = {'passed': False, 'checks': [], 'fixture': fixture['provenance'], 'case': case,
-              'scope': 'NativeAdreno A6XX CP init ring up to the first unmodeled SQE access'}
+              'scope': 'NativeAdreno A6XX CP init ring up to the first unmodeled A650 startup control write'}
     stream = None
     ring = fixture['ring']
     if case == 'rust':
         stream = json.loads(RUST_FIXTURE.read_text())
         result['rust_fixture'] = stream['provenance']
-        result['scope'] = 'the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unmodeled SQE access'
+        result['scope'] = 'the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unmodeled A650 startup control write'
         ring = ring[:CP_ME_INIT_WORDS] + stream['words']
     r = None
     G, S, T, P = (0x03d00000, 0x03da0000, 0x81000000, 0x82000000)
@@ -122,7 +122,8 @@ def run_case(qemu, sqe, out, case):
         r.write(P + RINGVA, struct.pack('<%dI' % len(ring), *ring))
         # a6xx_hw_init order: the ring and SQE base, the interrupt mask, then
         # CP_SQE_CNTL starts the SQE. The driver's own attach writes include
-        # WPTR 0; its CP init write is the WPTR that hands the ring over.
+        # WPTR 0; retain the complete ring handoff in the fixture even though
+        # startup faults before the SQE can consume it.
         for reg, value in fixture['attach_writes']:
             regw(reg, value)
         regw(0x844, 0x6e)
@@ -133,7 +134,7 @@ def run_case(qemu, sqe, out, case):
         if stream is None:
             for reg, value in fixture['cp_init_writes']:
                 regw(reg, value)
-            check('CP-init-hands-over-the-whole-ring', fixture['cp_init_writes'] == [[0x807, len(ring)]])
+            check('CP-init-ring-is-pinned', fixture['cp_init_writes'] == [[0x807, len(ring)]])
         else:
             regw(0x807, len(ring))
         deadline = time.monotonic() + 5
@@ -149,22 +150,25 @@ def run_case(qemu, sqe, out, case):
         result['firmware_pc'] = hex(prop('firmware-pc'))
         result['rptr'] = regr(0x806)
         result['fault_log'] = [line for line in log.splitlines() if 'adreno-a650: CP fault' in line]
-        if fwdata[4:8] == struct.pack('<I', PUBLIC_SQE_VERSION):
-            check('stops-at-the-wait-loop-read-of-SQE-control-0x03b', prop('firmware-pc') == 0x161 and
-                  prop('firmware-instruction') == 0xb80a003b, result['firmware_pc'])
-        check('the-stop-names-the-unmodeled-control', result['fault_log'] and
-              result['fault_log'][-1].endswith('unimplemented hardware control read 0x3b'),
+        check('stops-at-first-unmodeled-A650-startup-control',
+              result['rptr'] == 0 and prop('firmware-steps') > 0,
+              result['firmware_pc'])
+        check('the-stop-names-the-unmodeled-startup-write',
+              result['fault_log'] and any(
+                  result['fault_log'][-1].endswith(
+                      'unimplemented hardware control write 0x%x' % reg)
+                  for reg in STARTUP_CONTROLS),
               result['fault_log'])
         check('the-stop-is-a-microcode-fault', regr(0x823) == 0x2, hex(regr(0x823)))
         if stream is None:
-            check('CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence', regr(0x885) == 1 and
-                  len(ring) - 5 < regr(0x806) < len(ring), {'scratch2': regr(0x885), 'rptr': regr(0x806)})
+            check('CP_ME_INIT-and-CP_SCRATCH-remain-unexecuted',
+                  regr(0x885) == 0 and regr(0x806) == 0,
+                  {'scratch2': regr(0x885), 'rptr': regr(0x806)})
         else:
-            marker = struct.pack('<%dI' % len(stream['marker']), *stream['marker'])
             page = r.read(P + OUTVA, 0x1000)
-            check('the-Rust-CP_MEM_WRITE-wrote-the-marker-and-nothing-else', page[:len(marker)] == marker and
-                  page[len(marker):] == bytes([0xa5]) * (0x1000 - len(marker)), page[:16].hex())
-            check('the-SQE-stopped-inside-the-Rust-timestamp', len(ring) - 5 < regr(0x806) < len(ring),
+            check('the-Rust-output-remains-initialized',
+                  page == bytes([0xa5]) * 0x1000, page[:16].hex())
+            check('the-Rust-timestamp-remains-unexecuted', regr(0x806) == 0,
                   {'rptr': regr(0x806)})
         check('no-fence-value-was-written', r.read(P + SHADOWVA, 0x1000) == bytes([0xa5]) * 0x1000)
         status = regr(0x201)
