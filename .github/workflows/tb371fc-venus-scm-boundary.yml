@@ -1,0 +1,200 @@
+name: Venus SCM request boundary
+
+on:
+  push:
+    branches: [codex/venus-scm-boundary-20261212-847964cc]
+    paths:
+      - '.github/workflows/tb371fc-venus-scm-boundary.yml'
+      - 'hw/arm/qcom-venus-scm.c'
+      - 'include/hw/arm/qcom-venus-scm.h'
+      - 'tests/unit/test-qcom-venus-scm.c'
+      - 'tests/unit/meson.build'
+      - 'tb371fc/docs/venus-scm-boundary.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: venus-scm-boundary-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  request-boundary:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Record the exact source before building
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/venus-scm-results"
+          python3 -B - "$GITHUB_SHA" "$RUNNER_TEMP/venus-scm-results" <<'PY'
+          import hashlib, json, stat, subprocess, sys
+          from pathlib import Path
+          expected, out = sys.argv[1], Path(sys.argv[2])
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          if head != expected:
+              raise SystemExit('checkout does not match the triggering revision')
+          subprocess.run(['git', 'diff', '--exit-code', '--'], check=True)
+          subprocess.run(['git', 'diff', '--cached', '--exit-code', '--'], check=True)
+          paths = ['hw/arm/qcom-venus-scm.c', 'include/hw/arm/qcom-venus-scm.h',
+                   'tests/unit/test-qcom-venus-scm.c', 'tests/unit/meson.build',
+                   'tb371fc/docs/venus-scm-boundary.md',
+                   '.github/workflows/tb371fc-venus-scm-boundary.yml',
+                   'configure', 'meson.build', 'tests/meson.build',
+                   'include/hw/core/smccc-provider.h', 'hw/arm/lenovo-tb371fc.c',
+                   'hw/misc/qcom-venus-hfi.c', 'include/hw/misc/qcom-venus-hfi.h']
+          files = {}
+          for name in paths:
+              p = Path(name)
+              if p.is_symlink() or not p.is_file() or not 0 < p.stat().st_size <= 2 * 1024 * 1024:
+                  raise SystemExit('source is not a bounded ordinary file: ' + name)
+              data = p.read_bytes()
+              files[name] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+                             'mode': format(stat.S_IMODE(p.stat().st_mode), '04o')}
+          source = {'commit': head, 'tree': subprocess.check_output(
+              ['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip(), 'files': files}
+          (out / 'source-before.json').write_text(json.dumps(source, sort_keys=True, indent=2) + '\n')
+          PY
+      - name: Install ordinary public QEMU build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+            python3 python3-venv python3-distlib ninja-build meson pkg-config \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev util-linux
+      - name: Configure TB371FC and build only the standalone SCM unit
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/venus-scm-build"
+          cd "$RUNNER_TEMP/venus-scm-build"
+          "$GITHUB_WORKSPACE/configure" \
+            --target-list=aarch64-softmmu --with-devices-aarch64=tb371fc \
+            --without-default-devices --without-default-features \
+            --enable-system --enable-tcg --enable-fdt --enable-gcrypt --enable-pixman \
+            --disable-docs --disable-tools --disable-guest-agent --enable-werror \
+            2>&1 | tee "$RUNNER_TEMP/venus-scm-results/configure.log"
+          ninja -j2 tests/unit/test-qcom-venus-scm \
+            2>&1 | tee "$RUNNER_TEMP/venus-scm-results/unit-build.log"
+      - name: Record the executable and run the six bounded ABI cases
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/venus-scm-build/tests/unit/test-qcom-venus-scm" \
+            "$RUNNER_TEMP/venus-scm-results/unit-before.json" <<'PY'
+          import hashlib, json, stat, sys
+          from pathlib import Path
+          p, out = map(Path, sys.argv[1:])
+          if p.is_symlink() or not p.is_file() or not 0 < p.stat().st_size <= 64 * 1024 * 1024:
+              raise SystemExit('unit is not a bounded ordinary executable')
+          data = p.read_bytes()
+          record = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+                    'mode': format(stat.S_IMODE(p.stat().st_mode), '04o')}
+          out.write_text(json.dumps(record, sort_keys=True) + '\n')
+          PY
+          set +e
+          timeout --signal=TERM --kill-after=5s 60s \
+            "$RUNNER_TEMP/venus-scm-build/tests/unit/test-qcom-venus-scm" --tap \
+            > "$RUNNER_TEMP/venus-scm-results/unit.stdout" \
+            2> "$RUNNER_TEMP/venus-scm-results/unit.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/venus-scm-results/unit.exit"
+          for scm_log in unit.stdout unit.stderr; do
+            scm_bytes=$(wc -c < "$RUNNER_TEMP/venus-scm-results/$scm_log")
+            if (( scm_bytes > 65536 )); then
+              printf '%s\n' "$scm_log exceeds the 65536-byte output budget" >&2
+              exit 1
+            fi
+          done
+          cat "$RUNNER_TEMP/venus-scm-results/unit.stdout" "$RUNNER_TEMP/venus-scm-results/unit.stderr"
+          test "$rc" -eq 0
+      - name: Require all named cases and retained source and executable bytes
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/venus-scm-build" "$RUNNER_TEMP/venus-scm-results" <<'PY'
+          import hashlib, json, re, stat, subprocess, sys
+          from pathlib import Path
+          build, out = map(Path, sys.argv[1:])
+          expected = ["/venus-scm/known-abi", "/venus-scm/unhandled-domain",
+                      "/venus-scm/invalid-arginfo", "/venus-scm/unavailable-replies",
+                      "/venus-scm/opaque-memory-arguments", "/venus-scm/stateless-ownership"]
+          def require(value, reason):
+              if not value:
+                  raise SystemExit('Venus SCM request boundary: ' + reason)
+          def identity(p, limit):
+              require(not p.is_symlink() and p.is_file() and p.stat().st_size <= limit,
+                      'missing or oversized ordinary file: ' + str(p))
+              data = p.read_bytes()
+              require(len(data) <= limit, 'file grew beyond its budget: ' + str(p))
+              return {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+                      'mode': format(stat.S_IMODE(p.stat().st_mode), '04o')}
+          stdout_id = identity(out / 'unit.stdout', 65536)
+          stderr_id = identity(out / 'unit.stderr', 65536)
+          stdout = (out / 'unit.stdout').read_text()
+          require((out / 'unit.exit').read_text() == '0\n', 'unit did not exit successfully')
+          require(stderr_id['bytes'] == 0, 'unit stderr is not empty')
+          require(not re.search(r'(?im)^(?:not ok\b|Bail out!)|#\s*(?:SKIP|TODO)\b', stdout),
+                  'failed, skipped or incomplete TAP case')
+          rows = re.findall(r'^ok ([0-9]+) (?:- )?(.+)$', stdout, re.MULTILINE)
+          require([int(n) for n, _ in rows] == list(range(1, len(expected) + 1)),
+                  'TAP numbering differs')
+          actual = [name for _, name in rows]
+          require(len(actual) == len(expected) and set(actual) == set(expected),
+                  'TAP case inventory differs')
+          require(re.findall(r'^1\.\.([0-9]+)$', stdout, re.MULTILINE) == [str(len(expected))],
+                  'TAP plan differs')
+          before = json.loads((out / 'source-before.json').read_bytes())
+          require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() ==
+                  before['commit'], 'source revision changed')
+          require(subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip() ==
+                  before['tree'], 'source tree changed')
+          subprocess.run(['git', 'diff', '--exit-code', '--'], check=True)
+          subprocess.run(['git', 'diff', '--cached', '--exit-code', '--'], check=True)
+          for name, wanted in before['files'].items():
+              require(identity(Path(name), 2 * 1024 * 1024) == wanted,
+                      'source changed during build/test: ' + name)
+          unit_before = json.loads((out / 'unit-before.json').read_bytes())
+          unit_after = identity(build / 'tests/unit/test-qcom-venus-scm', 64 * 1024 * 1024)
+          require(unit_after == unit_before, 'unit executable changed during tests')
+          report = {
+              'schema': 'tb371fc-venus-scm-request-boundary-unit-v1', 'source': before,
+              'unit_argv': ['tests/unit/test-qcom-venus-scm', '--tap'], 'unit_exit_code': 0,
+              'expected_case_count': len(expected), 'expected_cases': expected,
+              'passed_cases': actual, 'unit_stdout': stdout_id, 'unit_stderr': stderr_id,
+              'unit_elf': unit_after, 'unit_elf_before': unit_before,
+              'source_bytes_retained': True, 'unit_executable_bytes_retained': True,
+              'all_named_unit_cases_passed': True,
+              'scope': 'pure ARM64 ordinary SCM request classification and refusal',
+              'qemu_system_binary_built': False, 'guest_cpu_executed': False,
+              'board_activation': False, 'metadata_memory_read': False,
+              'guest_dma_executed': False, 'firmware_executed': False,
+              'pas9_authentication_qualified': False, 'remote_processor_started': False,
+              'hfi_initialization_qualified': False, 'linux_venus_probe_qualified': False,
+              'macos_venus_qualified': False, 'physical_or_full_device_qualification': False,
+              'strict_l3_qualified': False,
+          }
+          encoded = json.dumps(report, sort_keys=True, separators=(',', ':')) + '\n'
+          require(len(encoded.encode('ascii')) <= 65536, 'finite report exceeds its budget')
+          (out / 'result.json').write_text(encoded)
+          print(encoded, end='')
+          PY
+      - name: Retain the finite unit evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: venus-scm-boundary-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/venus-scm-results/
+            ${{ runner.temp }}/venus-scm-build/tests/unit/test-qcom-venus-scm
