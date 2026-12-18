@@ -1,0 +1,91 @@
+# NativeMetal compute through the A650 device
+
+The A650 device accepts the five 64-bit `SP_CS_BINDLESS_BASE` register pairs,
+DWORD indices `0xa9e8..0xa9f1`. Both its MMIO and SQE register interfaces use the
+existing configuration-register storage. The SP resolver reads that same
+storage through `adreno_sp_read_reg`; descriptor and output accesses use its
+existing GPU-VA callbacks and the board's SID0 SMMU address space. No new host
+graphics path, ready flag, completion shortcut, or descriptor encoder is added.
+
+The register array is defined in pinned Mesa
+[`a6xx.xml`](https://gitlab.freedesktop.org/mesa/mesa/-/blob/85fda3b36405bcaea8bffc64aa4f2651dc90770d/src/freedreno/registers/adreno/a6xx.xml).
+The [fixed fixture documentation](../tests/fixtures/nativemetal-a650-compute/README.md)
+records the compiler provenance, instruction digest, register reflection and
+independent descriptor encoding. The device test consumes that existing
+128-byte IR3 file unchanged:
+
+`dafa26fa0ef52004950b17c41312c60cfdb77bb15a34de4817d330fa29f05707`
+
+## Device consumer
+
+`tests/test_adreno_a650_nativemetal.py` uses the existing TCG mailbox/QTest
+transport through `scripts/model_only.py`, with `sp-backend=cpu` explicitly set.
+An authored AFUC stream writes the compute configuration and all five register
+pairs, performs an indirect shader load, and submits an ordered
+EVENT/START/HLSQ_DISPATCH/PC_DISPATCH/HLSQ_EVENT/PC_EVENT/END sequence. This
+executes the production SQE, A650 register callbacks, SP and IR3 implementation.
+It does not call the standalone SP fixture callbacks.
+
+Shader, descriptor and output use distinct GPU VAs above 4 GiB and ordinary
+guest RAM backing below 4 GiB. The test installs real AArch64 page tables and
+selects the existing SID0/CB2 translation path with a TCG SMC. A descriptor
+with no valid mapping and an output page with a read-only PTE separately test
+the production read and write permission paths. A shader's successful output
+alone would not establish either fault path. CB2's FAR, FSR and FSYNR0 must
+identify the descriptor translation read or the first output permission write,
+respectively; an unrelated DMA failure cannot satisfy either negative case.
+
+| Case | Required result |
+| --- | --- |
+| Register contract | Ten independent DWORD values round-trip; immediate neighbours `0xa9e7` and `0xa9f2` increment unknown read/write counters and cannot change accepted slots; model reset clears the array |
+| R32_UINT XYZ1 | Two 64-thread workgroups write all 128 words as `3*i+7`; every other byte in the output page remains poisoned |
+| R16_UINT XYZ1 | Same unmodified U32 shader and byte output through the independently encoded R16 buffer view |
+| Descriptor unmapped | SMMU read fault, no output bytes, no completed compute |
+| Output read-only | SMMU write fault, no output bytes, no completed compute |
+| SQE neighbour before/after | Unsupported SQE register write faults before dispatch; no shader or output completion |
+
+Successful compute additionally requires the full front-end sequence to reach
+its final WAITIN PC with the engine idle, no unknown accesses, no CP fault and
+no RBBM interrupt or IRQ. Fault cases require the existing error interrupt and
+busy/fault state; an error IRQ is not treated as a successful completion.
+
+Only **slot 0** is selected by the fixed shader. Slots 1..4 have register
+admission, independent readback and reset coverage; this test makes no shader
+execution claim for those slots. The descriptor read does not contribute to
+the IR3 global-load byte counter, so the missing-descriptor negative is the
+consumer's read-path check.
+
+The new registers inherit the existing `regs[]` reset and VMState handling.
+There is no new migration field or format change. Pre-start register values
+are already inside the serialized array. Migration after SQE/SP use remains
+rejected by the existing `started || sp_state_used` gate, because those native
+execution states are not serialized. The consumer does not test migration,
+and its model-reset check supplies no physical reset-value evidence.
+
+## Invocation and evidence limits
+
+After building with `tb371fc/scripts/build.sh`, the board job can reuse that
+same ELF without compiling QEMU a second time:
+
+```sh
+python3 -B tb371fc/tests/test_adreno_a650_nativemetal.py \
+  --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+  --qemu-sha256 "$TB371FC_INTEGRATION_SHA" \
+  --out "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device"
+```
+
+`TB371FC_INTEGRATION_SHA` must be computed from that actual ELF by the caller.
+The consumer rejects wrapper scripts as `--qemu`, records the ELF digest before
+and after the cases, and records the model-only wrapper's identity separately.
+Each case leaves its actual checks and output in the external result directory.
+Source files, helper identities, device backend, authored program digest and
+fixed shader digest are included. The script never treats a standalone SP
+result as execution of the QEMU ELF.
+
+This is a bounded device-level regression specification, not an execution
+receipt. A source change or successful standalone test does not establish that
+the device consumer ran. Actual CI results must remain outside the source repo.
+Authored AFUC is not original SQE/GMU/ZAP startup or a PM4 `CP_EXEC_CS` handler;
+the consumer does not establish firmware boot, NativeAdreno/Metal submission,
+fences, display, physical GPU behavior or full macOS graphics support. Existing
+unknown OEM SQE controls and public-firmware stop conditions are unchanged.

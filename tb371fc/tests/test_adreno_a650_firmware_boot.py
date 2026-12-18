@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Start an unmodified A650 SQE firmware and run Linux's first packets.
+"""Start an unmodified A650 SQE firmware and check its modeled boundary.
 
 Requires an AArch64 cross assembler and an externally supplied original SQE
 firmware file; no GPU firmware is included in this repository. Unlike the
@@ -8,11 +8,11 @@ diagnostic tests, nothing in the firmware is replaced: CP_SQE_INSTR_BASE
 points at the image without its first dword, as KGSL and Linux load it.
 
 The board has no authenticated zap shader, so the startup's SETSECURE is
-answered "not performed", as on the tablet before its zap load. The ring then
-carries what Linux's a6xx_cp_init sends (CP_ME_INIT) and one CP_MEM_WRITE.
-The write must land through the GPU SMMU; with a read-only output PTE it must
-fault without changing memory. Passing this test is not evidence of a secure
-switch, a zap shader, rendering or the physical GPU.
+answered "not performed", as on the tablet before its zap load. The next
+unmodeled A650 startup control write faults explicitly before Linux's
+a6xx_cp_init ring can execute. Both output-PTE modes must leave the output and
+fence pages untouched. Passing this test is not evidence of a secure switch, a
+zap shader, rendering or the physical GPU.
 """
 import argparse
 import hashlib
@@ -27,12 +27,14 @@ from test_ufs_scm_reference import prepare
 from test_eud_reference import EudRig
 
 MARKER = 0x5a17c0de
+CP_HW_ERROR = 1 << 9
+STARTUP_CONTROLS = (0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087, 0x08c)
 
 
 def run_case(qemu, sqe, out, readonly):
     out.mkdir(parents=True, exist_ok=False)
     result = {'passed': False, 'checks': [], 'readonly': readonly,
-              'scope': 'unmodified SQE startup, CP_ME_INIT and CP_MEM_WRITE'}
+              'scope': 'unmodified SQE startup up to the first unmodeled A650 startup control write'}
     r = None
     G, S, T, P = (0x03d00000, 0x03da0000, 0x81000000, 0x82000000)
     CODEVA, RINGVA, SHADOWVA, OUTVA = (0x1000, 0x10000, 0x20000, 0x21000)
@@ -92,7 +94,7 @@ def run_case(qemu, sqe, out, readonly):
         result['sqe_version'] = hex(struct.unpack_from('<I', fwdata, 4)[0])
         r.write(P + CODEVA, fwdata[4:])
         r.write(P + RINGVA, bytes(0x8000))
-        r.write(P + SHADOWVA, bytes(0x1000))
+        r.write(P + SHADOWVA, bytes([0xa5]) * 0x1000)
         r.write(P + OUTVA, bytes([0xa5]) * 0x1000)
         # a6xx_cp_init in Linux: CP_ME_INIT with eight dwords. Then one
         # CP_MEM_WRITE of a marker 8 bytes into the output page.
@@ -121,17 +123,23 @@ def run_case(qemu, sqe, out, readonly):
         actual = r.read(P + OUTVA, 0x10)
         result['firmware_steps'] = prop('firmware-steps')
         result['firmware_pc'] = hex(prop('firmware-pc'))
-        if readonly:
-            check('SMMU-denies-CP_MEM_WRITE', bool(regr(0x823) & 1 << 5), hex(regr(0x823)))
-            check('denied-write-preserves-memory', actual == bytes([0xa5]) * 0x10, actual.hex())
-        else:
-            check('startup-and-CP_ME_INIT-complete-without-fault', regr(0x823) == 0, hex(regr(0x823)))
-            check('CP_MEM_WRITE-writes-only-its-dword', actual == bytes([0xa5]) * 8 +
-                  struct.pack('<I', MARKER) + bytes([0xa5]) * 4, actual.hex())
-            check('CP-consumed-ring-and-returned-to-WAITIN', regr(0x806) == len(packet) and
-                  r.r(P + SHADOWVA) == len(packet) and regr(0x210) == 0,
-                  {'rptr': regr(0x806), 'shadow': r.r(P + SHADOWVA), 'status': hex(regr(0x210))})
-            check('no-invented-interrupt', not r.irq.get(0, False))
+        log = (d / 'tcg.log').read_text(errors='replace')
+        faults = [line for line in log.splitlines() if 'adreno-a650: CP fault' in line]
+        check('stops-at-first-unmodeled-A650-startup-control',
+              regr(0x823) == 0x2 and regr(0x806) == 0 and prop('firmware-steps') > 0,
+              {'cp_interrupt': hex(regr(0x823)), 'rptr': regr(0x806)})
+        check('the-stop-names-the-unmodeled-startup-write',
+              faults and any(faults[-1].endswith('unimplemented hardware control write 0x%x' % reg)
+                             for reg in STARTUP_CONTROLS), faults)
+        check('startup-preserves-output-and-fence',
+              actual == bytes([0xa5]) * 0x10 and
+              r.read(P + SHADOWVA, 0x1000) == bytes([0xa5]) * 0x1000,
+              {'output': actual.hex(), 'rptr': regr(0x806)})
+        check('only-the-CP_HW_ERROR-interrupt',
+              r.read(P + RINGVA, 0x8000)[:4] == struct.pack('<I', packet[0]) and
+              r.irq.get(0, False) and
+              regr(0x201) == CP_HW_ERROR,
+              {'rbbm_status': hex(regr(0x201)), 'rptr': regr(0x806)})
         result['passed'] = True
     except Exception:
         result['error'] = traceback.format_exc()

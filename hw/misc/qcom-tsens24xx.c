@@ -3,7 +3,7 @@
  *
  * Register consumers: OnePlusOSS/android_kernel_oneplus_sm8250
  * 94304e12a3509eac7b3716bf574ce0b1fcaacbae, drivers/thermal/tsens2xxx.c
- * and tsens.h. SW_RST and writable critical thresholds have additional
+ * and tsens.h. VERSION, SW_RST and writable critical thresholds have
  * upstream Linux v6.12.114 tsens-v2.c/tsens.c evidence.
  *
  * Explicit host temperature inputs are not silicon calibration or firmware.
@@ -40,12 +40,14 @@
 #define RESET_THRESHOLD UINT32_C(0x7ff800)
 #define RESET_CRITICAL UINT32_C(0x7ff)
 #define UNKNOWN_TEMPERATURE INT32_MIN
+#define UNKNOWN_VERSION UINT64_MAX /* Outside the complete 32-bit word domain. */
 #define TM_SIZE 0x1ff
 
 enum WindowKind {
     W_SROT,
     W_TM,
     W_TRDY,
+    W_VERSION,
     WINDOW_COUNT,
 };
 
@@ -72,6 +74,7 @@ struct QcomTsens24xxState {
     uint32_t reference_boot_enable_mask;
     int32_t reference_temperature_mc;
     uint32_t reference_boot_temperature;
+    uint64_t reference_version;
 
     uint32_t input_valid;
     int32_t input_mc[SENSOR_COUNT];
@@ -308,7 +311,7 @@ static MemTxResult access_error(TsensWindow *w, bool write, hwaddr offset,
                   TYPE_QCOM_TSENS24XX ": %s controller %u %s +0x%"
                   HWADDR_PRIx " size %u: %s\n",
                   write ? "write" : "read", w->s->controller_id,
-                  w->kind == W_SROT ? "srot" : "tm",
+                  w->kind == W_SROT || w->kind == W_VERSION ? "srot" : "tm",
                   w->offset + offset, size, reason);
     return MEMTX_ERROR;
 }
@@ -323,6 +326,14 @@ static MemTxResult tsens_read(void *opaque, hwaddr offset, uint64_t *value,
     *value = 0;
     if (!s->enabled_reference) {
         return access_error(w, false, offset, size, "unknown profile");
+    }
+    if (w->kind == W_VERSION) {
+        if (s->reference_version == UNKNOWN_VERSION) {
+            return access_error(w, false, offset, size,
+                                "unknown reference VERSION");
+        }
+        *value = s->reference_version;
+        return MEMTX_OK;
     }
     if (w->kind == W_SROT) {
         *value = s->control;
@@ -363,6 +374,9 @@ static MemTxResult tsens_write(void *opaque, hwaddr offset, uint64_t raw,
 
     if (!s->enabled_reference) {
         return access_error(w, true, offset, size, "unknown profile");
+    }
+    if (w->kind == W_VERSION) {
+        return access_error(w, true, offset, size, "read-only VERSION");
     }
     if (w->kind == W_SROT) {
         if (value & ~CTRL_MASK) {
@@ -496,6 +510,12 @@ static int tsens_post_load(void *opaque, int version_id)
     QcomTsens24xxState *s = opaque;
     unsigned i;
 
+    /* Version 1 predates the optional immutable VERSION identity. */
+    if (version_id < 2 && s->reference_version != UNKNOWN_VERSION) {
+        error_report(TYPE_QCOM_TSENS24XX
+                     ": v1 stream has no reference-version identity");
+        return -EINVAL;
+    }
     if (!global_state_valid(s)) {
         error_report(TYPE_QCOM_TSENS24XX ": invalid migrated TSENS state");
         return -EINVAL;
@@ -535,7 +555,7 @@ static int tsens_post_load(void *opaque, int version_id)
 
 static const VMStateDescription vmstate_tsens = {
     .name = TYPE_QCOM_TSENS24XX,
-    .version_id = 1,
+    .version_id = 2,
     .minimum_version_id = 1,
     .pre_load = tsens_pre_load,
     .post_load = tsens_post_load,
@@ -571,6 +591,7 @@ static const VMStateDescription vmstate_tsens = {
         VMSTATE_UINT64(sample_rounds, QcomTsens24xxState),
         VMSTATE_UINT64(complete_rounds, QcomTsens24xxState),
         VMSTATE_INT64(last_sample_ns, QcomTsens24xxState),
+        VMSTATE_UINT64_EQUAL_V(reference_version, QcomTsens24xxState, 2),
         VMSTATE_END_OF_LIST()
     },
 };
@@ -583,6 +604,7 @@ enum Observation {
     O_UL_IRQ, O_CRIT_IRQ, O_DEADLINE, O_LAST_SAMPLE, O_ROUNDS, O_COMPLETE,
     O_THRESHOLD, O_CRIT_THRESHOLD, O_STATUS, O_LAST_CODE, O_CAPTURED_CODE,
     O_LAST_MC, O_VALID, O_INPUT_MC, O_INPUT_VALID,
+    O_VERSION,
 };
 
 static void tsens_get(Object *obj, Visitor *v, const char *name,
@@ -608,6 +630,14 @@ static void tsens_get(Object *obj, Visitor *v, const char *name,
     case O_COMPLETE: u64 = s->complete_rounds; break;
     case O_SENSOR_COUNT: u32 = SENSOR_COUNT; goto uint32;
     case O_PERIOD: u32 = s->sampling_period_ns; goto uint32;
+    case O_VERSION:
+        if (s->reference_version == UNKNOWN_VERSION) {
+            error_setg(errp, TYPE_QCOM_TSENS24XX
+                       ": unknown reference VERSION");
+            return;
+        }
+        u32 = s->reference_version;
+        goto uint32;
     case O_CONTROL: u32 = s->control; goto uint32;
     case O_INTERRUPT_ENABLE: u32 = s->interrupt_enable; goto uint32;
     case O_UL_STATUS: u32 = s->ul_status; goto uint32;
@@ -706,6 +736,7 @@ static const ObservationInfo controller_observations[] = {
     { "tm-base", "uint64", O_TM_BASE },
     { "sensor-count", "uint32", O_SENSOR_COUNT },
     { "sampling-period-ns", "uint32", O_PERIOD },
+    { "version", "uint32", O_VERSION },
     { "control", "uint32", O_CONTROL },
     { "interrupt-enable", "uint32", O_INTERRUPT_ENABLE },
     { "upper-lower-status", "uint32", O_UL_STATUS },
@@ -757,6 +788,19 @@ static void tsens_realize(DeviceState *dev, Error **errp)
     if (s->controller_id > 1) {
         error_setg(errp, TYPE_QCOM_TSENS24XX ": controller-id must be 0 or 1");
         return;
+    }
+    if (s->reference_version != UNKNOWN_VERSION) {
+        if (s->reference_version > UINT32_MAX) {
+            error_setg(errp, TYPE_QCOM_TSENS24XX
+                       ": reference-version must be UINT64_MAX (unknown)"
+                       " or a complete 32-bit word");
+            return;
+        }
+        if (!s->enabled_reference) {
+            error_setg(errp, TYPE_QCOM_TSENS24XX
+                       ": reference-version requires enabled-reference");
+            return;
+        }
     }
     if (s->reference_boot_enable_mask & ~SENSOR_MASK) {
         error_setg(errp, TYPE_QCOM_TSENS24XX
@@ -820,11 +864,13 @@ static void tsens_init(Object *obj)
     init_window(s, W_SROT, TYPE_QCOM_TSENS24XX "-srot-control", 4, 4);
     init_window(s, W_TM, TYPE_QCOM_TSENS24XX "-tm-registers", 4, 0xdc);
     init_window(s, W_TRDY, TYPE_QCOM_TSENS24XX "-trdy", 0xe4, 4);
+    init_window(s, W_VERSION, TYPE_QCOM_TSENS24XX "-version", 0, 4);
     memory_region_add_subregion(&s->tm_container, 4, &s->window[W_TM].mr);
     memory_region_add_subregion(&s->tm_container, 0xe4,
                                 &s->window[W_TRDY].mr);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->window[W_SROT].mr);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->tm_container);
+    sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->window[W_VERSION].mr);
     sysbus_init_irq(SYS_BUS_DEVICE(s), &s->irq[0]);
     sysbus_init_irq(SYS_BUS_DEVICE(s), &s->irq[1]);
     for (i = 0; i < ARRAY_SIZE(controller_observations); i++) {
@@ -856,6 +902,8 @@ static const Property tsens_properties[] = {
                        reference_boot_enable_mask, 0),
     DEFINE_PROP_INT32("reference-temperature-millicelsius", QcomTsens24xxState,
                       reference_temperature_mc, UNKNOWN_TEMPERATURE),
+    DEFINE_PROP_UINT64("reference-version", QcomTsens24xxState,
+                       reference_version, UNKNOWN_VERSION),
 };
 
 static void tsens_class_init(ObjectClass *klass, const void *data)

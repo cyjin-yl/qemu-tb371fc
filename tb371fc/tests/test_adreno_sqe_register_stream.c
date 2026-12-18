@@ -225,27 +225,47 @@ static void unknown_modes(void)
     assert(strstr(qcom_adreno_sqe_fault(s), "unimplemented hardware control read 0x5c"));
     assert(qcom_adreno_sqe_gpr(s, 2) == 0 && !f.publications);
     qcom_adreno_sqe_free(s);
-    /* A startup-only control keeps its value but cannot be read back. */
+
+    /* A650 startup controls have no modeled hardware effect. */
+    const unsigned startup_controls[] = {
+        0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087, 0x08c,
+    };
+    for (unsigned n = 0;
+         n < sizeof(startup_controls) / sizeof(startup_controls[0]); n++) {
+        char expected_fault[64];
+        initialize(&f);
+        control(&f, startup_controls[n], 0x12345678);
+        s = execute(&f, &ops, QCOM_ADRENO_SQE_FAULT);
+        snprintf(expected_fault, sizeof(expected_fault),
+                 "unimplemented hardware control write 0x%x",
+                 startup_controls[n]);
+        assert(strstr(qcom_adreno_sqe_fault(s), expected_fault));
+        assert(qcom_adreno_sqe_control(s, startup_controls[n]) == 0);
+        assert(!f.direct && !f.frontend && !f.publications);
+        qcom_adreno_sqe_free(s);
+    }
+
+    /* A zero-initialized 0x0aa value is not a supported hardware read. */
     initialize(&f);
-    control(&f, 0x65, 1);
-    f.code[f.words++] = 0xb80300aa; /* cread $03, [0x0aa]: model zero. */
-    s = execute(&f, &ops, QCOM_ADRENO_SQE_WAIT_INPUT);
-    assert(qcom_adreno_sqe_control(s, 0x65) == 1 && qcom_adreno_sqe_gpr(s, 3) == 0);
-    assert(!f.direct && !f.frontend && !f.publications);
-    qcom_adreno_sqe_free(s);
-    /* 0x0aa is only seen read by the firmware: a write faults unchanged. */
-    initialize(&f);
-    control(&f, 0x0aa, 0x5a);
+    f.code[f.words++] = 0xb80300aa; /* cread $03, [0x0aa] */
     s = execute(&f, &ops, QCOM_ADRENO_SQE_FAULT);
-    assert(strstr(qcom_adreno_sqe_fault(s), "control 0xaa is read-only"));
-    assert(qcom_adreno_sqe_control(s, 0x0aa) == 0);
+    assert(strstr(qcom_adreno_sqe_fault(s), "unimplemented hardware control read 0xaa"));
+    assert(qcom_adreno_sqe_gpr(s, 3) == 0);
     assert(!f.direct && !f.frontend && !f.publications);
     qcom_adreno_sqe_free(s);
+
     initialize(&f);
-    control(&f, 0x65, 1);
     f.code[f.words++] = 0xb8020065; /* cread $02, [0x065] */
     s = execute(&f, &ops, QCOM_ADRENO_SQE_FAULT);
     assert(strstr(qcom_adreno_sqe_fault(s), "unimplemented hardware control read 0x65"));
+    qcom_adreno_sqe_free(s);
+
+    initialize(&f);
+    control(&f, 0x0aa, 0x12345678);
+    s = execute(&f, &ops, QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "unimplemented hardware control write 0xaa"));
+    assert(qcom_adreno_sqe_control(s, 0x0aa) == 0);
+    assert(!f.direct && !f.frontend && !f.publications);
     qcom_adreno_sqe_free(s);
     puts("unknown modes and command readback rejected without alias writes or publication");
 }
