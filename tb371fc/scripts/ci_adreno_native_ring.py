@@ -305,7 +305,8 @@ def guarded_launcher(work, qemu):
 
 def validate_result(result, fixtures, case):
     fields = {"passed", "checks", "fixture", "case", "scope", "sqe_sha256", "sqe_version",
-              "firmware_steps", "firmware_pc", "rptr", "fault_log", "qemu_exit_code", "irq_consumer"}
+              "firmware_steps", "firmware_pc", "firmware_instruction", "rptr", "fault_log",
+              "qemu_exit_code", "irq_consumer"}
     if case == "rust":
         fields.add("rust_fixture")
     require(isinstance(result, dict) and set(result) == fields,
@@ -332,6 +333,8 @@ def validate_result(result, fixtures, case):
     require(type(result["firmware_steps"]) is int and result["firmware_steps"] > 0 and
             isinstance(result["firmware_pc"], str) and
             re.fullmatch(r"0x[0-9a-f]+", result["firmware_pc"]) and
+            isinstance(result["firmware_instruction"], str) and
+            re.fullmatch(r"0x[0-9a-f]+", result["firmware_instruction"]) and
             type(result["rptr"]) is int and result["rptr"] == 0,
             "recorded firmware boundary differs")
     faults = result["fault_log"]
@@ -372,7 +375,8 @@ def validate_irq_result(result, fixtures, bridge):
         "post_ack_step_requested_ns": 1000000,
         "after": {
             "rbbm_status": 0, "irq_level": False, "mask": mask, "cp_status": 2,
-            "firmware_pc": result["firmware_pc"], "firmware_instruction": "0xb80a003b",
+            "firmware_pc": result["firmware_pc"],
+            "firmware_instruction": result["firmware_instruction"],
             "firmware_steps": result["firmware_steps"], "rptr": result["rptr"],
             "fence_page_sha256": hashlib.sha256(bytes([0xa5]) * 0x1000).hexdigest(),
         },

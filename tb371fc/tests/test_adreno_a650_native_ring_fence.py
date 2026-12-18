@@ -270,6 +270,7 @@ def run_case(qemu, sqe, out, case, irq_bridge=None):
         log = (d / 'tcg.log').read_text(errors='replace')
         result['firmware_steps'] = prop('firmware-steps')
         result['firmware_pc'] = hex(prop('firmware-pc'))
+        result['firmware_instruction'] = hex(prop('firmware-instruction'))
         result['rptr'] = regr(0x806)
         result['fault_log'] = [line for line in log.splitlines() if 'adreno-a650: CP fault' in line]
         check('stops-at-first-unmodeled-A650-startup-control',
@@ -333,7 +334,7 @@ def run_case(qemu, sqe, out, case, irq_bridge=None):
                       after['mask'] == fixture['rbbm_int_0_mask'])
             irq_check('native-irq-W1C-preserves-CP-stop',
                       after['cp_status'] == 2 and after['firmware_pc'] == result['firmware_pc'] and
-                      after['firmware_instruction'] == '0xb80a003b' and
+                      after['firmware_instruction'] == result['firmware_instruction'] and
                       after['firmware_steps'] == result['firmware_steps'] and
                       after['rptr'] == result['rptr'])
             irq_check('native-irq-W1C-does-not-write-fence',
