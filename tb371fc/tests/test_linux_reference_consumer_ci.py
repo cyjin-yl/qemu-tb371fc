@@ -50,7 +50,7 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.record = {"qemu_before": self.before, "qemu_source_commit": "b" * 40,
                        "qemu_source_tree": "c" * 40,
                        "qemu_board_source": {"sha256": "d" * 64, "bytes": 128},
-                       "model_only_guard": {"sha256": CI.MODEL_ONLY_SHA, "bytes": 9906}}
+                       "model_only_guard": {"sha256": CI.MODEL_ONLY_SHA, "bytes": 10808}}
         self.contract_path, self.contract = CI.qemu_contract(self.record, self.work)
         self.build = {"profile": CI.LINUX_PROFILE,
                       "artifacts": {name: {"sha256": "e" * 64, "bytes": 256}
