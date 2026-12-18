@@ -48,12 +48,14 @@ The board adds seven small MMIO windows relative to `0x03d90000`:
 | `0x1160` | `0x4` | ACD reset |
 | `0x5000` | `0x4` | HLOS GPU SMMU branch vote |
 
-Only 36 aligned 32-bit registers are accessible. Unlisted offsets inside the
-windows, including `0x130`, `0x134`, `0x13c` and `0x1060`, return transaction
-errors. The source names PLL STATUS at `0x130` but does not establish the status
-bit semantics implemented here; calibration status is MODE bit 27 instead.
-Subword, unaligned and reserved-bit writes fail without altering the target
-register. Writes containing read-only generated status bits ignore those bits.
+With `lucid-status-reference=false`, only the original 36 aligned 32-bit
+registers are accessible. Unlisted offsets inside the windows, including
+`0x130`, `0x134`, `0x13c` and `0x1060`, return transaction errors. This original
+profile exposes calibration in MODE bit 27. The separate mainline capability
+below adds only a derived read-only STATUS word at `0x130`; it does not extend
+the stored register array or the seven windows. Subword, unaligned and
+reserved-bit writes retain the existing rejection rules. MODE/CBCR writes
+containing generated status bits ignore those bits; all STATUS writes reject.
 
 The windows never cover CX GDSCR `0x106c` / HW control `0x1540`, or GX reset
 `0x1008` / GDSCR `0x100c` / clamp `0x1508`. Those addresses retain their existing
@@ -205,3 +207,99 @@ survive reset.
 Component and migration tests establish this digital contract. A native
 kernel registering GPUCC clocks is a separate integration observation and
 does not establish GPU/GMU execution, rendering, or a complete Android boot.
+
+## Opt-in mainline Lucid STATUS capability
+
+The additional property is off by default and is invalid without the original
+reference profile:
+
+```text
+-global qcom-sm8250-gpucc.enabled-reference=on
+-global qcom-sm8250-gpucc.lucid-status-reference=on
+```
+
+This is a software-model capability. It does not identify a physical boot
+state, approve a GPU driver probe, supply unknown clock parents, or run GMU
+firmware. The actual QEMU ELF and existing QTest component transport are used
+for its regression; the guarded production TCG/full-DT paths are unchanged.
+
+The primary contract is pinned to Linux
+`85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e` (v6.12.114):
+
+| Primary source | SHA256 | Relevant contract |
+| --- | --- | --- |
+| [gpucc-sm8250.c](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/clk/qcom/gpucc-sm8250.c) | `d51151ae5ac359a24e809fe4aea17b1d7fce55f809e813af52afe6f582a305ee` | PLL1 base `0x100`, existing `0x029a699c` recipe, Lucid ops |
+| [clk-alpha-pll.c](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/clk/qcom/clk-alpha-pll.c) | `d6936e6e7b6d316ecadd893eb0647465a36dbfa1f978829fc822b0adf33ae85c` | STATUS delta `0x30`; Lucid prepare reads PCAL_DONE bit 27 |
+| [clk-alpha-pll.h](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/clk/qcom/clk-alpha-pll.h) | `573fd082007cacc8008b6a8a11d41441a61d5fb66a98afff8e80d15dc9f285c0` | Lucid/Trion register-layout and configure aliases |
+
+`clk_lucid_pll_prepare()` calls `__alpha_pll_trion_prepare()` with bit 27.
+That helper reads STATUS and skips recalibration when the bit is already set;
+otherwise it enables and disables the PLL. The GPUCC PLL1 recipe already
+matches this kernel. No alternative recipe is added.
+
+Only the aligned 32-bit word at physical `0x03d90130` becomes readable.
+The existing update routine runs first and the result is either zero or
+`1 << 27`, taken directly from the existing `pll_calibrated` state. LOCK and
+ACK remain MODE observations. No stored STATUS word, timer or success constant
+is introduced. A valid live-XO/RESET_N/RUN/configuration transition still needs
+the original 5,000 virtual ns before calibration; standby preserves completed
+calibration and asserting RESET_N low clears it. Pending UPDATE still uses the
+original captured input and 1,000 ns latch plus 5,000 ns lock intervals.
+Completed calibration is not a promise that the PLL currently outputs a clock.
+
+Every write to STATUS, including zero, rejects without changing PLL state.
+The old MemoryRegion width/alignment rules and the other holes remain intact;
+this does not change physical-memory core splitting of wider/unaligned bus
+requests. The source array remains 36 words in both profiles.
+
+VMState version and field order are unchanged. Its existing immutable
+`reference_profile` word is 0 for disabled, 1 for the original reference and
+2 for the additional Lucid STATUS capability. All previous 0/1 streams retain
+their previous interpretation. Cross-capability migrations reject in both
+directions before loading runtime fields. The same-capability receiver restores
+the original absolute deadlines and calibration state without advancing time,
+starting a replacement interval or completing a pending operation early.
+
+### Regression and evidence boundary
+
+`tb371fc/tests/test_gpucc_lucid_mainline.py` authors 20 component checks:
+11 ordinary/admission cases, one invalid-realize case, four same-capability
+migration cases and four cross-capability rejections. It owns 26 processes,
+expects 21 exit-zero and five specific exit-one outcomes, and retains six
+actual unmodified migration streams with before/after identities. These counts
+describe the test contract; source publication alone is not a passed run.
+
+The existing `test_gpucc_sm8250.py` retains its 30-check default entry point
+and all its original test bodies. Its launch helper gains only an optional
+default-false argument for the new test. The new test reuses its transport,
+Clock and restore helpers, including the pre-MMIO pure-state restore checks.
+It also checks process exits and actual ELF bytes/SHA before and after.
+
+Coverage includes cold and warm prepare, exact deadline boundaries, STATUS
+write rejection, original neighboring holes and width rejection, invalid
+recipe/frequency, an actual connected RPMh clock with no XO vote, reset, and
+UPDATE while calibration is retained. Cold restore overwrites a deliberately
+warm destination. Pending-lock preparation explicitly disables RUN/OUTCTRL
+before asserting reset and reconfiguring; it cannot silently take configure's
+warm early return. Pending latch and lock restores must consume only their
+remaining intervals. Migration rejection uses actual source streams, not
+manually changed profile bytes.
+
+The command is an existing-style QTest component run on a normal CI runner:
+
+```text
+python3 tb371fc/tests/test_gpucc_lucid_mainline.py \
+  --qemu /path/to/actual/qemu-system-aarch64 \
+  --out /path/to/new/component-results
+```
+
+The stopped TCG case checks realization/QOM only; it executes no guest CPU
+instructions. All native-kernel, physical-hardware, analog-PLL, GMU-firmware,
+GPU-execution, Android-boot and clock-parent-closure qualifications remain
+false. No GDSC/CXO/reset-consumer wiring changes here.
+
+This STATUS contract is not asserted to be the first native-GMU blocker.
+The same Linux GMU resume selects 200 MHz from the GCC divide parent; PLL1 is
+selected for the 500 MHz table entry. GDSC registration and its explicit state
+inputs, the unconnected CXO branch parent, firmware/HFI and actual downstream
+consumption require independent evidence.
