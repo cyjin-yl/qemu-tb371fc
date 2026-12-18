@@ -1,0 +1,209 @@
+name: TB371FC isolated Venus HFI reference
+
+on:
+  push:
+    branches: ['codex/venus-hfi-reference-*']
+  pull_request:
+    branches: [tb371fc]
+    paths:
+      - 'hw/misc/qcom-venus-hfi.c'
+      - 'include/hw/misc/qcom-venus-hfi.h'
+      - 'hw/misc/meson.build'
+      - 'meson.build'
+      - 'tests/unit/test-qcom-venus-hfi.c'
+      - 'tb371fc/docs/venus-hfi-reference.md'
+      - '.github/workflows/tb371fc-venus-hfi-reference.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: venus-hfi-reference-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Record the exact source before building
+        id: source
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/venus-hfi-results"
+          python3 -B - "$GITHUB_SHA" "$RUNNER_TEMP/venus-hfi-results" <<'PY'
+          import hashlib, json, stat, subprocess, sys
+          from pathlib import Path
+          expected, out = sys.argv[1], Path(sys.argv[2])
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          if head != expected:
+              raise SystemExit('checkout does not match the triggering revision')
+          subprocess.run(['git', 'diff', '--exit-code', '--'], check=True)
+          subprocess.run(['git', 'diff', '--cached', '--exit-code', '--'], check=True)
+          paths = ["hw/misc/qcom-venus-hfi.c","include/hw/misc/qcom-venus-hfi.h","hw/misc/meson.build","meson.build","tests/unit/test-qcom-venus-hfi.c","tb371fc/docs/venus-hfi-reference.md",".github/workflows/tb371fc-venus-hfi-reference.yml","tb371fc/scripts/build.sh","hw/arm/arm-smmuv2.c","include/hw/arm/arm-smmuv2.h"]
+          files = {}
+          for name in paths:
+              p = Path(name)
+              if p.is_symlink() or not p.is_file():
+                  raise SystemExit('source is not an ordinary tracked file: ' + name)
+              data = p.read_bytes()
+              files[name] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+                             'mode': format(stat.S_IMODE(p.stat().st_mode), '04o')}
+          source = {'commit': head, 'tree': subprocess.check_output(
+              ['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip(), 'files': files}
+          (out / 'source-before.json').write_text(json.dumps(source, sort_keys=True, indent=2) + '\n')
+          PY
+      - name: Install the ordinary public QEMU build dependencies
+        id: dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+            python3 python3-venv python3-distlib ninja-build meson pkg-config \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev util-linux
+      - name: Build the QEMU target and the separately linked HFI unit
+        id: build
+        run: |
+          set -euo pipefail
+          BUILD_DIR="$RUNNER_TEMP/venus-hfi-build" JOBS=2 sh tb371fc/scripts/build.sh \
+            2>&1 | tee "$RUNNER_TEMP/venus-hfi-results/build.log"
+          ninja -C "$RUNNER_TEMP/venus-hfi-build" -j2 test-qcom-venus-hfi \
+            2>&1 | tee "$RUNNER_TEMP/venus-hfi-results/unit-build.log"
+          "$RUNNER_TEMP/venus-hfi-build/qemu-system-aarch64" --version \
+            > "$RUNNER_TEMP/venus-hfi-results/qemu-version.txt"
+      - name: Run the real SMMUv2 and RAM unit with bounded duration
+        id: unit
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=5s 120s \
+            "$RUNNER_TEMP/venus-hfi-build/test-qcom-venus-hfi" --tap \
+            > "$RUNNER_TEMP/venus-hfi-results/unit.stdout" \
+            2> "$RUNNER_TEMP/venus-hfi-results/unit.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/venus-hfi-results/unit.exit"
+          for log in unit.stdout unit.stderr; do
+            bytes=$(wc -c < "$RUNNER_TEMP/venus-hfi-results/$log")
+            if (( bytes > 65536 )); then
+              echo "reason=$log exceeds 65536 bytes ($bytes)" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
+          done
+          cat "$RUNNER_TEMP/venus-hfi-results/unit.stdout" "$RUNNER_TEMP/venus-hfi-results/unit.stderr"
+          test "$rc" -eq 0
+      - name: Require all named cases and retained source identities
+        id: qualification
+        run: |
+          set -euo pipefail
+          python3 -B - "$RUNNER_TEMP/venus-hfi-build" "$RUNNER_TEMP/venus-hfi-results" <<'PY'
+          import hashlib, json, os, re, stat, subprocess, sys
+          from pathlib import Path
+          build, out = map(Path, sys.argv[1:])
+          expected = ["/venus-hfi/defaults-no-backend","/venus-hfi/table-contract","/venus-hfi/translated-init-irq","/venus-hfi/msg-rx-req","/venus-hfi/ring-wrap","/venus-hfi/msg-full-retry","/venus-hfi/doorbell-budget","/venus-hfi/translation-faults","/venus-hfi/index-commit-faults","/venus-hfi/partial-output-fault","/venus-hfi/packet-ownership","/venus-hfi/reset-external-gates","/venus-hfi/pm-reconfiguration"]
+          def require(value, reason):
+              if not value:
+                  with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+                      print('reason=' + reason, file=stream)
+                  raise SystemExit('Venus HFI reference qualification: ' + reason)
+          def identity(p):
+              require(not p.is_symlink() and p.is_file(), 'missing ordinary file: ' + str(p))
+              digest, count = hashlib.sha256(), 0
+              with p.open('rb') as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b''):
+                      digest.update(block)
+                      count += len(block)
+              return {'bytes': count, 'sha256': digest.hexdigest(),
+                      'mode': format(stat.S_IMODE(p.stat().st_mode), '04o')}
+          stdout = (out / 'unit.stdout').read_text()
+          stderr = (out / 'unit.stderr').read_text()
+          require((out / 'unit.exit').read_text() == '0\n', 'unit did not exit successfully')
+          require(len(stdout.encode()) <= 65536 and len(stderr.encode()) <= 65536, 'unit log budget exceeded')
+          require(not re.search(r'(?im)^(?:not ok\b|Bail out!)|#\s*(?:SKIP|TODO)\b', stdout),
+                  'failed, skipped or incomplete TAP case')
+          rows = re.findall(r'^ok ([0-9]+) (?:- )?(.+)$', stdout, re.MULTILINE)
+          require([int(n) for n, _ in rows] == list(range(1, len(expected) + 1)), 'TAP numbering differs')
+          actual = [name for _, name in rows]
+          require(len(actual) == len(expected) and set(actual) == set(expected), 'TAP case inventory differs')
+          require(re.findall(r'^1\.\.([0-9]+)$', stdout, re.MULTILINE) == [str(len(expected))],
+                  'TAP plan differs')
+          before = json.loads((out / 'source-before.json').read_bytes())
+          require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() ==
+                  before['commit'], 'source revision changed')
+          require(subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip() ==
+                  before['tree'], 'source tree changed')
+          subprocess.run(['git', 'diff', '--exit-code', '--'], check=True)
+          subprocess.run(['git', 'diff', '--cached', '--exit-code', '--'], check=True)
+          for name, wanted in before['files'].items():
+              require(identity(Path(name)) == wanted, 'source changed during build/test: ' + name)
+          report = {
+              'schema': 'tb371fc-venus-hfi-reference-unit-v1', 'source': before,
+              'unit_argv': ['test-qcom-venus-hfi', '--tap'], 'unit_exit_code': 0,
+              'expected_case_count': len(expected), 'expected_cases': expected, 'passed_cases': actual,
+              'unit_stdout': identity(out / 'unit.stdout'), 'unit_stderr': identity(out / 'unit.stderr'),
+              'unit_elf': identity(build / 'test-qcom-venus-hfi'),
+              'qemu_elf': identity(build / 'qemu-system-aarch64'),
+              'source_retained': True, 'all_named_unit_cases_passed': True,
+              'scope': 'authored backend fixtures with the actual isolated QOM device, SMMUv2 and RAM',
+              'guest_cpu_executed': False, 'board_activation': False,
+              'firmware_executed': False, 'pas9_authentication_qualified': False,
+              'linux_venus_probe_qualified': False, 'macos_venus_qualified': False,
+              'codec_execution_qualified': False, 'migration_supported': False,
+              'physical_or_full_device_qualification': False, 'strict_l3_qualified': False,
+          }
+          encoded = json.dumps(report, sort_keys=True, separators=(',', ':')) + '\n'
+          require(len(encoded.encode('ascii')) <= 65536, 'finite report exceeds its budget')
+          (out / 'result.json').write_text(encoded)
+          print(encoded, end='')
+          PY
+      - name: Record failed reference qualification
+        if: failure()
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          python3 -B - "$RUNNER_TEMP/venus-hfi-results" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          out = Path(sys.argv[1])
+          out.mkdir(parents=True, exist_ok=True)
+          steps = json.loads(os.environ['STEP_RESULTS'])
+          failed = next((name for name, step in steps.items()
+                         if step['outcome'] == 'failure'), 'unknown')
+          reason = steps.get(failed, {}).get('outputs', {}).get('reason')
+          report = {
+              'schema': 'tb371fc-venus-hfi-reference-unit-v1',
+              'commit': os.environ['GITHUB_SHA'], 'failed_step': failed,
+              'qualification_passed': False,
+          }
+          try:
+              code = int((out / 'unit.exit').read_text())
+          except (OSError, ValueError):
+              pass
+          else:
+              report['unit_exit_code'] = code
+              if code and not reason:
+                  reason = f'unit exited with status {code}'
+          report['failure_reason'] = reason or f'{failed} step failed'
+          encoded = json.dumps(report, sort_keys=True) + '\n'
+          (out / 'result.json').write_text(encoded)
+          print(encoded, end='')
+          PY
+      - name: Retain public source and component evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: venus-hfi-reference-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/venus-hfi-results/
+            ${{ runner.temp }}/venus-hfi-build/test-qcom-venus-hfi
+            ${{ runner.temp }}/venus-hfi-build/qemu-system-aarch64

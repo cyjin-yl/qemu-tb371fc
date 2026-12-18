@@ -34,17 +34,25 @@ typedef struct QcomVideoccWindow {
     uint32_t offset;
 } QcomVideoccWindow;
 
+typedef struct QcomVideoccStatusWindow {
+    QcomSm8250VideoccState *state;
+    unsigned pll;
+} QcomVideoccStatusWindow;
+
 struct QcomSm8250VideoccState {
     SysBusDevice parent_obj;
     MemoryRegion container;
     MemoryRegion iomem[VIDEOCC_WINDOWS];
     QcomVideoccWindow windows[VIDEOCC_WINDOWS];
+    MemoryRegion status_iomem[VIDEOCC_PLLS];
+    QcomVideoccStatusWindow status_windows[VIDEOCC_PLLS];
     Clock *input[VIDEOCC_INPUTS];
     Clock *clocks[VIDEOCC_CLOCKS];
     qemu_irq reset_out[VIDEOCC_RESETS];
     QEMUTimer *timer;
 
     bool enabled_reference;
+    bool mainline_lucid;
     bool ready, updating;
     uint32_t reference_profile, reference_identity;
     uint32_t register_count, clock_count, input_count, pll_count;
