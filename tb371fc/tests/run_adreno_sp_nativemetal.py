@@ -31,7 +31,10 @@ MESA_COMMIT = "85fda3b36405bcaea8bffc64aa4f2651dc90770d"
 EXPECTED_CASES = {
     "r32_two_workgroups", "r16_two_workgroups",
     "r32_fdl_xyz1_two_workgroups", "r16_fdl_xyz1_two_workgroups",
-    "descriptor_read_fault", "readonly_output_fault", "unmapped_output_fault",
+    "descriptor_read_fault", "descriptor_unchecked_read_fault",
+    "descriptor_bad_format_unsupported",
+    "descriptor_shrunk_elements_bad_memory",
+    "readonly_output_fault", "unmapped_output_fault",
     "partial_output_fault", "partial_word_output_fault",
 }
 

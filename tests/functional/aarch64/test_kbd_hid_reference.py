@@ -332,6 +332,15 @@ _start:
     ldr w0, [x23, #12]
     str w0, [x24], #4
 
+    movz w9, #0x5253
+    movk w9, #0x4b42, lsl #16
+    dsb sy
+    str w9, [x20, #0]
+    dsb sy
+50: ldr w0, [x20, #0x80]
+    cbz w0, 50b
+    dsb sy
+
     /* C2: Read 2-byte RESET completion sentinel -> RESET_SENTINEL_BUF (0x81000300) */
     mov w0, #0x60
     mov w1, #2
@@ -363,6 +372,15 @@ _start:
     mov x6, #0
     bl geni_txrx
     str w0, [x24], #4
+
+    movz w9, #0x534c
+    movk w9, #0x4b42, lsl #16
+    dsb sy
+    str w9, [x20, #0]
+    dsb sy
+51: ldr w0, [x20, #0x84]
+    cbz w0, 51b
+    dsb sy
 
     mov w0, #0x60
     mov w1, #1
@@ -522,6 +540,17 @@ def snapshot_kbd_qom(vm: ShortQmpVm) -> dict:
     return {k: vm.qom_get("/machine/kbd-hid", k) for k in props}
 
 
+def assert_input_rejected(vm: ShortQmpVm, report: str, reason: str) -> None:
+    before = snapshot_kbd_qom(vm)
+    try:
+        vm.qom_set("/machine/kbd-hid", "inject-key-report", report)
+    except RuntimeError as exc:
+        assert reason in str(exc), exc
+    else:
+        raise AssertionError("keyboard report accepted while unavailable")
+    assert snapshot_kbd_qom(vm) == before
+
+
 def run_all_checks(qemu: str, out: Path) -> dict:
     qemu_before_sha = sha256_file(qemu)
     checks: list[dict] = []
@@ -634,6 +663,19 @@ def run_all_checks(qemu: str, out: Path) -> dict:
 
         # Phase 1: GPIO sequencing, HID/Report descriptors, RESET, SET_POWER, LEDs, GET_REPORT
         vm_src.cmd("cont")
+        vm_src.wait_mailbox_magic(0x4B425253)
+        vm_src.cmd("stop")
+        assert vm_src.qom_get("/machine/kbd-hid", "reset-sentinel-pending") is True
+        assert_input_rejected(vm_src, "0000040000000000", "input is busy")
+        vm_src.write_ram_u32_gdb(MAILBOX_ADDR + 0x80, 1)
+        vm_src.cmd("cont")
+        vm_src.wait_mailbox_magic(0x4B42534C)
+        vm_src.cmd("stop")
+        assert vm_src.qom_get("/machine/kbd-hid", "power-state") == 1
+        assert vm_src.qom_get("/machine/kbd-hid", "mcu-ready") is True
+        assert_input_rejected(vm_src, "0000040000000000", "reset/sleep")
+        vm_src.write_ram_u32_gdb(MAILBOX_ADDR + 0x84, 1)
+        vm_src.cmd("cont")
         vm_src.wait_mailbox_magic(0x4B424431)
         vm_src.cmd("stop")
 
@@ -692,6 +734,8 @@ def run_all_checks(qemu: str, out: Path) -> dict:
         # Phase 2: Inject synthetic key report (Left Shift + 'a' = 0200040000000000)
         vm_src.qom_set("/machine/kbd-hid", "inject-key-report", "0200040000000000")
         assert vm_src.qom_get("/machine/kbd-hid", "irq-asserted") is True
+        # A release must not overwrite the press before the guest reads it.
+        assert_input_rejected(vm_src, "00" * 8, "input is busy")
         vm_src.write_ram_u32_gdb(MAILBOX_ADDR + 4, 1)
         vm_src.cmd("cont")
         vm_src.wait_mailbox_magic(0x4B424432)
@@ -751,6 +795,7 @@ def run_all_checks(qemu: str, out: Path) -> dict:
         vm_dst.wait_incoming_done()
         assert sha256_file(kbd_mig) == mig_sha
         post_load_qom = snapshot_kbd_qom(vm_dst)
+        assert_input_rejected(vm_dst, "00" * 8, "input is busy")
         assert post_load_qom == pre_mig_qom, (post_load_qom, pre_mig_qom)
 
         vm_dst.write_ram_u32_gdb(MAILBOX_ADDR + 12, 1)

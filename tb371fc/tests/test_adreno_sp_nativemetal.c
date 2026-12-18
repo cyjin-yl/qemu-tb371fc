@@ -54,6 +54,8 @@ typedef struct Fixture {
     uint8_t output[GUARD + OUTPUT_BYTES + GUARD];
     Group group[GROUPS];
     bool shader_mapped, descriptor_mapped, output_mapped, output_writable;
+    /* Reports a successful descriptor read without CHECKED_READ. */
+    bool descriptor_unchecked_read;
     uint64_t deny_write_at;
     unsigned shader_reads, descriptor_reads, output_reads, write_calls;
     unsigned acquires, finishes, completed;
@@ -183,6 +185,10 @@ static bool read_gpu(void *opaque, uint64_t va, void *data, size_t bytes,
             return false;
         }
         memcpy(data, f->descriptor + (size_t)(va - DESCRIPTOR_VA), bytes);
+        if (f->descriptor_unchecked_read) {
+            /* True success report without ADRENO_SP_CHECKED_READ. */
+            return true;
+        }
     }
     *checked = ADRENO_SP_CHECKED_READ;
     return true;
@@ -344,6 +350,54 @@ static void descriptor_fault(void)
     puts("PASS descriptor_read_fault");
 }
 
+/* A successful descriptor read without ADRENO_SP_CHECKED_READ must fault. */
+static void descriptor_unchecked_read(void)
+{
+    Fixture *f = fixture(4);
+    f->descriptor_unchecked_read = true;
+    AdrenoSPResult r;
+    CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_GLOBAL_FAULT && r.fault_pc == 5);
+    CHECK(!r.fault_write && r.fault_address == DESCRIPTOR_VA);
+    CHECK(f->descriptor_reads > 0 && !f->write_calls && !f->bytes_written);
+    CHECK(!r.groups_completed && !f->completed && f->finishes == f->acquires);
+    check_output(f, 0);
+    free(f);
+    puts("PASS descriptor_unchecked_read_fault");
+}
+
+/* Only R16/R32 UINT views are supported; a zero format field must fault. */
+static void descriptor_bad_format(void)
+{
+    Fixture *f = fixture(4);
+    put32(f->descriptor, 0x6880);
+    AdrenoSPResult r;
+    CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 5);
+    CHECK(!r.fault_write && r.fault_address == DESCRIPTOR_VA);
+    CHECK(f->descriptor_reads > 0 && !f->write_calls && !f->bytes_written);
+    CHECK(!r.groups_completed && !f->completed && f->finishes == f->acquires);
+    check_output(f, 0);
+    free(f);
+    puts("PASS descriptor_bad_format_unsupported");
+}
+
+/* NUM_ELEMENTS=0 shrinks the view below the shader's first 4-byte store. */
+static void descriptor_shrunk_elements(void)
+{
+    Fixture *f = fixture(4);
+    put32(f->descriptor + 4, 0);
+    AdrenoSPResult r;
+    CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_BAD_MEMORY && r.fault_pc == 5);
+    CHECK(r.fault_write && r.fault_address == OUTPUT_VA);
+    CHECK(f->descriptor_reads > 0 && !f->write_calls && !f->bytes_written);
+    CHECK(!r.groups_completed && !f->completed && f->finishes == f->acquires);
+    check_output(f, 0);
+    free(f);
+    puts("PASS descriptor_shrunk_elements_bad_memory");
+}
+
 static void output_fault(bool mapped, bool writable, unsigned prefix,
                          const char *name)
 {
@@ -407,6 +461,9 @@ int main(int argc, char **argv)
     normal(4, false, "r32_two_workgroups");
     normal(2, false, "r16_two_workgroups");
     descriptor_fault();
+    descriptor_unchecked_read();
+    descriptor_bad_format();
+    descriptor_shrunk_elements();
     output_fault(true, false, 0, "readonly_output_fault");
     output_fault(false, true, 0, "unmapped_output_fault");
     output_fault(true, true, 96, "partial_output_fault");

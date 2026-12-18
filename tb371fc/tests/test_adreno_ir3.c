@@ -900,6 +900,67 @@ static void bindless_stib_decode(void)
     passed++;
 }
 
+/*
+ * Positive coverage for the whole promised STIB.B form space: every 1..4
+ * component count, every A650 base slot 0..4 and nonzero descriptor indices.
+ * Each step asserts the exact resolver arguments (slot, descriptor index,
+ * byte offset, byte count), the committed write count and the little-endian
+ * component content, so hard-coding one count, slot or descriptor index in
+ * the decoder cannot pass unnoticed.
+ */
+static void bindless_stib_form_matrix(void)
+{
+    const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    /* Native A650 word; count, base slot and descriptor are varied below. */
+    const uint64_t stib = UINT64_C(0xc026000300674100);
+    const uint64_t base = UINT64_C(0x123456000);
+    static const uint32_t components[4] = {
+        0x11223344, 0x55667788, 0x99aabbcc, 0xddeeff00,
+    };
+    static const unsigned descriptors[] = { 0, 1, 255 };
+    AdrenoIR3State s;
+    GlobalMemory memory;
+    IboFixture f = { .base = base };
+
+    for (unsigned count = 1; count <= 4; count++) {
+        for (unsigned slot = 0; slot < 5; slot++) {
+            for (unsigned i = 0;
+                 i < sizeof(descriptors) / sizeof(descriptors[0]); i++) {
+                unsigned descriptor = descriptors[i];
+                uint8_t expected[16] = { 0 };
+                global_init(&s, &memory, base);
+                f.calls = 0;
+                s.ibo_ops = &ibo;
+                s.ibo_opaque = &f;
+                s.r[0] = 2; /* Coordinate 2 is byte offset 8, inside the map. */
+                for (unsigned c = 0; c < count; c++) {
+                    s.r[3 + c] = components[c];
+                    for (unsigned j = 0; j < 4; j++) {
+                        expected[c * 4 + j] =
+                            (uint8_t)(components[c] >> (j * 8));
+                    }
+                }
+                const uint64_t word = stib |
+                    ((uint64_t)(count - 1) << 12) |
+                    ((uint64_t)slot << 1) |
+                    ((uint64_t)descriptor << 41);
+                single(&s, word);
+                CHECK(f.calls == 1);
+                CHECK(f.slot == slot && f.descriptor == descriptor);
+                CHECK(f.offset == 8 && f.bytes == count * 4);
+                CHECK(memory.writes == 1 && !memory.reads);
+                CHECK(memory.last_va == base + 8);
+                CHECK(!memcmp(memory.data + 8, expected, count * 4));
+                CHECK(memory.data[7] == 0xa5 &&
+                      memory.data[8 + count * 4] == 0xa5);
+                CHECK(s.global_store_instructions == 1);
+                CHECK(s.global_bytes_written == count * 4);
+            }
+        }
+    }
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -922,6 +983,7 @@ int main(void)
     global_half_and_byte_storage();
     global_faults_and_partial_writes();
     bindless_stib_decode();
+    bindless_stib_form_matrix();
     printf("IR3 native execution: %u groups passed; original A6xx words, "
            "register results, bounded faults, no renderer claim\n", passed);
     return 0;

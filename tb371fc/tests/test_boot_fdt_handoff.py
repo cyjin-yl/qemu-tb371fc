@@ -60,6 +60,14 @@ def live_memory_cases(qemu, out):
                              ("unit-name", "memory@80000000", 5),
                              ("generated", "memory", 8)):
         dts, dtb = live / f"{label}.dts", live / f"{label}.dtb"
+        tlmm_dts = """
+    soc {
+        pinctrl@f100000 {
+            compatible = "qcom,sm8250-pinctrl";
+            gpio-reserved-ranges = <49 2>;
+        };
+    };
+""" if label == "stock-name" else ""
         dts.write_text(f'''/dts-v1/;
 / {{
     #address-cells = <2>;
@@ -78,6 +86,7 @@ def live_memory_cases(qemu, out):
         metadata {{ vendor,marker = "keep-child"; }};
     }};
     consumer {{ memory = <0x321>; }};
+{tlmm_dts}
 }};
 ''')
         command = ["dtc", "-q", "-I", "dts", "-O", "dtb",

@@ -4,6 +4,7 @@
  * PM8150 RTC and PM8150B USB digital reference peripherals.
  * Register contract: Lenovo kernel 9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1,
  * rtc-pm8xxx.c, qcom-spmi-adc5.c, smb5-reg.h and qpnp-pdphy.c.
+ * Type-C VBUS detection: Linux v6.12.114 qcom_pmic_typec_port.c.
  *
  * Explicit reference state, not captured silicon reset values. No voltage,
  * temperature, battery capacity, PD partner or wall-clock calibration is
@@ -23,6 +24,8 @@
 #include "qemu/cutils.h"
 #include "system/rtc.h"
 #include "system/system.h"
+
+#define TYPEC_VBUS_DETECT (1u << 5)
 
 enum {
     P_RTC, P_ALARM, P_CHGR, P_DCDC, P_BATIF, P_USB, P_DC, P_TYPEC,
@@ -375,8 +378,9 @@ static void pmic_inputs(QcomPM8150USBState *s)
     s->regs[P_TYPEC][6] = attached && sink ? 8 : 0;
     s->regs[P_TYPEC][8] = attached && !sink ? 8 : 0;
     s->regs[P_TYPEC][9] = attached ? 0x20 : 0;
-    s->regs[P_TYPEC][0xb] = attached ?
-        9 | (sink ? 0 : 0x40) | ((s->pins & 8) ? 2 : 0) : 0;
+    s->regs[P_TYPEC][0xb] = (attached ?
+        9 | (sink ? 0 : 0x40) | ((s->pins & 8) ? 2 : 0) : 0) |
+        (vbus ? TYPEC_VBUS_DETECT : 0);
     pmic_irq_raw(s, P_USB, vbus ? 0x10 : 0);
     pmic_irq_raw(s, P_PBS, s->pulse_skip ? 0x10 : 0);
     pmic_irq_raw(s, P_DC, (s->pins & 0x20) ? 0x10 : 0);
@@ -883,6 +887,13 @@ static int pmic_post_load(void *opaque, int version_id)
         }
         pmic_irq_update(s, i);
     }
+    /* V1 also carries the external pins. Older V1 senders did not populate
+     * this cached bit. Derive only VBUS detection, without generating a new
+     * attach/VBUS edge or changing any other migrated register/IRQ state.
+     */
+    s->regs[P_TYPEC][0xb] =
+        (s->regs[P_TYPEC][0xb] & ~TYPEC_VBUS_DETECT) |
+        ((s->pins & 1) ? TYPEC_VBUS_DETECT : 0);
     qemu_set_irq(s->usb_state[0], s->pins & 1);
     qemu_set_irq(s->usb_state[1], (s->pins & 6) == 6 &&
                  !(s->regs[P_TYPEC][0x44] & 1));

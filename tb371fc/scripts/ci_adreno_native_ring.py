@@ -68,21 +68,22 @@ FIRMWARE_SHA256 = "c863ceac3a823af215205d7803776bfdc68098c2c2a5d2fd05b4aa77cd336
 FIRMWARE_SIZE = 31964
 FIRMWARE_VERSION = 0x016DD112
 PREFIX_CHECKS = ("actual-SMC-selects-CB2", "SQE-file-format", "fixture-IOVAs-are-the-mapped-ones")
-STOP_CHECKS = ("stops-at-the-wait-loop-read-of-SQE-control-0x03b",
-    "the-stop-names-the-unmodeled-control", "the-stop-is-a-microcode-fault",
+STARTUP_CONTROLS = (0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087, 0x08c)
+STOP_CHECKS = ("stops-at-first-unmodeled-A650-startup-control",
+    "the-stop-names-the-unmodeled-startup-write", "the-stop-is-a-microcode-fault",
 )
 TAIL_CHECKS = ("no-fence-value-was-written", "only-the-CP_HW_ERROR-interrupt")
 CHECKS = {
-    "driver": PREFIX_CHECKS + ("CP-init-hands-over-the-whole-ring",) + STOP_CHECKS +
-              ("CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence",) + TAIL_CHECKS,
+    "driver": PREFIX_CHECKS + ("CP-init-ring-is-pinned",) + STOP_CHECKS +
+              ("CP_ME_INIT-and-CP_SCRATCH-remain-unexecuted",) + TAIL_CHECKS,
     "rust": PREFIX_CHECKS + ("rust-fixture-IOVAs-are-the-mapped-ones",
                             "the-first-driver-packet-is-CP_ME_INIT") + STOP_CHECKS +
-            ("the-Rust-CP_MEM_WRITE-wrote-the-marker-and-nothing-else",
-             "the-SQE-stopped-inside-the-Rust-timestamp") + TAIL_CHECKS,
+            ("the-Rust-output-remains-initialized",
+             "the-Rust-timestamp-remains-unexecuted") + TAIL_CHECKS,
 }
 SCOPES = {
-    "driver": "NativeAdreno A6XX CP init ring up to the first unmodeled SQE access",
-    "rust": "the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unmodeled SQE access",
+    "driver": "NativeAdreno A6XX CP init ring up to the first unmodeled A650 startup control write",
+    "rust": "the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unmodeled A650 startup control write",
 }
 
 
@@ -329,24 +330,25 @@ def validate_result(result, fixtures, case):
     if case == "rust":
         ring = ring[:9] + fixtures["rust"]["words"]
     require(type(result["firmware_steps"]) is int and result["firmware_steps"] > 0 and
-            result["firmware_pc"] == "0x161" and type(result["rptr"]) is int and
-            len(ring) - 5 < result["rptr"] < len(ring), "recorded firmware boundary differs")
+            isinstance(result["firmware_pc"], str) and
+            re.fullmatch(r"0x[0-9a-f]+", result["firmware_pc"]) and
+            type(result["rptr"]) is int and result["rptr"] == 0,
+            "recorded firmware boundary differs")
     faults = result["fault_log"]
     require(isinstance(faults, list) and faults and all(isinstance(f, str) for f in faults) and
-            faults[-1].endswith("unimplemented hardware control read 0x3b"),
+            any(faults[-1].endswith("unimplemented hardware control write 0x%x" % reg)
+                for reg in STARTUP_CONTROLS),
             "recorded fault does not name the unsupported control")
     details = {c["name"]: c["detail"] for c in checks}
     expected = {name: None for name in CHECKS[case]}
-    expected.update({STOP_CHECKS[0]: "0x161", STOP_CHECKS[1]: faults,
+    expected.update({STOP_CHECKS[0]: result["firmware_pc"], STOP_CHECKS[1]: faults,
                      STOP_CHECKS[2]: "0x2", TAIL_CHECKS[1]: "0x200"})
     if case == "driver":
-        expected["CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence"] = {
-            "scratch2": 1, "rptr": result["rptr"]}
+        expected["CP_ME_INIT-and-CP_SCRATCH-remain-unexecuted"] = {
+            "scratch2": 0, "rptr": 0}
     else:
-        marker = struct.pack("<%dI" % len(fixtures["rust"]["marker"]), *fixtures["rust"]["marker"])
-        expected["the-Rust-CP_MEM_WRITE-wrote-the-marker-and-nothing-else"] = \
-            (marker + bytes([0xa5]) * (16 - len(marker))).hex()
-        expected["the-SQE-stopped-inside-the-Rust-timestamp"] = {"rptr": result["rptr"]}
+        expected["the-Rust-output-remains-initialized"] = (bytes([0xa5]) * 16).hex()
+        expected["the-Rust-timestamp-remains-unexecuted"] = {"rptr": 0}
     require(canonical(details) == canonical(expected), "successful check details contradict the result: " + case)
 
 

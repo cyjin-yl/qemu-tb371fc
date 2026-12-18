@@ -13,9 +13,20 @@ import struct
 import sys
 
 
+def is_prohibited_host_path(path):
+    for root in (Path("/proc"), Path("/sys")):
+        if path == root or root in path.parents:
+            return True
+    dev = Path("/dev")
+    if path == dev or dev in path.parents:
+        shm = Path("/dev/shm")
+        return not (path == shm or shm in path.parents)
+    return False
+
+
 def regular_file(name, *, output=False):
     path = Path(name).resolve()
-    if any(path == p or p in path.parents for p in map(Path, ("/dev", "/proc", "/sys"))):
+    if is_prohibited_host_path(path):
         raise ValueError("host device/pseudo-filesystem path is prohibited: " + str(path))
     if path.exists():
         if not stat.S_ISREG(path.stat().st_mode):
@@ -51,17 +62,37 @@ def image_file(name, seen=()):
             image_file(path.parent / backing, (*seen, path))
 
 
-def options(value):
-    parts = value.split(",")
+def option_parts(value):
+    parts, item, at = [], [], 0
+    while at < len(value):
+        if value[at] != ",":
+            item.append(value[at])
+            at += 1
+        elif at + 1 < len(value) and value[at + 1] == ",":
+            item.append(",")
+            at += 2
+        else:
+            parts.append("".join(item))
+            item = []
+            at += 1
+    parts.append("".join(item))
+    return parts
+
+
+def options_from_parts(parts):
     result = {}
     for item in parts:
         if "=" not in item:
-            raise ValueError("explicit key=value options are required: " + value)
+            raise ValueError("explicit key=value options are required: " + ",".join(parts))
         key, val = item.split("=", 1)
         if not key or key in result:
             raise ValueError("duplicate/empty option key")
         result[key] = val
     return result
+
+
+def options(value):
+    return options_from_parts(option_parts(value))
 
 
 def block_node(node, known):
@@ -112,10 +143,10 @@ def validate_command(command):
         value = command[at]
         at += 1
         if opt in ("-M", "-machine"):
-            parts = value.split(",")
+            parts = option_parts(value)
             if parts[0] != "tb371fc" or machine:
                 raise ValueError("one explicit tb371fc machine is required")
-            props = options(",".join(parts[1:])) if len(parts) > 1 else {}
+            props = options_from_parts(parts[1:]) if len(parts) > 1 else {}
             if "accel" in props and props["accel"] != "tcg":
                 raise ValueError("only TCG is allowed")
             if props.get("prng-virtual", "off") not in ("off", "false", "no"):
@@ -128,24 +159,25 @@ def validate_command(command):
             if "dumpdtb" in props:
                 regular_file(props["dumpdtb"], output=True)
             machine = True
-        elif opt == "-accel" and value.split(",")[0] != "tcg":
+        elif opt == "-accel" and option_parts(value)[0] != "tcg":
             raise ValueError("only TCG is allowed")
-        elif opt == "-cpu" and value.split(",")[0] == "host":
+        elif opt == "-cpu" and option_parts(value)[0] == "host":
             raise ValueError("host CPU forwarding is prohibited")
         elif opt == "-display" and value != "none":
             raise ValueError("host display/GL backends are prohibited; use model output")
         elif opt == "-monitor" and value not in ("none", "stdio"):
             raise ValueError("unapproved monitor backend")
         elif opt == "-serial":
-            if value.startswith("file:"):
-                regular_file(value[5:], output=True)
-            elif value not in ("none", "null", "stdio", "mon:stdio"):
+            serial = option_parts(value)[0]
+            if serial.startswith("file:"):
+                regular_file(serial[5:], output=True)
+            elif serial not in ("none", "null", "stdio", "mon:stdio"):
                 raise ValueError("host serial forwarding is prohibited")
         elif opt in ("-qmp", "-qtest", "-gdb"):
-            endpoint = value.split(",", 1)[0]
+            endpoint = option_parts(value)[0]
             if endpoint.startswith("unix:"):
                 path = Path(endpoint[5:]).resolve()
-                if any(p in path.parents for p in map(Path, ("/dev", "/proc", "/sys"))):
+                if is_prohibited_host_path(path):
                     raise ValueError("invalid control socket location")
             elif endpoint.startswith("tcp:"):
                 host, separator, port = endpoint[4:].rpartition(":")
@@ -160,8 +192,8 @@ def validate_command(command):
             regular_file(value, output=True)
         elif opt == "-global":
             key, sep, setting = value.partition("=")
-            if key == "ps5169-reference.handoff-file" and sep:
-                regular_file(setting)
+            if key in ("ps5169-reference.handoff-file", "qcom-sm8250-ufs.rpmb-file") and sep:
+                regular_file(setting, output=key == "qcom-sm8250-ufs.rpmb-file")
                 continue
             if key in ("arm-smmuv2.aarch64-granules", "mm8013-reference.raw-samples") and sep:
                 if any(x in setting for x in ("/", ":")):
@@ -174,10 +206,11 @@ def validate_command(command):
                     any(x in setting for x in ("/", ":", ","))):
                 raise ValueError("unapproved model global or host graphics backend")
         elif opt == "-device":
-            name, _, rest = value.partition(",")
+            parts = option_parts(value)
+            name, rest = parts[0], parts[1:]
             if name not in ("loader", "ufs-lu", "edu"):
                 raise ValueError("host/unknown device attachment is prohibited: " + name)
-            props = options(rest) if rest else {}
+            props = options_from_parts(rest) if rest else {}
             if name == "loader" and "file" in props:
                 regular_file(props["file"])
             if name == "ufs-lu" and props.get("drive") not in known:
