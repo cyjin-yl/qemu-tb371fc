@@ -5,6 +5,7 @@ import copy
 import contextlib
 import importlib.util
 import io
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -598,6 +599,34 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertFalse(saved["raw_logs_published"])
         self.assertFalse(saved["retained_receipts_verified_unchanged"])
         self.assertFalse(diagnostic["qualified"])
+        self.assertEqual(saved["qualified_receipt_snapshot_identities"], {})
+
+    def test_main_prefixed_marker_diagnostic_preserves_the_original_failure(self):
+        error = "missing, reordered, duplicated or incorrect guest observations"
+        raw = (b"[    1.000000] TB371FC_MM8013_KTZ_V1 step=pid1 actual=1 expected=1\r\n"
+               b"[    2.000000] TB371FC_ADC5_MULTI_EVENTS_V1 record=error step=iio-discovery code=-22\r\n"
+               b"[    2.000001] TB371FC_ADC5_MULTI_EVENTS_V1 FAIL\r\n")
+        saved = self.failed_main_summary(
+            diagnostic={"error": error, "qemu_exit_code": 0, "checks": 0,
+                        "guest_kernel_boot_observed": True, "guest_pid1_observed": True},
+            serial_raw=raw)
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(saved["consumer_failure"]["error"], error)
+        self.assertEqual(diagnostic["last_checks"]["mm8013_ktz"],
+                         {"step": "pid1", "actual": 1, "expected": 1})
+        self.assertEqual(diagnostic["adc5_errors"],
+                         [{"domain": "adc5_multi", "step": "iio-discovery", "code": -22}])
+        self.assertEqual(diagnostic["failed_domains"], ["adc5_multi"])
+        self.assertEqual(diagnostic["marker_progress"]["marker_lines"], 3)
+        self.assertEqual(diagnostic["marker_progress"]["input"],
+                         {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+        self.assertEqual(diagnostic["serial_identity"]["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertFalse(diagnostic["summary_omitted"])
+        self.assertLessEqual(len(json.dumps(diagnostic, sort_keys=True).encode("ascii")),
+                             CI.DIAGNOSTIC_SUMMARY_BYTES)
+        for field in ("passed", "raw_logs_published", "retained_receipts_verified_unchanged"):
+            self.assertIs(saved[field], False)
+        self.assertIs(diagnostic["qualified"], False)
         self.assertEqual(saved["qualified_receipt_snapshot_identities"], {})
 
     def test_new_trace_diagnostic_error_omits_exception_path_and_text(self):
@@ -1351,6 +1380,148 @@ class FailureProgressTests(unittest.TestCase):
         for raw in (b"", b"\xff\x00unknown\n", b"Run /private/path as init process\n"):
             self.assertEqual(CI.boot_message_diagnostic(raw)["messages"], {})
             self.assertEqual(CI.mmio_progress_diagnostic(raw)["tail"], [])
+
+
+class MarkerDiagnosticTests(unittest.TestCase):
+    def test_bare_and_timestamp_records_keep_finite_fields_and_original_line_identities(self):
+        rows = [
+            b"TB371FC_MM8013_KTZ_V1 step=pid1 actual=1 expected=1",
+            b"[    1.250000] TB371FC_MM8013_KTZ_V1 step=uname actual=0 expected=0\r",
+            b"[2] TB371FC_ADC5_MULTI_EVENTS_V1 record=error step=iio-discovery code=-22",
+            b"[2.1] TB371FC_ADC5_MULTI_EVENTS_V1 FAIL",
+            b"TB371FC_MM8013_KTZ_V1 step=complete actual=0 expected=0",
+        ]
+        raw = b"\n".join(rows) + b"\n"
+        result = CI.consumer_diagnostic({"guest_checks_completed": True}, raw)
+        progress = result["marker_progress"]
+        self.assertEqual(result["last_checks"]["mm8013_ktz"],
+                         {"step": "complete", "actual": 0, "expected": 0})
+        self.assertEqual(result["adc5_errors"],
+                         [{"domain": "adc5_multi", "step": "iio-discovery", "code": -22}])
+        self.assertEqual(result["failed_domains"], ["adc5_multi"])
+        self.assertEqual(progress["marker_lines"], 5)
+        self.assertEqual(progress["rejected_lines"], 0)
+        generic = progress["domains"]["mm8013_ktz"]
+        self.assertEqual([generic[name]["count"] for name in ("marker", "check", "complete")],
+                         [3, 3, 1])
+        for row, number in ((generic["marker"]["first"], 1), (generic["complete"]["last"], 5)):
+            self.assertEqual(row, {"line": number, "bytes": len(rows[number - 1]),
+                                   "sha256": hashlib.sha256(rows[number - 1]).hexdigest()})
+        self.assertEqual(progress["domains"]["adc5_multi"]["FAIL"]["last"]["line"], 4)
+        self.assertIs(progress["full_input_scanned"], True)
+        self.assertIs(progress["raw_text_published"], False)
+        self.assertIs(result["qualified"], False)
+        self.assertIs(result["guest_checks_completed_observed"], True)
+        self.assertNotIn("passed", result)
+
+    def test_multiple_bad_prefix_control_and_malformed_records_are_only_counted(self):
+        marker = b"TB371FC_MM8013_KTZ_V1 "
+        adc = b"TB371FC_ADC5_MULTI_EVENTS_V1 "
+        rows = [
+            marker + b"step=pid1 actual=1 expected=1 " + marker + b"FAIL",
+            b"PRIVATE_PREFIX " + marker + b"step=pid1 actual=1 expected=1",
+            marker + b"step=pid1 actual=PRIVATE_VALUE expected=1",
+            adc + b"record=error step=bad code=PRIVATE_ERROR",
+            marker + b"FAIL PRIVATE_SUFFIX",
+            marker + b"step=pid1 actual=1 expected=1\r\r",
+            marker + b"step=pid1 actual=1\rexpected=1",
+            marker + b"record=metadata value=\xff",
+            adc + b"record=metadata key=path value=/PRIVATE_PATH",
+        ]
+        result = CI.consumer_diagnostic({}, b"\n".join(rows) + b"\n")
+        progress = result["marker_progress"]
+        self.assertEqual(progress["marker_lines"], 9)
+        self.assertEqual(progress["rejected_lines"], 8)
+        self.assertEqual(progress["rejected_reasons"],
+                         {"incomplete": 0, "overlong": 0, "multiple_markers": 1,
+                          "prefix": 1, "controls": 3, "payload": 3})
+        self.assertEqual(progress["rejected_first"]["line"], 1)
+        self.assertEqual(progress["rejected_last"]["line"], 8)
+        self.assertEqual(progress["domains"]["adc5_multi"]["unclassified_payload_count"], 1)
+        self.assertEqual(result["last_checks"], {})
+        self.assertEqual(result["failed_domains"], [])
+        self.assertEqual(result["adc5_errors"], [])
+        self.assertNotIn("PRIVATE", json.dumps(result))
+        self.assertIs(result["qualified"], False)
+
+    def test_overlong_and_unterminated_records_do_not_supply_check_or_complete_events(self):
+        marker = b"TB371FC_MM8013_KTZ_V1 "
+        valid = marker + b"step=pid1 actual=1 expected=1\r"
+        long_line = marker + b"x" * CI.DIAGNOSTIC_LINE_BYTES
+        partial = marker + b"step=complete actual=0 expected=0"
+        raw = b"unrelated\n" + valid + b"\n" + long_line + b"\n" + partial
+        result = CI.consumer_diagnostic({}, raw)
+        progress = result["marker_progress"]
+        self.assertEqual(progress["marker_lines"], 3)
+        self.assertEqual(progress["rejected_lines"], 2)
+        self.assertEqual(progress["rejected_reasons"]["overlong"], 1)
+        self.assertEqual(progress["rejected_reasons"]["incomplete"], 1)
+        self.assertTrue(progress["partial_final_line"])
+        generic = progress["domains"]["mm8013_ktz"]
+        self.assertEqual(generic["check"]["count"], 1)
+        self.assertNotIn("complete", generic)
+        self.assertEqual(generic["marker"]["first"],
+                         {"line": 2, "bytes": len(valid), "sha256": hashlib.sha256(valid).hexdigest()})
+        self.assertEqual(progress["rejected_last"],
+                         {"line": 4, "bytes": len(partial), "sha256": hashlib.sha256(partial).hexdigest()})
+        for bad in ("not bytes", None):
+            with self.assertRaises(ValueError):
+                CI.marker_progress_diagnostic(bad)
+
+    def test_many_records_keep_fixed_cardinality_bounded_output_and_complete_is_literal_only(self):
+        prefixes = (b"TB371FC_MM8013_KTZ_V1", b"TB371FC_PDC_LEGACY_V1",
+                    b"TB371FC_LLCC_REFERENCE_V1", b"TB371FC_ADC5_EVENTS_V1",
+                    b"TB371FC_ADC5_MULTI_EVENTS_V1")
+        one = []
+        for prefix in prefixes:
+            one.extend((prefix + b" step=" + b"x" * 64
+                        + b" actual=-9999999999999999999 expected=-9999999999999999999\n",
+                        prefix + b" step=complete actual=0 expected=0\n",
+                        prefix + b" step=complete actual=1 expected=1\n",
+                        prefix + b" FAIL\n",
+                        prefix + b" record=metadata private=/PRIVATE_PATH\n"))
+            if b"ADC5" in prefix:
+                one.append(prefix + b" record=error step=" + b"x" * 64 + b" code=-9999999999999999999\n")
+        raw = b"".join(one) * 128
+        result = CI.consumer_diagnostic({"error": "fixed error " * 100, "checks": 0}, raw)
+        progress = result["marker_progress"]
+        self.assertEqual(progress["marker_lines"], len(one) * 128)
+        self.assertEqual(progress["rejected_lines"], 0)
+        self.assertEqual(len(progress["domains"]), 5)
+        for domain, events in progress["domains"].items():
+            self.assertEqual(events["marker"]["count"], (6 if domain.startswith("adc5") else 5) * 128)
+            self.assertEqual(events["check"]["count"], 3 * 128)
+            self.assertEqual(events["complete"]["count"], 128)
+            self.assertEqual(events["FAIL"]["count"], 128)
+            self.assertEqual(events["unclassified_payload_count"], 128)
+            self.assertLessEqual(len(events), 6)
+        self.assertEqual(len(result["adc5_errors"]), 8)
+        self.assertEqual(len(result["last_checks"]), 5)
+        self.assertFalse(result["summary_omitted"])
+        self.assertLessEqual(len(json.dumps(result, sort_keys=True).encode("ascii")),
+                             CI.DIAGNOSTIC_SUMMARY_BYTES)
+        self.assertNotIn("PRIVATE", json.dumps(result))
+        self.assertFalse(result["qualified"])
+
+    def test_budget_fallback_is_explicit_bounded_and_keeps_omission_on_a_second_pass(self):
+        raw = b"".join(prefix + b" step=complete actual=0 expected=0\n" for prefix in (
+            b"TB371FC_MM8013_KTZ_V1", b"TB371FC_PDC_LEGACY_V1",
+            b"TB371FC_LLCC_REFERENCE_V1", b"TB371FC_ADC5_EVENTS_V1",
+            b"TB371FC_ADC5_MULTI_EVENTS_V1"))
+        complete = CI.consumer_diagnostic({}, raw)
+        expected = copy.deepcopy(complete)
+        expected["summary_limit_bytes"] = 1024
+        encoded = json.dumps(expected, sort_keys=True).encode("ascii")
+        self.assertGreater(len(encoded), 1024)
+        with mock.patch.object(CI, "DIAGNOSTIC_SUMMARY_BYTES", 1024):
+            limited = CI.bounded_consumer_diagnostic(copy.deepcopy(complete))
+            self.assertTrue(limited["summary_omitted"])
+            self.assertFalse(limited["qualified"])
+            self.assertFalse(limited["raw_text_published"])
+            self.assertEqual(limited["unabridged_summary"],
+                             {"bytes": len(encoded), "sha256": hashlib.sha256(encoded).hexdigest()})
+            self.assertLessEqual(len(json.dumps(limited, sort_keys=True).encode("ascii")), 1024)
+            self.assertEqual(CI.bounded_consumer_diagnostic(copy.deepcopy(limited)), limited)
 
 
 if __name__ == "__main__":

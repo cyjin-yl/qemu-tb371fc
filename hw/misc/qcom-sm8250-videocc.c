@@ -103,12 +103,17 @@ static bool videocc_user_supported(uint32_t value)
 
 static bool videocc_recipe(QcomSm8250VideoccState *s, unsigned p)
 {
-    /* The v2 driver reconfigures PLL1 after its base standby recipe. */
+    /*
+     * The vendor v2 driver reconfigures PLL1 after its base recipe.
+     * Linux v6.12.114 videocc-sm8250.c uses 0x329a699c for both PLLs.
+     * Keep the original PLL0 recipe unless that capability is explicit.
+     */
     return !PREG(s, p, R_TEST) && !PREG(s, p, R_TEST_U) &&
            !PREG(s, p, R_TEST_U1) && PREG(s, p, R_CAL_L) == 0x44 &&
            PREG(s, p, R_CONFIG) == 0x20485699 &&
            PREG(s, p, R_CONFIG_U) == 0x2261 &&
-           PREG(s, p, R_CONFIG_U1) == (p == 1 ? 0x329a699c : 0x029a699c) &&
+           PREG(s, p, R_CONFIG_U1) ==
+               (p == 1 || s->mainline_lucid ? 0x329a699c : 0x029a699c) &&
            PREG(s, p, R_USER_U) == 0x805 &&
            PREG(s, p, R_USER_U1) == 0;
 }
@@ -404,6 +409,54 @@ static MemTxResult videocc_read(void *opaque, hwaddr address, uint64_t *value,
     }
     return MEMTX_OK;
 }
+
+/*
+ * Linux v6.12.114 clk-alpha-pll.c: alpha_pll_lucid_prepare reads bit 27
+ * from PLL_STATUS (+0x30), not MODE. These two read-only words expose
+ * the existing calibration state only in the explicit mainline profile.
+ * Other STATUS bits and neighboring words remain unsupported.
+ */
+static MemTxResult videocc_mainline_status_read(void *opaque, hwaddr address,
+                                                uint64_t *value, unsigned size,
+                                                MemTxAttrs attrs)
+{
+    QcomVideoccStatusWindow *w = opaque;
+    QcomSm8250VideoccState *s = w->state;
+
+    *value = 0;
+    if (!s->enabled_reference || !s->mainline_lucid || size != 4 || address) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_VIDEOCC
+                      ": unsupported mainline STATUS read pll%u +0x%"
+                      HWADDR_PRIx " size %u\n", w->pll, address, size);
+        return MEMTX_ERROR;
+    }
+    videocc_update(s);
+    *value = s->pll_calibrated[w->pll] ? PLL_PCAL_DONE : 0;
+    return MEMTX_OK;
+}
+
+static MemTxResult videocc_mainline_status_write(void *opaque, hwaddr address,
+                                                 uint64_t value, unsigned size,
+                                                 MemTxAttrs attrs)
+{
+    QcomVideoccStatusWindow *w = opaque;
+
+    qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_VIDEOCC
+                  ": read-only mainline STATUS pll%u +0x%" HWADDR_PRIx
+                  " size %u\n", w->pll, address, size);
+    return MEMTX_ERROR;
+}
+
+static const MemoryRegionOps videocc_mainline_status_ops = {
+    .read_with_attrs = videocc_mainline_status_read,
+    .write_with_attrs = videocc_mainline_status_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    /* Deliver the original access to the callback's exact-word guard. */
+    .valid = { .min_access_size = 1, .max_access_size = 8,
+               .unaligned = true },
+    .impl = { .min_access_size = 1, .max_access_size = 8,
+              .unaligned = true },
+};
 
 static void videocc_start_pll(QcomSm8250VideoccState *s, unsigned p)
 {
@@ -824,7 +877,40 @@ static void videocc_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250VideoccState *s = QCOM_SM8250_VIDEOCC(dev);
 
-    s->reference_profile = s->enabled_reference ? 1 : 0;
+    if (s->mainline_lucid && !s->enabled_reference) {
+        error_setg(errp, TYPE_QCOM_SM8250_VIDEOCC
+                   ": mainline-lucid requires enabled-reference=on");
+        return;
+    }
+    /*
+     * Reuse the existing equality-guarded profile word; v1 wire layout,
+     * stored registers and state validation are unchanged. Profiles 0/1
+     * retain their exact old meanings. The new read-only status words
+     * contain no independent state to migrate.
+     */
+    s->reference_profile = s->enabled_reference ?
+                           (s->mainline_lucid ? 2 : 1) : 0;
+    if (s->mainline_lucid) {
+        static const uint32_t status_offsets[VIDEOCC_PLLS] = { 0x45c, 0x800 };
+        unsigned i;
+
+        for (i = 0; i < VIDEOCC_PLLS; i++) {
+            g_autofree char *name =
+                g_strdup_printf(TYPE_QCOM_SM8250_VIDEOCC
+                                ".mainline-status%u", i);
+
+            s->status_windows[i].state = s;
+            s->status_windows[i].pll = i;
+            memory_region_init_io(&s->status_iomem[i], OBJECT(s),
+                                  &videocc_mainline_status_ops,
+                                  &s->status_windows[i], name, 4);
+            memory_region_add_subregion(&s->container, status_offsets[i],
+                                        &s->status_iomem[i]);
+        }
+        s->register_count += VIDEOCC_PLLS;
+        s->window_count += VIDEOCC_PLLS;
+        s->mapped_bytes += 4 * VIDEOCC_PLLS;
+    }
     s->ready = true;
     s->last_xo_hz = clock_get_hz(s->input[I_XO]);
 }
@@ -891,9 +977,9 @@ static void videocc_init(Object *obj)
     object_property_add_uint64_ptr(obj, "last-xo-hz", &s->last_xo_hz,
                                    OBJ_PROP_FLAG_READ);
     /*
-     * Only the 26 exact leaves respond. The transparent container owns no
-     * RAM or fallback handler; four VIDEO GDSCs and all other holes remain
-     * independent of this clock controller.
+     * Install the 26 vendor leaves; the opt-in mainline STATUS leaves are
+     * added at realize. The transparent container owns no RAM or fallback
+     * handler, and the four VIDEO GDSCs retain their independent owners.
      */
     memory_region_init(&s->container, obj, "videocc-sparse", 0x10000);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->container);
@@ -1009,6 +1095,8 @@ static void videocc_finalize(Object *obj)
 static const Property videocc_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250VideoccState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("mainline-lucid", QcomSm8250VideoccState,
+                     mainline_lucid, false),
 };
 
 static void videocc_class_init(ObjectClass *klass, const void *data)

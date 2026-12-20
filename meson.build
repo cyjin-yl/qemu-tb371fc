@@ -4424,6 +4424,24 @@ foreach target : target_dirs
                  c_args: c_args,
                  build_by_default: false)
 
+  # The HFI test is a separate full-system libqemu client, with no guest CPU
+  # or board. Compile the QOM source only once in lib; its positive backend
+  # attachment helper is visible only to the test translation unit.
+  if target == 'aarch64-softmmu' and 'CONFIG_LENOVO_TB371FC' in config_target
+    venus_hfi_unit = executable('test-qcom-venus-hfi',
+                   [main_rs, files('tests/unit/test-qcom-venus-hfi.c')],
+                   install: false,
+                   build_by_default: false,
+                   c_args: c_args + ['-DQCOM_VENUS_HFI_UNIT_TEST'],
+                   dependencies: arch_deps + [sdl, target_stubs],
+                   objects: lib.extract_all_objects(recursive: true),
+                   link_depends: [block_syms, qemu_syms],
+                   link_args: link_args)
+    test('qcom-venus-hfi', venus_hfi_unit,
+         args: ['--tap'], protocol: 'tap',
+         suite: ['unit', 'venus-hfi-reference'], timeout: 60)
+  endif
+
   if target.endswith('-softmmu')
     execs = [{
       'name': 'qemu-system-' + target_name,

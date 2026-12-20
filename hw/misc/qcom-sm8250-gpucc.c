@@ -24,6 +24,7 @@
 #define PLL_UPDATE BIT(22)
 #define PLL_UPDATE_BYPASS BIT(23)
 #define PLL_PCAL_DONE BIT(27)
+#define PLL1_STATUS_OFFSET 0x130
 #define PLL_ACK BIT(29)
 #define PLL_LOCK BIT(31)
 #define PLL_WRITE_MASK (PLL_OUTCTRL | PLL_BYPASSNL | PLL_RESET_N | \
@@ -75,7 +76,7 @@ static const GpuccRegister registers[GPUCC_REGISTERS] = {
     [R_TEST]      = { 0x0124, UINT32_MAX, 0 },
     [R_TEST_U]    = { 0x0128, UINT32_MAX, 0 },
     [R_TEST_U1]   = { 0x012c, UINT32_MAX, 0 },
-    /* STATUS +0x30 has no modeled bit semantics and remains inaccessible. */
+    /* Mainline STATUS is derived separately; the legacy array stays fixed. */
     [R_OPMODE]    = { 0x0138, 1, 0 },
     [R_ALPHA]     = { 0x0140, 0xffff, 0 },
     [R_CMD]       = { 0x1120, RCG_UPDATE | RCG_ROOT_EN, CLOCK_OFF },
@@ -362,17 +363,25 @@ static MemTxResult gpucc_read(void *opaque, hwaddr address, uint64_t *value,
 {
     QcomGpuccWindow *window = opaque;
     QcomSm8250GpuccState *s = window->state;
-    int id = gpucc_register(window->offset + address);
+    hwaddr offset = window->offset + address;
+    bool lucid_status = s->lucid_status_reference &&
+                        offset == PLL1_STATUS_OFFSET;
+    int id = gpucc_register(offset);
     uint64_t rates[GPUCC_OUTPUTS];
 
     *value = 0;
-    if (!s->enabled_reference || size != 4 || (address & 3) || id < 0) {
+    if (!s->enabled_reference || size != 4 || (address & 3) ||
+        (id < 0 && !lucid_status)) {
         qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_GPUCC
                       ": unmodeled read at 0x%" HWADDR_PRIx " size %u\n",
                       window->offset + address, size);
         return MEMTX_ERROR;
     }
     gpucc_update(s);
+    if (lucid_status) {
+        *value = s->pll_calibrated ? PLL_PCAL_DONE : 0;
+        return MEMTX_OK;
+    }
     *value = s->regs[id];
     if (id == R_MODE) {
         *value |= s->pll_locked ? PLL_LOCK : 0;
@@ -659,7 +668,12 @@ static void gpucc_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250GpuccState *s = QCOM_SM8250_GPUCC(dev);
 
-    s->reference_profile = s->enabled_reference ? 1 : 0;
+    if (s->lucid_status_reference && !s->enabled_reference) {
+        error_setg(errp, "lucid-status-reference requires enabled-reference");
+        return;
+    }
+    s->reference_profile = s->enabled_reference ?
+                           (s->lucid_status_reference ? 2 : 1) : 0;
     s->ready = true;
     s->last_xo_hz = clock_get_hz(s->input[I_XO]);
 }
@@ -728,6 +742,8 @@ static void gpucc_finalize(Object *obj)
 static const Property gpucc_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250GpuccState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("lucid-status-reference", QcomSm8250GpuccState,
+                     lucid_status_reference, false),
 };
 
 static void gpucc_class_init(ObjectClass *klass, const void *data)
