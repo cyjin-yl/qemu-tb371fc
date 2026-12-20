@@ -24,8 +24,8 @@ import zipfile
 
 QEMU_COMMIT = "9f8539a394892f920ddaf5543a29d8ff4ac9163a"
 QEMU_TREE = "fd9a87841f2de42a82c7baff3c56ee5ffdf84f8a"
-LINUX_COMMIT = "62405dd519b2fffc7e9b5db1d90227a67990ff42"
-LINUX_TREE = "80be06000dbc027356f312028cede1ff4c949507"
+LINUX_COMMIT = "033b101be934bac0fc6e26ac58732277856a2a30"
+LINUX_TREE = "33b01322c0be61abcf48c9360cadd0c649b91edc"
 RUN_ID = 48711105747
 ARTIFACT_ID = 16488168003
 ZIP_ID = {"bytes": 178631420, "sha256": "5c8ce2f01d002c755848fdae7c4870e8653ac0e8a27913362479e001192a15d1"}
@@ -42,12 +42,12 @@ QEMU_FILES = {
     "tb371fc/tests/test_tsens24xx.py": "5f008ed381c7cf308e5c3fb3c27ef53514037eec4f14e21e05ba6329ad9ef895",
 }
 LINUX_FILES = {
-    LINUX_PREFIX + "mm8013_ktz_consumer.py": "3d33b2517155cf8a5fd71bd7b935ee3891658fbdeaeff069d45dd22b507332b6",
-    LINUX_PREFIX + "mm8013_ktz_consumer_init.c": "f22758e6d5b9073656cecc3148a65c898cb9f636e12bfc236b9b4e3f8c3ad5f7",
-    LINUX_PREFIX + "test_tsens_consumer.py": "ae3eceaef1eebd417c11cc6cae8506f03c7a2305f4aeddfe17d99f6d309c159c",
-    LINUX_PREFIX + "README-mm8013-ktz-pdc-llcc-adc5-28-tsens-consumer.md": "5e1bbf107f0db92d3b9bee778962238907fd1b218ad38ab2cd999230859f52dc",
+    LINUX_PREFIX + "mm8013_ktz_consumer.py": "791b17b4a683006b72f77ea92c1e7cd1a6122452e6a7761a684e6eaf5dc36261",
+    LINUX_PREFIX + "mm8013_ktz_consumer_init.c": "0a256b24e33c9024a5f4e3b04a992e718eeba4429879cd8bece02962fd06de85",
+    LINUX_PREFIX + "test_tsens_consumer.py": "01967db325409c02534a840592508a6d6bee7891c6e58418fadc474bf0ca0589",
+    LINUX_PREFIX + "README-mm8013-ktz-pdc-llcc-adc5-28-tsens-consumer.md": "184f2010a3e338c4e2475c86b4c4f1523d714eccdb8f60a3a83ecbb6aff737be",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-qemu-6.12.dts": "0bd6d91099ba27b22481a5500192f492496f1ca5fb365ab64e732d6e60c57340",
-    ".github/workflows/mm8013-ktz-consumer.yml": "1d9ad078eb66da863bb95432ff28b487f2aec56ccea1363cee09b274a8c81fe5",
+    ".github/workflows/mm8013-ktz-consumer.yml": "dd5ec0bb0139b7873646f2ba48f276a31a0c3c1d8cddaf3628f3a004cde1ddb7",
 }
 
 
