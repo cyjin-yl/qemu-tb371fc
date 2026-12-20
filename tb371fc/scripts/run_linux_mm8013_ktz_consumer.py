@@ -21,12 +21,12 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-LINUX_COMMIT = "919c5b67a97bf14004e57de644068a7b316b1cd2"
+LINUX_COMMIT = "1405dc794b0546c39f6074a263abacafb15d252c"
 SINGLE_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
 MULTI_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-multi-events-v1"
 LINUX_PROFILE = MULTI_ADC5_PROFILE
 BUILD_SELECTOR = "--adc5-multi-events"
-MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
+MODEL_ONLY_SHA = "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d"
 LINUX_REPOSITORY = "https://github.com/cyjin-yl/TB371FC-6.12.git"
 VERSION = "6.12.114"
 TAR_SHA = "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3"
@@ -303,9 +303,9 @@ def git_head(repo):
 
 
 def qemu_contract(record, work):
-    """Bind this already-built CI executable without replacing the fixed guard."""
+    """Bind this CI executable to the fixed guard selected by this wrapper."""
     require(record["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
-            "pinned Linux consumer requires the unchanged canonical guard")
+            "pinned Linux consumer requires the selected canonical guard")
     contract = {
         "schema": "tb371fc-qemu-artifact-contract-v1",
         "repository": "cyjin-yl/qemu-tb371fc",
@@ -679,7 +679,7 @@ def accept_run(run, build, before, work, contract, *, launch):
             "consumer did not use this exact CI artifact contract")
     accept_launch(launch, run, build)
     _, serial_identity = observation(work / "guest/serial.log")
-    require(run.get("serial") == serial_identity, "serial receipt differs")
+    require(same_json(run.get("serial"), serial_identity), "serial receipt differs")
     dt = run["dt_contract"]
     require(integer_tuple(dt, ("hyp_timer_ppi",)) == (12,)
             and dt.get("fsa4480_probe_isolated") is False,
@@ -731,20 +731,21 @@ def accept_run(run, build, before, work, contract, *, launch):
     event = (accept_multi_adc5(run) if LINUX_PROFILE == MULTI_ADC5_PROFILE
              else accept_single_adc5(run))
     trace = run["pdc_trace_artifact"]
-    require(pdc.get("trace") == llcc.get("trace") == event.get("trace") == trace,
+    require(all(same_json(domain.get("trace"), trace) for domain in (pdc, llcc, event)),
             "component checks did not consume the same full trace identity")
     raw_trace, trace_identity = observation(work / "guest/pdc-mmio.log")
-    require(trace == trace_identity,
+    require(same_json(trace, trace_identity),
             "qualified MMIO trace differs from its retained raw artifact")
     require(run.get("observation_artifacts_verified_unchanged") is True
-            and run.get("observation_snapshot_identities") == {"serial": serial_identity, "trace": trace_identity}
+            and same_json(run.get("observation_snapshot_identities"),
+                          {"serial": serial_identity, "trace": trace_identity})
             and "failure_observation_artifacts" not in run,
             "qualified domains must share the verified immutable observation snapshots")
     lines = raw_trace.decode("utf-8", errors="strict").splitlines()
     shutdown = "qemu_system_shutdown_request reason=6"
     require(trace.get("ends_with_newline") is True
-            and pdc.get("guest_shutdown_trace_line") == llcc.get("guest_shutdown_trace_line")
-            == event.get("guest_shutdown_trace_line") == trace.get("line_count")
+            and all(integer_tuple(domain, ("guest_shutdown_trace_line",)) == (trace["line_count"],)
+                    for domain in (pdc, llcc, event))
             and [line for line in lines if "qemu_system_shutdown_request" in line] == [shutdown]
             and lines[-1] == shutdown,
             "composite trace must end at the same normal guest shutdown")
