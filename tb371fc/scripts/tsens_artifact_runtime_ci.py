@@ -22,23 +22,23 @@ import sys
 from types import SimpleNamespace
 import zipfile
 
-QEMU_COMMIT = "9f8539a394892f920ddaf5543a29d8ff4ac9163a"
-QEMU_TREE = "fd9a87841f2de42a82c7baff3c56ee5ffdf84f8a"
+QEMU_COMMIT = "c223dcd949d0cc7bf19f9aa0f661e652d33f92ff"
+QEMU_TREE = "ef3e0bbec3c0f4c66045c1a7902a34b58c4a8bc8"
 LINUX_COMMIT = "033b101be934bac0fc6e26ac58732277856a2a30"
 LINUX_TREE = "33b01322c0be61abcf48c9360cadd0c649b91edc"
-RUN_ID = 48711105747
-ARTIFACT_ID = 16488168003
-ZIP_ID = {"bytes": 178631420, "sha256": "5c8ce2f01d002c755848fdae7c4870e8653ac0e8a27913362479e001192a15d1"}
-ELF_ID = {"bytes": 69900936, "sha256": "4a783781af80ddfd719f79b4d17050c4f12ddd94daf0dc068db9476521a83605"}
+RUN_ID = 50660602802
+ARTIFACT_ID = 17381318794
+ZIP_ID = {"bytes": 180343599, "sha256": "b922e6706da39f9b77c1457ebf0bae817bc3a9bac64768bcf1adae37c6673b42"}
+ELF_ID = {"bytes": 69920856, "sha256": "c4ab85a928fd4f3eeb591dcdcd73ad16ce75562f073752c9504f494d0bd4e773"}
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
 LINUX_PREFIX = "scripts/research/system-kernel/research7-rpmh-clock/"
 QEMU_FILES = {
-    "hw/arm/lenovo-tb371fc.c": "d0bbc8a289a9484d9ad317cef16c335557d4c640f8b7553bfbe9d0f4bdf49152",
+    "hw/arm/lenovo-tb371fc.c": "15a58e84717db7c767779d3d428ac9616d1930984b40b7e8d21df2338f04b965",
     "hw/misc/qcom-tsens24xx.c": "024206f26d5e49c17742e67086081d66b3054a71b3fea46d6655d9a9520b58f6",
-    "tb371fc/scripts/model_only.py": "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad",
-    "tb371fc/scripts/ci_device_tests.py": "4635239730cece7c39b53b6701b2aa7c20abd31c8b465289a5a4a4ffd8db804e",
+    "tb371fc/scripts/model_only.py": "3a4c50d6930712cf544900a7e0a7239d82030436a70c39d39308831d08bb1ecd",
+    "tb371fc/scripts/ci_device_tests.py": "45e276438e617b057e1119c2e750aa91542bdb34b3a65aee8848a524519f8a51",
     "tb371fc/tests/test_tsens24xx.py": "5f008ed381c7cf308e5c3fb3c27ef53514037eec4f14e21e05ba6329ad9ef895",
 }
 LINUX_FILES = {
