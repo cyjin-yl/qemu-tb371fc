@@ -35,7 +35,8 @@ PHY_DELAY = 1_000_000
 
 
 class PcieRig(Rig):
-    def __init__(self, qemu, directory, *, enabled=True, incoming=False):
+    def __init__(self, qemu, directory, *, enabled=True, incoming=False,
+                 cfg0_test=False):
         self.d = directory
         self.irq, self.events, self.connections = {}, [], []
         self.clock_ns = 0
@@ -51,6 +52,9 @@ class PcieRig(Rig):
                     "-qtest-log", "/dev/null", "-qmp",
                     f"unix:{run}/qmp,server=on,wait=off", "-S",
                     "-d", "unimp,guest_errors"]
+        if cfg0_test:
+            assert enabled
+            self.cmd += ["-global", "qcom-sm8250-pcie.cfg0-test-endpoint=on"]
         if not enabled:
             # Match GCC's immutable profile only in the off comparison. On
             # machines must get this qualification from the board PCIe option.
@@ -70,6 +74,10 @@ class PcieRig(Rig):
             self.monitor("qmp_capabilities")
             if enabled:
                 self.command("irq_intercept_out /machine/pcie0 sysbus-irq")
+        except Exception as exc:
+            self.close()
+            stderr = (self.d / "qemu.stderr").read_text(errors="replace")[-4096:]
+            raise RuntimeError(f"QEMU startup failed in {self.d.name}: {stderr}") from exc
         except BaseException:
             self.close()
             raise
@@ -351,6 +359,18 @@ def main():
         r.w(GPIO79, 1 << 9)
         check("gpio-output-enable-qualifies-the-perst-wire", r.r(ELBI + 8) == 0)
 
+        check("type1-bus-numbers-reset-to-zero", r.r(DBI + 0x18) == 0)
+        r.w(DBI + 0x18, 0xA5070100)
+        check("type1-bus-number-dword-masks-pcie-latency-byte",
+              r.r(DBI + 0x18) == 0x00070100)
+        r.command(f"writeb {DBI + 0x19:#x} 0x02")
+        r.command(f"writew {DBI + 0x1A:#x} 0xFF08")
+        check("type1-byte-and-word-writes-preserve-neighboring-fields",
+              r.r(DBI + 0x18) == 0x00080200 and
+              int(r.command(f"readw {DBI + 0x18:#x}")[0], 0) == 0x0200)
+        check("type1-bus-number-writes-do-not-invent-link-or-config-function",
+              r.r(DBI + 0x72C) == 0 and r.r(CONF) == 0xFFFFFFFF)
+
         for size, op, expected in ((1, "b", 0xFF), (2, "w", 0xFFFF),
                                    (4, "l", 0xFFFFFFFF)):
             actual = int(r.command(f"read{op} {CONF + 0x12000:#x}")[0], 0)
@@ -467,7 +487,7 @@ def main():
         check("power-cycle-clears-core-phy-and-iatu-configuration",
               r.r(PARF + 0x1000) == 0 and r.r(PHY + 0x840) == 0 and
               r.r(PHY + 0x800) == 1 and r.r(IATU + 4) == 0 and
-              r.r(DBI + 0x154) == 0)
+              r.r(DBI + 0x154) == 0 and r.r(DBI + 0x18) == 0)
         parf_setup(r)
         r.w(GCC + VOTE, 0x3F)
         program_phy(r)
@@ -487,7 +507,11 @@ def main():
         r.step(200_000)
         check("migration-source-has-a-pending-phy-event",
               r.period("phy-pipe-clk") == 0 and r.r(PHY + 0x814) == 0x40)
+        r.w(DBI + 0x18, 0x00030100)
         r, pending = save_load("pending-phy", r)
+        check("type1-bus-numbers-migrate-without-exposing-endpoint",
+              r.r(DBI + 0x18) == 0x00030100 and r.r(CONF) == 0xFFFFFFFF)
+        r.w(DBI + 0x18, 0)
         check("migration-preserves-all-99-programmed-values",
               all(r.r(PHY + x["offset"]) == x["value"] for x in sequence))
         r.step(799_999)
@@ -551,6 +575,51 @@ def main():
         stale_path = args.out / "stale-powered-off.migration"
         stale_path.write_bytes(stale)
         rejected_load("stale-powered-off-receiver", stale_path, "qcom-sm8250-pcie")
+        r = start("native-cfg0-test", cfg0_test=True)
+        power_and_clocks(r)
+        parf_setup(r)
+        r.w(GCC + VOTE, 0x3F)
+        program_phy(r)
+        r.step(PHY_DELAY + 20_000)
+        r.w(DBI + 0x18, 0x00010100)
+        r.w(PARF + 0x1B0, r.r(PARF + 0x1B0) | 0x100)
+
+        def cfg_window(kind, bdf):
+            r.w(IATU + 4, 0)
+            for i, value in enumerate((kind, 0, CONF, 0, CONF + 0xFFF, bdf, 0)):
+                r.w(IATU + 4 * i, value)
+            r.w(IATU + 4, 1 << 31)
+
+        cfg_window(4, 1 << 24)
+        r.perst(False)
+        check("cfg0-endpoint-hidden-while-perst-asserted",
+              r.r(CONF) == 0xFFFFFFFF and not r.r(DBI + 0x72C))
+        r.perst(True)
+        check("cfg0-reads-real-inert-endpoint-on-native-config-aperture",
+              r.r(CONF) == 0x82501234 and bool(r.r(DBI + 0x72C) & (1 << 4)))
+        r.command(f"writeb {CONF + 0x3C:#x} 0x5a")
+        check("cfg0-real-pci-config-write-read",
+              int(r.command(f"readb {CONF + 0x3C:#x}")[0], 0) == 0x5A)
+        for why, kind, target in (
+                ("wrong-bus", 4, 2 << 24), ("wrong-device", 4, (1 << 24) | (1 << 19)),
+                ("wrong-function", 4, (1 << 24) | (1 << 16)), ("cfg1", 5, 1 << 24)):
+            cfg_window(kind, target)
+            r.command(f"writeb {CONF + 0x3C:#x} 0xff")
+            check("cfg0-" + why + "-does-not-reach-endpoint", r.r(CONF) == 0xFFFFFFFF)
+        cfg_window(4, 1 << 24)
+        check("cfg0-wrong-target-writes-left-config-intact",
+              int(r.command(f"readb {CONF + 0x3C:#x}")[0], 0) == 0x5A)
+        check("cfg0-outside-enabled-window", r.r(CONF + 0x1000) == 0xFFFFFFFF)
+        r.w(IATU + 4, 0)
+        check("cfg0-disabled-window", r.r(CONF) == 0xFFFFFFFF)
+        cfg_window(4, 1 << 24)
+        r.w(GCC + REF, 0)
+        check("cfg0-refclock-loss-masks-endpoint-and-link",
+              r.r(CONF) == 0xFFFFFFFF and not r.r(DBI + 0x72C))
+        r.w(GCC + REF, 1)
+        r.step(PHY_DELAY + 20_000)
+        check("cfg0-refclock-restoration-returns-endpoint", r.r(CONF) == 0x82501234)
+        close()
         report["passed"] = True
     except BaseException:
         report["error"] = traceback.format_exc()

@@ -868,6 +868,11 @@ static uint32_t tb371fc_add_tlmm_fdt(void *fdt)
     qemu_fdt_setprop(fdt, path, "interrupt-controller", NULL, 0);
     qemu_fdt_setprop_cell(fdt, path, "#interrupt-cells", 2);
     qemu_fdt_setprop_cells(fdt, path, "gpio-ranges", phandle, 0, 0, 181);
+    /*
+     * The retail TB371FC cannot safely expose these pads to Linux pinctrl.
+     * Advertise the consumer reservation without modeling a hardware fault.
+     */
+    qemu_fdt_setprop_cells(fdt, path, "gpio-reserved-ranges", 28, 4);
     qemu_fdt_setprop_string(fdt, path, "qemu,model-note",
                             "180 GPIO pads plus upstream dedicated UFS_RESET "
                             "group 180; no PDC wakeup or alternate-function fabric");

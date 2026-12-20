@@ -33,7 +33,7 @@ jobs:
       - name: Check out the exact qualified QEMU source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 9f8539a394892f920ddaf5543a29d8ff4ac9163a
+          ref: c223dcd949d0cc7bf19f9aa0f661e652d33f92ff
           path: qemu-source
           persist-credentials: false
           sparse-checkout: |
@@ -45,7 +45,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: 62405dd519b2fffc7e9b5db1d90227a67990ff42
+          ref: 7c72ee3755365bcb0ee95d30683a081b31b4c6bb
           path: linux-source
           persist-credentials: false
       - name: Install the bounded runtime and input compiler dependencies
@@ -71,13 +71,13 @@ jobs:
         run: |
           set -euo pipefail
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/runs/48711105747 \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/50660602802 \
             > "$RUNNER_TEMP/tsens-fetch/source-run.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16488168003 \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/17381318794 \
             > "$RUNNER_TEMP/tsens-fetch/artifact.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16488168003/zip \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/17381318794/zip \
             > "$RUNNER_TEMP/tsens-fetch/qemu-9f.zip"
       - name: Verify artifact source, ELF and the existing TSENS42 contract
         run: |

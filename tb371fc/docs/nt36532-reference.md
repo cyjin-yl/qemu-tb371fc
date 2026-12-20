@@ -42,6 +42,25 @@ If a new input frame arrives during the read, it remains pending and IRQ is
 lowered and raised at completion to deliver a new edge. Pending state, partial
 transactions, reset/sleep state and the bounded SRAM window migrate.
 
+For every published finger packet, including release, byte 65 of the
+108-byte payload is 0xff. The [Lenovo parser](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/input/touchscreen/nt36532/nt36xxx.c#L1834-L1883)
+stores the payload at offset one and interprets this field as
+`point_data[66]`. A pen-enabled driver releases any previous pen state
+on 0xff and rejects 0x00 as an unknown format. This field is outside
+the first 65 bytes covered by the point checksum. The 14-byte pen
+field ends in 0x01 to satisfy the [optional pen checksum](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/input/touchscreen/nt36532/nt36xxx.c#L1419-L1447),
+which the pinned build disables. Reset and sleep still
+clear the entire buffer without publishing an event. Migration retains
+already queued bytes, including those from older senders.
+
+For this single-contact reference, a press followed by release before the
+first SPI read produces two reports. A complete read retires the press and
+raises a fresh edge for the release. The same rule protects an unread release
+when a new press arrives. The pending packet and latest host state migrate
+using the existing fields. Hover does not queue empty reports. Motion within
+a contact and additional transitions before the pending packet is consumed
+can coalesce. This policy does not specify a hardware FIFO depth.
+
 ## Deliberate reference limits
 
 This is one host-pointer contact, not a model of the touchscreen's processor
@@ -58,8 +77,9 @@ chip's complete physical memory map. Unsupported XDATA reads return `0xff`
 with an unimplemented-access log. Unsupported commands do not acknowledge
 success. Hardware reset clears SRAM. Software/bootloader resets clear pending
 input but preserve reference SRAM. Sleep and gesture-mode commands suppress
-input; gesture decoding, stylus, multiple contacts, firmware execution and
-hardware CRC are outside this profile.
+input and clear pending and deferred contact data. Gesture decoding, stylus,
+multiple contacts, firmware execution and hardware CRC are outside this
+profile.
 
 The host reference input remains usable after reset without claiming that the
 vendor firmware ran. Therefore passing this test proves the QEMU input and

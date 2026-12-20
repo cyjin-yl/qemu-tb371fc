@@ -98,9 +98,10 @@ needed for the actual firmware/HFI result below.
 
 This fixture deliberately isolates the command path from secure bootstrap.
 It is not evidence that the full original SQE startup, Android graphics or
-the physical GPU has passed. The earlier model stopped the original SQE startup explicitly at
-unsupported SETSECURE mode 2. The following section describes the later
-startup implementation and its remaining limits.
+the physical GPU has passed. Separately, the original SQE startup executes
+its initialization instructions until the model's explicit unsupported
+behavior boundary. The current modeled SETSECURE and CP_CP2GMU_STATUS behavior
+is described below.
 
 ## Unmodified SQE startup without a zap shader (2026-12-10)
 
@@ -117,17 +118,17 @@ not performed it sets bit 0 of `$05` and continues.
 The rest of the startup writes seven SQE controls that Mesa does not name for
 A6XX: 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c. It also reads 0x0aa
 as a bit mask, and writes `CP_CP2GMU_STATUS` (0x812, "layout defined by
-microcode"). In this model the seven accesses retain the written value
-without modeling other effects, and a read still faults. 0x0aa reads the model's
-zero-initialized value; its physical reset/idle value has not been
-established, and CP writes to 0x0aa remain unsupported. Startup progress is
-conditional on these seven writes having no modeled physical effects and
-on the provisional 0x0aa value. It does not establish real A650 startup
-behavior. 0x812 is written through the SQE paths (its register queue and CP
-register writes); the host can read it, and a host MMIO write is rejected
-and counted in `unknown-writes`. This tests the MMIO/SQE direction only,
-not a stronger guarantee about guest-authored CP commands. No GMU-side
-effect is modeled. These effects are not measured on silicon.
+microcode"). In this model each of the seven startup writes faults explicitly
+because its hardware effect is unmodeled. A read or write of 0x0aa also faults
+because its physical reset/idle value and write behavior have not been
+established. The public SQE therefore stops at the first unsupported startup
+write before it can reach later startup accesses, CP ring words or timestamp
+logic. It does not establish real A650 startup behavior. 0x812 is written
+through the SQE paths (its register queue and CP register writes); the host can
+read it, and a host MMIO write is rejected and counted in `unknown-writes`.
+This tests the MMIO/SQE direction only, not a stronger guarantee about
+guest-authored CP commands. No GMU-side effect is modeled. These effects are
+not measured on silicon.
 
 Static analysis of the OEM image (`b4c27420…`, version `0x016dd093`) finds
 0x0aa reads and writes in preemption save/restore paths, including a saved
@@ -144,21 +145,21 @@ The test fails if `secure_mode` faults (-1), skips (1), or if 0x812 is again
 host-writable.
 
 `tb371fc/tests/test_adreno_a650_firmware_boot.py` loads an unmodified
-firmware as KGSL does (without its first dword). It sends what Linux's
-`a6xx_cp_init` sends, then one CP_MEM_WRITE. With linux-firmware's
-`qcom/a650_sqe.fw` (version 0x016dd112, SHA-256
+firmware as KGSL does (without its first dword). It queues what Linux's
+`a6xx_cp_init` would send, then checks that the startup boundary occurs first.
+With linux-firmware's `qcom/a650_sqe.fw` (version 0x016dd112, SHA-256
 `c863ceac3a823af215205d7803776bfdc68098c2c2a5d2fd05b4aa77cd336b4b`), the
-startup and both packets complete in 537 SQE steps:
+model must:
 
-- the marker lands in exactly one dword through SMMU context bank 2;
-- RPTR and its shadow reach 13, and the CP returns to WAITIN;
-- no interrupt is raised;
-- with a read-only output PTE, the write is denied (CP AHB fault 0x20) and
-  memory is unchanged.
+- fault on one of the seven unsupported startup control writes;
+- leave RPTR at zero before consuming CP_ME_INIT or CP_MEM_WRITE;
+- preserve the initialized output and fence pages;
+- raise the explicit CP microcode fault and the corresponding CP hardware
+  error interrupt.
 
 The captured tablet image (`b4c27420…`) was not rerun for this change; this
-document's earlier statement that it stops at SETSECURE mode 2 describes the
-model before this change. The tablet's GMU image is byte-identical to
+document's earlier statement that it stops at SETSECURE mode 2 describes an
+older model boundary. The tablet's GMU image is byte-identical to
 linux-firmware's `qcom/a650_gmu.bin` (`df79fa84…`), but its SQE image is not
 the linux-firmware one.
 
@@ -168,16 +169,18 @@ python3 tb371fc/tests/test_adreno_a650_firmware_boot.py \
   --out /path/to/new-firmware-boot-results
 ```
 
-No secure switch, zap shader, CACHE_FLUSH_TS fence, rendering or physical-GPU
-result follows from this.
+No secure switch, zap shader, CP packet, CACHE_FLUSH_TS fence, rendering or
+physical-GPU result follows from this.
 
-The next boundary is the a6xx timestamp itself. The earlier linux-firmware
-SQE run reported that `CP_EVENT_WRITE` with CACHE_FLUSH_TS (event 4, IRQ bit
-31) stops at PC 0x161 on an unimplemented read of SQE control 0x03b, in a
-helper starting at 0x15e. The captured tablet SQE is a different image:
-static inspection places its corresponding helper at 0x15f, the control
-read at 0x162, and the loop branch at 0x16d. No OEM timestamp execution
-result follows from that inspection. The OEM helper:
+The a6xx timestamp remains a later unsupported boundary. An earlier
+linux-firmware SQE run reported that `CP_EVENT_WRITE` with CACHE_FLUSH_TS
+(event 4, IRQ bit 31) stops at PC 0x161 on an unimplemented read of SQE
+control 0x03b, in a helper starting at 0x15e. The captured tablet SQE is a
+different image: static inspection places its corresponding helper at 0x15f,
+the control read at 0x162, and the loop branch at 0x16d. No current execution
+reaches this timestamp boundary because the public SQE faults earlier on an
+unmodeled startup write. No OEM timestamp execution result follows from that
+inspection. The OEM helper:
 
 - reads control 0x03b, next to the documented pending counters 0x038–0x03a;
 - reads `CP_SQE_STAT` index 0x2a through `CP_SQE_STAT_ADDR`/`_DATA` (0x908/0x909);
@@ -194,8 +197,8 @@ What these read on an idle GPU is not known, so they stay unimplemented
 until the tablet's values are read. A value chosen here would decide whether
 the GPU can ever signal a fence.
 
-`test_adreno_a650_native_ring_fence.py` runs this boundary with the words of
-UniXNU's own driver rather than authored ones. The words come from
+`test_adreno_a650_native_ring_fence.py` runs the startup boundary with the
+words of UniXNU's own driver rather than authored ones. The words come from
 `tb371fc/tests/native-adreno/a6xx-cpinit-ring.json`:
 
 - `NativeAdrenoRing::attach` and `NativeAdrenoCpInit::run` (generation 6),
@@ -207,18 +210,11 @@ UniXNU's own driver rather than authored ones. The words come from
 - the interrupt mask is the driver's A6XX mask, which enables
   CP_CACHE_FLUSH_TS.
 
-The #144 author reported the following public-SQE result, which needs a
-separate receipt for any new joint binary. The CP:
-
-- runs CP_ME_INIT and the scratch write;
-- stops at PC 0x161 on the 0x03b read (`CP_HW_FAULT` = microcode error, rptr
-  13 of 16);
-- writes nothing to the fence page;
-- raises only CP_HW_ERROR.
-
-With 0x03b answered instead (a local mutant), the CP stops at 0x165 on the
-`CP_SQE_STAT_ADDR` (0x908) write, the next unmodeled step of the same loop. The
-test needs an external SQE file, as the firmware boot test does:
+The current public-SQE result stops at the first unsupported startup write.
+The driver and Rust cases both leave RPTR at zero, leave the CP scratch,
+marker and fence pages at their initialization values, and raise the explicit
+CP microcode fault with CP hardware error. The test needs an external SQE file,
+as the firmware boot test does:
 
 ```sh
 python3 tb371fc/tests/test_adreno_a650_native_ring_fence.py \
@@ -243,11 +239,9 @@ The same test has a second case for UniXNU's Rust encoder
 - the crate has no CP_ME_INIT yet, so the case runs these words after the
   driver's own CP_ME_INIT.
 
-The #148 author reported that, on the public SQE, the CP writes the marker
-and nothing else on its page. It then stops inside the timestamp at the same
-0x03b read, and the fence page is left untouched. A new joint binary requires
-its own execution receipt. A local mutant whose CP_MEM_WRITE header announces one dword
-fewer desynchronises the CP: it stops at PC 0x63c instead, and the case fails.
+The startup fault occurs before either case can consume those ring words. A
+local mutant whose CP_MEM_WRITE header announces one dword fewer remains a
+fixture-integrity negative case and does not establish a hardware result.
 Both cases run with one command, which writes `driver/` and `rust/` under
 `--out`. The encoder words are checked with:
 
@@ -265,6 +259,49 @@ check. Raw firmware and process logs remain outside
 the public artifact paths; the bounded summary records both case identities
 and the actual ELF digest before and after execution.
 
+The same CI step also compiles the unchanged `NativeAdrenoIrq.cpp` and its
+headers from the already verified C++ producer checkout
+[`1d550afe64f50ffc7408fe387693a1b7bc3d746d`](https://github.com/cyjin-yl/UniXNU-tb371fc/tree/1d550afe64f50ffc7408fe387693a1b7bc3d746d/drivers/Adreno650).
+The test-only `native-adreno/native_adreno_irq_bridge.cpp` exposes creation,
+mask programming, handling and destruction through a small C ABI. The ABI
+returns the real class's status and five decoded result words. It implements
+no register image or replacement IRQ decoder.
+
+When `--irq-bridge` is supplied to the existing native-ring test, the same
+instance calls `programMask()` before SQE startup and `handle()` after the
+original boundary checks. Its read/write callbacks use the same live QTest
+connection and GPU MMIO bank as that case. A synchronous status readback
+orders the acknowledgement before the cause reads. TCG CPUs are stopped
+during each driver call; this checks serialized model MMIO, not ARM cache
+ordering, a GIC handler, XNU interrupt dispatch or physical GPU delivery.
+
+Six additional checks per case require the A6XX mask readback, fatal CP-error
+classification without a fence flag, the actual read/acknowledge/read order,
+RBBM level deassertion with the mask retained, the unchanged CP cause and
+firmware stop after one further TCG interval, and the entire still-unwritten
+fence page. Clearing RBBM status is not a CP reset or a completed timestamp.
+This ordering agrees with the pinned
+[Linux A6XX IRQ handler](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/gpu/drm/msm/adreno/a6xx_gpu.c)
+and the driver's `NativeAdrenoIrq::handle()`; it supplies no values for
+unknown SQE controls.
+
+The helper keeps the original ten/twelve boundary checks and counts these
+six/six consumer checks separately. It binds the compiled IRQ source/header
+hashes, bridge, IOKit type shims, adapter, compiler and shared library; the
+library and source identities are checked again after execution. Three
+ordinary host checks ensure read, write and ordered-readback exceptions reach
+the actual decoder as I/O errors and cannot become successful callbacks.
+Those authored failure callbacks are not GPU observations.
+
+The existing board job supplies its already built dedicated ELF. The helper
+uses the same two QEMU processes, existing producer checkouts and single
+pinned public-SQE download. Its compile products and raw output stay in the
+private `RUNNER_TEMP` directory, outside artifact globs. A normal qualifying
+workflow event still performs the board job's dedicated build; no workflow
+gate is bypassed. Without `--irq-bridge`, the standalone test retains only
+its original boundary scope and makes no IRQ-consumer claim. Actual pass/fail
+receipts belong outside this source document.
+
 The separate [NativeMetal device consumer](adreno-a650-nativemetal-device.md)
 uses the fixed IR3 fixture through the real SQE, register, SMMU and SP paths.
 It does not turn either public-firmware timestamp boundary into a fence pass.
@@ -277,6 +314,8 @@ prohibits graphics and all other hardware passthrough/host forwarding.
 execution. The following historical description/results are retained for
 provenance and are not current instructions or A650 acceptance. See
 [the execution contract](model-only.md).
+
+## Native IR3 on a physical host GPU
 
 The default `sp-backend=cpu` retains the native instruction interpreter.
 `sp-backend=vulkan` selects a bounded hybrid executor for compute: one

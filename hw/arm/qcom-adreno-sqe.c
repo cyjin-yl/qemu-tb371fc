@@ -279,6 +279,12 @@ static bool control_supported(unsigned reg)
         (reg >= 0x200 && reg <= 0x27f)) {
         return true;
     }
+    /*
+     * The controls written by the measured A650 startup before WAITIN
+     * (a650_sqe.fw 0x016dd112) and control 0x0aa have no modeled hardware
+     * effect or verified reset value. They remain absent so reads and writes
+     * fault explicitly.
+     */
     switch (reg) {
     case 0x000: case C_RB_RPTR:
     case C_IB1_BASE: case C_IB1_BASE + 1: case C_IB1_SIZE:
@@ -295,31 +301,6 @@ static bool control_supported(unsigned reg)
     case 0x062: case 0x063: /* ZAP_SHADER_ADDR lo/hi. */
     case 0x070: case 0x071: case 0x075: /* Context/preemption/secure state. */
     case 0x080: case 0x0ae: /* A650 bootstrap configuration latches. */
-    /* Read by the A650 startup and CP_SET_SECURE_MODE as a bit mask. Its
-     * zero-initialized model value is not a measured hardware reset value;
-     * later OEM preemption paths also write it, but those write effects
-     * have not been modeled. */
-    case C_CTRL_0AA:
-        return true;
-    default:
-        return false;
-    }
-}
-
-/*
- * Controls written during the measured A650 SQE startup, before WAITIN:
- * 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c (a650_sqe.fw
- * 0x016dd112). Mesa names none of them for A6XX, and their hardware effect
- * is not modeled: the value is kept and nothing else changes. A read of one
- * is still unimplemented, so code that depends on a value fails visibly.
- * Later OEM paths read some of these controls; this is a model boundary,
- * not a claim that the physical registers are write-only.
- */
-static bool control_write_only_latch(unsigned reg)
-{
-    switch (reg) {
-    case 0x048: case 0x059: case 0x05a: case 0x065:
-    case 0x07a: case 0x087: case 0x08c:
         return true;
     default:
         return false;
@@ -346,10 +327,6 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
     }
     if (reg >= 4096) {
         fault(s, "control register write out of range: 0x%x", reg);
-        return;
-    }
-    if (control_write_only_latch(reg)) {
-        s->control[reg] = value;
         return;
     }
     if (!control_supported(reg) || reg == C_CTRL_0AA) {
