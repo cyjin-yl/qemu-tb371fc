@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finite data-only review of the fixed #185 legacy184 rejection.
+"""Finite data-only review of fixed #192 legacy184 and retained L3 rejection.
 
 Only three retained members are opened. The original consumer is read as
 pinned text and parsed with ast; it is never imported or executed. Its exact
@@ -20,30 +20,30 @@ import zipfile
 
 REPOSITORY = "cyjin-yl/qemu-tb371fc"
 REPOSITORY_ID = 1468024382
-SOURCE_RUN = 48934858876
-SOURCE_JOB = 150505606564
-SOURCE_HEAD = "4bc757e6f377525906a3cabd0363db40466f887e"
-SOURCE_TREE = "8ece801adf08852a80fec4d0a5357485eae71e9b"
-SOURCE_BRANCH = "codex/native-mdss-full-dt-runtime-20261212-847964cc"
-READER_BRANCH = "refs/heads/codex/native-mdss-marker-data-review-20261212-847964cc"
-ARTIFACT_ID = 16599513744
+SOURCE_RUN = 48952532845
+SOURCE_JOB = 150562912260
+SOURCE_HEAD = "b48dcc513dddf9cdc033c0c1fe39f230d0807e97"
+SOURCE_TREE = "d7e00c213f91c0a513f4b87fa656293fe4e90f86"
+SOURCE_BRANCH = "codex/native-mdss-qfprom-word-runtime-20261212-847964cc"
+READER_BRANCH = "refs/heads/codex/native-mdss-qfprom-word-data-20261212-847964cc"
+ARTIFACT_ID = 16607965752
 ARTIFACT_NAME = "tb371fc-cpufreq-runtime-" + SOURCE_HEAD + "-1"
-ZIP_PIN = {"bytes": 17803399,
-           "sha256": "fcf32b068b217d02aa20c23d93fba0e208a0e8edcfa3394cb1c7ed1875fb6bfe"}
+ZIP_PIN = {"bytes": 17921856,
+           "sha256": "d3c46ed7ab0005dc717fc6eef815493b099dd788aa80f6f3ec6e8bef2ae55786"}
 MEMBER_PINS = {
-    "guest/serial.log": {"bytes": 190417,
-        "sha256": "ef8986265d1377e96ee161ae2000a75df07d6ef85af093e85999e7293e76ce64"},
-    "guest/run.json": {"bytes": 192314,
-        "sha256": "68a1f637e69bee303fe6db8d8c7ab3ddf010998425a80b8e2e286e72309b73c1"},
-    "guest/launch.json": {"bytes": 96123,
-        "sha256": "dfc03833e7e3f00dca1e63c4e7296f2fe76b9858e86a9be813969cb5b92cfca5"},
+    "guest/serial.log": {"bytes": 221332,
+        "sha256": "c0288762ecaf86450e03a14256ecd2f6ef33c2dd766c6d9adda492bf6ead6933"},
+    "guest/run.json": {"bytes": 198386,
+        "sha256": "7f69ecf7b584760218f3d9e0f167c381c74b123e7225d66b49ebc9d99ee0d8b5"},
+    "guest/launch.json": {"bytes": 100959,
+        "sha256": "7a6497136b21a82d8f89241f50becea2969bd55769d8fc0a308f1881219b36d6"},
 }
 CONSUMER_REPOSITORY = "cyjin-yl/TB371FC-6.12"
-CONSUMER_COMMIT = "493d1d522269d705fd918abec44eab72fa6d8fed"
-CONSUMER_TREE = "28f3f5e810e66153b33fe9a91e7cfb4916b0d698"
+CONSUMER_COMMIT = "98f336e61974178b51409e2a2293366c8302c6ad"
+CONSUMER_TREE = "33a16314fd75eefc2c834b618a9f5c24b5a56598"
 CONSUMER_PATH = "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
-CONSUMER_PIN = {"bytes": 412217,
-                "sha256": "0f2f8b928ab8c08f972ae5fc94d5fd51c12e037ac10d9a041680d1bc766d77d4"}
+CONSUMER_PIN = {"bytes": 431919,
+                "sha256": "9c15cfa9604ae4085dbd5c630767219881b0cfd3b25fe975605a239f72b30400"}
 EXPECTED_BLOCK_PIN = {"bytes": 1499,
                       "sha256": "7312245ef4f75a68edd791e3c50af73bc871c9259258cd6ac8e6d39fe5269ac8"}
 QEMU_COMMIT = "4409e9e210450043bd01065cbf1c2e7ce7e553c3"
@@ -54,6 +54,9 @@ PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 MARKER = "TB371FC_MM8013_KTZ_V1 "
 BOOT_BANNER = "Booting Linux on physical CPU"
 SEQUENCE_ERROR = "missing, reordered, duplicated or incorrect guest observations"
+L3_FAILURE_PREFIX = ("selected CPU transition lacks the derived L3 request; "
+                     "unresolved ICC sync floor is not a pass; diagnostic=")
+L3_FAILURE_SCHEMA = "tb371fc-cpufreq-l3-failed-window-v1"
 OTHER_MARKERS = (
     "TB371FC_USB_REFERENCE_V1 ", "TB371FC_UFS_REFERENCE_V1 ",
     "TB371FC_NATIVE_QCE_BWMON_V1 ", "TB371FC_NATIVE_MDSS_V1 ",
@@ -416,7 +419,7 @@ def consumer_source_binding(raw, reader_raw):
     require(literals == expected_literals, "source-marker-literals")
     functions = {}
     for name in ("expected_steps", "validate_log", "validate_run_log", "guest_marker_error",
-                 "observation_identity", "run_guest"):
+                 "observation_identity", "run_guest", "validate_profile_run", "validate_cpufreq_trace"):
         item, text = function_block(raw, name)
         functions[name] = {"first_line": item.lineno, "last_line": item.end_lineno, **identity(text)}
     require(len(expected_steps()) == 184, "expected-steps-count")
@@ -963,6 +966,69 @@ def exception_serial_tail(raw, terminal):
         "absence_excludes_issue": False, "hardware_or_transport_cause_proven": False,
         "guest_or_runtime_requalified": False}
 
+def original_l3_rejection(run, legacy):
+    """Preserve the source's later rejection after independently comparing 184 rows.
+
+    This inspects the already retained error declaration, not the trace bytes or
+    the intervening profile validators. Only typed finite fields are emitted;
+    the complete original message remains bound by its bytes/SHA256.
+    """
+    require(legacy.get("source_first_rejection") is None
+            and legacy.get("sequence_equal") is True
+            and legacy.get("kernel_fault_check_reached") is True
+            and legacy.get("expected_count") == len(expected_steps())
+            and len(legacy.get("observed", [])) == len(expected_steps())
+            and legacy.get("comparison_by_record_index") == ["equal"] * len(expected_steps()),
+            "original-legacy184-not-complete")
+    message = run.get("error")
+    require(type(message) is str and message.isascii()
+            and 0 < len(message) <= 4096 and message.startswith(L3_FAILURE_PREFIX),
+            "original-l3-error-prefix-or-budget")
+    raw = message.encode("ascii")
+    diagnostic_raw = raw[len(L3_FAILURE_PREFIX):]
+    diagnostic = object_json(diagnostic_raw)
+    require(diagnostic.get("schema") == L3_FAILURE_SCHEMA
+            and all(diagnostic.get(key) is False for key in
+                    ("qualified", "sync_floor_cause_proven", "effective_l3_clock_verified")),
+            "original-l3-schema-or-scope")
+    limits = {"seq": 5, "expected_l3_index": 3, "l3_write_count": 65536,
+              "l3_mismatching_write_count": 65536}
+    require(all(type(diagnostic.get(key)) is int and 0 <= diagnostic[key] <= limit
+                for key, limit in limits.items()), "original-l3-numeric-declaration")
+    counts = diagnostic.get("l3_index_counts")
+    require(type(counts) is list and len(counts) == 4
+            and all(type(value) is int and 0 <= value <= 65536 for value in counts),
+            "original-l3-count-declaration")
+    writes = diagnostic["l3_write_count"]
+    mismatches = diagnostic["l3_mismatching_write_count"]
+    require(sum(counts) == writes
+            and mismatches == writes - counts[diagnostic["expected_l3_index"]]
+            and ((writes == 0 and diagnostic.get("reason") == "no_l3_write")
+                 or (writes > 0 and mismatches > 0
+                     and diagnostic.get("reason") == "unexpected_l3_index")),
+            "original-l3-declaration-consistency")
+    snapshots = run.get("observation_snapshot_identities")
+    require(type(snapshots) is dict and type(snapshots.get("trace")) is dict
+            and same_json(diagnostic.get("trace"), snapshots["trace"])
+            and type(diagnostic.get("trace_file_limit_bytes")) is int
+            and diagnostic["trace_file_limit_bytes"] == TRACE_LIMIT
+            and type(diagnostic.get("diagnostic_message_max_bytes")) is int
+            and diagnostic["diagnostic_message_max_bytes"] == 4096,
+            "original-l3-trace-declaration")
+    return {
+        "prefix": L3_FAILURE_PREFIX, "identity": identity(raw),
+        "diagnostic_json_identity": identity(diagnostic_raw),
+        "declared_fields": {key: diagnostic[key] for key in
+                            ("schema", "reason", *limits, "l3_index_counts", "qualified",
+                             "sync_floor_cause_proven", "effective_l3_clock_verified")},
+        "trace_declared_identity": snapshots["trace"],
+        "trace_declaration_matches_original_observation": True,
+        "full_message_emitted": False, "trace_member_read": False,
+        "l3_rejection_recomputed_from_trace": False,
+        "intervening_profile_acceptance_recomputed": False,
+        "original_runtime_requalified": False}
+
+
 def review_members(archive, report):
     raw_members = {name: member(archive, name, pin["bytes"])
                    for name, pin in MEMBER_PINS.items()}
@@ -972,8 +1038,8 @@ def review_members(archive, report):
     run, launch = (object_json(raw_members[name]) for name in ("guest/run.json", "guest/launch.json"))
     report["stage"] = "original-record-bindings"
     require(all(record.get("profile") == PROFILE and record.get("guest_checks_completed") is False
-                and record.get("host_hardware_forwarding") is False for record in (run, launch))
-            and run.get("error") == SEQUENCE_ERROR, "original-legacy-sequence-rejection")
+                and record.get("host_hardware_forwarding") is False for record in (run, launch)),
+            "original-incomplete-runtime-records")
     for record in (run, launch):
         require(record.get("qemu_source_commit") == QEMU_COMMIT and record.get("qemu_source_tree") == QEMU_TREE
                 and pair(record.get("qemu")) == QEMU_PIN, "original-qemu-cohort")
@@ -1003,18 +1069,15 @@ def review_members(archive, report):
             native, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")),
         "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
         "qemu_declared_identity": QEMU_PIN, "qemu_elf_read": False}
-    report["original_error"] = {"literal": SEQUENCE_ERROR,
-                                "identity": identity(run["error"].encode("utf-8"))}
     report["stage"] = "observation-identities"
     report["observations"] = original_observations(run, raw_members["guest/serial.log"])
     report["stage"] = "legacy184-strict-utf8-and-data-comparison"
     analysis = analyze_serial(raw_members["guest/serial.log"])
     report["legacy184"] = analysis
-    first = analysis["source_first_rejection"]
-    agrees = (type(first) is dict and first.get("kind") == "sequence-mismatch"
-              and first.get("message_identity") == report["original_error"]["identity"])
-    report["same_first_rejection_as_original_record"] = agrees
-    require(agrees, "original-first-rejection-differs")
+    report["stage"] = "complete-legacy184-and-original-later-l3-rejection"
+    report["original_error"] = original_l3_rejection(run, analysis)
+    report["legacy184_independently_compared_complete"] = True
+    report["original_later_failure_preserved"] = True
     report["terminal_serial"] = terminal_serial_tail(raw_members["guest/serial.log"], analysis)
     report["exception_details"] = exception_serial_tail(raw_members["guest/serial.log"], report["terminal_serial"])
     report["later_profile_or_l3_validators_called"] = False

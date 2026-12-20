@@ -2,7 +2,7 @@ name: Pinned native MDSS baseline marker data review
 
 on:
   push:
-    branches: [codex/native-mdss-marker-data-review-20261212-847964cc]
+    branches: [codex/native-mdss-qfprom-word-data-20261212-847964cc]
     paths:
       - '.github/workflows/native-mdss-marker-data-review.yml'
       - 'tb371fc/scripts/native_mdss_marker_artifact_review.py'
@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: 493d1d522269d705fd918abec44eab72fa6d8fed
+          ref: 98f336e61974178b51409e2a2293366c8302c6ad
           path: linux-validator
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -50,8 +50,8 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=no)"
-          test "$(git -C linux-validator rev-parse HEAD)" = 493d1d522269d705fd918abec44eab72fa6d8fed
-          test "$(git -C linux-validator rev-parse 'HEAD^{tree}')" = 28f3f5e810e66153b33fe9a91e7cfb4916b0d698
+          test "$(git -C linux-validator rev-parse HEAD)" = 98f336e61974178b51409e2a2293366c8302c6ad
+          test "$(git -C linux-validator rev-parse 'HEAD^{tree}')" = 33a16314fd75eefc2c834b618a9f5c24b5a56598
           test -z "$(git -C linux-validator status --porcelain --untracked-files=no)"
       - name: Check finite marker comparison and original rejection precedence
         run: |
@@ -68,16 +68,16 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/native-mdss-marker-fetch"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/runs/48934858876 \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48952532845 \
             > "$RUNNER_TEMP/native-mdss-marker-fetch/source-run.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/jobs/150505606564 \
+            repos/cyjin-yl/qemu-tb371fc/actions/jobs/150562912260 \
             > "$RUNNER_TEMP/native-mdss-marker-fetch/source-job.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16599513744 \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16607965752 \
             > "$RUNNER_TEMP/native-mdss-marker-fetch/artifact.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16599513744/zip \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16607965752/zip \
             > "$RUNNER_TEMP/native-mdss-marker-fetch/failed-run.zip"
       - name: Read three retained members and compare the original 184-check stream
         run: |
@@ -95,8 +95,8 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=no)"
-          test "$(git -C linux-validator rev-parse HEAD)" = 493d1d522269d705fd918abec44eab72fa6d8fed
-          test "$(git -C linux-validator rev-parse 'HEAD^{tree}')" = 28f3f5e810e66153b33fe9a91e7cfb4916b0d698
+          test "$(git -C linux-validator rev-parse HEAD)" = 98f336e61974178b51409e2a2293366c8302c6ad
+          test "$(git -C linux-validator rev-parse 'HEAD^{tree}')" = 33a16314fd75eefc2c834b618a9f5c24b5a56598
           test -z "$(git -C linux-validator status --porcelain --untracked-files=no)"
       - name: Retain only the finite data review
         if: always()

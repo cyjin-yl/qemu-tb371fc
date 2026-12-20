@@ -7,10 +7,13 @@ binding. These tests do not establish the original run's observation contents.
 import argparse
 import copy
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+import zipfile
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/native_mdss_marker_artifact_review.py"
 SPEC = importlib.util.spec_from_file_location("native_mdss_marker_artifact_review", SCRIPT)
@@ -42,6 +45,76 @@ def exception_fixture(messages, *, crlf=False):
     if terminal != before:
         raise AssertionError("exception parser mutated the original terminal result")
     return raw, legacy, terminal, result
+
+
+def authored_l3_records(serial):
+    """Synthetic records only; no trace or original artifact is accessed."""
+    observed = READER.observation_identity(serial)
+    trace = {"bytes": 500, "sha256": "1" * 64, "line_count": 120,
+             "ends_with_newline": True, "max_bytes": READER.TRACE_LIMIT}
+    diagnostic = {
+        "schema": READER.L3_FAILURE_SCHEMA, "reason": "unexpected_l3_index",
+        "seq": 0, "cpu_request": {"line": 20, "domain": 0, "index": 1, "cpu": 7,
+                                 "before": [0, 0, 0], "after": [1, 0, 0]},
+        "end_exclusive": 40, "aggregate_peak_kBps": 19660800,
+        "derived_request_hz": 614400000, "expected_l3_index": 1,
+        "l3_write_count": 1, "l3_index_counts": [0, 0, 0, 1],
+        "l3_mismatching_write_count": 1, "l3_sample_limit": 16,
+        "l3_writes_sample": [{"line": 25, "index": 3, "cpu": 7}],
+        "l3_samples_complete": True, "l3_omitted_write_count": 0,
+        "l3_first_unexpected": {"line": 25, "index": 3, "cpu": 7},
+        "trace": trace, "trace_file_limit_bytes": READER.TRACE_LIMIT,
+        "target_events": 80, "line_numbering": "one-based validator splitlines ordinal",
+        "diagnostic_message_max_bytes": 4096,
+        "generic_writes_precede_callback_return": True,
+        "sync_floor_cause_proven": False, "effective_l3_clock_verified": False,
+        "qualified": False}
+    shared = {
+        "profile": READER.PROFILE, "guest_checks_completed": False,
+        "host_hardware_forwarding": False, "qemu_source_commit": READER.QEMU_COMMIT,
+        "qemu_source_tree": READER.QEMU_TREE, "qemu": dict(READER.QEMU_PIN),
+        "pdc_trace_file_limit_bytes": READER.TRACE_LIMIT,
+        "native_mdss_configuration": {"schema": "tb371fc-native-mdss-v1",
+            "module_profile": "usb-qce-hash-bwmon-msm28-v1", "module_count": 28,
+            "outer_qemu_timeout_seconds": 600},
+        "qemu_fd": 3, "launch_fds": {"Image": 4, "initramfs.cpio.gz": 5,
+            "consumer.dtb": 6, "round17-baseline.dtb": 7},
+        "ufs_fixture_fd": 8, "usb_model_input_fd": 9}
+    launch, run = copy.deepcopy(shared), copy.deepcopy(shared)
+    run.update(
+        error=READER.L3_FAILURE_PREFIX + json.dumps(diagnostic, sort_keys=True, separators=(",", ":")),
+        guest_kernel_boot_observed=True, guest_pid1_observed=True, qemu_exit_code=0,
+        observation_snapshot_identities={"serial": observed, "trace": trace},
+        failure_observation_artifacts={"serial": {**observed, "qualified": False},
+                                       "trace": {**trace, "qualified": False}},
+        serial={**observed, "qualified": False},
+        pdc_trace_artifact={**trace, "qualified": False})
+    for name in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+        run[name] = {"passed": False}
+    return run, launch, diagnostic
+
+
+def review_authored_members(serial, run, launch, *, corrupt_serial=False):
+    """Exercise actual ZIP/member/data functions with explicitly authored pins."""
+    members = {"guest/serial.log": serial,
+               "guest/run.json": json.dumps(run, sort_keys=True).encode("ascii"),
+               "guest/launch.json": json.dumps(launch, sort_keys=True).encode("ascii")}
+    pins = {name: READER.identity(raw) for name, raw in members.items()}
+    if corrupt_serial:
+        members["guest/serial.log"] = serial.replace(b"actual=1", b"actual=2", 1)
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, raw in members.items():
+            archive.writestr(READER.PREFIX + name, raw)
+    raw = output.getvalue()
+    report = {"original_source_passed": False, "original_runtime_requalified": False,
+              "cpu_l3_qualified": False, "physical_hardware_tested": False}
+    with patch.dict(READER.MEMBER_PINS, pins, clear=True), \
+            patch.dict(READER.ZIP_PIN, READER.identity(raw), clear=True):
+        archive, _summary = READER.open_archive(raw)
+        with archive:
+            READER.review_members(archive, report)
+    return report
 
 
 class MarkerReviewTests(unittest.TestCase):
@@ -689,6 +762,139 @@ class MarkerReviewTests(unittest.TestCase):
         self.assertLessEqual(len(bounded), READER.REPORT_LIMIT)
         self.assertFalse(json.loads(bounded)["diagnostic_completed"])
         self.assertNotIn("private-never-emitted", bounded.decode("ascii"))
+
+
+    def test_complete_184_preserves_later_l3_rejection_without_exception_or_promotion(self):
+        for crlf in (False, True):
+            with self.subTest(crlf=crlf):
+                serial = fixture() + b"[12.000000] reboot: Power down\n"
+                if crlf:
+                    serial = serial.replace(b"\n", b"\r\n")
+                run, launch, _diagnostic = authored_l3_records(serial)
+                original_error = run["error"]
+                report = review_authored_members(serial, run, launch)
+                self.assertEqual(run["error"], original_error)
+                self.assertTrue(report["legacy184_independently_compared_complete"])
+                self.assertTrue(report["original_later_failure_preserved"])
+                self.assertEqual(report["legacy184"]["counts"]["selected"], 184)
+                self.assertEqual(report["legacy184"]["comparison_by_record_index"], ["equal"] * 184)
+                self.assertIsNone(report["legacy184"]["source_first_rejection"])
+                saved = report["original_error"]
+                self.assertEqual(saved["identity"], READER.identity(original_error.encode("ascii")))
+                self.assertEqual(saved["prefix"], READER.L3_FAILURE_PREFIX)
+                self.assertEqual(saved["declared_fields"]["seq"], 0)
+                self.assertEqual(saved["declared_fields"]["expected_l3_index"], 1)
+                self.assertEqual(saved["declared_fields"]["l3_index_counts"], [0, 0, 0, 1])
+                self.assertFalse(saved["full_message_emitted"])
+                self.assertFalse(saved["trace_member_read"])
+                self.assertFalse(saved["l3_rejection_recomputed_from_trace"])
+                self.assertFalse(saved["intervening_profile_acceptance_recomputed"])
+                self.assertFalse(report["original_flags"]["run"]["guest_checks_completed"]["value"])
+                self.assertEqual(report["original_flags"]["run"]["qemu_exit_code"]["value"], 0)
+                self.assertEqual(report["exception_details"]["details"], [])
+                self.assertFalse(report["exception_details"]["absence_excludes_issue"])
+                self.assertFalse(report["later_profile_or_l3_validators_called"])
+                for name in ("original_source_passed", "original_runtime_requalified",
+                             "cpu_l3_qualified", "physical_hardware_tested"):
+                    self.assertIs(report[name], False)
+                self.assertTrue(all(not row["flags"]["passed"]["value"] for row in
+                                    report["original_independent_child_flags"].values()))
+                raw, reduced = READER.bounded_report(report)
+                self.assertFalse(reduced)
+                self.assertLessEqual(len(raw), READER.REPORT_LIMIT)
+
+    def test_l3_handoff_never_bypasses_missing_reordered_malformed_or_kernel_fault_rows(self):
+        rows = READER.expected_steps()
+        variants = {
+            "missing": fixture(rows[:-1]),
+            "duplicate": fixture(rows + [rows[-1]]),
+            "reordered": fixture([rows[1], rows[0], *rows[2:]]),
+            "equal-wrong-value": fixture([(rows[0][0], 2), *rows[1:]]),
+            "malformed": fixture() + (READER.MARKER + "FAIL\n").encode("ascii"),
+            "kernel-fault": fixture() + b"Internal error: authored fixture\n",
+            "boot-banner-missing": fixture(banner=False)}
+        for name, serial in variants.items():
+            with self.subTest(name=name):
+                run, launch, _diagnostic = authored_l3_records(serial)
+                before = run["error"]
+                with self.assertRaisesRegex(ValueError, "^original-legacy184-not-complete$"):
+                    review_authored_members(serial, run, launch)
+                self.assertEqual(run["error"], before)
+
+    def test_l3_declaration_is_bounded_typed_and_never_accepts_a_different_failure(self):
+        serial = fixture()
+        run, launch, diagnostic = authored_l3_records(serial)
+        for message in (None, READER.SEQUENCE_ERROR, "kernel fault present",
+                        READER.L3_FAILURE_PREFIX[:-1] + "{}",
+                        READER.L3_FAILURE_PREFIX + "{}" + " " * 4096,
+                        READER.L3_FAILURE_PREFIX + "\u00e9"):
+            with self.subTest(message_type=type(message).__name__, message_size=len(message or "")):
+                changed = copy.deepcopy(run)
+                changed["error"] = message
+                with self.assertRaises(ValueError):
+                    review_authored_members(serial, changed, launch)
+        for key, wrong in (
+                ("schema", "other-v1"), ("qualified", True), ("qualified", 0),
+                ("sync_floor_cause_proven", True), ("sync_floor_cause_proven", 0),
+                ("effective_l3_clock_verified", True), ("effective_l3_clock_verified", None),
+                ("seq", True), ("seq", 6), ("expected_l3_index", "1"),
+                ("l3_write_count", True), ("l3_index_counts", [0, False, 0, 1]),
+                ("l3_index_counts", [0, 0, 0, 2]), ("l3_mismatching_write_count", 0),
+                ("reason", "accepted"), ("trace_file_limit_bytes", True),
+                ("diagnostic_message_max_bytes", 4097),
+                ("trace", {**diagnostic["trace"], "sha256": "2" * 64})):
+            with self.subTest(key=key, wrong=wrong):
+                changed = copy.deepcopy(run)
+                declaration = copy.deepcopy(diagnostic)
+                declaration[key] = wrong
+                changed["error"] = READER.L3_FAILURE_PREFIX + json.dumps(declaration)
+                with self.assertRaises(ValueError):
+                    review_authored_members(serial, changed, launch)
+        for key in ("schema", "qualified", "sync_floor_cause_proven", "effective_l3_clock_verified"):
+            changed = copy.deepcopy(run)
+            declaration = copy.deepcopy(diagnostic)
+            del declaration[key]
+            changed["error"] = READER.L3_FAILURE_PREFIX + json.dumps(declaration)
+            with self.subTest(missing=key), self.assertRaises(ValueError):
+                review_authored_members(serial, changed, launch)
+        changed = copy.deepcopy(run)
+        body = json.dumps(diagnostic)
+        changed["error"] = READER.L3_FAILURE_PREFIX + '{"schema":"other-v1",' + body[1:]
+        with self.assertRaisesRegex(ValueError, "^duplicate-json-key$"):
+            review_authored_members(serial, changed, launch)
+        # The data declaration is not hard-coded to the notified seq/index or a write.
+        declaration = copy.deepcopy(diagnostic)
+        declaration.update(seq=4, expected_l3_index=2, reason="no_l3_write",
+                           l3_write_count=0, l3_index_counts=[0, 0, 0, 0],
+                           l3_mismatching_write_count=0, l3_writes_sample=[],
+                           l3_first_unexpected=None)
+        changed["error"] = READER.L3_FAILURE_PREFIX + json.dumps(declaration)
+        report = review_authored_members(serial, changed, launch)
+        self.assertEqual(report["original_error"]["declared_fields"]["seq"], 4)
+        self.assertEqual(report["original_error"]["declared_fields"]["reason"], "no_l3_write")
+        self.assertFalse(report["cpu_l3_qualified"])
+
+    def test_complete_184_does_not_bypass_member_identity_failure_retention_or_flags(self):
+        serial = fixture()
+        run, launch, _diagnostic = authored_l3_records(serial)
+        with self.assertRaisesRegex(ValueError, "^fixed-original-member-identity$"):
+            review_authored_members(serial, run, launch, corrupt_serial=True)
+        for label in ("serial-alias", "trace-qualified", "run-checks", "launch-host",
+                      "duplicate-descriptor"):
+            changed_run, changed_launch = copy.deepcopy(run), copy.deepcopy(launch)
+            if label == "serial-alias":
+                changed_run["serial"]["sha256"] = "2" * 64
+            elif label == "trace-qualified":
+                changed_run["failure_observation_artifacts"]["trace"]["qualified"] = True
+            elif label == "run-checks":
+                changed_run["guest_checks_completed"] = True
+            elif label == "launch-host":
+                changed_launch["host_hardware_forwarding"] = 0
+            else:
+                changed_run["usb_model_input_fd"] = changed_run["qemu_fd"]
+                changed_launch["usb_model_input_fd"] = changed_launch["qemu_fd"]
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                review_authored_members(serial, changed_run, changed_launch)
 
 
 def main():
