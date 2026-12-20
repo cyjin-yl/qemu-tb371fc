@@ -1,0 +1,990 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Read eight fixed public #197 artifact members without running a guest.
+
+The reviewed ff50 decoder reconstructs one post-complete snapshot from the
+original retained serial. The added payload layer observes only the three
+0008 formats and snapshot-local order. It does not associate replayed bytes
+with seq0, replay the strict L3 validator, or qualify complete capture.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import struct
+import sys
+from types import ModuleType
+import zipfile
+
+REPOSITORY = "cyjin-yl/qemu-tb371fc"
+REPOSITORY_ID = 1468024382
+SOURCE_RUN = 48984465641
+SOURCE_HEAD = "53d970d3e1c055a075f9b9e42b20467383d701cd"
+SOURCE_TREE = "5ba4f5872e191ac2c9ddc7aeb2c98c648661583d"
+SOURCE_BRANCH = "codex/native-mdss-l3-memory-runtime-20261212-847964cc"
+READER_BRANCH = "refs/heads/codex/l3-memory-artifact-review-20261212-847964cc"
+ARTIFACT_ID = 16621077065
+ARTIFACT_NAME = "tb371fc-cpufreq-runtime-" + SOURCE_HEAD + "-1"
+ZIP_PIN = {"bytes": 18118569,
+           "sha256": "d413a8f08e4d3e5f7bff440bf250380a744a5075ec83b37227b140340b76f8ff"}
+PREFIX = "cpufreq-runtime/"
+MEMBER_PINS = {
+    "prepare.json": {"bytes": 103464, "sha256": "0bc2e479ea046efb4487b9b51bec227733a6e919ac7f5a6efc60fd3a79485657"},
+    "inputs/build.json": {"bytes": 93386, "sha256": "c329f4e51afe75f1908c209302284210dd35fc72451d6e0fd68250f714189c3b"},
+    "guest/launch.json": {"bytes": 108610, "sha256": "3be8833a95d64fbd2378421aa2113f7f8f7f96b03e5b14ce4e49156b3c40e331"},
+    "guest/run.json": {"bytes": 209565, "sha256": "dceb73e779f461cb53a5af7337493a3eb5e61c46929aadea450d253659a006d4"},
+    "guest/serial.log": {"bytes": 321255, "sha256": "84c459610ac925f4a4a363031db306bb8a3f7b40368b19725b05ff64f095efa6"},
+    "guest/l3-icc-memory-snapshot.bin": {"bytes": 50996, "sha256": "6d05cca7a0bd7102256808f46f893f668eeb4add7cac322533a10d861fd44207"},
+    "inputs/icc-bundle/bundle.json": {"bytes": 86725, "sha256": "cc9d457278687595a57bffc6b8f77ae40befa7ef4441395b09516b8025165fed"},
+    "inputs/init": {"bytes": 72744, "sha256": "82bcfea1f6b0ff1277639d0ea2d13064e1795a78d77260089f13e9e2f316ccb4"},
+}
+LINUX_COMMIT = "ff50a90aaf03abe122d885289ce47e42a01c8c3d"
+LINUX_TREE = "1c469fca687be3f8b4f7c639106fac1e6e98b5af"
+LINUX_PREFIX = "scripts/research/system-kernel/research7-rpmh-clock/"
+DECODER_PATH = LINUX_PREFIX + "l3_icc_memory_transport.py"
+DECODER_PIN = {"bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"}
+C_PIN = {"bytes": 135067, "sha256": "22cf4fcffa40940a3e99db94c289ded11fb736366c438deb29778119d11c524c"}
+CONSUMER_PIN = {"bytes": 459255, "sha256": "f02b8aeeadfd634828c77e3eeb9843fb09c9d1e0154b6418ea38e138e380d315"}
+PATCH_PATH = "mainline-port/backports/linux-6.12/icc-bundle/0008-interconnect-snapshot-l3-init-floor.patch"
+PATCH_PIN = {"bytes": 7754, "sha256": "a5e309a7481996eb0e7d63527b6eee812c55c07d952bec573be050520df1e973"}
+PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
+MEMORY_PROFILE = "icc-l3-floor-memory-snapshot-v1"
+MODULE_PROFILE = "usb-qce-hash-bwmon-msm28-v1"
+SNAPSHOT_NAME = "l3-icc-memory-snapshot.bin"
+FIELDS = (
+    "l3_icc_memory_snapshot_extract_configuration",
+    "l3_icc_memory_snapshot_extract_init",
+    "l3_icc_memory_snapshot_extract_capture",
+    "l3_icc_memory_snapshot_extract_result",
+)
+MIB = 1024 * 1024
+REPORT_LIMIT = 128 * 1024
+SNAPSHOT_LIMIT = 73823
+PAYLOAD_LIMIT = 73728
+RECORD_LIMIT = 257
+LINE_LIMIT = 511
+PAIR_LIMIT = 128
+PAIR_SAMPLE_LIMIT = 16
+ISSUE_SAMPLE_LIMIT = 8
+REQUEST_LIMIT = 64
+SCHEMA = "tb371fc-l3-memory-artifact-review-v1"
+PAYLOAD_SCHEMA = "tb371fc-l3-memory-payload-observation-v1"
+PAYLOAD_MARKER = b"TB371FC_L3_ICC_DIAGNOSTIC_V1 "
+HEADER_MARKER = "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1"
+L3_FAILURE_PREFIX = ("selected CPU transition lacks the derived L3 request; "
+                     "unresolved ICC sync floor is not a pass; diagnostic=")
+RESULT_FALSE = (
+    "qualified", "runtime_qualified", "physical_qualified", "live_seq0_associated",
+    "complete_capture_proven", "icc_causality_proven", "synchronous_console_cause_proven",
+)
+TRANSPORT_FALSE = (
+    "qualified", "snapshot_timestamp_available", "live_seq0_associated",
+    "source_or_binary_identity_authenticated", "icc_causality_proven",
+    "complete_capture_proven", "runtime_qualified", "physical_qualified",
+    "raw_snapshot_or_serial_in_report",
+)
+SCOPE_FALSE = (
+    "qualified", "original_runtime_requalified", "guest_rerun_performed", "payload_execution_performed",
+    "consumer_imported_or_executed", "kernel_patch_executed", "strict_l3_recomputed",
+    "legacy184_recomputed", "live_seq0_associated", "complete_capture_proven",
+    "icc_causality_proven", "synchronous_console_cause_proven", "effective_l3_clock_verified",
+    "physical_qualified", "runtime_qualified", "gpu_qualified", "raw_serial_or_snapshot_emitted",
+    "trace_member_read", "config_or_image_bytes_read", "cms_or_depmod_reverification_performed",
+    "original_runtime_fd_reopened", "original_capture_inode_reobserved",
+    "original_runtime_source_files_reobserved", "producer_source_bytes_read",
+    "private_preflight_or_operation_receipts_read",
+)
+
+def require(condition, label):
+    if not condition:
+        raise ValueError(label)
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def object_json(raw):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            require(key not in value, "duplicate-json-key")
+            value[key] = item
+        return value
+    def constant(_value):
+        raise ValueError("nonfinite-json-number")
+    value = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=constant)
+    require(type(value) is dict, "json-object-required")
+    return value
+
+
+def pair(value):
+    require(type(value) is dict and type(value.get("bytes")) is int and value["bytes"] >= 0
+            and type(value.get("sha256")) is str
+            and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]), "identity-schema")
+    return {"bytes": value["bytes"], "sha256": value["sha256"]}
+
+
+def same_json(left, right):
+    return json.dumps(left, sort_keys=True, separators=(",", ":"), allow_nan=False) == \
+        json.dumps(right, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def open_archive(raw):
+    require(identity(raw) == ZIP_PIN, "zip-identity")
+    archive = zipfile.ZipFile(io.BytesIO(raw), "r")
+    names, expanded, regular = set(), 0, 0
+    infos = archive.infolist()
+    require(0 < len(infos) <= 128, "zip-entry-count")
+    for item in infos:
+        name = item.filename
+        clean = name[:-1] if item.is_dir() else name
+        parts = clean.split("/")
+        require(clean and not name.startswith("/") and "\\" not in name
+                and all(part not in ("", ".", "..") for part in parts)
+                and all(32 <= ord(char) < 127 for char in name)
+                and parts[0] in ("cpufreq-runtime", "cpufreq-fetch")
+                and name not in names and not item.flag_bits & 1, "zip-entry-name")
+        names.add(name)
+        mode = stat.S_IFMT(item.external_attr >> 16)
+        require(mode in ((0, stat.S_IFDIR) if item.is_dir() else (0, stat.S_IFREG)),
+                "zip-entry-type")
+        require(0 <= item.file_size <= 128 * MIB, "zip-entry-size")
+        expanded += item.file_size
+        regular += not item.is_dir()
+        require(expanded <= 512 * MIB, "zip-expanded-budget")
+    return archive, {"regular_files": regular, "entries": len(infos),
+                     "expanded_bytes_declared": expanded, "extraction_performed": False}
+
+
+def member(archive, name, cap):
+    item = archive.getinfo(PREFIX + name)
+    require(not item.is_dir() and 0 <= item.file_size <= cap, "selected-member-size")
+    with archive.open(item, "r") as stream:
+        raw = stream.read(cap + 1)
+        require(stream.read(1) == b"", "selected-member-tail")
+    require(len(raw) == item.file_size <= cap, "selected-member-length")
+    return raw
+
+
+def file_snapshot(path, maximum):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode) and 0 < before.st_size <= maximum, "snapshot-file")
+        raw = stream.read(maximum + 1)
+        after = os.fstat(stream.fileno())
+    fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+    before_identity = tuple(getattr(before, key) for key in fields)
+    after_identity = tuple(getattr(after, key) for key in fields)
+    require(before_identity == after_identity and len(raw) == after.st_size <= maximum,
+            "snapshot-changed")
+    return raw, after_identity
+
+
+
+def api_binding(run, artifact, repository):
+    require(type(repository.get("id")) is int and repository["id"] == REPOSITORY_ID
+            and repository.get("full_name") == REPOSITORY
+            and repository.get("private") is False and repository.get("visibility") == "public",
+            "public-repository-api")
+    require(type(run.get("id")) is int and run["id"] == SOURCE_RUN
+            and run.get("head_sha") == SOURCE_HEAD and run.get("head_branch") == SOURCE_BRANCH
+            and type(run.get("run_attempt")) is int and run["run_attempt"] == 1
+            and run.get("event") == "push" and run.get("status") == "completed"
+            and run.get("conclusion") == "failure"
+            and run.get("path") == ".github/workflows/cpufreq-artifact-runtime.yml"
+            and type(run.get("repository")) is dict
+            and run["repository"].get("full_name") == REPOSITORY
+            and type(run["repository"].get("id")) is int
+            and run["repository"]["id"] == REPOSITORY_ID
+            and type(run.get("head_commit")) is dict
+            and run["head_commit"].get("id") == SOURCE_HEAD
+            and run["head_commit"].get("tree_id") == SOURCE_TREE, "source-run-api")
+    require(type(artifact.get("id")) is int and artifact["id"] == ARTIFACT_ID
+            and artifact.get("name") == ARTIFACT_NAME and artifact.get("expired") is False
+            and type(artifact.get("size_in_bytes")) is int
+            and artifact["size_in_bytes"] == ZIP_PIN["bytes"]
+            and artifact.get("digest") == "sha256:" + ZIP_PIN["sha256"], "artifact-api")
+    association = artifact.get("workflow_run")
+    require(type(association) is dict and type(association.get("id")) is int
+            and association["id"] == SOURCE_RUN and association.get("head_sha") == SOURCE_HEAD
+            and association.get("head_branch") == SOURCE_BRANCH
+            and type(association.get("repository_id")) is int
+            and association["repository_id"] == REPOSITORY_ID
+            and type(association.get("head_repository_id")) is int
+            and association["head_repository_id"] == REPOSITORY_ID, "artifact-run-association")
+    return {"run_id": SOURCE_RUN, "head": SOURCE_HEAD, "tree_from_run_api": SOURCE_TREE,
+            "attempt": 1, "event": "push", "original_conclusion": "failure",
+            "artifact_id": ARTIFACT_ID, "artifact_name": ARTIFACT_NAME,
+            "public_repository": True, "completed_main_log_read": False}
+
+
+def load_decoder(raw, path):
+    require(type(raw) is bytes and identity(raw) == DECODER_PIN, "fixed-decoder-source")
+    module = ModuleType("reviewed_l3_memory_transport")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    require(callable(getattr(module, "decode_transport", None)), "fixed-decoder-interface")
+    return module
+
+
+class PayloadError(ValueError):
+    def __init__(self, code, number, raw):
+        self.details = {"code": code, "snapshot_physical_lf": number,
+                        "record_identity": identity(raw)}
+        super().__init__(code)
+
+
+U32 = rb"(0|[1-9][0-9]{0,9})"
+S32 = rb"(0|-?[1-9][0-9]{0,9})"
+DEVICE = rb"([\x21-\x7e]{1,24})"
+BEFORE_FIELDS = (
+    "call", "src", "dst", "request_dev", "request_tag", "request_enabled",
+    "request_peak", "raw_peak", "maximum_dev", "maximum_tag", "scanned", "enabled",
+    "scan_complete", "init_peak", "synced", "aggregate_peak",
+)
+BEFORE = re.compile(re.escape(PAYLOAD_MARKER) + rb"phase=before units=kBps "
+    + rb"call=" + U32 + rb" src=" + U32 + rb" dst=" + U32 + rb" request_dev=" + DEVICE
+    + rb" request_tag=" + U32 + rb" request_enabled=([01]) request_peak=" + U32
+    + rb" raw_peak=" + U32 + rb" maximum_dev=" + DEVICE + rb" maximum_tag=" + U32
+    + rb" scanned=" + U32 + rb" enabled=" + U32 + rb" scan_complete=([01]) init_peak=" + U32
+    + rb" synced=([01]) aggregate_peak=" + U32 + rb"\n")
+AFTER_FIELDS = ("call", "src", "dst", "set_rc", "aggregate_peak")
+AFTER = re.compile(re.escape(PAYLOAD_MARKER) + rb"phase=after call=" + U32
+    + rb" src=" + U32 + rb" dst=" + U32 + rb" set_rc=" + S32
+    + rb" aggregate_peak=" + U32 + rb"\n")
+EXHAUSTED = PAYLOAD_MARKER + b"phase=budget_exhausted limit=128 complete=0\n"
+
+
+
+def device_observation(value):
+    if value == "-":
+        return {"kind": "none", "name": "-"}
+    if re.fullmatch(r"cpu[0-7]", value):
+        return {"kind": "cpu-device-name", "name": value}
+    return {"kind": "other-device-token", "identity": identity(value.encode("ascii"))}
+
+
+def before_observation(row):
+    return {**row, "request_dev": device_observation(row["request_dev"]),
+            "maximum_dev": device_observation(row["maximum_dev"])}
+
+
+def finite_ends(rows, limit):
+    return rows if len(rows) <= limit else rows[:limit // 2] + rows[-(limit // 2):]
+
+
+def observe_snapshot_payload(snapshot, snapshot_format):
+    """Observe source-format records in one decoded prefix, not a live time window."""
+    require(type(snapshot) is bytes and 0 < len(snapshot) <= SNAPSHOT_LIMIT
+            and type(snapshot_format) is dict, "payload-input-shape")
+    keys = {"header_identity", "payload_identity", "committed_records", "committed_bytes",
+            "capture_failed", "record_limit", "record_bytes_limit", "payload_bytes_limit",
+            "header_bytes_limit", "payload_fields_interpreted", "request_pairing_checked"}
+    require(set(snapshot_format) == keys and
+            type(snapshot_format["committed_records"]) is int and
+            0 <= snapshot_format["committed_records"] <= RECORD_LIMIT and
+            type(snapshot_format["committed_bytes"]) is int and
+            0 <= snapshot_format["committed_bytes"] <= PAYLOAD_LIMIT and
+            type(snapshot_format["capture_failed"]) is bool and
+            snapshot_format["payload_fields_interpreted"] is False and
+            snapshot_format["request_pairing_checked"] is False and
+            same_json({key: snapshot_format[key] for key in
+                       ("record_limit", "record_bytes_limit", "payload_bytes_limit", "header_bytes_limit")},
+                      {"record_limit": RECORD_LIMIT, "record_bytes_limit": LINE_LIMIT,
+                       "payload_bytes_limit": PAYLOAD_LIMIT, "header_bytes_limit": 95}),
+            "payload-decoder-contract")
+    header = (HEADER_MARKER + " committed_records=" + str(snapshot_format["committed_records"])
+              + " committed_bytes=" + str(snapshot_format["committed_bytes"])
+              + " capture_failed=" + str(int(snapshot_format["capture_failed"])) + "\n").encode("ascii")
+    require(snapshot.startswith(header) and len(header) <= 95, "payload-decoded-header")
+    payload = snapshot[len(header):]
+    require(identity(header) == pair(snapshot_format["header_identity"])
+            and identity(payload) == pair(snapshot_format["payload_identity"])
+            and len(payload) == snapshot_format["committed_bytes"]
+            and (not payload or payload.endswith(b"\n")), "payload-decoded-identity")
+    rows = [part + b"\n" for part in payload.split(b"\n")[:-1]] if payload else []
+    # Only physical LF is a record delimiter; reject all other control bytes.
+    require(len(rows) == snapshot_format["committed_records"] and len(rows) <= RECORD_LIMIT,
+            "payload-decoded-record-count")
+    pairs, pending, budget = [], None, None
+    issues = ([{"kind": "capture-failed-prefix", "snapshot_physical_lf": 1,
+                "record_identity": identity(header)}] if snapshot_format["capture_failed"] else [])
+    next_call = 1
+    scanned_partial = synced_true = set_errors = 0
+    for ordinal, wire in enumerate(rows, 1):
+        number = ordinal + 1
+        def need(condition, code):
+            if not condition:
+                raise PayloadError(code, number, wire)
+        need(len(PAYLOAD_MARKER) < len(wire) <= LINE_LIMIT and wire.endswith(b"\n")
+             and b"\n" not in wire[:-1] and all(32 <= byte < 127 for byte in wire[:-1]),
+             "payload-record-bytes")
+        need(budget is None, "payload-record-after-budget")
+        row_id = {"snapshot_physical_lf": number, **identity(wire)}
+        match = BEFORE.fullmatch(wire)
+        if match is not None:
+            need(pending is None, "payload-before-without-after")
+            row = {key: (value.decode("ascii") if key.endswith("_dev") else int(value))
+                   for key, value in zip(BEFORE_FIELDS, match.groups())}
+            need(all(type(value) is str or 0 <= value <= 0xffffffff for value in row.values()),
+                 "payload-before-integer-range")
+            need(row["call"] == next_call <= PAIR_LIMIT and row["src"] == 10000
+                 and row["dst"] == 10001, "payload-before-call-or-endpoints")
+            need(0 <= row["enabled"] <= row["scanned"] <= REQUEST_LIMIT and
+                 (row["scan_complete"] == 1 or row["scanned"] == REQUEST_LIMIT),
+                 "payload-request-scan-bounds")
+            need((row["raw_peak"] != 0 or
+                  (row["maximum_dev"] == "-" and row["maximum_tag"] == 0)) and
+                 (row["enabled"] != 0 or row["raw_peak"] == 0),
+                 "payload-maximum-initial-state")
+            pending = {"fields": row, "record": row_id}
+            scanned_partial += row["scan_complete"] == 0
+            if row["scan_complete"] == 0:
+                issues.append({"kind": "partial-request-scan", "call": row["call"], "record": row_id})
+            synced_true += row["synced"] == 1
+            next_call += 1
+            continue
+        match = AFTER.fullmatch(wire)
+        if match is not None:
+            row = {key: int(value) for key, value in zip(AFTER_FIELDS, match.groups())}
+            need(-(2**31) <= row["set_rc"] < 2**31 and
+                 all(0 <= value <= 0xffffffff for key, value in row.items() if key != "set_rc"),
+                 "payload-after-integer-range")
+            need(pending is not None and all(row[key] == pending["fields"][key]
+                 for key in ("call", "src", "dst")), "payload-after-pair")
+            pairs.append({"call": row["call"], "before": pending["fields"], "after": row,
+                          "before_record": pending["record"], "after_record": row_id,
+                          "aggregate_unchanged_between_records":
+                              pending["fields"]["aggregate_peak"] == row["aggregate_peak"]})
+            set_errors += row["set_rc"] != 0
+            if row["set_rc"] != 0:
+                issues.append({"kind": "provider-set-return-nonzero", "call": row["call"],
+                               "set_rc": row["set_rc"], "record": row_id})
+            pending = None
+            continue
+        if wire == EXHAUSTED:
+            need(pending is None and len(pairs) == PAIR_LIMIT and next_call == PAIR_LIMIT + 1,
+                 "payload-budget-order")
+            budget = row_id
+            issues.append({"kind": "event-budget-exhausted", "record": row_id})
+            continue
+        raise PayloadError("payload-unknown-or-malformed-format", number, wire)
+    if pending is not None:
+        issues.append({"kind": "unpaired-tail-before", "call": pending["fields"]["call"],
+                       "record": pending["record"]})
+    samples = [{**item, "before": before_observation(item["before"])}
+               for item in finite_ends(pairs, PAIR_SAMPLE_LIMIT)]
+    pending_observation = ({**pending, "fields": before_observation(pending["fields"])}
+                           if pending is not None else None)
+    issue_samples = finite_ends(issues, ISSUE_SAMPLE_LIMIT)
+    return {
+        "schema": PAYLOAD_SCHEMA, "record_count": len(rows), "before_count": next_call - 1,
+        "paired_count": len(pairs), "after_count": len(pairs),
+        "pair_samples": samples, "pair_sample_limit": PAIR_SAMPLE_LIMIT,
+        "pair_samples_complete": len(samples) == len(pairs),
+        "omitted_pair_count": len(pairs) - len(samples),
+        "issue_count": len(issues), "issues": issue_samples, "issue_sample_limit": ISSUE_SAMPLE_LIMIT,
+        "issues_complete": len(issue_samples) == len(issues),
+        "omitted_issue_count": len(issues) - len(issue_samples),
+        "sample_selection": "all if within limit; otherwise equal first and last halves after full validation",
+        "unpaired_before": pending_observation, "all_observed_before_records_paired": pending is None,
+        "budget_exhausted_record": budget, "event_budget_notice_observed": budget is not None,
+        "partial_request_scan_count": scanned_partial, "synced_true_before_count": synced_true,
+        "provider_nonzero_return_count": set_errors,
+        "capture_failed": snapshot_format["capture_failed"],
+        "payload_identity": identity(payload), "header_identity": identity(header),
+        "limits": {"pairs": PAIR_LIMIT, "records": RECORD_LIMIT, "requests_per_scan": REQUEST_LIMIT,
+                   "record_bytes": LINE_LIMIT, "payload_bytes": PAYLOAD_LIMIT},
+        "order_scope": "physical LF order inside this one per-open committed snapshot",
+        "unit": "kBps", "unknown_device_tokens_emitted": False, "raw_peak_is_full_request_set": False,
+        "raw_peak_scope": "per-row scan_complete=1 denotes that req_list walk completed; no blanket full-set claim",
+        "snapshot_timestamp_available": False, "serial_emission_time_is_capture_time": False,
+        "live_seq0_associated": False, "complete_capture_proven": False,
+        "icc_causality_proven": False, "synchronous_console_cause_proven": False,
+        "qualified": False, "runtime_qualified": False, "physical_qualified": False,
+    }
+
+QEMU_COMMIT = "4409e9e210450043bd01065cbf1c2e7ce7e553c3"
+QEMU_TREE = "76e346fc0c97fffb092a4a4701c666de289793f1"
+QEMU_PIN = {"bytes": 70185896, "sha256": "a94897b08a8e0097c85261c895ffac904de67a75ef8d6f57aa338ebef89987fe"}
+
+CONTRACT = {
+    "schema": "tb371fc-qemu-artifact-contract-v1", "repository": REPOSITORY,
+    "source_commit": QEMU_COMMIT, "source_tree": QEMU_TREE,
+    "qemu_bytes": QEMU_PIN["bytes"], "qemu_sha256": QEMU_PIN["sha256"],
+    "board_sha256": "791f3028fd75894d7f959d5f3f7111aebef5211729b144517f467d2394072495",
+    "model_only_sha256": "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d",
+}
+
+PRODUCER_COMMIT = "08eba2752e1796175a43505d6cd0fbb523856f11"
+PRODUCER_TREE = "8fda694fd246eca3d4bc139f513f2b2b67dce16c"
+BUNDLE_SOURCE = "920e1db2525283d98831803c4be2ee217c396aa6"
+BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
+SOURCE_INVENTORY = "7bb1f74db5b6487f8001aa76a63066439ea6eb7dbaa1cabd6e33aa03f76263ec"
+CONFIG_PIN = {"bytes": 297210, "sha256": "f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3"}
+IMAGE_PIN = {"bytes": 38373384, "sha256": "163809e452286e04d4a920894f652aa95860536fc99df7471ef652ab36623257"}
+MSM_PLAN_SHA256 = "8d47948ddba086f973b8807213a0e9274023f50ef144b06cdc65f69fa6eda5df"
+MSM_LOAD_ORDER = ("drm_panel_orientation_quirks", "drm", "drm_kms_helper", "drm_display_helper",
+                  "drm_dp_aux_bus", "drm_exec", "gpu_sched", "mdt_loader", "msm")
+PRODUCER_SOURCE_PINS = {
+    "scripts/research/build/icc_kernel_bundle.py": {
+        "bytes": 118640, "sha256": "65daa9da6b14b3d360a5e99a7b1df3d3eeb280dcf92d20f7c7c8d176ceb48179", "mode": "0644"},
+    "scripts/research/build/icc_kernel_bundle.json": {
+        "bytes": 40118, "sha256": "cd14865984358a0bd70034af02407713cf8d20ddc61244bc2457914b3865e499", "mode": "0644"},
+    PATCH_PATH: {**PATCH_PIN, "mode": "0644"},
+}
+DEBUGFS_PINS = {
+    "lib/Kconfig.debug": {"bytes": 102474, "sha256": "34f3bbb0b347005aa63f04536a3acc61e1c973a2985992de3ee899b3e6744942"},
+    "fs/debugfs/inode.c": {"bytes": 28962, "sha256": "f1bd82eac1ef786cfb153db4a41b9cd16a7eaa949a42bd25dfdbf4f7528a255e"},
+}
+MEMORY_INPUT_FALSE = (
+    "consumer_producer_source_bytes_read", "consumer_debugfs_source_bytes_read",
+    "consumer_private_baseline_read", "consumer_preflight_receipt_read",
+    "consumer_operation_receipts_reverified", "consumer_kernel_source_reverified",
+    "runtime_cmdline_checked", "debugfs_mount_checked", "snapshot_capture_observed",
+    "consumer_extraction_qualified", "native_l3_diagnostic_observed", "live_seq0_window_associated",
+    "synchronous_console_cause_proven", "physical_or_guest_qualification",
+)
+MEMBER_LIMITS = {
+    "prepare.json": 2 * MIB, "inputs/build.json": 2 * MIB,
+    "guest/launch.json": 2 * MIB, "guest/run.json": 2 * MIB,
+    "guest/serial.log": 64 * MIB, "guest/" + SNAPSHOT_NAME: SNAPSHOT_LIMIT,
+    "inputs/icc-bundle/bundle.json": MIB, "inputs/init": MIB,
+}
+
+
+MODULE_FILES = (
+    "aux-bridge.ko", "ctn730-wlc.ko", "drm.ko", "drm_display_helper.ko",
+    "drm_kms_helper.ko", "drm_panel_orientation_quirks.ko", "gt9772.ko", "hi1339.ko",
+    "nt36523_ts.ko", "panel-novatek-nt36523.ko", "ps5169.ko", "s5k4h7.ko",
+    "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko",
+    "aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko", "phy-qcom-snps-femto-v2.ko",
+    "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "tcpm.ko", "qcrypto.ko",
+    "icc-bwmon.ko", "msm.ko", "mdt_loader.ko", "drm_exec.ko", "gpu-sched.ko",
+    "drm_dp_aux_bus.ko",
+)
+PUBLIC_FILES = {"Image", "config", "Module.symvers", "modules.builtin",
+                "modules.order", "signing-certificate.der"} | {"modules/" + name for name in MODULE_FILES}
+
+
+def subset(value, wanted, label):
+    require(type(value) is dict and all(key in value and same_json(value[key], item)
+                                      for key, item in wanted.items()), label)
+
+
+def expected_configuration():
+    return {
+        "schema": "tb371fc-l3-icc-memory-extract-configuration-v1",
+        "profile": PROFILE, "diagnostic_profile": MEMORY_PROFILE,
+        "compile_definition": "CONSUMER_L3_ICC_MEMORY_EXTRACT=1",
+        "transport_schema": "tb371fc-l3-memory-hex-transport-v1",
+        "transport_marker": "TB371FC_L3_ICC_MEMORY_HEX_V1",
+        "source_identities": {"mm8013_ktz_consumer_init.c": dict(C_PIN),
+                              "l3_icc_memory_transport.py": dict(DECODER_PIN)},
+        "snapshot_name": SNAPSHOT_NAME, "snapshot_bytes_limit": SNAPSHOT_LIMIT,
+        "post_complete_transport_only": True, "live_seq0_associated": False,
+        "complete_capture_proven": False, "icc_causality_proven": False,
+        "physical_or_guest_qualification": False,
+    }
+
+
+def observation(raw):
+    return {**identity(raw), "line_count": raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n")),
+            "ends_with_newline": raw.endswith(b"\n"), "max_bytes": 64 * MIB}
+
+
+def original_runtime_fields(run):
+    """Retain finite original values without treating record declarations as a rerun."""
+    require(type(run) is dict, "original-run-object")
+    result = {}
+    for key in ("error", "guest_checks_completed", "guest_kernel_boot_observed",
+                "guest_pid1_observed", "qemu_launch_attempted", "qemu_exit_code",
+                "qemu_binary_unchanged", "host_hardware_forwarding", "physical_hardware_tested"):
+        if key not in run:
+            result[key] = {"present": False}
+            continue
+        value = run[key]
+        if value is None or type(value) in (bool, int):
+            result[key] = {"present": True, "type": type(value).__name__, "value": value}
+        elif type(value) is str and len(value.encode("utf-8")) <= 4096:
+            result[key] = {"present": True, "type": "str", "value": value}
+        else:
+            result[key] = {"present": True, "type": type(value).__name__,
+                           "unemitted_value_identity": identity(json.dumps(
+                               value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8"))}
+    return result
+
+
+def original_error_binding(run):
+    message = run.get("error")
+    require(type(message) is str and message.isascii() and 0 < len(message) <= 4096
+            and message.startswith(L3_FAILURE_PREFIX), "original-l3-error-prefix")
+    declaration = object_json(message[len(L3_FAILURE_PREFIX):].encode("ascii"))
+    require(declaration.get("schema") == "tb371fc-cpufreq-l3-failed-window-v1"
+            and all(declaration.get(key) is False for key in
+                    ("qualified", "sync_floor_cause_proven", "effective_l3_clock_verified")),
+            "original-l3-error-scope")
+    snapshots = run.get("observation_snapshot_identities")
+    require(type(snapshots) is dict and type(snapshots.get("trace")) is dict
+            and same_json(declaration.get("trace"), snapshots["trace"]), "original-l3-error-trace-alias")
+    return {"message_identity": identity(message.encode("ascii")),
+            "schema": declaration["schema"], "qualified": False,
+            "trace_member_read": False, "strict_l3_recomputed": False,
+            "declared_window_recomputed": False, "legacy184_recomputed": False}
+
+
+def bundle_binding(before, build, launch, run, manifest, manifest_id):
+    """Cross-link public declarations, without reopening Image/config/module bytes."""
+    subset(manifest, {
+        "schema": "tb371fc-icc-kernel-bundle-v1", "qualified_bundle": True,
+        "module_profile": MODULE_PROFILE, "diagnostic_profile": MEMORY_PROFILE,
+        "source_commit": BUNDLE_SOURCE, "kernel_release": BUNDLE_RELEASE,
+        "private_key_removed": True, "physical_or_guest_qualification": False}, "manifest-profile")
+    producer = manifest.get("producer")
+    subset(producer, {"commit": PRODUCER_COMMIT, "tree": PRODUCER_TREE, "tracked_status": ""},
+           "manifest-producer")
+    require(type(producer.get("files")) is dict and all(
+        same_json(producer["files"].get(path), wanted) for path, wanted in PRODUCER_SOURCE_PINS.items()),
+        "manifest-memory-source-declarations")
+    require(manifest.get("source_only_inventory_sha256") == SOURCE_INVENTORY, "manifest-source-inventory")
+    public = manifest.get("public_files")
+    require(type(public) is dict and set(public) == PUBLIC_FILES
+            and all(type(name) is str and type(item) is dict and
+                    set(item) == {"bytes", "sha256", "mode"} and item.get("mode") == "0644"
+                    for name, item in public.items()), "manifest-public-inventory")
+    for item in public.values():
+        pair(item)
+    require(same_json(public.get("config"), {**CONFIG_PIN, "mode": "0644"})
+            and same_json(public.get("Image"), {**IMAGE_PIN, "mode": "0644"}),
+            "manifest-public-config-image-declarations")
+    leaves = before.get("bundle_leaves")
+    require(type(leaves) is dict and set(leaves) == set(public) | {"bundle.json"}
+            and same_json(leaves["bundle.json"], manifest_id)
+            and all(same_json(leaves[name], pair(item)) for name, item in public.items()),
+            "prepare-public-leaf-declarations")
+    claim = manifest.get("l3_memory_snapshot")
+    require(type(claim) is dict and type(claim.get("source_identities")) is dict
+            and set(claim["source_identities"]) == set(DEBUGFS_PINS), "manifest-debugfs-sources")
+    debugfs = claim["source_identities"]
+    for path, wanted in DEBUGFS_PINS.items():
+        item = debugfs[path]
+        require(type(item) is dict and set(item) == {"bytes", "sha256", "mode"}
+                and same_json(pair(item), wanted) and type(item["mode"]) is str
+                and re.fullmatch(r"[0-7]{4}", item["mode"]) is not None, "manifest-debugfs-source-identity")
+    dependencies = manifest.get("config_dependency_sources")
+    require(type(dependencies) is dict and type(dependencies.get("fixed_sources")) is dict
+            and same_json(dependencies["fixed_sources"].get("lib/Kconfig.debug"), debugfs["lib/Kconfig.debug"]),
+            "manifest-duplicate-kconfig-source")
+    config_fields = {"CONFIG_DEBUG_FS": "y", "CONFIG_DEBUG_FS_ALLOW_ALL": "y",
+                     "CONFIG_DEBUG_FS_DISALLOW_MOUNT": "n", "CONFIG_DEBUG_FS_ALLOW_NONE": "n"}
+    require(type(manifest.get("config_delta")) is dict
+            and not set(config_fields) & set(manifest["config_delta"]), "manifest-unrequested-debugfs-config")
+    expected_claim = {
+        "schema": "tb371fc-l3-memory-snapshot-inputs-v1",
+        "diagnostic_profile": MEMORY_PROFILE, "transport": "debugfs-readonly-per-open-committed-prefix",
+        "configuration_phase": "effective", "config": dict(CONFIG_PIN),
+        "configuration": {key: {"present": True, "value": value} for key, value in config_fields.items()},
+        "requested_config_change": False, "source_identities": debugfs,
+        "relative_debugfs_path": "interconnect/tb371fc_l3_memory_snapshot", "file_mode": "0400",
+        "limits": {"callback_pairs": 128, "records": 257, "request_scan": 64,
+                   "payload_bytes": 73728, "record_buffer_bytes": 512,
+                   "max_record_payload_bytes": 511, "snapshot_header_bytes": 256},
+        "snapshot_semantics": "fixed committed prefix per open; no reset or replay timestamp",
+        "consumer_checks_pending": [
+            "actual command line permits debugfs API and filesystem registration",
+            "debugfs mount and selected regular read endpoint are available",
+            "snapshot header, bounds, capture failure and retained input identity"],
+        "runtime_cmdline_checked": False, "debugfs_mount_checked": False,
+        "snapshot_capture_observed": False, "consumer_extraction_qualified": False,
+        "synchronous_console_cause_proven": False, "physical_or_guest_qualification": False,
+    }
+    require(same_json(claim, expected_claim), "manifest-memory-claim")
+    preflight = manifest.get("source_only_preflight")
+    require(type(preflight) is dict and set(preflight) == {"bytes", "sha256", "mode"}
+            and type(preflight.get("bytes")) is int and 0 < preflight["bytes"] <= 16 * MIB
+            and type(preflight.get("mode")) is str and re.fullmatch(r"[0-7]{4}", preflight["mode"]),
+            "manifest-preflight-declaration")
+    pair(preflight)
+    bundle = before.get("icc_kernel_bundle")
+    require(type(bundle) is dict and all(same_json(record.get("icc_kernel_bundle"), bundle)
+            for record in (build, launch, run)), "four-phase-bundle-declaration")
+    subset(bundle, {
+        "manifest": manifest_id, "module_profile": MODULE_PROFILE, "new_signed_module_count": 28,
+        "producer_commit": PRODUCER_COMMIT, "producer_tree": PRODUCER_TREE,
+        "source_commit": BUNDLE_SOURCE, "kernel_release": BUNDLE_RELEASE,
+        "consumer_cryptographic_reverification": False, "consumer_dependency_graph_reverification": False,
+        "physical_or_guest_qualification": False}, "consumer-bundle-declaration")
+    require("l3_icc_diagnostic_inputs" not in bundle and all(
+        "l3_icc_diagnostic_inputs" not in record and "l3_icc_memory_snapshot_inputs" not in record
+        for record in (before, build, launch, run)), "orphan-or-mixed-input-selector")
+    expected_input = {
+        "schema": "tb371fc-l3-icc-memory-snapshot-inputs-v1", "diagnostic_profile": MEMORY_PROFILE,
+        "module_profile": MODULE_PROFILE, "producer_memory_snapshot": expected_claim,
+        "producer_source_declarations": {path: producer["files"][path] for path in PRODUCER_SOURCE_PINS},
+        "producer_source_only_preflight": preflight, "producer_source_only_inventory_sha256": SOURCE_INVENTORY,
+        "producer_contract_base_operations": 43, "producer_contract_total_operations": 44,
+        "producer_contract_appended_sequence": 44, "consumer_effective_config_reverified": True,
+        "consumer_image_ikconfig_reverified": True, **{key: False for key in MEMORY_INPUT_FALSE},
+    }
+    require(same_json(bundle.get("l3_icc_memory_snapshot_inputs"), expected_input),
+            "consumer-memory-input-declaration")
+    plan = bundle.get("msm_module_plan")
+    require(type(plan) is dict and plan.get("sha256") == MSM_PLAN_SHA256
+            and type(plan.get("selected_module_count")) is int and plan["selected_module_count"] == 9
+            and type(plan.get("modules")) is list and len(plan["modules"]) == 9
+            and same_json(plan.get("load_order"), list(MSM_LOAD_ORDER)), "consumer-msm-plan-declaration")
+    return {"manifest": manifest_id, "module_profile": MODULE_PROFILE, "diagnostic_profile": MEMORY_PROFILE,
+            "public_leaf_declaration_count": len(public), "consumer_manifest_declarations_equal": True,
+            "producer_commit": PRODUCER_COMMIT, "producer_tree": PRODUCER_TREE,
+            "memory_patch_declaration": dict(PATCH_PIN), "source_inventory_sha256": SOURCE_INVENTORY,
+            "declared_msm_plan_sha256": MSM_PLAN_SHA256,
+            "producer_and_consumer_claims_crosslinked": True,
+            "config_and_image_independently_reread": False, "declared_module_dag_recomputed": False,
+            "producer_operation_44_independently_replayed": False,
+            "private_preflight_read": False, "producer_source_bytes_read": False}
+
+
+def original_fd_binding(launch, run):
+    def roles(record):
+        items = record.get("launch_fds")
+        require(type(items) is dict and set(items) ==
+                {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"},
+                "original-fd-roles")
+        values = [record.get("qemu_fd"), *items.values(),
+                  record.get("ufs_fixture_fd"), record.get("usb_model_input_fd")]
+        require(all(type(value) is int and value >= 3 for value in values)
+                and len(set(values)) == len(values) == 7, "original-seven-fd-declarations")
+        return {"launch_fds": items, "qemu_fd": values[0],
+                "ufs_fixture_fd": values[-2], "usb_model_input_fd": values[-1]}
+    require(same_json(roles(launch), roles(run)), "original-fd-declarations-changed")
+    return {"declared_count": 7, "launch_run_declarations_equal": True,
+            "original_runtime_fd_reopened": False, "runtime_pass_fds_independently_observed": False}
+
+
+def original_capture_binding(build, launch, run, build_id, init_id):
+    commands = build.get("commands")
+    require(type(commands) is list, "declared-compile-commands")
+    candidates = [item for item in commands if type(item) is dict and item.get("name") == "compile-init"]
+    require(len(candidates) == 1 and type(candidates[0].get("exit_code")) is int
+            and candidates[0]["exit_code"] == 0, "declared-compile-init-result")
+    argv = candidates[0].get("argv")
+    require(type(argv) is list and 0 < len(argv) <= 256
+            and all(type(word) is str and 0 < len(word) <= 4096 for word in argv),
+            "declared-compile-argv")
+    macro = "CONSUMER_L3_ICC_MEMORY_EXTRACT"
+    require([word for word in argv if macro in word] == ["-D" + macro + "=1"]
+            and argv.count("-o") == 1 and argv.index("-o") == len(argv) - 2,
+            "declared-compile-macro-output")
+    c_paths = [word for word in argv if word.endswith("/" + LINUX_PREFIX + "mm8013_ktz_consumer_init.c")]
+    require(len(c_paths) == 1 and argv.count(c_paths[0]) == 1, "declared-compile-source")
+    c_path, init_path = PurePosixPath(c_paths[0]), PurePosixPath(argv[-1])
+    require(c_path.is_absolute() and init_path.is_absolute()
+            and ".." not in c_path.parts and ".." not in init_path.parts
+            and init_path.parts[-2:] == ("inputs", "init"), "declared-capture-path-shape")
+    expected = {
+        str(c_path): C_PIN,
+        str(c_path.parent / "l3_icc_memory_transport.py"): DECODER_PIN,
+        str(init_path): init_id, str(init_path.parent / "build.json"): build_id,
+    }
+    capture = launch.get(FIELDS[2])
+    require(type(capture) is dict and set(capture) == set(expected)
+            and same_json(run.get(FIELDS[2]), capture), "original-capture-inventory")
+    stat_keys = {"st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns"}
+    for path, wanted in expected.items():
+        item = capture[path]
+        require(type(item) is dict and set(item) == {"identity", "stat"}
+                and same_json(item["identity"], wanted) and type(item["stat"]) is dict
+                and set(item["stat"]) == stat_keys
+                and all(type(value) is int and value >= 0 for value in item["stat"].values())
+                and item["stat"]["st_ino"] > 0 and stat.S_ISREG(item["stat"]["st_mode"])
+                and item["stat"]["st_size"] == wanted["bytes"], "original-capture-declaration")
+    return {"declared_input_count": 4, "launch_run_declarations_equal": True,
+            "named_roles": ["consumer_c_source", "transport_source", "init_elf", "build_record"],
+            "identities_match_selected_originals_or_fixed_source": True,
+            "original_capture_inode_reobserved": False, "original_runtime_source_files_reobserved": False,
+            "absolute_original_paths_emitted": False, "init_compilation_reexecuted": False}
+
+
+def original_records(raw, report):
+    require(type(raw) is dict and set(raw) == set(MEMBER_PINS), "selected-eight-member-inventory")
+    before, build, launch, run, manifest = (object_json(raw[name]) for name in (
+        "prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
+        "inputs/icc-bundle/bundle.json"))
+    report["original_runtime_fields"] = original_runtime_fields(run)
+    report["original_error_declaration"] = original_error_binding(run)
+    config = expected_configuration()
+    for record in (before, build, launch, run):
+        require(same_json(record.get(FIELDS[0]), config), "four-phase-extraction-selection")
+    require(not any(key in before for key in FIELDS[1:])
+            and not any(key in build for key in FIELDS[2:])
+            and FIELDS[3] not in launch, "extraction-phase-order")
+    subset(before, {
+        "schema": "tb371fc-cpufreq-artifact-runtime-ci-v1", "phase": "prepare", "passed": True,
+        "workflow_commit": SOURCE_HEAD, "workflow_run_id": str(SOURCE_RUN),
+        "workflow_run_attempt": "1", "workflow_event": "push",
+        "workflow_ref": "refs/heads/" + SOURCE_BRANCH, "workflow_repository": REPOSITORY,
+        "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
+        "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE, "qemu": QEMU_PIN,
+        "host_hardware_forwarding": False, "physical_hardware_tested": False}, "original-prepare-binding")
+    sources = before.get("sources")
+    require(type(sources) is dict and type(sources.get("linux")) is dict,
+            "original-linux-source-declaration")
+    subset(sources["linux"], {"commit": LINUX_COMMIT, "tree": LINUX_TREE}, "original-linux-source-version")
+    files = sources["linux"].get("files")
+    require(type(files) is dict and all(same_json(files.get(LINUX_PREFIX + name), wanted)
+            for name, wanted in (
+                ("mm8013_ktz_consumer_init.c", C_PIN), ("l3_icc_memory_transport.py", DECODER_PIN),
+                ("mm8013_ktz_consumer.py", CONSUMER_PIN))), "original-linux-source-identities")
+    contract_id = identity((json.dumps(CONTRACT, indent=2, sort_keys=True) + "\n").encode("ascii"))
+    require(same_json(before.get("contract"), contract_id)
+            and same_json(launch.get("qemu_artifact_contract"), {**contract_id, "contract": CONTRACT})
+            and same_json(run.get("qemu_artifact_contract"), launch["qemu_artifact_contract"]),
+            "original-artifact-contract-declarations")
+    qemu_sources = sources.get("qemu")
+    require(type(qemu_sources) is dict and qemu_sources.get("commit") == QEMU_COMMIT
+            and qemu_sources.get("tree") == QEMU_TREE and type(qemu_sources.get("files")) is dict,
+            "original-qemu-source-version")
+    for name, field, digest in (
+            ("hw/arm/lenovo-tb371fc.c", "qemu_board_source", CONTRACT["board_sha256"]),
+            ("tb371fc/scripts/model_only.py", "model_only_guard", CONTRACT["model_only_sha256"])):
+        declared = pair(qemu_sources["files"].get(name))
+        require(declared["sha256"] == digest and same_json(launch.get(field), declared)
+                and same_json(run.get(field), declared), "original-board-guard-declarations")
+    subset(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
+                   "kernel_rebuilt": False, "modules_rebuilt": False}, "original-build-binding")
+    require(type(build.get("inputs")) is dict and same_json(build["inputs"].get("init_source"), C_PIN),
+            "original-build-c-source")
+    flags = {"guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"}
+    require("qemu_launch_attempted" not in launch and all(launch.get(key) is False for key in flags),
+            "original-launch-flags")
+    for key, value in launch.items():
+        if key not in flags:
+            require(key in run and same_json(run[key], value), "original-launch-run-field-differs")
+    subset(run, {
+        "profile": PROFILE, "qemu_launch_attempted": True, "qemu_exit_code": 0,
+        "qemu_binary_unchanged": True, "guest_checks_completed": False,
+        "guest_kernel_boot_observed": True, "guest_pid1_observed": True,
+        "qemu": QEMU_PIN, "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
+        "host_hardware_forwarding": False}, "original-run-binding")
+    if "physical_hardware_tested" in run:
+        require(run["physical_hardware_tested"] is False, "original-physical-scope")
+    init = raw["inputs/init"]
+    require(64 <= len(init) <= MIB and init[:6] == b"\x7fELF\x02\x01"
+            and struct.unpack_from("<HH", init, 16) == (2, 183)
+            and struct.unpack_from("<Q", init, 24)[0] != 0, "retained-init-elf-format")
+    init_id = identity(init)
+    artifact_names = {"Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
+    artifacts = build.get("artifacts")
+    require(type(artifacts) is dict and set(artifacts) == artifact_names
+            and same_json(artifacts["init"], init_id)
+            and same_json(artifacts["Image"], IMAGE_PIN), "original-built-artifacts")
+    for value in artifacts.values():
+        require(type(value) is dict and set(value) == {"bytes", "sha256"}, "original-artifact-identity-shape")
+        pair(value)
+    for record in (build, launch, run):
+        require(same_json(record.get(FIELDS[1]), init_id), "three-phase-retained-init")
+    require(same_json(launch.get("artifacts"), artifacts) and same_json(run.get("artifacts"), artifacts)
+            and type(run.get("launch_artifacts")) is dict
+            and same_json(run["launch_artifacts"], {name: artifacts[name] for name in artifact_names - {"init"}}),
+            "original-launched-artifacts")
+    serial = observation(raw["guest/serial.log"])
+    snapshots = run.get("observation_snapshot_identities")
+    require(type(snapshots) is dict and same_json(snapshots.get("serial"), serial),
+            "original-post-exit-serial-required")
+    failure = run.get("failure_observation_artifacts")
+    require(type(failure) is dict and same_json(failure.get("serial"), {"qualified": False, **serial})
+            and same_json(run.get("serial"), failure["serial"]), "original-failure-serial-alias")
+    # The original snapshot above is mandatory. A failure-only alias cannot replace it.
+    report["record_bindings"] = {
+        "configuration": config,
+        "bundle": bundle_binding(before, build, launch, run, manifest,
+                                 identity(raw["inputs/icc-bundle/bundle.json"])),
+        "init": {**init_id, "elf_class": 2, "elf_data": 1, "type": 2, "machine": 183,
+                 "entry_nonzero": True, "binary_executed": False},
+        "capture_declarations": original_capture_binding(
+            build, launch, run, identity(raw["inputs/build.json"]), init_id),
+        "fd_declarations": original_fd_binding(launch, run),
+        "original_post_exit_serial": serial, "failure_serial_alias_agrees": True,
+        "source_declarations_match_fixed_reviewed_sources": True,
+        "qemu_contract_declared_identity": contract_id, "qemu_contract_member_read": False,
+        "contract_identity_reconstructed_from_fixed_writer_format": True,
+        "original_source_files_reread": False, "launch_argv_reexecuted": False,
+    }
+    return run, serial
+
+
+def review_members(archive, decoder, report):
+    """Read only the fixed eight payload members; keep every original runtime verdict."""
+    require(type(report) is dict and set(MEMBER_PINS) == set(MEMBER_LIMITS), "reader-member-contract")
+    names = [item.filename for item in archive.infolist()]
+    for name in MEMBER_PINS:
+        require(names.count(PREFIX + name) == 1, "selected-member-missing-or-duplicate")
+    raw = {}
+    for name, wanted in MEMBER_PINS.items():
+        require(type(wanted.get("bytes")) is int and 0 < wanted["bytes"] <= MEMBER_LIMITS[name],
+                "selected-member-pin-budget")
+        value = member(archive, name, MEMBER_LIMITS[name])
+        require(identity(value) == wanted, "selected-member-identity")
+        raw[name] = value
+    report["selected_members"] = {name: identity(value) for name, value in raw.items()}
+    report["stage"] = "original-phase-records"
+    run, serial_id = original_records(raw, report)
+    report["stage"] = "independent-reviewed-transport"
+    transport, decoded = decoder.decode_transport(raw["guest/serial.log"])
+    require(type(transport) is dict and transport.get("schema") == "tb371fc-l3-memory-hex-transport-v1"
+            and transport.get("transport_complete") is True and transport.get("snapshot_format_valid") is True
+            and all(transport.get(key) is False for key in TRANSPORT_FALSE)
+            and type(decoded) is bytes and same_json(transport.get("snapshot_identity"), identity(decoded))
+            and type(transport.get("serial_identity")) is dict
+            and same_json(pair(transport["serial_identity"]), pair(serial_id)), "reviewed-transport-result")
+    require(decoded == raw["guest/" + SNAPSHOT_NAME], "serial-snapshot-byte-equivalence")
+    expected_result = {
+        "schema": "tb371fc-l3-icc-memory-extract-result-v1",
+        "diagnostic_available": True, "retained_inputs_verified": True,
+        "retained_serial_verified": True, "retained_snapshot_verified": True,
+        **{key: False for key in RESULT_FALSE},
+        "serial_identity": serial_id, "transport": transport,
+        "snapshot": {"name": SNAPSHOT_NAME, **identity(decoded)},
+    }
+    require(same_json(run.get(FIELDS[3]), expected_result), "original-extraction-result")
+    report["transport"] = transport
+    report["serial_decodes_to_exact_retained_snapshot"] = True
+    report["producer_transport_result_matches_independent_decode"] = True
+    report["stage"] = "snapshot-local-record-observation"
+    report["payload_observation"] = observe_snapshot_payload(decoded, transport["snapshot"])
+    report["stage"] = "selected-member-retention"
+    for name, value in raw.items():
+        require(member(archive, name, MEMBER_LIMITS[name]) == value, "selected-member-changed")
+    report["selected_member_payloads_reread"] = True
+    report["selected_payload_member_count"] = len(raw)
+    report["unselected_archive_payloads_read"] = False
+
+
+def error_summary(error):
+    value = {"type": type(error).__name__}
+    if isinstance(error, ValueError) and re.fullmatch(r"[a-z0-9-]{1,96}", str(error)):
+        value["label"] = str(error)
+    details = getattr(error, "details", None)
+    if type(details) is dict and set(details) <= {
+            "code", "snapshot_physical_lf", "physical_lf", "record_identity", "stage", "rc"}:
+        safe = {}
+        for key, item in details.items():
+            if key == "record_identity":
+                safe[key] = pair(item)
+            elif key in ("code", "stage"):
+                require(type(item) is str and re.fullmatch(r"[a-z0-9-]{1,96}", item),
+                        "error-detail-label")
+                safe[key] = item
+            else:
+                require(type(item) is int and -(2**63) <= item < 2**63, "error-detail-number")
+                safe[key] = item
+        value["details"] = safe
+    return value
+
+
+def bounded_report(report):
+    raw = (json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                      allow_nan=False) + "\n").encode("ascii")
+    if len(raw) <= REPORT_LIMIT:
+        return raw, False
+    reduced = {
+        "schema": SCHEMA, "diagnostic_completed": False,
+        **{key: False for key in SCOPE_FALSE},
+        "original_runtime_fields": report.get("original_runtime_fields"),
+        "error": {"label": "finite-report-budget"}, "unemitted_report_identity": identity(raw),
+    }
+    return (json.dumps(reduced, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                       allow_nan=False) + "\n").encode("ascii"), True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for flag in ("archive", "artifact-metadata", "run-metadata", "repository-metadata", "linux-repo", "output"):
+        parser.add_argument("--" + flag, type=Path, required=True)
+    args = parser.parse_args()
+    if sys.version_info < (3, 11):
+        parser.error("Use Python 3.11 or newer")
+    report = {
+        "schema": SCHEMA, "diagnostic_completed": False, "stage": "reader-environment",
+        **{key: False for key in SCOPE_FALSE},
+        "reader_workflow_commit": os.environ.get("GITHUB_SHA"),
+        "reader_workflow_run": os.environ.get("GITHUB_RUN_ID"),
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    retained, completed = {}, False
+    try:
+        require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
+                and os.environ.get("GITHUB_EVENT_NAME") == "push"
+                and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
+                and os.environ.get("GITHUB_REF") == READER_BRANCH
+                and re.fullmatch(r"[0-9a-f]{40}", os.environ.get("GITHUB_SHA", ""))
+                and re.fullmatch(r"[1-9][0-9]{0,19}", os.environ.get("GITHUB_RUN_ID", "")),
+                "reader-normal-data-workflow")
+        decoder_path = args.linux_repo / DECODER_PATH
+        for name, path, maximum in (
+                ("reader_source", Path(__file__), 2 * MIB),
+                ("decoder_source", decoder_path, MIB),
+                ("repository_api", args.repository_metadata, 2 * MIB),
+                ("run_api", args.run_metadata, 2 * MIB),
+                ("artifact_api", args.artifact_metadata, 2 * MIB)):
+            retained[name] = (path, maximum, file_snapshot(path, maximum))
+        report["stage"] = "official-source-metadata"
+        run, artifact, repository = (object_json(retained[name][2][0])
+                                    for name in ("run_api", "artifact_api", "repository_api"))
+        report["source"] = api_binding(run, artifact, repository)
+        report["stage"] = "fixed-reviewed-decoder"
+        decoder_raw = retained["decoder_source"][2][0]
+        decoder = load_decoder(decoder_raw, decoder_path)
+        report["reviewed_decoder"] = {
+            "repository": "cyjin-yl/TB371FC-6.12", "commit": LINUX_COMMIT, "tree": LINUX_TREE,
+            "path": DECODER_PATH, **identity(decoder_raw), "identity_checked_before_load": True,
+            "source_loaded_from_artifact": False, "consumer_or_kernel_code_executed": False,
+        }
+        report["stage"] = "fixed-public-container"
+        retained["archive"] = (args.archive, ZIP_PIN["bytes"], file_snapshot(args.archive, ZIP_PIN["bytes"]))
+        require(len({str(path.absolute()) for path, _, _ in retained.values()}) == len(retained),
+                "reader-input-path-alias")
+        archive, inventory = open_archive(retained["archive"][2][0])
+        with archive:
+            report["archive"] = {**ZIP_PIN, **inventory}
+            review_members(archive, decoder, report)
+        completed = True
+    except Exception as error:
+        report["error"] = error_summary(error)
+    finally:
+        # These are this reader's current files. They cannot reobserve closed
+        # runtime descriptors or the original runner's captured source inodes.
+        failures = []
+        for name, (path, maximum, captured) in retained.items():
+            try:
+                require(file_snapshot(path, maximum) == captured, "retained-input-changed")
+            except Exception:
+                failures.append(name)
+        report["retained_inputs"] = {
+            name: identity(captured[0]) for name, (_, _, captured) in retained.items()}
+        report["reader_current_inputs_unchanged"] = not failures
+        if failures:
+            completed = False
+            report["retention_error_roles"] = failures
+            report.setdefault("error", {"label": "retained-input-changed"})
+    report["diagnostic_completed"] = completed
+    if completed:
+        report["stage"] = "complete-data-review"
+    report["completed_utc"] = datetime.now(timezone.utc).isoformat()
+    raw, over_budget = bounded_report(report)
+    args.output.mkdir(parents=True, exist_ok=False)
+    with (args.output / "review.json").open("xb") as stream:
+        require(stream.write(raw) == len(raw), "report-short-write")
+    print(raw.decode("ascii"), end="")
+    return 0 if completed and not over_budget else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

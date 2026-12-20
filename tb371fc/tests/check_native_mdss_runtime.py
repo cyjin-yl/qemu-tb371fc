@@ -4,9 +4,10 @@
 
 Use the pinned Linux ordinary format-only bundle and serial builders, actual
 newc/header checks, actual guard, seven descriptor roles and actual independent
-AF_ALG record parser. Only DT decoding and imported-module selection are
-substituted. The two executables are inert owned bytes. These tests neither run
-AF_ALG nor reverify CMS signatures, and never qualify a hardware transaction.
+AF_ALG record parser. The baseline substitutes DT decoding and imported-module
+selection. Negative cases mutate owned inputs or observations at the asserted
+gate. The two executables are inert owned bytes. These tests neither run AF_ALG
+nor reverify CMS signatures, and never qualify a hardware transaction.
 This explicit CLI is not a global unittest-discovery entry point.
 """
 import argparse
@@ -31,8 +32,8 @@ def main():
     parser.add_argument("--qemu-source", type=Path, required=True)
     parser.add_argument("--linux-repo", type=Path, required=True)
     args = parser.parse_args()
-    if not __debug__ or sys.version_info < (3, 11):
-        parser.error("Use Python3.11+ without optimization")
+    if sys.version_info < (3, 11):
+        parser.error("Use Python3.11+")
     args.qemu_source = args.qemu_source.resolve()
     args.linux_repo = args.linux_repo.resolve()
     helper_path = Path(__file__).resolve().parents[1] / "scripts/cpufreq_artifact_runtime_ci.py"
@@ -53,6 +54,22 @@ def main():
     sys.modules["mm8013_ktz_consumer"] = consumer
     fixtures = helper.import_pinned_module(
         "mdss28_owned_linux_fixtures", directory / "test_native_mdss_consumer.py")
+    diagnostic_fixture_path = directory / "test_l3_icc_diagnostic_inputs.py"
+    helper.require(helper.identity(diagnostic_fixture_path) == {
+        "bytes": 31741, "sha256": "1c6e9214acab9fef6a2af6d19baaf8276629b822822fa8eed1fd9b8068bc46ba"},
+        "Reviewed diagnostic authored fixture source differs")
+    diagnostic_fixtures = helper.import_pinned_module(
+        "mdss28_l3_owned_linux_fixtures", diagnostic_fixture_path)
+    memory_fixture_path = directory / "test_l3_icc_memory_snapshot_inputs.py"
+    extract_fixture_path = directory / "test_l3_icc_memory_snapshot_extract.py"
+    for path, expected in (
+            (memory_fixture_path, {
+                "bytes": 43761, "sha256": "bf09df04eb6b302a59f7152d7801ec1873afb69389d861b5a947477ffa6971a2"}),
+            (extract_fixture_path, {
+                "bytes": 36914, "sha256": "2142442cf08a32c24b9138feefa0b7b246eb09d52c8f840c143cc9878a2aaeb2"})):
+        helper.require(helper.identity(path) == expected, "Reviewed memory authored fixture source differs")
+    memory_fixtures = helper.import_pinned_module("memory_runtime_input_fixtures", memory_fixture_path)
+    extract_fixtures = helper.import_pinned_module("memory_runtime_extract_fixtures", extract_fixture_path)
     print(json.dumps({
         "scope": "authored owned-file host contracts only",
         "helper": helper.identity(helper_path), "guard": helper.identity(guard_path),
@@ -119,8 +136,29 @@ def main():
                 (self.inputs / name).write_bytes(raw)
             self.nodes, self.strings = fixtures.native.dt_fixture()
             mdss_nodes, _ = fixtures.dt_fixture()
+            # The two independent Linux fixtures each use phandle 101.
+            # Relabel only this fixture's MDSS owner and its DP reference;
+            # keep the native BAM owner and both QCE DMA references intact.
+            bam = consumer.NATIVE_QBW_PROVIDERS[0][1]
+            qce = consumer.NATIVE_QBW_PROVIDERS[1][1]
+            mdss = "/soc@0/display-subsystem@ae00000"
+            dp = mdss + "/displayport-controller@ae90000"
+            self.assertEqual(self.nodes[bam]["phandle"], struct.pack(">I", 101))
+            self.assertEqual(self.nodes[qce]["dmas"], struct.pack(">4I", 101, 4, 101, 5))
+            self.assertEqual(mdss_nodes[mdss]["phandle"], struct.pack(">I", 101))
+            self.assertEqual(mdss_nodes[dp]["interrupt-parent"], struct.pack(">I", 101))
+            for nodes in (self.nodes, mdss_nodes):
+                self.assertFalse(any(properties.get(key) == struct.pack(">I", 102)
+                                     for properties in nodes.values()
+                                     for key in ("phandle", "linux,phandle")))
+            mdss_nodes[mdss]["phandle"] = struct.pack(">I", 102)
+            mdss_nodes[dp]["interrupt-parent"] = struct.pack(">I", 102)
             for name, properties in mdss_nodes.items():
                 self.nodes.setdefault(name, {}).update(properties)
+            self.assertEqual([name for name, properties in self.nodes.items()
+                              if properties.get("phandle") == struct.pack(">I", 102)], [mdss])
+            self.assertEqual(self.nodes[bam]["phandle"], struct.pack(">I", 101))
+            self.assertEqual(self.nodes[qce]["dmas"], struct.pack(">4I", 101, 4, 101, 5))
             for _, node, _, _, compatible in consumer.USB_PROVIDERS:
                 parts = node.strip("/").split("/")
                 for count in range(1, len(parts) + 1):
@@ -433,14 +471,15 @@ def main():
             self.assertEqual(self.invoke()["consumer_physical_hardware_tested"],
                              {"present": True, "value": False})
 
-        def test_actual_guard_requires_six_mdss_globals_and_original_seven_roles(self):
+        def test_actual_guard_requires_seven_mdss_globals_and_original_seven_roles(self):
             globals_ = (
                 "qcom-sm8250-dispcc.enabled-reference=on",
                 "qcom-sm8250-dispcc.lucid-status-reference=on",
                 "qcom-mdss-gdsc.enabled-reference=on",
                 "qcom-sm8250-mdss-ubwc.enabled-reference=on",
                 "qcom-sm8250-mdss-rsc.enabled-reference=on",
-                "qcom-sm8250-mdss-rsc.boot-handoff-awake=on")
+                "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+                "qcom-sm8250-dp-host.enabled-reference=on")
             for value in globals_:
                 with self.subTest(missing_global=value):
                     self.reset_records()
@@ -461,6 +500,143 @@ def main():
                         else:
                             record["usb_model_input_fd"] = fd
                     self.assert_rejected(self.invoke())
+
+        def test_dp_global_is_exact_in_configuration_and_guarded_launch(self):
+            dp_global = "qcom-sm8250-dp-host.enabled-reference=on"
+            self.assertEqual(len(helper.MDSS_GLOBALS), 7)
+            self.assertEqual(helper.MDSS_GLOBALS.count(dp_global), 1)
+            for target in ("before", "build", "launch-and-run"):
+                for mode in ("missing", "off", "duplicate"):
+                    with self.subTest(configuration=target, mode=mode):
+                        self.reset_records()
+                        records = ((self.launch, self.run) if target == "launch-and-run"
+                                   else (getattr(self, target),))
+                        for record in records:
+                            values = record["native_mdss_configuration"]["software_globals"]
+                            if mode == "missing":
+                                values.remove(dp_global)
+                            elif mode == "off":
+                                values[values.index(dp_global)] = dp_global.replace("=on", "=off")
+                            else:
+                                values.append(dp_global)
+                        self.assert_rejected(self.invoke())
+            for mode in ("off", "duplicate"):
+                with self.subTest(argv=mode):
+                    self.reset_records()
+                    for record in (self.launch, self.run):
+                        for field in ("guard_validated_argv", "argv"):
+                            values = record[field]
+                            if mode == "off":
+                                values[values.index(dp_global)] = dp_global.replace("=on", "=off")
+                            else:
+                                values.extend(("-global", dp_global))
+                    child = self.invoke()
+                    self.assert_rejected(child)
+                    self.assertEqual(child["stage"], "guard-and-descriptors")
+
+        def test_dp_dt_uses_actual_resources_and_preserves_declaration_only_scope(self):
+            child = self.invoke()
+            self.assertIs(child["passed"], True)
+            declaration = child["mdss_dt_contract"]["dp_host"]
+            self.assertEqual(declaration["node"],
+                             "/soc@0/display-subsystem@ae00000/displayport-controller@ae90000")
+            self.assertEqual(declaration["interrupt"], 12)
+            self.assertEqual(declaration["clock_ids"], [0, 12, 18, 21, 26])
+            self.assertEqual(declaration["power_domain"]["id"], 6)
+            self.assertEqual(declaration["model_profile"], "DPH1")
+            self.assertEqual(declaration["connector_branch"], "external-displayport")
+            self.assertIs(declaration["source_declaration_only"], True)
+            for key in ("runtime_observed", "aux_transport_qualified", "native_display_qualified"):
+                self.assertIs(declaration[key], False)
+            dp = declaration["node"]
+            original = copy.deepcopy(self.nodes[dp])
+            bad_reg = bytearray(original["reg"])
+            bad_reg[12:16] = struct.pack(">I", 0x100)
+            for key, value in (
+                    ("reg", bytes(bad_reg)),
+                    ("interrupt-parent", struct.pack(">I", 101)),  # BAM, not MDSS.
+                    ("interrupts", struct.pack(">I", 3)),  # Model child index is not DT IRQ12.
+                    ("clocks", struct.pack(">10I", 95, 0, 95, 12, 95, 18, 95, 21, 95, 25)),
+                    ("power-domains", struct.pack(">II", 71, 5))):
+                with self.subTest(resource=key):
+                    self.reset_records()
+                    self.nodes[dp][key] = value
+                    try:
+                        child = self.invoke()
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "mdss-inputs")
+                    finally:
+                        self.nodes[dp] = copy.deepcopy(original)
+            self.reset_records()
+            panel = dp + "/aux-bus/panel@0"
+            self.nodes[dp + "/aux-bus"] = {}
+            self.nodes[panel] = {"status": b"disabled\0"}
+            try:
+                self.assert_rejected(self.invoke())
+            finally:
+                del self.nodes[panel]
+                del self.nodes[dp + "/aux-bus"]
+            for key, value in (("model_profile", "DPH2"), ("source_declaration_only", 1),
+                               ("runtime_observed", True), ("aux_transport_qualified", True)):
+                with self.subTest(claim=key):
+                    self.reset_records()
+                    for record in (self.build, self.launch, self.run):
+                        record["native_mdss_dt"]["dp_host"][key] = value
+                    self.assert_rejected(self.invoke())
+
+        def test_dp_four_fixed_sources_are_bound_to_both_original_launch_records(self):
+            expected = {
+                "hw/display/qcom-sm8250-dp-host.c":
+                    "15c3d09602e1221dcd5a08c4da39055d720f1f6be92d63df21153d4db3b1ed30",
+                "hw/display/qcom-sm8250-dp-host-core.c":
+                    "0867d4e6caca844a3770bd5fd81c2cc5ffeaaa9aa38d44733fe07c9b648f9777",
+                "include/hw/display/qcom-sm8250-dp-host.h":
+                    "7965ea6e2f0f88647f5dca77568e31ea87142363ccd90054279c89d25bd45eb3",
+                "include/hw/display/qcom-sm8250-dp-host-core.h":
+                    "a5a1ec75113ee32b46b82587e6b3e557ea701c6840bb5c3e5f3fd956b9d08985",
+            }
+            self.assertEqual(len(helper.MDSS_MODEL_SOURCES), 8)
+            self.assertEqual(helper.MDSS_MODEL_SOURCES[-4:], tuple(expected))
+            for path, sha256 in expected.items():
+                self.assertEqual(helper.QEMU_FILES[path], sha256)
+                self.assertEqual(sources["qemu"]["files"][path]["sha256"], sha256)
+                for mode in ("missing", "hash", "bytes"):
+                    with self.subTest(source=path, mode=mode):
+                        self.reset_records()
+                        for record in (self.launch, self.run):
+                            claims = record["native_mdss_model_sources"]
+                            if mode == "missing":
+                                del claims[path]
+                            elif mode == "hash":
+                                claims[path] = {**claims[path], "sha256": "0" * 64}
+                            else:
+                                claims[path] = {**claims[path], "bytes": claims[path]["bytes"] + 1}
+                        child = self.invoke()
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "mdss-inputs")
+
+        def test_dp_source_identity_is_rechecked_after_actual_serial_parsing(self):
+            original_snapshot = helper.source_snapshot
+            for path in helper.MDSS_MODEL_SOURCES[-4:]:
+                with self.subTest(source=path):
+                    self.reset_records()
+                    observed = []
+                    def snapshot_then_change_metadata(args):
+                        actual = original_snapshot(args)
+                        observed.append(copy.deepcopy(actual))
+                        if len(observed) == 2:
+                            # Model a changed final source observation after
+                            # taking the real snapshot; never edit source files.
+                            actual = copy.deepcopy(actual)
+                            actual["qemu"]["files"][path]["sha256"] = "0" * 64
+                        return actual
+                    with patch.object(helper, "source_snapshot", side_effect=snapshot_then_change_metadata):
+                        child = self.invoke()
+                    self.assertEqual(observed, [sources, sources])
+                    self.assert_rejected(child)
+                    self.assertEqual(child["stage"], "retention")
+                    self.assertIs(child["observation"]["checks_passed"], True)
+                    self.assertEqual(child["error"]["message"], "Final MDSS source identity changed")
 
         def test_real_mmcx_parent_and_builtin_module_binding_are_not_replaced(self):
             node = "/soc@0/clock-controller@af00000"
@@ -724,6 +900,1270 @@ def main():
             self.assertIs(self.run["guest_checks_completed"], False)
             self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
 
+        def enable_qfprom_word(self):
+            value = helper.NATIVE_QFPROM_WORD
+            selected = consumer.native_qfprom_word_configuration(value, helper.PROFILE, native_mdss=True)
+            observed = helper.read_native_qfprom_word_sources(self.call_args.qemu_source)
+            identities = {name: row["identity"] for name, row in observed.items()}
+            self.assertEqual(identities, helper.NATIVE_QFPROM_WORD_SOURCE_IDS)
+            for record in (self.before, self.build, self.launch, self.run):
+                record["native_qfprom_word_reference"] = copy.deepcopy(selected)
+            for record in (self.before, self.launch, self.run):
+                record["native_qfprom_word_reference_sources"] = copy.deepcopy(identities)
+            self.before["native_qfprom_word_reference_retention"] = {"verified": True, "source_count": 4}
+            capture = consumer.native_qfprom_word_capture(self.call_args.qemu_source)
+            self.assertTrue(consumer.retain_native_qfprom_word(self.run, self.call_args.qemu_source, capture))
+            self.assertNotIn("native_qfprom_word_reference_sources", self.build)
+            self.assertNotIn("native_qfprom_word_reference_retention", self.launch)
+            paths = {name: self.out / "guest/launch-artifacts" / name for name in self.run["launch_fds"]}
+            expected = consumer.command(
+                self.executable, self.out / "guest/launch-artifacts", artifact_paths=paths,
+                profile=helper.PROFILE, pdc_trace=self.out / "guest/pdc-mmio.log",
+                tsens_configuration=helper.CONFIGURATION,
+                ufs_disk=self.out / "guest/ufs-reference-lun0.raw", usb_reference=True,
+                usb_model_input=self.out / helper.USB_MODEL_INPUT_PATHS[1],
+                native_qce_bwmon=True, native_qce_smmu_sid=helper.NATIVE_SID, native_mdss=True,
+                native_qfprom_word_reference=value)
+            guard.validate_command(expected)
+            bound = consumer.bind_command_descriptors(
+                expected, {"path": self.executable, "fd": self.run["qemu_fd"]},
+                {name: {"path": paths[name], "fd": fd} for name, fd in self.run["launch_fds"].items()})
+            bound = consumer.bind_ufs_fixture_descriptor(
+                bound, {"path": self.out / "guest/ufs-reference-lun0.raw", "fd": self.run["ufs_fixture_fd"]})
+            bound = consumer.bind_usb_model_input_descriptor(
+                bound, {"path": self.out / helper.USB_MODEL_INPUT_PATHS[1],
+                        "fd": self.run["usb_model_input_fd"]})
+            for record in (self.launch, self.run):
+                record["guard_validated_argv"], record["argv"] = list(expected), list(bound)
+            self.call_args.native_mdss = True
+            self.call_args.native_qfprom_word_reference = value
+            self.capture_inputs()
+            return selected
+
+        def invoke_word_children(self, *, selected=True, kinds=("ufs", "usb", "native", "mdss")):
+            self.seal()
+            previous = copy.deepcopy((self.report, self.run))
+            options = {"native_mdss": True,
+                       "native_qfprom_word_reference": helper.NATIVE_QFPROM_WORD if selected else None}
+            children = {}
+            for kind in kinds:
+                if kind == "native":
+                    children.update(helper.finish_native_references(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, **options))
+                else:
+                    function = getattr(helper, "finish_" + kind + "_reference")
+                    extra = {"usb_model_inputs": True, "native_qce_bwmon": True} if kind in ("ufs", "usb") else {}
+                    children[kind] = function(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, **extra, **options)
+            self.assertEqual((self.report, self.run), previous)
+            return children
+
+        @contextlib.contextmanager
+        def owned_word_sources(self):
+            # Copy only public reviewed bytes to owned files so mutations never
+            # touch the checked-out source. Source Git identity and module import
+            # dispatch keep their existing explicit authored-fixture boundary.
+            original_root = self.call_args.qemu_source
+            root = self.out / "owned-qfprom-sources"
+            for name, expected in helper.NATIVE_QFPROM_WORD_SOURCE_IDS.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(helper.regular_read(original_root / name, expected["bytes"]))
+            original_snapshot, original_import = helper.source_snapshot, helper.import_pinned_module
+            def snapshot(call):
+                values = dict(vars(call))
+                values["qemu_source"] = original_root
+                return original_snapshot(SimpleNamespace(**values))
+            def imported(name, path):
+                if Path(path) == root / "tb371fc/scripts/model_only.py":
+                    return guard
+                return original_import(name, path)
+            self.call_args.qemu_source = root
+            try:
+                with patch.object(helper, "source_snapshot", side_effect=snapshot), \
+                        patch.object(helper, "import_pinned_module", side_effect=imported):
+                    yield root
+            finally:
+                self.call_args.qemu_source = original_root
+
+        def test_qfprom_default_off_and_exact_selector_keep_old_outputs(self):
+            for record in (self.before, self.build, self.launch, self.run):
+                self.assertFalse(set(helper.NATIVE_QFPROM_WORD_FIELDS) & set(record))
+            original = self.invoke()
+            self.assertTrue(original["passed"])
+            self.assertNotIn("native_qfprom_word_reference_inputs", original)
+            self.assertNotIn("native_qfprom_word_reference_retention_verified", original)
+            self.assertEqual(helper.native_qfprom_word_options(None, native_mdss=True), {})
+            for value in (False, True, 0, 0x40000000, "0X40000000", "0x00000000",
+                          "0x40000000 ", "0x40000000,qfprom-gpu-speed-bin-byte=0x40"):
+                with self.subTest(selector=value), self.assertRaises(ValueError):
+                    helper.native_qfprom_word_options(value, native_mdss=True)
+            with self.assertRaises(ValueError):
+                helper.native_qfprom_word_options(helper.NATIVE_QFPROM_WORD, native_mdss=False)
+            for key in helper.NATIVE_QFPROM_WORD_FIELDS:
+                with self.subTest(unselected_key=key):
+                    self.reset_records()
+                    self.build[key] = {}
+                    for child in self.invoke_word_children(selected=False).values():
+                        self.assert_rejected(child)
+
+        def test_qfprom_selection_binds_all_five_children_without_new_fds(self):
+            old_fds = copy.deepcopy({key: self.run[key] for key in
+                ("launch_fds", "qemu_fd", "ufs_fixture_fd", "usb_model_input_fd")})
+            selected = self.enable_qfprom_word()
+            children = self.invoke_word_children()
+            self.assertEqual(set(children), {"ufs", "usb", "qce_native_hash", "bwmon_native", "mdss"})
+            self.assertEqual({key: self.run[key] for key in old_fds}, old_fds)
+            inherited = {self.run["qemu_fd"], self.run["ufs_fixture_fd"], self.run["usb_model_input_fd"],
+                         *self.run["launch_fds"].values()}
+            self.assertEqual(len(inherited), 7)
+            for child in children.values():
+                self.assertTrue(child["passed"], child)
+                self.assertTrue(child["native_qfprom_word_reference_retention_verified"])
+                observed = child["native_qfprom_word_reference_inputs"]
+                self.assertEqual(observed["configuration"], selected)
+                self.assertEqual(observed["source_identities"], helper.NATIVE_QFPROM_WORD_SOURCE_IDS)
+                self.assertEqual(observed["producer_retention"], {"verified": True, "source_count": 4})
+                self.assertTrue(observed["current_named_files_independently_reread"])
+                self.assertFalse(observed["runtime_fd_inode_independently_reverified"])
+                self.assertFalse(observed["producer_same_inode_claim_independently_reverified"])
+                for key in helper.NATIVE_QFPROM_WORD_FALSE_FIELDS:
+                    self.assertIs(observed[key], False)
+            self.assertEqual(selected["decoded_named_cell_value"], 2)
+            self.assertEqual(selected["known_field_mask"], "0xe0000000")
+            self.assertEqual(selected["synthetic_zero_mask"], "0x1fffffff")
+            self.assertEqual(selected["historical_policy_status"], "draft_for_review_not_a_native_run_selection")
+            self.assertIs(selected["historical_policy_native_value_selected"], False)
+            self.assertFalse(self.run["guest_checks_completed"])
+
+        def test_qfprom_all_children_reject_missing_changed_and_unearned_metadata(self):
+            variants = (
+                ("prepare", "missing"), ("build", "missing"), ("launch", "missing"), ("run", "missing"),
+                ("build", "word"), ("launch", "mask"), ("run", "physical"),
+                ("prepare", "source"), ("launch", "source"), ("run", "source"),
+                ("build", "runtime-source"), ("build", "retention"), ("launch", "retention"),
+                ("prepare", "retention-false"), ("run", "retention-false"),
+                ("run", "retention-int"), ("run", "count-bool"),
+            )
+            for label, mutation in variants:
+                with self.subTest(record=label, mutation=mutation):
+                    self.reset_records()
+                    self.enable_qfprom_word()
+                    record = {"prepare": self.before, "build": self.build,
+                              "launch": self.launch, "run": self.run}[label]
+                    if mutation == "missing":
+                        del record["native_qfprom_word_reference"]
+                    elif mutation in ("word", "mask", "physical"):
+                        key, value = {"word": ("word_literal", "0x00000000"),
+                                      "mask": ("unknown_physical_mask", "0x00000000"),
+                                      "physical": ("physical_word_observed", True)}[mutation]
+                        record["native_qfprom_word_reference"][key] = value
+                    elif mutation == "source":
+                        del record["native_qfprom_word_reference_sources"][
+                            "tb371fc/docs/qfprom-gpu-physical-observation-20261129.json"]
+                    elif mutation == "runtime-source":
+                        record["native_qfprom_word_reference_sources"] = copy.deepcopy(helper.NATIVE_QFPROM_WORD_SOURCE_IDS)
+                    elif mutation == "retention":
+                        record["native_qfprom_word_reference_retention"] = {"verified": True, "source_count": 4}
+                    else:
+                        key, value = {"retention-false": ("verified", False),
+                                      "retention-int": ("verified", 1), "count-bool": ("source_count", True)}[mutation]
+                        record["native_qfprom_word_reference_retention"][key] = value
+                    self.capture_inputs()
+                    for child in self.invoke_word_children().values():
+                        self.assert_rejected(child)
+                        self.assertNotIn("native_qfprom_word_reference_retention_verified", child)
+
+        def test_qfprom_actual_command_rejects_word_duplicates_and_legacy_modes(self):
+            for suffix in (
+                    ",qfprom-gpu-speed-bin-byte=0x40", ",qfprom-gpu-isense-slope-word=0x207f949f",
+                    ",qfprom-gpu-speed-bin-word=0x40000000", ",qfprom-gpu-enabled=on"):
+                with self.subTest(extra_machine_property=suffix):
+                    self.reset_records()
+                    self.enable_qfprom_word()
+                    for record in (self.launch, self.run):
+                        for key in ("guard_validated_argv", "argv"):
+                            command = record[key]
+                            command[command.index("-machine") + 1] += suffix
+                    for child in self.invoke_word_children().values():
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "guard-and-descriptors")
+            self.reset_records()
+            self.enable_qfprom_word()
+            for record in (self.launch, self.run):
+                for key in ("guard_validated_argv", "argv"):
+                    command = record[key]
+                    index = command.index("-machine") + 1
+                    command[index] = command[index].replace("qfprom-gpu-speed-bin-word=0x40000000",
+                                                            "qfprom-gpu-speed-bin-word=0x00000000")
+            for child in self.invoke_word_children().values():
+                self.assert_rejected(child)
+                self.assertEqual(child["stage"], "guard-and-descriptors")
+
+        def test_qfprom_all_children_reject_missing_or_changed_current_source_bytes(self):
+            with self.owned_word_sources() as root:
+                for name in helper.NATIVE_QFPROM_WORD_SOURCE_IDS:
+                    for mode in ("missing", "changed"):
+                        with self.subTest(source=name, mode=mode):
+                            self.reset_records()
+                            self.enable_qfprom_word()
+                            path = root / name
+                            original = path.read_bytes()
+                            if mode == "missing":
+                                path.unlink()
+                            else:
+                                path.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+                            try:
+                                for child in self.invoke_word_children().values():
+                                    self.assert_rejected(child)
+                                    self.assertEqual(child["stage"], "shared-inputs")
+                            finally:
+                                path.write_bytes(original)
+
+        def test_qfprom_each_finish_rechecks_source_inode_and_bytes_after_serial(self):
+            parsers = {"ufs": "validate_ufs_reference_log", "usb": "validate_usb_reference_log",
+                       "native": "validate_native_qbw_log", "mdss": "validate_native_mdss_log"}
+            with self.owned_word_sources() as root:
+                path = root / "tb371fc/docs/qfprom-gpu-physical-observation-20261129.json"
+                original_bytes = path.read_bytes()
+                for kind, parser_name in parsers.items():
+                    for mode in ("changed", "replacement"):
+                        with self.subTest(child=kind, mutation=mode):
+                            self.reset_records()
+                            self.enable_qfprom_word()
+                            actual_parser, calls = getattr(consumer, parser_name), []
+                            def after_real_parser(*positional, **keywords):
+                                result = actual_parser(*positional, **keywords)
+                                calls.append(True)
+                                if mode == "changed":
+                                    path.write_bytes(bytes([original_bytes[0] ^ 1]) + original_bytes[1:])
+                                else:
+                                    replacement = path.with_suffix(".replacement")
+                                    replacement.write_bytes(original_bytes)
+                                    replacement.replace(path)
+                                return result
+                            try:
+                                with patch.object(consumer, parser_name, side_effect=after_real_parser):
+                                    children = self.invoke_word_children(kinds=(kind,))
+                                self.assertEqual(calls, [True])
+                                for child in children.values():
+                                    self.assert_rejected(child)
+                                    self.assertEqual(child["stage"], "retention")
+                                    self.assertIn("native_qfprom_word_reference_inputs", child)
+                                    self.assertNotIn("native_qfprom_word_reference_retention_verified", child)
+                            finally:
+                                path.write_bytes(original_bytes)
+
+        def test_qfprom_whole_finish_keeps_the_original_strict_failure(self):
+            self.enable_qfprom_word()
+            # Reuse the existing whole-finish fixture verbatim: this still calls
+            # real finish, all five children, and its unchanged strict flag gate.
+            self.test_whole_finish_retains_independent_mdss_before_strict_l3_rejection()
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(self.report[key]["native_qfprom_word_reference_retention_verified"], True)
+            self.assertIs(self.report["passed"], False)
+            self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+
+
+        def enable_l3_diagnostic(self):
+            # Reuse the reviewed Linux declaration fixture. These owned bytes
+            # are not #115 artifacts or producer private preflight receipts.
+            self.plain_payload = copy.deepcopy(self.payload)
+            bundle_root = self.out / "icc-bundle"
+            record = json.loads((bundle_root / "bundle.json").read_bytes())
+            diagnostic_fixtures.select_diagnostic(record)
+            self.pin = fixtures.hash22.save_record(bundle_root, record)
+            self.bundle, self.payload = consumer.read_cpufreq_bundle(
+                bundle_root, self.pin, msm_inputs=True, l3_icc_diagnostic_inputs=True)
+            self.usb_plan = consumer.usb_module_plan(
+                record, native_qce_bwmon=True, native_mdss=True, l3_icc_diagnostic_inputs=True)
+            self.plan = consumer.native_qbw_plan(
+                record, self.usb_plan, native_mdss=True, l3_icc_diagnostic_inputs=True)
+            self.whole = consumer.msm_module_plan(record, l3_icc_diagnostic_inputs=True)
+            self.mdss_plan = consumer.native_mdss_plan(
+                record, self.usb_plan, self.plan, l3_icc_diagnostic_inputs=True)
+            self.assertEqual(self.whole["selected_module_count"], 9)
+            self.bundle.update(usb_module_plan=self.usb_plan, native_qce_bwmon_plan=self.plan,
+                               native_mdss_plan=self.mdss_plan)
+            shutil.copyfile(bundle_root / "bundle.json", self.inputs / "icc-bundle/bundle.json")
+            self.usb_header = consumer.usb_module_header(
+                self.usb_plan, self.pin, native_qce_bwmon=True, native_mdss=True)
+            self.native_header = consumer.native_qbw_header(
+                self.plan, self.usb_plan, self.pin, self.probe, native_mdss=True)
+            self.mdss_header = consumer.native_mdss_header(
+                self.mdss_plan, self.whole, self.usb_plan, self.plan, self.pin, self.probe)
+            for name, raw in (("usb-module-plan.h", self.usb_header),
+                              ("native-qce-bwmon-plan.h", self.native_header),
+                              ("native-mdss-plan.h", self.mdss_header)):
+                (self.inputs / name).write_bytes(raw)
+            headers = {"usb_module_header": self.usb_header,
+                       "native_qce_bwmon_header": self.native_header,
+                       "native_mdss_header": self.mdss_header}
+            for target in (self.before, self.build, self.launch, self.run):
+                target["icc_kernel_bundle"] = copy.deepcopy(self.bundle)
+                target["usb_module_plan"] = copy.deepcopy(self.usb_plan)
+                target["native_qce_bwmon_plan"] = copy.deepcopy(self.plan)
+                target["native_mdss_plan"] = copy.deepcopy(self.mdss_plan)
+                for key, raw in headers.items():
+                    if key in target:
+                        target[key] = helper.raw_identity(raw)
+            self.before["bundle_leaves"] = helper.bundle_snapshot(
+                bundle_root, native_qce_bwmon=True, native_mdss=True)
+            # Substitute only the two external identities for these authored
+            # bytes; real admission, graph, headers and retention still run.
+            self.stack.enter_context(patch.object(
+                helper, "MDSS_BUNDLE_MANIFEST_ID", helper.raw_identity(self.payload["bundle.json"])))
+            self.stack.enter_context(patch.object(
+                helper, "L3_DIAGNOSTIC_MSM_PLAN_SHA256", self.whole["sha256"]))
+            self.serial = fixtures.serial_fixture(self.usb_plan, self.plan, self.whole,
+                                                  self.mdss_plan, self.pin, self.probe)
+            self.serial += fixtures.usb.cpu.ufs_serial_fixture()
+            self.call_args.l3_icc_diagnostic_inputs = True
+            self.capture_inputs()
+            self.producer_observe()
+            self.original_records = copy.deepcopy((self.before, self.build, self.launch, self.run))
+
+        def invoke_diagnostic_children(self, *, enabled=True, kinds=("ufs", "usb", "native", "mdss")):
+            self.seal()
+            previous = copy.deepcopy((self.report, self.run))
+            options = {"native_mdss": True, "l3_icc_diagnostic_inputs": enabled,
+                       "native_qfprom_word_reference":
+                           getattr(self.call_args, "native_qfprom_word_reference", None)}
+            children = {}
+            for kind in kinds:
+                if kind == "native":
+                    children.update(helper.finish_native_references(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, **options))
+                else:
+                    function = getattr(helper, "finish_" + kind + "_reference")
+                    extra = {"usb_model_inputs": True, "native_qce_bwmon": True} if kind in ("ufs", "usb") else {}
+                    children[kind] = function(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, **extra, **options)
+            self.assertEqual((self.report, self.run), previous)
+            return children
+
+        def test_l3_default_absent_bundle_containers_and_no_new_reads(self):
+            records = ({}, {"icc_kernel_bundle": None}, {"icc_kernel_bundle": []}, {})
+            with patch.object(helper, "regular_read", side_effect=AssertionError("unexpected read")), \
+                    patch.object(helper, "identity", side_effect=AssertionError("unexpected identity read")), \
+                    patch.object(consumer, "check_native_qbw_payloads",
+                                 side_effect=AssertionError("unexpected payload read")):
+                self.assertIsNone(helper.verify_l3_icc_diagnostic_inputs(
+                    consumer, self.out, *records))
+                self.assertEqual(helper.l3_icc_diagnostic_options(False), {})
+                self.assertEqual(helper.l3_icc_diagnostic_options(True, native_mdss=True),
+                                 {"l3_icc_diagnostic_inputs": True})
+                for value in (None, 0, 1, "true"):
+                    with self.subTest(selector=value), self.assertRaises(ValueError):
+                        helper.verify_l3_icc_diagnostic_inputs(
+                            consumer, self.out, *records, native_mdss=True,
+                            l3_icc_diagnostic_inputs=value)
+                with self.assertRaises(ValueError):
+                    helper.verify_l3_icc_diagnostic_inputs(
+                        consumer, self.out, *records, l3_icc_diagnostic_inputs=True)
+                for index in range(4):
+                    for nested in (False, True):
+                        with self.subTest(record=index, nested=nested):
+                            bad = list(copy.deepcopy(records))
+                            bad[index] = ({"icc_kernel_bundle": {"l3_icc_diagnostic_inputs": False}}
+                                          if nested else {"l3_icc_diagnostic_inputs": {}})
+                            with self.assertRaisesRegex(ValueError, "requires its explicit selector"):
+                                helper.verify_l3_icc_diagnostic_inputs(
+                                    consumer, self.out, *bad)
+
+
+        def prepare_owned_diagnostic_payload(self, payload, label, *, enabled=True, plan_pin=None):
+            # Download/metadata are authored bytes. All ZIP inventory, manifest,
+            # consumer admission and plan/header functions below remain real.
+            import zipfile
+            case = self.out / ("l3-prepare-" + label)
+            case.mkdir()
+            archive_path = case / "bundle.zip"
+            with zipfile.ZipFile(archive_path, "x") as archive:
+                for name, raw in payload.items():
+                    archive.writestr(name, raw)
+            archive_id = helper.identity(archive_path)
+            metadata = {
+                "id": helper.BUNDLE_ARTIFACT_ID,
+                "name": f"tb371fc-icc-kernel-{helper.BUNDLE_RUN_ID}-1",
+                "size_in_bytes": archive_id["bytes"], "digest": "sha256:" + archive_id["sha256"],
+                "expired": False, "workflow_run": {
+                    "id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT}}
+            run = {"id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT,
+                   "run_attempt": 1, "event": helper.BUNDLE_EVENT,
+                   "status": "completed", "conclusion": "success",
+                   "repository": {"full_name": "cyjin-yl/TB371FC-6.12", "private": False}}
+            repository = {"full_name": "cyjin-yl/TB371FC-6.12", "private": False,
+                          "visibility": "public"}
+            for name, data in (("metadata.json", metadata), ("run.json", run),
+                               ("repository.json", repository)):
+                helper.write_json(case / name, data)
+            call = SimpleNamespace(linux_repo=args.linux_repo, bundle_archive=archive_path,
+                bundle_metadata=case / "metadata.json", bundle_run_metadata=case / "run.json",
+                bundle_repository_metadata=case / "repository.json")
+            destination = case / "out"; destination.mkdir()
+            observed = {}
+            helper.READ_SNAPSHOTS.clear()
+            with patch.object(helper, "BUNDLE_ZIP_ID", archive_id), \
+                    patch.object(helper, "MDSS_BUNDLE_MANIFEST_ID",
+                                 helper.raw_identity(payload["bundle.json"])), \
+                    patch.object(helper, "L3_DIAGNOSTIC_MSM_PLAN_SHA256",
+                                 self.whole["sha256"] if plan_pin is None else plan_pin):
+                summary = helper.prepare_bundle(
+                    call, destination, observed, native_mdss=True, l3_icc_diagnostic_inputs=enabled)
+            return summary, observed
+
+        def test_l3_prepare_uses_real_35_leaf_reader_and_pinned_nine_node_plan(self):
+            self.enable_l3_diagnostic()
+            summary, observed = self.prepare_owned_diagnostic_payload(self.payload, "selected")
+            self.assertEqual(summary, self.bundle)
+            self.assertEqual(set(observed["bundle_leaves"]), helper.MDSS_BUNDLE_LEAVES)
+            self.assertEqual(len(observed["bundle_leaves"]), 35)
+            self.assertEqual(observed["native_mdss_plan"], self.mdss_plan)
+            self.assertEqual(observed["usb_module_header"], helper.raw_identity(self.usb_header))
+            self.assertEqual(summary["msm_module_plan"]["selected_module_count"], 9)
+            self.assertEqual(summary["msm_module_plan"]["sha256"], self.whole["sha256"])
+            declaration = summary["l3_icc_diagnostic_inputs"]
+            self.assertEqual((declaration["producer_contract_base_operations"],
+                              declaration["producer_contract_total_operations"]), (43, 44))
+            for field in diagnostic_fixtures.FALSE_FIELDS:
+                self.assertIs(declaration[field], False)
+            for label, payload, enabled, plan_pin in (
+                    ("unselected", self.payload, False, None),
+                    ("plain-selected", self.plain_payload, True, None),
+                    ("wrong-plan", self.payload, True, "0" * 64),
+                    ("typed-selector", self.payload, 1, None)):
+                with self.subTest(case=label), self.assertRaises(ValueError):
+                    self.prepare_owned_diagnostic_payload(
+                        payload, label, enabled=enabled, plan_pin=plan_pin)
+            for label, change in (
+                    ("missing-source", lambda record: record["producer"]["files"].pop(
+                        "mainline-port/backports/linux-6.12/icc-bundle/0007-interconnect-observe-l3-init-floor.patch")),
+                    ("wrong-source", lambda record: record["producer"]["files"][
+                        "scripts/research/build/icc_kernel_bundle.py"].update(sha256="0" * 64)),
+                    ("stale-producer", lambda record: record["producer"].update(
+                        commit="3e2016f2803e297b1160a1d6e00bd78d82e13c30")),
+                    ("wrong-diagnostic-profile", lambda record: record.update(diagnostic_profile="other-v1"))):
+                with self.subTest(case=label):
+                    payload = dict(self.payload)
+                    record = json.loads(payload["bundle.json"])
+                    change(record)
+                    payload["bundle.json"] = (json.dumps(record, sort_keys=True) + "\n").encode("ascii")
+                    with self.assertRaises(ValueError):
+                        self.prepare_owned_diagnostic_payload(payload, label)
+
+        def test_l3_and_qfprom_all_children_read_real_payloads_without_new_argv_or_fds(self):
+            self.enable_qfprom_word()
+            original_argv = copy.deepcopy((self.launch["guard_validated_argv"], self.run["argv"]))
+            descriptors = (self.run["qemu_fd"], *self.run["launch_fds"].values(),
+                           self.run["ufs_fixture_fd"], self.run["usb_model_input_fd"])
+            self.enable_l3_diagnostic()
+            self.assertEqual((self.launch["guard_validated_argv"], self.run["argv"]), original_argv)
+            self.assertEqual(len(set(descriptors)), 7)
+            self.assertFalse(any("l3-icc" in value for value in self.run["argv"]))
+            for kind in ("ufs", "usb", "native", "mdss"):
+                with self.subTest(child=kind), patch.object(
+                        consumer, "check_native_qbw_payloads",
+                        wraps=consumer.check_native_qbw_payloads) as checked:
+                    children = self.invoke_diagnostic_children(kinds=(kind,))
+                    self.assertGreaterEqual(checked.call_count, 2)
+                    for call in checked.call_args_list:
+                        self.assertIs(call.kwargs["native_mdss"], True)
+                        self.assertIs(call.kwargs["l3_icc_diagnostic_inputs"], True)
+                        self.assertEqual(call.kwargs["native_qfprom_word_reference"],
+                                         helper.NATIVE_QFPROM_WORD)
+                    for child in children.values():
+                        self.assertIs(child["passed"], True, child)
+                        self.assertIs(child["native_qfprom_word_reference_retention_verified"], True)
+                        inputs = child["l3_icc_diagnostic_input_verification"]
+                        self.assertEqual(inputs["manifest"], helper.raw_identity(self.payload["bundle.json"]))
+                        self.assertEqual(inputs["msm_module_plan_sha256"], self.whole["sha256"])
+                        for field in diagnostic_fixtures.FALSE_FIELDS:
+                            self.assertIs(inputs["declaration"][field], False)
+            self.assertIs(self.report["passed"], False)
+            self.assertIs(self.run["guest_checks_completed"], False)
+            self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+
+        def test_l3_selection_and_each_original_record_must_agree(self):
+            self.enable_qfprom_word()
+            self.enable_l3_diagnostic()
+            children = self.invoke_diagnostic_children(enabled=False)
+            for child in children.values():
+                self.assert_rejected(child)
+                self.assertIn("requires its explicit selector", child["error"]["message"])
+            for label in ("before", "build", "launch", "run"):
+                for change in ("missing", "scope", "manifest"):
+                    with self.subTest(record=label, change=change):
+                        self.reset_records()
+                        target = getattr(self, label)
+                        # Replace a row: never mutate a shared bundle reference
+                        # and accidentally corrupt every input before the gate.
+                        target["icc_kernel_bundle"] = copy.deepcopy(target["icc_kernel_bundle"])
+                        if change == "missing":
+                            del target["icc_kernel_bundle"]["l3_icc_diagnostic_inputs"]
+                        elif change == "scope":
+                            target["icc_kernel_bundle"]["l3_icc_diagnostic_inputs"][
+                                "native_l3_diagnostic_observed"] = True
+                        else:
+                            target["icc_kernel_bundle"]["manifest"]["sha256"] = "0" * 64
+                        child = self.invoke_diagnostic_children(kinds=("mdss",))["mdss"]
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "shared-inputs")
+            self.reset_records()
+            with patch.object(helper, "L3_DIAGNOSTIC_MSM_PLAN_SHA256", "0" * 64):
+                for child in self.invoke_diagnostic_children().values():
+                    self.assert_rejected(child)
+                    self.assertIn("MSM plan differs", child["error"]["message"])
+
+        def test_l3_each_final_payload_recheck_rejects_a_late_owned_header_change(self):
+            self.enable_qfprom_word()
+            self.enable_l3_diagnostic()
+            header = self.inputs / "native-mdss-plan.h"
+            original = header.read_bytes()
+            actual_verify = helper.verify_l3_icc_diagnostic_inputs
+            parsers = {"ufs": "validate_ufs_reference_log", "usb": "validate_usb_reference_log",
+                       "native": "validate_native_qbw_log", "mdss": "validate_native_mdss_log"}
+            for kind in ("ufs", "usb", "native", "mdss"):
+                with self.subTest(child=kind):
+                    self.reset_records()
+                    calls, parsed = [], []
+                    actual_parser = getattr(consumer, parsers[kind])
+                    def observe_real_parser(*positional, **keywords):
+                        result = actual_parser(*positional, **keywords)
+                        parsed.append((result["qce_checks_passed"] is True and
+                                       result["bwmon_checks_passed"] is True)
+                                      if kind == "native" else result["checks_passed"])
+                        return result
+                    def at_final_payload(*positional, **keywords):
+                        calls.append("initial" if not calls else "final")
+                        if len(calls) == 2:
+                            # Real current file mutation after the child has
+                            # parsed serial and reached its final re-read.
+                            header.write_bytes(original + b"\n")
+                        return actual_verify(*positional, **keywords)
+                    try:
+                        with patch.object(helper, "verify_l3_icc_diagnostic_inputs",
+                                          side_effect=at_final_payload), \
+                                patch.object(consumer, parsers[kind], side_effect=observe_real_parser):
+                            children = self.invoke_diagnostic_children(kinds=(kind,))
+                        self.assertEqual(parsed, [True])
+                        self.assertEqual(calls, ["initial", "final"])
+                        for child in children.values():
+                            self.assert_rejected(child)
+                            self.assertEqual(child["stage"], "retention")
+                            self.assertIn("header", child["error"]["message"])
+                            self.assertIn("l3_icc_diagnostic_input_verification", child)
+                    finally:
+                        header.write_bytes(original)
+
+        def test_l3_combined_mode_keeps_actual_qfprom_source_retention(self):
+            self.enable_l3_diagnostic()
+            with self.owned_word_sources() as root:
+                self.enable_qfprom_word()
+                path = root / "tb371fc/docs/qfprom-gpu-physical-observation-20261129.json"
+                original = path.read_bytes()
+                actual_parser, calls = consumer.validate_native_mdss_log, []
+                def change_after_real_parser(*positional, **keywords):
+                    result = actual_parser(*positional, **keywords)
+                    calls.append(result["checks_passed"])
+                    path.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+                    return result
+                try:
+                    with patch.object(consumer, "validate_native_mdss_log",
+                                      side_effect=change_after_real_parser):
+                        child = self.invoke_diagnostic_children(kinds=("mdss",))["mdss"]
+                    self.assertEqual(calls, [True])
+                    self.assert_rejected(child)
+                    self.assertEqual(child["stage"], "retention")
+                    self.assertIn("l3_icc_diagnostic_input_verification", child)
+                    self.assertIn("native_qfprom_word_reference_inputs", child)
+                    self.assertNotIn("native_qfprom_word_reference_retention_verified", child)
+                    self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+                finally:
+                    path.write_bytes(original)
+
+        def test_l3_whole_finish_preserves_strict_failure_and_all_five_separate_children(self):
+            self.enable_qfprom_word()
+            self.enable_l3_diagnostic()
+            # Reuse the existing exact whole-finish fixture; its real strict
+            # flag check must reject after the five independent input/serial gates.
+            self.test_whole_finish_retains_independent_mdss_before_strict_l3_rejection()
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                child = self.report[key]
+                self.assertIs(child["passed"], True, child)
+                self.assertIs(child["native_qfprom_word_reference_retention_verified"], True)
+                declaration = child["l3_icc_diagnostic_input_verification"]["declaration"]
+                self.assertIs(declaration["native_l3_diagnostic_observed"], False)
+                self.assertIs(declaration["physical_or_guest_qualification"], False)
+            self.assertIs(self.report["passed"], False)
+            self.assertIs(self.run["guest_checks_completed"], False)
+            self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+
+
+    class MemoryExtractRuntimeFixtures(unittest.TestCase):
+        """Owned data only: compiler, DT decoding and prior runtime claims are authored.
+
+        This composes setup helpers rather than inheriting the old 32 methods.
+        Config/Image IKCONFIG, 35 leaves, dependency plans, three headers, newc,
+        descriptor binding, current file identities and the decoder remain real.
+        Neither the inert ELF nor the reported compiler command is executed.
+        """
+        CONFIG_KEY, INIT_KEY, CAPTURE_KEY, RESULT_KEY = helper.L3_MEMORY_EXTRACT_FIELDS
+        write_if_changed = MdssFinishFixtures.write_if_changed
+        seal = MdssFinishFixtures.seal
+        assert_rejected = MdssFinishFixtures.assert_rejected
+        enable_qfprom_word = MdssFinishFixtures.enable_qfprom_word
+        owned_word_sources = MdssFinishFixtures.owned_word_sources
+
+        def setUp(self):
+            self.memory_enabled = self.extract_enabled = False
+            MdssFinishFixtures.setUp(self)
+            self.default_argv = copy.deepcopy(self.run["argv"])
+            self.default_fds = self.fd_roles()
+            self.enable_memory_inputs()
+            self.enable_extraction()
+            self.original_records = copy.deepcopy((self.before, self.build, self.launch, self.run))
+
+        def fd_roles(self):
+            return (self.run["qemu_fd"], *self.run["launch_fds"].values(),
+                    self.run["ufs_fixture_fd"], self.run["usb_model_input_fd"])
+
+        def capture_inputs(self):
+            MdssFinishFixtures.capture_inputs(self)
+            if self.extract_enabled:
+                self.extract_capture = consumer.l3_icc_memory_extract_capture(self.inputs, self.build)
+                for record in (self.launch, self.run):
+                    record[self.CAPTURE_KEY] = copy.deepcopy(self.extract_capture)
+
+        def producer_observe(self):
+            MdssFinishFixtures.producer_observe(self)
+            if self.extract_enabled:
+                self.observe_extraction()
+
+        def observe_extraction(self):
+            # Regenerate only while authoring/resetting this fixture. No late
+            # mutation test invokes this helper after the mutation under test.
+            snapshot = self.out / "guest" / helper.L3_MEMORY_SNAPSHOT_NAME
+            if snapshot.exists():
+                snapshot.unlink()
+            original = consumer.read_observation_snapshot(
+                self.serial_path, consumer.PDC_TRACE_MAX_BYTES, "authored original post-exit serial")
+            self.assertTrue(consumer.retain_l3_icc_memory_extract(
+                self.run, original, self.out / "guest", self.inputs, self.payload, self.extract_capture),
+                self.run.get(self.RESULT_KEY))
+            self.assertEqual(snapshot.read_bytes(), self.snapshot)
+            self.assertEqual(self.run[self.RESULT_KEY]["serial_identity"],
+                             self.run["observation_snapshot_identities"]["serial"])
+
+        def reset_memory(self):
+            self.before, self.build, self.launch, self.run = copy.deepcopy(self.original_records)
+            self.capture_inputs()
+            self.producer_observe()
+
+        def authored_memory_pins(self, payload, bundle):
+            """Replace external pins only; never substitute a payload predicate."""
+            plan = bundle["msm_module_plan"]
+            return {
+                "L3_MEMORY_BUNDLE_MANIFEST_ID": helper.raw_identity(payload["bundle.json"]),
+                "L3_MEMORY_MSM_PLAN_SHA256": plan["sha256"],
+                "L3_MEMORY_MSM_PLAN_COUNT": plan["selected_module_count"],
+                "L3_MEMORY_MSM_LOAD_ORDER": tuple(plan["load_order"]),
+                "L3_MEMORY_PUBLIC_PINS": {
+                    name: helper.raw_identity(payload[name]) for name in helper.L3_MEMORY_PUBLIC_PINS},
+                "L3_MEMORY_SOURCE_INVENTORY_SHA256":
+                    bundle["l3_icc_memory_snapshot_inputs"]["producer_source_only_inventory_sha256"],
+            }
+
+        def enable_memory_inputs(self):
+            bundle_root = self.out / "icc-bundle"
+            record = json.loads((bundle_root / "bundle.json").read_bytes())
+            prefixes = tuple((key + "=").encode("ascii") for key in memory_fixtures.CONFIG)
+            disabled = {("# " + key + " is not set").encode("ascii") for key in memory_fixtures.CONFIG}
+            lines = (bundle_root / "config").read_bytes().splitlines()
+            config = b"\n".join(line for line in lines
+                                if not line.startswith(prefixes) and line not in disabled) + b"\n"
+            config += "".join(key + "=y\n" if value == "y" else "# " + key + " is not set\n"
+                              for key, value in memory_fixtures.CONFIG.items()).encode("ascii")
+            fixtures.msm.replace_config(bundle_root, record, config)
+            memory_fixtures.select_memory(record, config)
+            self.pin = fixtures.hash22.save_record(bundle_root, record)
+            self.bundle, self.payload = consumer.read_cpufreq_bundle(
+                bundle_root, self.pin, msm_inputs=True, l3_icc_memory_snapshot_inputs=True)
+            self.mdss_kernel = consumer.check_native_mdss_kernel(self.payload)
+            options = {"l3_icc_memory_snapshot_inputs": True}
+            self.usb_plan = consumer.usb_module_plan(record, native_qce_bwmon=True, native_mdss=True, **options)
+            self.plan = consumer.native_qbw_plan(record, self.usb_plan, native_mdss=True, **options)
+            self.whole = consumer.msm_module_plan(record, **options)
+            self.mdss_plan = consumer.native_mdss_plan(record, self.usb_plan, self.plan, **options)
+            self.bundle.update(usb_module_plan=self.usb_plan, native_qce_bwmon_plan=self.plan,
+                               native_mdss_plan=self.mdss_plan)
+            for name, raw in self.payload.items():
+                (self.inputs / "icc-bundle" / name).write_bytes(raw)
+            self.usb_header = consumer.usb_module_header(
+                self.usb_plan, self.pin, native_qce_bwmon=True, native_mdss=True)
+            self.native_header = consumer.native_qbw_header(
+                self.plan, self.usb_plan, self.pin, self.probe, native_mdss=True)
+            self.mdss_header = consumer.native_mdss_header(
+                self.mdss_plan, self.whole, self.usb_plan, self.plan, self.pin, self.probe)
+            headers = {"usb_module_header": ("usb-module-plan.h", self.usb_header),
+                       "native_qce_bwmon_header": ("native-qce-bwmon-plan.h", self.native_header),
+                       "native_mdss_header": ("native-mdss-plan.h", self.mdss_header)}
+            for name, raw in headers.values():
+                (self.inputs / name).write_bytes(raw)
+            (self.inputs / "Image").write_bytes(self.payload["Image"])
+            (self.out / "guest/launch-artifacts/Image").write_bytes(self.payload["Image"])
+            for record in (self.before, self.build, self.launch, self.run):
+                record["icc_kernel_bundle"] = copy.deepcopy(self.bundle)
+                record["usb_module_plan"] = copy.deepcopy(self.usb_plan)
+                record["native_qce_bwmon_plan"] = copy.deepcopy(self.plan)
+                record["native_mdss_plan"] = copy.deepcopy(self.mdss_plan)
+                record["native_mdss_kernel"] = copy.deepcopy(self.mdss_kernel)
+                for key, (_, raw) in headers.items():
+                    if key in record:
+                        record[key] = helper.raw_identity(raw)
+                if "artifacts" in record:
+                    record["artifacts"]["Image"] = helper.raw_identity(self.payload["Image"])
+                if "launch_artifacts" in record:
+                    record["launch_artifacts"]["Image"] = helper.raw_identity(self.payload["Image"])
+            self.before["bundle_leaves"] = helper.bundle_snapshot(
+                bundle_root, native_qce_bwmon=True, native_mdss=True)
+            for name, value in self.authored_memory_pins(self.payload, self.bundle).items():
+                self.stack.enter_context(patch.object(helper, name, value))
+            self.memory_enabled = True
+            self.call_args.native_mdss = True
+            self.call_args.l3_icc_diagnostic_inputs = False
+            self.call_args.l3_icc_memory_snapshot_inputs = True
+            self.serial = fixtures.serial_fixture(self.usb_plan, self.plan, self.whole,
+                                                  self.mdss_plan, self.pin, self.probe)
+            self.serial += fixtures.usb.cpu.ufs_serial_fixture()
+
+        def enable_extraction(self):
+            init = fixtures.native.dummy_elf()
+            init_id = consumer.native_qbw_elf(init)
+            (self.inputs / "init").write_bytes(init)
+            (self.inputs / "init").chmod(0o755)
+            skeleton = gzip.decompress((consumer.EVIDENCE / "round17-initramfs.cpio.gz").read_bytes())
+            archive = consumer.replace_native_qbw_payloads(
+                skeleton, init, {name: self.payload["modules/" + name] for name in consumer.MSM_MODULES},
+                fixtures.native.dummy_elf(), native_mdss=True)
+            archive = gzip.compress(archive, mtime=0)
+            (self.inputs / "initramfs.cpio.gz").write_bytes(archive)
+            (self.out / "guest/launch-artifacts/initramfs.cpio.gz").write_bytes(archive)
+            selected = consumer.l3_icc_memory_extract_configuration(
+                True, helper.PROFILE, memory_inputs=True, native_mdss=True)
+            for record in (self.before, self.build, self.launch, self.run):
+                record[self.CONFIG_KEY] = copy.deepcopy(selected)
+            for record in (self.build, self.launch, self.run):
+                record[self.INIT_KEY] = copy.deepcopy(init_id)
+                record["artifacts"]["init"] = copy.deepcopy(init_id)
+                record["artifacts"]["initramfs.cpio.gz"] = helper.raw_identity(archive)
+                if "launch_artifacts" in record:
+                    record["launch_artifacts"]["initramfs.cpio.gz"] = helper.raw_identity(archive)
+            self.build["inputs"] = {"init_source": copy.deepcopy(
+                helper.L3_MEMORY_EXTRACT_SOURCES["mm8013_ktz_consumer_init.c"])}
+            self.build["commands"] = [{"name": "compile-init", "exit_code": 0, "argv": [
+                "authored-compiler-not-executed", "-DCONSUMER_L3_ICC_MEMORY_EXTRACT=1",
+                str(consumer.HERE / "mm8013_ktz_consumer_init.c"), "-o", str(self.inputs / "init")]}]
+            self.snapshot = extract_fixtures.snapshot_fixture(
+                payload=b"TB371FC_L3_ICC_DIAGNOSTIC_V1 authored fixture record\n")
+            self.serial += extract_fixtures.envelope_fixture(self.snapshot)
+            self.extract_enabled = True
+            self.call_args.l3_icc_memory_snapshot_extract = True
+            self.capture_inputs()
+            self.producer_observe()
+            self.assertEqual(self.run["argv"], self.default_argv)
+            self.assertEqual(self.fd_roles(), self.default_fds)
+            self.assertEqual(len(set(self.fd_roles())), 7)
+            for descriptor in self.fd_roles():
+                with self.assertRaises(OSError):
+                    os.fstat(descriptor)
+
+        def invoke_children(self, *, memory=True, extract=True, kinds=("ufs", "usb", "native", "mdss")):
+            self.seal()
+            previous = copy.deepcopy((self.report, self.run))
+            options = {
+                "native_mdss": True, "l3_icc_memory_snapshot_inputs": memory,
+                "l3_icc_memory_snapshot_extract": extract,
+                "native_qfprom_word_reference":
+                    getattr(self.call_args, "native_qfprom_word_reference", None),
+            }
+            children = {}
+            for kind in kinds:
+                if kind == "native":
+                    children.update(helper.finish_native_references(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, **options))
+                else:
+                    function = getattr(helper, "finish_" + kind + "_reference")
+                    extra = {"usb_model_inputs": True, "native_qce_bwmon": True} if kind in ("ufs", "usb") else {}
+                    children[kind] = function(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, **extra, **options)
+            self.assertEqual((self.report, self.run), previous)
+            return children
+
+        def invoke_extract(self):
+            self.seal()
+            previous = copy.deepcopy((self.report, self.run))
+            child = helper.finish_l3_icc_memory_extract(
+                self.call_args, self.report, self.before, self.build, self.launch, self.run, self.common,
+                native_mdss=True,
+                native_qfprom_word_reference=getattr(self.call_args, "native_qfprom_word_reference", None),
+                l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True)
+            self.assertEqual((self.report, self.run), previous)
+            return child
+
+        def assert_extract_complete(self, child):
+            self.assertIs(child["verification_completed"], True, child)
+            self.assertIs(child["diagnostic_available"], True, child)
+            self.assertIs(child["passed"], False)
+            for key in helper.L3_MEMORY_RESULT_FALSE_FIELDS:
+                self.assertIs(child[key], False)
+            self.assertFalse(child["runtime_fd_inode_independently_reverified"])
+            self.assertFalse(child["runtime_pass_fds_independently_observed"])
+
+        def prepare_owned_memory(self, name, *, payload=None, extract=True, wrong_pin=False):
+            """Create an authored ZIP; never fetch or read a production artifact."""
+            import zipfile
+            payload = self.payload if payload is None else payload
+            case = self.out / name
+            case.mkdir()
+            archive_path = case / "bundle.zip"
+            with zipfile.ZipFile(archive_path, "x") as archive:
+                for leaf, raw in payload.items():
+                    archive.writestr(leaf, raw)
+            archive_id = helper.identity(archive_path)
+            metadata = {
+                "id": helper.BUNDLE_ARTIFACT_ID, "name": f"tb371fc-icc-kernel-{helper.BUNDLE_RUN_ID}-1",
+                "size_in_bytes": archive_id["bytes"], "digest": "sha256:" + archive_id["sha256"],
+                "expired": False, "workflow_run": {
+                    "id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT}}
+            run = {"id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT,
+                   "run_attempt": 1, "event": helper.BUNDLE_EVENT, "status": "completed",
+                   "conclusion": "success",
+                   "repository": {"full_name": "cyjin-yl/TB371FC-6.12", "private": False}}
+            repository = {"full_name": "cyjin-yl/TB371FC-6.12", "private": False, "visibility": "public"}
+            for filename, record in (("metadata.json", metadata), ("run.json", run), ("repository.json", repository)):
+                helper.write_json(case / filename, record)
+            call = SimpleNamespace(
+                linux_repo=self.call_args.linux_repo, bundle_archive=archive_path,
+                bundle_metadata=case / "metadata.json", bundle_run_metadata=case / "run.json",
+                bundle_repository_metadata=case / "repository.json")
+            output = case / "out"
+            output.mkdir()
+            observed = {}
+            helper.READ_SNAPSHOTS.clear()
+            manifest = helper.raw_identity(payload["bundle.json"])
+            if wrong_pin:
+                manifest = {**manifest, "sha256": "0" * 64}
+            with patch.object(helper, "BUNDLE_ZIP_ID", archive_id), \
+                    patch.object(helper, "L3_MEMORY_BUNDLE_MANIFEST_ID", manifest):
+                summary = helper.prepare_bundle(
+                    call, output, observed, native_mdss=True,
+                    l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=extract)
+            return summary, observed
+
+
+        @contextlib.contextmanager
+        def owned_linux_sources(self):
+            """Only Git/import dispatch is substituted; owned source checks stay real."""
+            original_root = self.call_args.linux_repo
+            original_here = consumer.HERE
+            original_records = copy.deepcopy(self.original_records)
+            root = self.out / "owned-memory-linux"
+            owned = root / helper.LINUX_PREFIX
+            owned.mkdir(parents=True)
+            for name in (*consumer.NATIVE_QBW_SOURCES, "l3_icc_memory_transport.py"):
+                source = original_here / name
+                (owned / name).write_bytes(source.read_bytes())
+                self.assertEqual(helper.identity(owned / name), helper.identity(source))
+            original_snapshot, original_import = helper.source_snapshot, helper.import_pinned_module
+            def snapshot(call):
+                values = dict(vars(call))
+                values["linux_repo"] = original_root
+                return original_snapshot(SimpleNamespace(**values))
+            def imported(name, path):
+                if Path(path) == owned / "mm8013_ktz_consumer.py":
+                    return consumer
+                return original_import(name, path)
+            self.call_args.linux_repo = root
+            try:
+                with patch.object(consumer, "HERE", owned), \
+                        patch.object(helper, "source_snapshot", side_effect=snapshot), \
+                        patch.object(helper, "import_pinned_module", side_effect=imported):
+                    self.build["commands"][0]["argv"][-3] = str(owned / "mm8013_ktz_consumer_init.c")
+                    self.capture_inputs()
+                    self.producer_observe()
+                    self.original_records = copy.deepcopy((self.before, self.build, self.launch, self.run))
+                    yield owned
+            finally:
+                self.call_args.linux_repo = original_root
+                self.original_records = original_records
+                self.reset_memory()
+
+        def test_memory_selectors_are_typed_exclusive_and_default_adds_no_reads(self):
+            bare = ({}, {"icc_kernel_bundle": None}, {"icc_kernel_bundle": []}, {})
+            with patch.object(helper, "regular_read", side_effect=AssertionError("default must not read")), \
+                    patch.object(consumer, "l3_icc_memory_extract_capture",
+                                 side_effect=AssertionError("default must not capture")):
+                self.assertEqual(helper.l3_icc_input_options(False, False), {})
+                self.assertEqual(helper.l3_icc_memory_extract_options(False), {})
+                self.assertIsNone(helper.verify_l3_icc_diagnostic_inputs(
+                    consumer, self.out, *bare))
+                for index in range(4):
+                    for key in helper.L3_MEMORY_EXTRACT_FIELDS:
+                        mutated = copy.deepcopy(bare)
+                        mutated[index][key] = None
+                        with self.subTest(stage=index, orphan=key), self.assertRaises(ValueError):
+                            helper.verify_l3_icc_diagnostic_inputs(consumer, self.out, *mutated)
+                    for key in ("l3_icc_diagnostic_inputs", "l3_icc_memory_snapshot_inputs"):
+                        for nested in (False, True):
+                            mutated = copy.deepcopy(bare)
+                            if nested:
+                                mutated[index]["icc_kernel_bundle"] = {key: None}
+                            else:
+                                mutated[index][key] = None
+                            with self.subTest(stage=index, orphan=key, nested=nested), self.assertRaises(ValueError):
+                                helper.verify_l3_icc_diagnostic_inputs(consumer, self.out, *mutated)
+            for bad in (None, 0, 1, "true", [], {}):
+                with self.subTest(selector=bad):
+                    with self.assertRaises(ValueError):
+                        helper.l3_icc_input_options(False, bad, native_mdss=True)
+                    with self.assertRaises(ValueError):
+                        helper.l3_icc_memory_extract_options(bad, memory_inputs=True, native_mdss=True)
+                    with self.assertRaises(ValueError):
+                        helper.l3_icc_memory_extract_options(True, memory_inputs=bad, native_mdss=True)
+            for diagnostic, memory, mdss_on in ((True, True, True), (False, True, False),
+                                                (False, True, 1)):
+                with self.subTest(diagnostic=diagnostic, memory=memory, mdss=mdss_on), self.assertRaises(ValueError):
+                    helper.l3_icc_input_options(diagnostic, memory, native_mdss=mdss_on)
+            for memory, mdss_on in ((False, True), (True, False), (True, 1)):
+                with self.subTest(memory=memory, mdss=mdss_on), self.assertRaises(ValueError):
+                    helper.l3_icc_memory_extract_options(True, memory_inputs=memory, native_mdss=mdss_on)
+
+        def test_memory_prepare_really_reads_35_leaves_but_cannot_claim_extraction(self):
+            for selected in (False, True):
+                with self.subTest(extract=selected):
+                    summary, record = self.prepare_owned_memory("prepare-memory-" + str(selected), extract=selected)
+                    self.assertEqual(summary, self.bundle)
+                    self.assertEqual(len(record["bundle_leaves"]), 35)
+                    self.assertEqual(summary["new_signed_module_count"], 28)
+                    self.assertEqual(summary["msm_module_plan"], self.whole)
+                    declaration = summary["l3_icc_memory_snapshot_inputs"]
+                    self.assertIs(declaration["consumer_effective_config_reverified"], True)
+                    self.assertIs(declaration["consumer_image_ikconfig_reverified"], True)
+                    for key in helper.L3_MEMORY_INPUT_FALSE_FIELDS:
+                        self.assertIs(declaration[key], False)
+                    if selected:
+                        self.assertEqual(record[self.CONFIG_KEY], self.before[self.CONFIG_KEY])
+                    else:
+                        self.assertNotIn(self.CONFIG_KEY, record)
+                    for key in helper.L3_MEMORY_EXTRACT_FIELDS[1:]:
+                        self.assertNotIn(key, record)
+            with self.assertRaisesRegex(ValueError, "manifest identity differs"):
+                self.prepare_owned_memory("prepare-memory-wrong-pin", wrong_pin=True)
+            missing = {key: value for key, value in self.payload.items() if key != "modules/msm.ko"}
+            with self.assertRaisesRegex(ValueError, "member count differs"):
+                self.prepare_owned_memory("prepare-memory-missing", payload=missing)
+
+        def test_memory_five_children_and_real_decoder_keep_seven_closed_fd_roles(self):
+            actual_native = consumer.check_native_qbw_payloads
+            actual_cpufreq = consumer.check_cpufreq_runtime_payloads
+            payload_calls = []
+            def native_payload(*positional, **keywords):
+                payload_calls.append(("native", dict(keywords)))
+                return actual_native(*positional, **keywords)
+            def cpufreq_payload(*positional, **keywords):
+                payload_calls.append(("cpufreq", dict(keywords)))
+                return actual_cpufreq(*positional, **keywords)
+            with patch.object(consumer, "check_native_qbw_payloads", side_effect=native_payload), \
+                    patch.object(consumer, "check_cpufreq_runtime_payloads", side_effect=cpufreq_payload):
+                children = self.invoke_children()
+            self.assertEqual(set(children), {"ufs", "usb", "qce_native_hash", "bwmon_native", "mdss"})
+            for child in children.values():
+                self.assertIs(child["passed"], True, child)
+                self.assertIn("extraction_inputs", child["l3_icc_memory_input_verification"])
+            self.assertTrue(payload_calls)
+            self.assertTrue(any(name == "cpufreq" for name, _ in payload_calls))
+            for _, keywords in payload_calls:
+                self.assertIs(keywords.get("l3_icc_memory_snapshot_inputs"), True)
+                self.assertIs(keywords.get("l3_icc_memory_snapshot_extract"), True)
+            actual_load, decoded = consumer.load_guard, []
+            def load_real(name, raw, path):
+                module = actual_load(name, raw, path)
+                if name == "cpufreq_memory_finish_decoder":
+                    self.assertEqual(helper.raw_identity(raw),
+                                     helper.L3_MEMORY_EXTRACT_SOURCES["l3_icc_memory_transport.py"])
+                    decode = module.decode_transport
+                    def observe(raw_serial):
+                        result = decode(raw_serial)
+                        decoded.append((raw_serial, result[1]))
+                        return result
+                    module.decode_transport = observe
+                return module
+            with patch.object(consumer, "load_guard", side_effect=load_real):
+                child = self.invoke_extract()
+            self.assert_extract_complete(child)
+            self.assertEqual(decoded, [(self.serial, self.snapshot)])
+            self.assertEqual(child["serial"], self.run["observation_snapshot_identities"]["serial"])
+            self.assertEqual(child["snapshot"]["sha256"], helper.raw_identity(self.snapshot)["sha256"])
+            self.assertEqual(self.fd_roles(), self.default_fds)
+            self.assertEqual(self.run["argv"], self.default_argv)
+            self.assertFalse(any("memory-snapshot" in word or "CONSUMER_L3_ICC_MEMORY_EXTRACT" in word
+                                 for word in self.run["argv"]))
+            for descriptor in self.fd_roles():
+                with self.assertRaises(OSError):
+                    os.fstat(descriptor)
+
+        def test_memory_phase_metadata_and_compile_identity_cannot_be_borrowed(self):
+            mutations = (
+                ("prepare-init", lambda: self.before.update({self.INIT_KEY: self.build[self.INIT_KEY]})),
+                ("build-capture", lambda: self.build.update({self.CAPTURE_KEY: self.run[self.CAPTURE_KEY]})),
+                ("launch-result", lambda: self.launch.update({self.RESULT_KEY: self.run[self.RESULT_KEY]})),
+                ("missing-config", lambda: self.run.pop(self.CONFIG_KEY)),
+                ("typed-config", lambda: self.run[self.CONFIG_KEY].update(snapshot_bytes_limit=True)),
+                ("wrong-init", lambda: self.run[self.INIT_KEY].update(sha256="0" * 64)),
+                ("wrong-source", lambda: self.build["inputs"]["init_source"].update(bytes=True)),
+                ("missing-capture", lambda: self.launch.pop(self.CAPTURE_KEY)),
+                ("duplicate-macro", lambda: self.build["commands"][0]["argv"].insert(
+                    1, "-DCONSUMER_L3_ICC_MEMORY_EXTRACT=0")),
+                ("compile-exit-bool", lambda: self.build["commands"][0].update(exit_code=False)),
+                ("old-printk-profile", lambda: self.run["icc_kernel_bundle"].update(
+                    l3_icc_diagnostic_inputs={})),
+            )
+            for label, mutate in mutations:
+                with self.subTest(change=label):
+                    self.reset_memory()
+                    mutate()
+                    for child in self.invoke_children().values():
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "shared-inputs")
+            self.reset_memory()
+            for memory, extract in ((False, False), (True, False)):
+                with self.subTest(memory=memory, extract=extract):
+                    for child in self.invoke_children(memory=memory, extract=extract).values():
+                        self.assert_rejected(child)
+            self.reset_memory()
+            # A missing/failed transport is not an input mismatch for any of the
+            # five pre-existing child domains, nor evidence of their success.
+            self.run[self.RESULT_KEY] = {"diagnostic_available": False, "error": {"code": "authored-unavailable"}}
+            for child in self.invoke_children().values():
+                self.assertIs(child["passed"], True, child)
+            self.assert_rejected(self.invoke_extract())
+
+        def test_memory_public_config_ikconfig_and_receipt_are_independent(self):
+            # Change actual config and its signed-looking declaration while
+            # retaining the original Image. The real Image IKCONFIG check must
+            # reject this internally consistent manifest/config disagreement.
+            for label in ("config", "ikconfig", "receipt"):
+                with self.subTest(change=label):
+                    owned = self.out / ("bad-public-" + label)
+                    shutil.copytree(self.out / "icc-bundle", owned)
+                    record = json.loads((owned / "bundle.json").read_bytes())
+                    if label == "config":
+                        config = (owned / "config").read_bytes() + b"# authored extra config observation\n"
+                        fixtures.msm.replace_config(owned, record, config)
+                        # Restore only the old Image and its own identity.
+                        (owned / "Image").write_bytes(self.payload["Image"])
+                        record["public_files"]["Image"] = {
+                            **helper.raw_identity(self.payload["Image"]), "mode": "0644"}
+                        memory_fixtures.select_memory(record, config)
+                    elif label == "ikconfig":
+                        raw = bytearray((owned / "Image").read_bytes())
+                        at = raw.find(b"IKCFG_ST")
+                        self.assertGreaterEqual(at, 0)
+                        raw[at] ^= 1
+                        (owned / "Image").write_bytes(raw)
+                        record["public_files"]["Image"] = {
+                            **helper.raw_identity(bytes(raw)), "mode": "0644"}
+                    else:
+                        record["l3_memory_snapshot"]["configuration"]["CONFIG_DEBUG_FS"]["present"] = 1
+                    pin = fixtures.hash22.save_record(owned, record)
+                    payload = {name: (owned / name).read_bytes() for name in self.payload}
+                    public = {name: helper.raw_identity(payload[name]) for name in helper.L3_MEMORY_PUBLIC_PINS}
+                    expected_error = {"config": "Image/config binding differs",
+                                      "ikconfig": "embedded config markers differ",
+                                      "receipt": "effective-input declaration differs"}[label]
+                    with patch.object(helper, "L3_MEMORY_PUBLIC_PINS", public), \
+                            self.assertRaisesRegex(ValueError, expected_error):
+                        self.prepare_owned_memory("prepare-" + label, payload=payload)
+                    self.assertEqual(pin, helper.raw_identity(payload["bundle.json"])["sha256"])
+
+        def test_memory_each_child_rechecks_real_header_and_init_after_parsing(self):
+            parsers = {"ufs": "validate_ufs_reference_log", "usb": "validate_usb_reference_log",
+                       "native": "validate_native_qbw_log", "mdss": "validate_native_mdss_log"}
+            for filename in ("native-mdss-plan.h", "init"):
+                path = self.inputs / filename
+                original = path.read_bytes()
+                for kind, name in parsers.items():
+                    with self.subTest(file=filename, child=kind):
+                        self.reset_memory()
+                        actual, parsed = getattr(consumer, name), []
+                        def mutate_after_parser(*positional, **keywords):
+                            result = actual(*positional, **keywords)
+                            parsed.append(True)
+                            path.write_bytes(original + b"\n")
+                            return result
+                        try:
+                            with patch.object(consumer, name, side_effect=mutate_after_parser):
+                                children = self.invoke_children(kinds=(kind,))
+                            self.assertEqual(parsed, [True])
+                            for child in children.values():
+                                self.assert_rejected(child)
+                                self.assertEqual(child["stage"], "retention")
+                        finally:
+                            path.write_bytes(original)
+            self.reset_memory()
+            # Corrupt only the init payload of a real newc archive while making
+            # its outer compressed-file identity agree everywhere it is used.
+            archive = gzip.decompress((consumer.EVIDENCE / "round17-initramfs.cpio.gz").read_bytes())
+            wrong = consumer.replace_native_qbw_payloads(
+                archive, fixtures.native.dummy_elf() + b"wrong",
+                {name: self.payload["modules/" + name] for name in consumer.MSM_MODULES},
+                fixtures.native.dummy_elf(), native_mdss=True)
+            wrong = gzip.compress(wrong, mtime=0)
+            (self.inputs / "initramfs.cpio.gz").write_bytes(wrong)
+            (self.out / "guest/launch-artifacts/initramfs.cpio.gz").write_bytes(wrong)
+            for record in (self.build, self.launch, self.run):
+                record["artifacts"]["initramfs.cpio.gz"] = helper.raw_identity(wrong)
+                if "launch_artifacts" in record:
+                    record["launch_artifacts"]["initramfs.cpio.gz"] = helper.raw_identity(wrong)
+            self.capture_inputs()
+            for child in self.invoke_children().values():
+                self.assert_rejected(child)
+                self.assertIn("PID1", child["error"]["message"])
+
+        def test_memory_current_source_files_are_rechecked_after_each_child(self):
+            parsers = {"ufs": "validate_ufs_reference_log", "usb": "validate_usb_reference_log",
+                       "native": "validate_native_qbw_log", "mdss": "validate_native_mdss_log"}
+            with self.owned_linux_sources() as owned:
+                for filename in helper.L3_MEMORY_EXTRACT_SOURCES:
+                    path = owned / filename
+                    original = path.read_bytes()
+                    for kind, name in parsers.items():
+                        with self.subTest(source=filename, child=kind):
+                            self.reset_memory()
+                            actual, parsed = getattr(consumer, name), []
+                            def mutate_after_parser(*positional, **keywords):
+                                result = actual(*positional, **keywords)
+                                parsed.append(True)
+                                path.write_bytes(original + b"\n")
+                                return result
+                            try:
+                                with patch.object(consumer, name, side_effect=mutate_after_parser):
+                                    children = self.invoke_children(kinds=(kind,))
+                                self.assertEqual(parsed, [True])
+                                for child in children.values():
+                                    self.assert_rejected(child)
+                                    self.assertEqual(child["stage"], "retention")
+                            finally:
+                                path.write_bytes(original)
+
+        def test_memory_final_decoder_source_and_snapshot_inode_or_bytes_must_remain(self):
+            with self.owned_linux_sources() as owned:
+                source = owned / "l3_icc_memory_transport.py"
+                source_raw = source.read_bytes()
+                snapshot = self.out / "guest" / helper.L3_MEMORY_SNAPSHOT_NAME
+                for kind in ("snapshot-bytes", "snapshot-inode", "source-bytes", "source-inode"):
+                    with self.subTest(late=kind):
+                        self.reset_memory()
+                        actual_verify = helper.verify_l3_icc_diagnostic_inputs
+                        calls = []
+                        def change_at_final_inputs(*positional, **keywords):
+                            calls.append(len(calls))
+                            if len(calls) == 2:
+                                target = source if kind.startswith("source") else snapshot
+                                raw = target.read_bytes()
+                                if kind.endswith("bytes"):
+                                    target.write_bytes(raw + b"\n")
+                                else:
+                                    replacement = target.with_name(target.name + ".replacement")
+                                    replacement.write_bytes(raw)
+                                    os.replace(replacement, target)
+                            return actual_verify(*positional, **keywords)
+                        try:
+                            with patch.object(helper, "verify_l3_icc_diagnostic_inputs",
+                                              side_effect=change_at_final_inputs):
+                                child = self.invoke_extract()
+                            self.assertEqual(calls, [0, 1])
+                            self.assert_rejected(child)
+                            self.assertIs(child["diagnostic_available"], False)
+                            self.assertEqual(child["stage"], "retention")
+                        finally:
+                            source.write_bytes(source_raw)
+
+        def test_memory_unavailable_or_forged_transport_cannot_borrow_failure_serial(self):
+            # Consumer-retained failure is produced by the real retainer with
+            # observation=None, even though the named serial contains an envelope.
+            self.run["error"] = "authored 600 second timeout"
+            self.run.pop("qemu_exit_code")
+            self.run.pop("qemu_binary_unchanged")
+            self.run["observation_snapshot_identities"] = {}
+            self.run["failure_observation_artifacts"] = {
+                "serial": {**helper.observation(self.serial), "qualified": False}}
+            snapshot = self.out / "guest" / helper.L3_MEMORY_SNAPSHOT_NAME
+            with patch.object(consumer, "load_guard", side_effect=AssertionError("timeout must not decode")):
+                self.assertFalse(consumer.retain_l3_icc_memory_extract(
+                    self.run, None, self.out / "guest", self.inputs, self.payload, self.extract_capture))
+                self.assertEqual(self.run[self.RESULT_KEY]["error"],
+                                 {"code": "original-runtime-serial-snapshot-unavailable"})
+                snapshot.unlink()
+                child = self.invoke_extract()
+            self.assert_rejected(child)
+            self.assertFalse(child["diagnostic_available"])
+            self.assertEqual(self.run["error"], "authored 600 second timeout")
+            self.assertFalse(snapshot.exists())
+            self.reset_memory()
+            original = copy.deepcopy(self.run[self.RESULT_KEY])
+            for field in ("diagnostic_available", "retained_snapshot_verified", "qualified"):
+                with self.subTest(result_field=field):
+                    self.run[self.RESULT_KEY] = copy.deepcopy(original)
+                    self.run[self.RESULT_KEY][field] = not original[field]
+                    child = self.invoke_extract()
+                    self.assert_rejected(child)
+                    self.assertEqual(child["stage"], "original-serial-and-transport")
+            self.reset_memory()
+            # Do not promote a later diagnostic read to the original snapshot,
+            # even when exit and executable fields happen to be present.
+            self.run["observation_snapshot_identities"] = {}
+            self.run["failure_observation_artifacts"] = {
+                "serial": {**helper.observation(self.serial), "qualified": False}}
+            loaded = []
+            original_load = consumer.load_guard
+            def load(name, raw, path):
+                loaded.append(name)
+                return original_load(name, raw, path)
+            with patch.object(consumer, "load_guard", side_effect=load):
+                child = self.invoke_extract()
+            self.assert_rejected(child)
+            self.assertEqual(child["stage"], "original-serial-and-transport")
+            self.assertNotIn("cpufreq_memory_finish_decoder", loaded)
+
+        def test_memory_whole_finish_seals_diagnostic_before_unchanged_strict_failure(self):
+            self.enable_qfprom_word()
+            self.producer_observe()
+            # The old whole-finish fixture authors additional build metadata.
+            # Refresh its actual capture and actual retained diagnostic afterward,
+            # before entering production finish; mutations never use this hook.
+            original_capture = self.capture_inputs
+            def author_capture():
+                original_capture()
+                self.observe_extraction()
+            with patch.object(self, "capture_inputs", side_effect=author_capture):
+                MdssFinishFixtures.test_whole_finish_retains_independent_mdss_before_strict_l3_rejection(self)
+            child = self.report["l3_icc_memory_snapshot_extract"]
+            self.assert_extract_complete(child)
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(self.report[key]["passed"], True, self.report[key])
+                self.assertIs(self.report[key]["native_qfprom_word_reference_retention_verified"], True)
+            self.assertIs(self.report["passed"], False)
+            self.assertIs(self.run["guest_checks_completed"], False)
+            self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+
     class MdssComponentReceiptTests(unittest.TestCase):
         def fixture(self):
             # These are authored report bytes, not a process/MMIO observation.
@@ -831,8 +2271,9 @@ def main():
 
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
-                               loader.loadTestsFromTestCase(MdssComponentReceiptTests)))
-    helper.require(suite.countTestCases() == 14, "MDSS fixture method inventory changed")
+                               loader.loadTestsFromTestCase(MdssComponentReceiptTests),
+                               loader.loadTestsFromTestCase(MemoryExtractRuntimeFixtures)))
+    helper.require(suite.countTestCases() == 42, "MDSS/QFPROM/L3/memory fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 

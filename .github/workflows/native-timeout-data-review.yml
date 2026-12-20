@@ -1,0 +1,132 @@
+name: Pinned native timeout data review
+
+on:
+  push:
+    branches: [codex/native-timeout-data-review-20261212-847964cc]
+    paths:
+      - '.github/workflows/native-timeout-data-review.yml'
+      - 'tb371fc/scripts/native_timeout_artifact_review.py'
+      - 'tb371fc/tests/check_native_timeout_artifact_review.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: native-timeout-data-review-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  artifact-data-review:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1' && github.ref == 'refs/heads/codex/native-timeout-data-review-20261212-847964cc'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out only this reader, its authored fixtures and workflow
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tb371fc/scripts/native_timeout_artifact_review.py
+            tb371fc/tests/check_native_timeout_artifact_review.py
+            .github/workflows/native-timeout-data-review.yml
+      - name: Check out the fixed public serial data library
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cyjin-yl/qemu-tb371fc
+          ref: 178a0f7dab5f99ba0993b78da4ef4cce28a71c85
+          path: serial-reader-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: tb371fc/scripts/native_mdss_marker_artifact_review.py
+      - name: Check out the fixed consumer for text and AST comparison only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cyjin-yl/TB371FC-6.12
+          ref: 98f336e61974178b51409e2a2293366c8302c6ad
+          path: consumer-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py
+      - name: Bind the three clean source checkouts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C serial-reader-source rev-parse HEAD)" = "178a0f7dab5f99ba0993b78da4ef4cce28a71c85"
+          test "$(git -C serial-reader-source rev-parse HEAD^{tree})" = "9fb7d244444738e6cea2471add7d982235f6d349"
+          test -z "$(git -C serial-reader-source status --porcelain --untracked-files=no)"
+          test "$(git -C consumer-source rev-parse HEAD)" = "98f336e61974178b51409e2a2293366c8302c6ad"
+          test "$(git -C consumer-source rev-parse HEAD^{tree})" = "33a16314fd75eefc2c834b618a9f5c24b5a56598"
+          test -z "$(git -C consumer-source status --porcelain --untracked-files=no)"
+      - name: Check owned-file timeout and observation fixtures
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/check_native_timeout_artifact_review.py \
+            --parser-source serial-reader-source/tb371fc/scripts/native_mdss_marker_artifact_review.py \
+            --consumer-source consumer-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py
+      - name: Check the same fixtures with Python optimization
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 -B -O tb371fc/tests/check_native_timeout_artifact_review.py \
+            --parser-source serial-reader-source/tb371fc/scripts/native_mdss_marker_artifact_review.py \
+            --consumer-source consumer-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py
+      - name: Fetch only fixed failed-run metadata and its official artifact
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_DEBUG: ''
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/native-timeout-fetch"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48956510047 \
+            > "$RUNNER_TEMP/native-timeout-fetch/source-run.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/jobs/150575670229 \
+            > "$RUNNER_TEMP/native-timeout-fetch/source-job.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16610090600 \
+            > "$RUNNER_TEMP/native-timeout-fetch/artifact.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16610090600/zip \
+            > "$RUNNER_TEMP/native-timeout-fetch/failed-run.zip"
+      - name: Review six retained members without running artifact code
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/native_timeout_artifact_review.py \
+            --archive "$RUNNER_TEMP/native-timeout-fetch/failed-run.zip" \
+            --run-metadata "$RUNNER_TEMP/native-timeout-fetch/source-run.json" \
+            --job-metadata "$RUNNER_TEMP/native-timeout-fetch/source-job.json" \
+            --artifact-metadata "$RUNNER_TEMP/native-timeout-fetch/artifact.json" \
+            --parser-source serial-reader-source/tb371fc/scripts/native_mdss_marker_artifact_review.py \
+            --consumer-source consumer-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py \
+            --output "$RUNNER_TEMP/native-timeout-review"
+      - name: Verify all source checkouts remain unchanged
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C serial-reader-source rev-parse HEAD)" = "178a0f7dab5f99ba0993b78da4ef4cce28a71c85"
+          test "$(git -C serial-reader-source rev-parse HEAD^{tree})" = "9fb7d244444738e6cea2471add7d982235f6d349"
+          test -z "$(git -C serial-reader-source status --porcelain --untracked-files=no)"
+          test "$(git -C consumer-source rev-parse HEAD)" = "98f336e61974178b51409e2a2293366c8302c6ad"
+          test "$(git -C consumer-source rev-parse HEAD^{tree})" = "33a16314fd75eefc2c834b618a9f5c24b5a56598"
+          test -z "$(git -C consumer-source status --porcelain --untracked-files=no)"
+      - name: Retain only the finite data review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-native-timeout-data-review-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/native-timeout-review/review.json
