@@ -1,8 +1,8 @@
-name: Fixed native VIDEOCC snapshot and provider census review
+name: Fixed native Venus V2 snapshot and provider census review
 
 on:
   push:
-    branches: [codex/native-videocc-census-artifact-review-20261212-847964cc]
+    branches: [codex/l3-venus-v2-runtime-review-20261212-847964cc]
     paths:
       - '.github/workflows/l3-memory-artifact-review.yml'
       - 'tb371fc/scripts/l3_memory_artifact_review.py'
@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: native-videocc-census-artifact-review-${{ github.ref }}
+  group: native-venus-v2-artifact-review-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -37,12 +37,23 @@ jobs:
             .github/workflows/l3-memory-artifact-review.yml
             tb371fc/scripts/l3_memory_artifact_review.py
             tb371fc/tests/check_l3_memory_artifact_review.py
-      - name: Check out the two fixed public decoder sources
+      - name: Check out historical public decoder sources
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
           ref: 46aabe64cbd578a1aa8a732433649073ad255bce
           path: fixed-linux
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/research/system-kernel/research7-rpmh-clock/l3_icc_memory_transport.py
+            scripts/research/system-kernel/research7-rpmh-clock/l3_icc_provider_census.py
+      - name: Check out the fixed V2 public decoder sources
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cyjin-yl/TB371FC-6.12
+          ref: 43b449e43433ccdbd7dc69241b78a33ebf0d388c
+          path: fixed-linux-v2
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -56,7 +67,10 @@ jobs:
           test "$(git -C fixed-linux rev-parse HEAD)" = 46aabe64cbd578a1aa8a732433649073ad255bce
           test "$(git -C fixed-linux rev-parse 'HEAD^{tree}')" = 83f44e1b61628f1da28bd1ce4ef2f372b7fcc394
           test -z "$(git -C fixed-linux status --porcelain --untracked-files=no)"
-          REVIEW_WORK="$RUNNER_TEMP/native-videocc-census-artifact-review"
+          test "$(git -C fixed-linux-v2 rev-parse HEAD)" = 43b449e43433ccdbd7dc69241b78a33ebf0d388c
+          test "$(git -C fixed-linux-v2 rev-parse 'HEAD^{tree}')" = 1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc
+          test -z "$(git -C fixed-linux-v2 status --porcelain --untracked-files=no)"
+          REVIEW_WORK="$RUNNER_TEMP/native-venus-v2-artifact-review"
           printf 'REVIEW_WORK=%s\n' "$REVIEW_WORK" >> "$GITHUB_ENV"
           mkdir -p "$REVIEW_WORK/input" "$REVIEW_WORK/evidence"
       - name: Run authored reader regression tests
@@ -64,12 +78,14 @@ jobs:
           set -euo pipefail
           python3 -B tb371fc/tests/check_l3_memory_artifact_review.py \
             --linux-repo "$GITHUB_WORKSPACE/fixed-linux" \
+            --v2-linux-repo "$GITHUB_WORKSPACE/fixed-linux-v2" \
             2>&1 | tee "$REVIEW_WORK/evidence/host-normal.log"
       - name: Repeat the same reader tests with optimization
         run: |
           set -euo pipefail
           python3 -B -O tb371fc/tests/check_l3_memory_artifact_review.py \
             --linux-repo "$GITHUB_WORKSPACE/fixed-linux" \
+            --v2-linux-repo "$GITHUB_WORKSPACE/fixed-linux-v2" \
             2>&1 | tee "$REVIEW_WORK/evidence/host-optimized.log"
       - name: Fetch and authenticate fixed public metadata
         env:
@@ -83,9 +99,9 @@ jobs:
             -H "Authorization: Bearer $GITHUB_TOKEN")
           "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc \
             --output "$REVIEW_WORK/input/repository.json"
-          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/runs/49001719415 \
+          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/runs/49041698712 \
             --output "$REVIEW_WORK/input/run.json"
-          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16627599632 \
+          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16645856321 \
             --output "$REVIEW_WORK/input/artifact.json"
           python3 -B - "$REVIEW_WORK/input" <<'PY'
           import importlib.util
@@ -99,9 +115,9 @@ jobs:
           spec.loader.exec_module(reader)
           def read(name):
               return reader.object_json((root / name).read_bytes())
-          reader.native_videocc_census_binding()
+          reader.native_venus_v2_binding()
           reader.api_binding(read("run.json"), read("artifact.json"),
-                             read("repository.json"), cohort=reader.NATIVE_VIDEOCC_COHORT_PIN)
+                             read("repository.json"), cohort=reader.NATIVE_VENUS_V2_COHORT_PIN)
           print("Fixed public repository, failed producer run and artifact metadata accepted.")
           PY
       - name: Download the fixed public archive
@@ -111,26 +127,26 @@ jobs:
           set -euo pipefail
           curl --fail --show-error --silent --location --max-redirs 3 \
             --proto '=https' --proto-redir '=https' \
-            --connect-timeout 20 --max-time 180 --max-filesize 18167199 \
+            --connect-timeout 20 --max-time 180 --max-filesize 18509503 \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
-            https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16627599632/zip \
+            https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16645856321/zip \
             --output "$REVIEW_WORK/input/artifact.zip"
-          test "$(wc -c < "$REVIEW_WORK/input/artifact.zip")" = 18167199
-          printf '%s  %s\n' cf16f0405a1c353a2a2c0796f8f6956b04d4628e874f144671e84da5671b3ec1 \
+          test "$(wc -c < "$REVIEW_WORK/input/artifact.zip")" = 18509503
+          printf '%s  %s\n' fb052631ba3efad6d1a392585656bc8eeb99ebf38a1ce6a32e5e36d429dcb36b \
             "$REVIEW_WORK/input/artifact.zip" | sha256sum --check --status
-      - name: Review eight fixed native VIDEOCC members and same-serial census
+      - name: Review eight fixed native Venus V2 members and same-serial census
         run: |
           set -euo pipefail
-          python3 -B tb371fc/scripts/l3_memory_artifact_review.py --native-videocc-census \
+          python3 -B tb371fc/scripts/l3_memory_artifact_review.py --native-venus-v2-runtime \
             --archive "$REVIEW_WORK/input/artifact.zip" \
             --artifact-metadata "$REVIEW_WORK/input/artifact.json" \
             --run-metadata "$REVIEW_WORK/input/run.json" \
             --repository-metadata "$REVIEW_WORK/input/repository.json" \
-            --linux-repo "$GITHUB_WORKSPACE/fixed-linux" \
+            --linux-repo "$GITHUB_WORKSPACE/fixed-linux-v2" \
             --output "$REVIEW_WORK/evidence/review"
-      - name: Verify both source checkouts remain unchanged
+      - name: Verify all three source checkouts remain unchanged
         if: always()
         run: |
           set -euo pipefail
@@ -139,14 +155,17 @@ jobs:
           test "$(git -C fixed-linux rev-parse HEAD)" = 46aabe64cbd578a1aa8a732433649073ad255bce
           test "$(git -C fixed-linux rev-parse 'HEAD^{tree}')" = 83f44e1b61628f1da28bd1ce4ef2f372b7fcc394
           test -z "$(git -C fixed-linux status --porcelain --untracked-files=no)"
+          test "$(git -C fixed-linux-v2 rev-parse HEAD)" = 43b449e43433ccdbd7dc69241b78a33ebf0d388c
+          test "$(git -C fixed-linux-v2 rev-parse 'HEAD^{tree}')" = 1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc
+          test -z "$(git -C fixed-linux-v2 status --porcelain --untracked-files=no)"
       - name: Retain the finite review and authored-test logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tb371fc-native-videocc-census-artifact-review-${{ github.sha }}-${{ github.run_attempt }}
+          name: tb371fc-native-venus-v2-artifact-review-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 14
           if-no-files-found: warn
           path: |
-            ${{ runner.temp }}/native-videocc-census-artifact-review/evidence/review/review.json
-            ${{ runner.temp }}/native-videocc-census-artifact-review/evidence/host-normal.log
-            ${{ runner.temp }}/native-videocc-census-artifact-review/evidence/host-optimized.log
+            ${{ runner.temp }}/native-venus-v2-artifact-review/evidence/review/review.json
+            ${{ runner.temp }}/native-venus-v2-artifact-review/evidence/host-normal.log
+            ${{ runner.temp }}/native-venus-v2-artifact-review/evidence/host-optimized.log

@@ -15,6 +15,10 @@ The separate --native-videocc-census route selects corrected #202, requires
 snapshot success plus the same-serial census, and checks the declared native
 VIDEOCC phases and command selection against fixed 39d9/46a source contracts.
 It does not replay driver probes or independently read the config, DT or model.
+The fourth --native-venus-v2-runtime route selects fixed #207 and the reviewed
+43b V2 decoder. It checks N32/root/header declarations without importing a second
+consumer or replaying its graph, module loading or probe validators. The new
+global_synced_at_open boolean describes only that one snapshot open, never seq0.
 No trace, device, consumer helper or runtime source is opened.
 """
 import argparse
@@ -224,6 +228,46 @@ NATIVE_VIDEOCC_COHORT_PIN = {
     }
 }
 
+
+# Fourth fixed cohort: V2 memory transport and the explicit N32 Venus runtime.
+# Runtime declarations are cross-linked; this reader opens only the eight members.
+NATIVE_VENUS_V2_READER_BRANCH = "refs/heads/codex/l3-venus-v2-runtime-review-20261212-847964cc"
+V2_DECODER_CHECKOUT = {
+    "commit": "43b449e43433ccdbd7dc69241b78a33ebf0d388c",
+    "tree": "1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc",
+}
+V2_DECODER_PIN = {"bytes": 10873,
+                  "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"}
+V2_C_PIN = {"bytes": 167435,
+            "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"}
+V2_HEADER_MARKER = "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V2"
+NATIVE_VENUS_V2_COHORT_PIN = {
+    "transport_mode": "snapshot", "archive_regular_files": 113,
+    "run": 49041698712,
+    "head": "a97c698472575a89b624540dfe6bfb2d1f98242e",
+    "tree": "b361959eb5078220adf6d305a4fb8ff55a60c465",
+    "branch": "codex/native-venus-v2-runtime-20261212-847964cc",
+    "artifact_id": 16645856321,
+    "artifact_name": "tb371fc-cpufreq-runtime-a97c698472575a89b624540dfe6bfb2d1f98242e-1",
+    "zip": {"bytes": 18509503,
+            "sha256": "fb052631ba3efad6d1a392585656bc8eeb99ebf38a1ce6a32e5e36d429dcb36b"},
+    "members": {
+        "prepare.json": {"bytes": 133918, "sha256": "fd4fbd24d6a8086aba133955e88fbedc5168e09511ce69be85ed501930b95305"},
+        "inputs/build.json": {"bytes": 156746, "sha256": "02eab4f7549e2652095e756b5b359c8715e7ff7bd3f12f596d7a9a61be09188f"},
+        "guest/launch.json": {"bytes": 174923, "sha256": "dbd05de6940f1ca9a08104abe6e2533c0a774106c398e4c5642dd263418940c4"},
+        "guest/run.json": {"bytes": 283779, "sha256": "82472bfebf92e1f38f0a9241fa3c6095edc6d336603c77ff227b45965b142a6e"},
+        "guest/serial.log": {"bytes": 351370, "sha256": "dd774bf35f733ed19d4dd74a93df7660c7000fcfbb687f8e42dff28e3d4ad7b5"},
+        "guest/l3-icc-memory-snapshot.bin": {"bytes": 50988, "sha256": "6fe8bf9153351823dd347c61c05f7f2e0a8beac3e3fb0ec5ba84b66bdac7ea4a"},
+        "inputs/icc-bundle/bundle.json": {"bytes": 134662, "sha256": "c2c23dc3b8d6d1fdeb62ab32b8e979861f8c4b55d975e8dc29993255f4eeebd1"},
+        "inputs/init": {"bytes": 140008, "sha256": "dc6bf44fbf8f8b3a5cdd08f1889e1c3f0290e004465b0439ba5e5a0e65ce3e95"},
+    },
+    "runtime_linux": {
+        **V2_DECODER_CHECKOUT, "c_source": dict(V2_C_PIN),
+        "consumer_source": {"bytes": 562249,
+                            "sha256": "4c6ac3f6cc71d587f9e66022244b1207d44f32e90e13560c64c67d2bcbd3d76b"},
+    },
+}
+
 CENSUS_SCOPE_FALSE = (
     "atomic_snapshot", "managed_flag_observed", "state_callback_proven",
     "icc_global_synced_observed", "pending_set_complete", "snapshot_time_associated",
@@ -278,10 +322,16 @@ def snapshot_cohort():
     }
 
 
-def census_cohort_binding(*, cohort=None):
+def census_cohort_binding(*, cohort=None, native_venus_v2=False):
     """Validate the explicitly selected census cohort; do not fall back."""
+    require(type(native_venus_v2) is bool, "venus-v2-cohort-selector")
     pin = CENSUS_COHORT_PIN if cohort is None else cohort
-    require(type(pin) is dict and type(CENSUS_DECODER_CHECKOUT) is dict,
+    decoder_checkout = V2_DECODER_CHECKOUT if native_venus_v2 else CENSUS_DECODER_CHECKOUT
+    c_pin = V2_C_PIN if native_venus_v2 else CENSUS_C_PIN
+    if native_venus_v2:
+        require(cohort is not None and same_json(pin, NATIVE_VENUS_V2_COHORT_PIN),
+                "venus-v2-explicit-cohort")
+    require(type(pin) is dict and type(decoder_checkout) is dict,
             "census-cohort-not-pinned")
     require(set(pin) == {"transport_mode", "archive_regular_files", "run", "head", "tree",
                          "branch", "artifact_id", "artifact_name", "zip", "members", "runtime_linux"}
@@ -295,7 +345,7 @@ def census_cohort_binding(*, cohort=None):
             and pin["artifact_id"] != 16621077065
             and pin["head"] != "53d970d3e1c055a075f9b9e42b20467383d701cd"
             and linux["commit"] != TRANSPORT_ORIGIN_COMMIT
-            and same_json(linux["c_source"], CENSUS_C_PIN),
+            and same_json(linux["c_source"], c_pin),
             "historical-cohort-is-not-census")
     for value in (pin["head"], pin["tree"], linux["commit"], linux["tree"]):
         require(type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value),
@@ -316,9 +366,9 @@ def census_cohort_binding(*, cohort=None):
         require(type(wanted) is dict and set(wanted) == {"bytes", "sha256"},
                 "census-member-pin-shape")
         require(0 < pair(wanted)["bytes"] <= MEMBER_LIMITS[name], "census-member-pin-budget")
-    require(set(CENSUS_DECODER_CHECKOUT) == {"commit", "tree"}
+    require(set(decoder_checkout) == {"commit", "tree"}
             and all(type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value)
-                    for value in CENSUS_DECODER_CHECKOUT.values()),
+                    for value in decoder_checkout.values()),
             "census-decoder-checkout-declaration")
     return {
         "transport_mode": pin["transport_mode"],
@@ -326,7 +376,7 @@ def census_cohort_binding(*, cohort=None):
         "runtime_linux_commit": linux["commit"], "runtime_linux_tree": linux["tree"],
         "runtime_c_source_declaration": dict(linux["c_source"]),
         "runtime_consumer_source_declaration": dict(linux["consumer_source"]),
-        "decoder_source_checkout_declaration": dict(CENSUS_DECODER_CHECKOUT),
+        "decoder_source_checkout_declaration": dict(decoder_checkout),
         "decoder_checkout_git_metadata_reobserved": False,
         "original_runtime_source_files_reobserved": False,
         "cohort_matches_fixed_reader_pins": True,
@@ -463,8 +513,10 @@ def api_binding(run, artifact, repository, *, cohort=None):
             "public_repository": True, "completed_main_log_read": False}
 
 
-def load_decoder(raw, path):
-    require(type(raw) is bytes and identity(raw) == DECODER_PIN, "fixed-decoder-source")
+def load_decoder(raw, path, *, native_venus_v2=False):
+    require(type(native_venus_v2) is bool, "venus-v2-decoder-selector")
+    wanted = V2_DECODER_PIN if native_venus_v2 else DECODER_PIN
+    require(type(raw) is bytes and identity(raw) == wanted, "fixed-decoder-source")
     module = ModuleType("reviewed_l3_memory_transport")
     module.__file__ = str(path)
     exec(compile(raw, str(path), "exec"), module.__dict__)
@@ -518,13 +570,151 @@ def finite_ends(rows, limit):
     return rows if len(rows) <= limit else rows[:limit // 2] + rows[-(limit // 2):]
 
 
-def observe_snapshot_payload(snapshot, snapshot_format):
+# Fixed public Linux 6.12.114 message formats. These are source references, not
+# runtime source bytes re-read by this eight-member data review.
+VENUS_MESSAGE_SOURCE_COMMIT = "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e"
+VENUS_MESSAGE_SOURCES = {
+    "drivers/base/dd.c": {"bytes": 38838, "sha256": "d7321d96a19b4dbf2fdea8bae5ac3cbd1956a775668c70f34845c6594cab6689"},
+    "drivers/base/firmware_loader/main.c": {"bytes": 43901, "sha256": "3978495072e91a47c362f0af8f122860ce6f4ee3a980f7f3ccf32d6b443b5bea"},
+    "drivers/media/platform/qcom/venus/pm_helpers.c": {"bytes": 25726, "sha256": "04e8647f7886696f892db754529c722341336f87a4959708a5a8d1278a0a410c"},
+    "drivers/media/platform/qcom/venus/firmware.c": {"bytes": 8426, "sha256": "faf2f558e6a3c559f37783956c699a578580e2f8ee30a0bd45514bc4909bb8a6"},
+    "drivers/soc/qcom/mdt_loader.c": {"bytes": 13187, "sha256": "135cca918b03f795d31cd12831aa84cab03a21ee39cda8665d09218d2cca5567"},
+    "drivers/media/platform/qcom/venus/hfi_venus.c": {"bytes": 41698, "sha256": "89e0dbeac4cf94d200eb9ebfc6a7798079408935cb3f5bdc4109e0c73f634b43"},
+}
+VENUS_MESSAGE_LINE_LIMIT = 512  # Includes LF and an optional single preceding CR.
+VENUS_MESSAGE_SCAN_LIMIT = 1_000_000
+VENUS_MESSAGE_SAMPLE_LIMIT = 16
+VENUS_MESSAGE_PREFIX = re.compile(
+    rb"(?:<[0-7]>)?(?:\[[ ]*[0-9]{1,12}(?:\.[0-9]{1,9})?\][ ]+)?"
+    rb"(?:(?P<driver>[A-Za-z0-9_.-]{1,64}) "
+    rb"(?P<device>[A-Za-z0-9_.:@+-]{1,96}): )?(?P<message>[ -~]+)")
+VENUS_MESSAGE_RC = rb"(?P<rc>0|-?[1-9][0-9]{0,9})"
+VENUS_MESSAGE_TOKEN = rb"[!-~]{1,192}"  # Matched but never emitted, including paths.
+VENUS_MESSAGE_FORMATS = (
+    ("probe-error", rb"probe with driver qcom-venus failed with error " + VENUS_MESSAGE_RC),
+    ("probe-defer", rb"Driver qcom-venus requests probe deferral"),
+    ("probe-reject", rb"probe with driver qcom-venus rejects match " + VENUS_MESSAGE_RC),
+    ("nonlegacy-binding", rb"non legacy binding"),
+    ("opp-table-error", rb"invalid OPP table in device tree"),
+    ("firmware-load-error", rb"fail to load video firmware"),
+    ("firmware-direct-error", rb"Direct firmware load for " + VENUS_MESSAGE_TOKEN
+     + rb" failed with error " + VENUS_MESSAGE_RC),
+    ("firmware-memory-region-missing", rb"no memory-region specified"),
+    ("firmware-memory-region-lookup-error", rb"failed to lookup reserved memory-region"),
+    ("mdt-metadata-error", rb"error " + VENUS_MESSAGE_RC + rb" reading firmware "
+     + VENUS_MESSAGE_TOKEN + rb" metadata"),
+    ("mdt-init-error", rb"error " + VENUS_MESSAGE_RC + rb" initializing firmware " + VENUS_MESSAGE_TOKEN),
+    ("mdt-setup-error", rb"error " + VENUS_MESSAGE_RC + rb" setting up firmware " + VENUS_MESSAGE_TOKEN),
+    ("mdt-segment-load-error", rb"error " + VENUS_MESSAGE_RC + rb" loading " + VENUS_MESSAGE_TOKEN),
+    ("mdt-segment-range-error", rb"segment outside memory range"),
+    ("hfi-uc-region-error", rb"invalid setting for UC_REGION"),
+    ("hfi-core-reset-error", rb"failed to reset venus core"),
+    ("hfi-command-queue-error", rb"write to iface cmd queue failed \(" + VENUS_MESSAGE_RC + rb"\)"),
+)
+
+
+def observe_venus_source_messages(raw):
+    """Project listed formats in physical LF order; no probe/errno causality."""
+    require(type(raw) is bytes and len(raw) <= MEMBER_LIMITS["guest/serial.log"],
+            "venus-message-input-budget")
+    cursor = lines = matched = other_device = unattributed = 0
+    overlong = controls = rc_out_of_range = 0
+    categories, samples, fragment = {}, [], None
+    while cursor < len(raw) and lines < VENUS_MESSAGE_SCAN_LIMIT:
+        end = raw.find(b"\n", cursor)
+        if end < 0:
+            fragment = {"physical_lf": lines + 1, "identity": identity(raw[cursor:])}
+            cursor = len(raw)
+            break
+        lines += 1
+        wire = raw[cursor:end + 1]
+        cursor = end + 1
+        if len(wire) > VENUS_MESSAGE_LINE_LIMIT:
+            overlong += 1
+            continue
+        body = wire[:-1]
+        if body.endswith(b"\r"):
+            body = body[:-1]
+        if any(value < 32 or value > 126 for value in body):
+            controls += 1
+            continue
+        prefix = VENUS_MESSAGE_PREFIX.fullmatch(body)
+        if prefix is None:
+            continue
+        for category, pattern in VENUS_MESSAGE_FORMATS:
+            message = re.fullmatch(pattern, prefix["message"])
+            if message is None:
+                continue
+            rc = message.groupdict().get("rc")
+            rc = None if rc is None else int(rc)
+            if rc is not None and not -(2**31) <= rc <= 0:
+                rc_out_of_range += 1
+                break
+            if prefix["driver"] is None:
+                unattributed += 1
+                break
+            if prefix["driver"] != b"qcom-venus" or prefix["device"] != b"aa00000.video-codec":
+                other_device += 1
+                break
+            matched += 1
+            row = categories.setdefault(category, {"count": 0, "first_physical_lf": lines,
+                                                   "last_physical_lf": lines})
+            row["count"] += 1
+            row["last_physical_lf"] = lines
+            samples.append({"category": category, "physical_lf": lines, "message_errno": rc,
+                            "target_driver_matched": True, "target_device_token_matched": True,
+                            "line_identity": identity(wire)})
+            samples = finite_ends(samples, VENUS_MESSAGE_SAMPLE_LIMIT)
+            break
+    return {
+        "schema": "tb371fc-venus-source-message-observation-v1",
+        "serial_identity": identity(raw),
+        "source_format_references": {"repository": "gregkh/linux",
+                                     "commit": VENUS_MESSAGE_SOURCE_COMMIT,
+                                     "files": VENUS_MESSAGE_SOURCES},
+        "target": {"driver": "qcom-venus", "device": "aa00000.video-codec"},
+        "line_identity_includes_lf_and_any_terminal_cr": True,
+        "physical_lf_lines_scanned": lines, "physical_lf_limit": VENUS_MESSAGE_SCAN_LIMIT,
+        "line_bytes_limit": VENUS_MESSAGE_LINE_LIMIT,
+        "scan_reached_end": cursor == len(raw),
+        "format_coverage_complete": cursor == len(raw) and fragment is None
+                                    and overlong == controls == rc_out_of_range == 0,
+        "unterminated_fragment": fragment,
+        "overlong_line_count": overlong, "control_or_nonascii_line_count": controls,
+        "out_of_range_errno_line_count": rc_out_of_range,
+        "known_message_other_device_count": other_device,
+        "known_message_without_device_prefix_count": unattributed,
+        "target_message_count": matched,
+        "observation_status": "observed" if matched else "not-observed",
+        "categories": categories, "samples": samples,
+        "sample_limit": VENUS_MESSAGE_SAMPLE_LIMIT, "emitted_sample_count": len(samples),
+        "omitted_target_message_count": matched - len(samples),
+        "sample_selection": "first eight and last eight target matches in the scanned LF prefix",
+        "scope": {
+            "physical_serial_order_only": True, "only_listed_formats_recognized": True,
+            "other_device_messages_counted_as_target": False, "raw_lines_or_paths_emitted": False,
+            "source_bytes_reobserved": False, "complete_capture_proven": False,
+            "single_probe_attempt_associated": False, "probe_callback_entry_proven": False,
+            "probe_success_proven": False, "message_errno_is_probe_errno": False,
+            "firmware_or_hfi_success_proven": False, "failure_cause_inferred": False,
+            "seq0_associated": False, "runtime_qualified": False, "physical_qualified": False,
+        },
+    }
+
+
+
+def observe_snapshot_payload(snapshot, snapshot_format, *, native_venus_v2=False):
     """Observe source-format records in one decoded prefix, not a live time window."""
+    require(type(native_venus_v2) is bool, "venus-v2-payload-selector")
     require(type(snapshot) is bytes and 0 < len(snapshot) <= SNAPSHOT_LIMIT
             and type(snapshot_format) is dict, "payload-input-shape")
     keys = {"header_identity", "payload_identity", "committed_records", "committed_bytes",
             "capture_failed", "record_limit", "record_bytes_limit", "payload_bytes_limit",
             "header_bytes_limit", "payload_fields_interpreted", "request_pairing_checked"}
+    if native_venus_v2:
+        keys.add("global_synced_at_open")
+        require(type(snapshot_format.get("global_synced_at_open")) is bool,
+                "payload-global-synced-at-open-type")
     require(set(snapshot_format) == keys and
             type(snapshot_format["committed_records"]) is int and
             0 <= snapshot_format["committed_records"] <= RECORD_LIMIT and
@@ -538,9 +728,15 @@ def observe_snapshot_payload(snapshot, snapshot_format):
                       {"record_limit": RECORD_LIMIT, "record_bytes_limit": LINE_LIMIT,
                        "payload_bytes_limit": PAYLOAD_LIMIT, "header_bytes_limit": 95}),
             "payload-decoder-contract")
-    header = (HEADER_MARKER + " committed_records=" + str(snapshot_format["committed_records"])
-              + " committed_bytes=" + str(snapshot_format["committed_bytes"])
-              + " capture_failed=" + str(int(snapshot_format["capture_failed"])) + "\n").encode("ascii")
+    if native_venus_v2:
+        header = (V2_HEADER_MARKER + " records=" + str(snapshot_format["committed_records"])
+                  + " bytes=" + str(snapshot_format["committed_bytes"])
+                  + " capture_failed=" + str(int(snapshot_format["capture_failed"]))
+                  + " synced_at_open=" + str(int(snapshot_format["global_synced_at_open"])) + "\n").encode("ascii")
+    else:
+        header = (HEADER_MARKER + " committed_records=" + str(snapshot_format["committed_records"])
+                  + " committed_bytes=" + str(snapshot_format["committed_bytes"])
+                  + " capture_failed=" + str(int(snapshot_format["capture_failed"])) + "\n").encode("ascii")
     require(snapshot.startswith(header) and len(header) <= 95, "payload-decoded-header")
     payload = snapshot[len(header):]
     require(identity(header) == pair(snapshot_format["header_identity"])
@@ -637,6 +833,9 @@ def observe_snapshot_payload(snapshot, snapshot_format):
         "partial_request_scan_count": scanned_partial, "synced_true_before_count": synced_true,
         "provider_nonzero_return_count": set_errors,
         "capture_failed": snapshot_format["capture_failed"],
+        **({"global_synced_at_open": snapshot_format["global_synced_at_open"],
+            "global_sync_observation_scope": "the same per-open snapshot header; not a payload-event timestamp",
+            "global_sync_at_seq0_inferred": False} if native_venus_v2 else {}),
         "payload_identity": identity(payload), "header_identity": identity(header),
         "limits": {"pairs": PAIR_LIMIT, "records": RECORD_LIMIT, "requests_per_scan": REQUEST_LIMIT,
                    "record_bytes": LINE_LIMIT, "payload_bytes": PAYLOAD_LIMIT},
@@ -777,13 +976,66 @@ PUBLIC_FILES = {"Image", "config", "Module.symvers", "modules.builtin",
                 "modules.order", "signing-certificate.der"} | {"modules/" + name for name in MODULE_FILES}
 
 
+
+VENUS_V2_MODULE_PROFILE = "usb-qce-hash-bwmon-msm-venus-core-v1"
+VENUS_V2_ROOT = "kernel/drivers/media/platform/qcom/venus/venus-core.ko"
+VENUS_V2_MODULES = (*MODULE_FILES, "videobuf2-common.ko", "videobuf2-v4l2.ko",
+                    "venus-core.ko", "v4l2-mem2mem.ko")
+VENUS_V2_PUBLIC_FILES = PUBLIC_FILES | {"modules/" + name for name in VENUS_V2_MODULES[28:]}
+VENUS_V2_PRODUCER_COMMIT = "e97922bcabc7478edc4e31586da43faf3c7a7152"
+VENUS_V2_PRODUCER_TREE = "c4b7668ff2a3268092c9337701887d3090885b1e"
+VENUS_V2_SOURCE_INVENTORY = "23ab1b8932f9878d336ee29384c67d05aba0767f9284c0ad4fcddd6bcf59fff7"
+VENUS_V2_IMAGE_PIN = {"bytes": 38373384,
+                      "sha256": "611ec8ab398ea8643174c863c983b3be914bb33128c320a4da5f5ea45c5b5f70"}
+VENUS_V2_PATCH_PIN = {"bytes": 7937,
+                      "sha256": "2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707"}
+VENUS_V2_PRODUCER_SOURCE_PINS = {
+    **PRODUCER_SOURCE_PINS,
+    "scripts/research/build/icc_kernel_bundle.py": {
+        "bytes": 146426, "sha256": "ea896d251f78f63d15c5d0b9bec797e2d27ebb03cd1fe419bfb5bc58263d091f",
+        "mode": "0644"},
+    PATCH_PATH: {**VENUS_V2_PATCH_PIN, "mode": "0644"},
+}
+
+# These are finite declarations retained in #207, not header/probe bytes opened here.
+VENUS_V2_DECLARED_INPUTS = {
+    "declared_plan_sha256": "031d3a8635234f451510b3aa7dfbd5d65cfd274caac1625a37272b5dcd114de8",
+    "root_plan_sha256": "f23738353c6d8d82a2bfb77b919c1a3504b16d1fc5004d1a521fae0087b5fd18",
+    "selection_sha256": "836d61741bf90134efc5096a8d057ad85a9e8dc665a2a324d653b3778455fff3",
+    "base_view_sha256": {
+        "usb": "1984efacbf9c2100236226b4471aabce84a36d5d243cade991cadf372a81c490",
+        "qbw": "24e8a13f06045f82191af91356235460229b5c02b850d041afcc748d0b712770",
+        "mdss": "034d84ddc9e8a3b23268e5d1994a81345007f4d116b663a7bd2be61aca7ae1bb",
+    },
+    "header_identities": {
+        "usb-module-plan.h": {"bytes": 1691, "sha256": "5161ff09e9e5e9ac96804ac374139ad4eeb29a607b1082ebf9190d586ab61c59"},
+        "native-qce-bwmon-plan.h": {"bytes": 757, "sha256": "001b661c0754ec0e928a489be65005cc68f70bcfb44f9480fc9600122233c879"},
+        "native-mdss-plan.h": {"bytes": 1179, "sha256": "abe92d824c8a24d9a3b9e412aa6ab92823d2e7af868cdb02c6d6f649b8e30a22"},
+        "native-venus-plan.h": {"bytes": 3541, "sha256": "7599d299b9230408f440811e657e204f1cb08547f0ff0eba99741258ee8b5952"},
+    },
+    "probe_identity": {"bytes": 68200, "sha256": "96b5ec5651ff73caaa96458e7954089ec50ff10f1b9c4a0a6ea3bf1b7c164f04"},
+}
+
+VENUS_V2_FIELDS = (
+    "native_venus_configuration", "native_venus_plan", "native_venus_compile_headers",
+    "native_venus_header", "native_venus_init", "native_venus_sources",
+    "native_venus_input_capture", "native_venus_observation",
+)
+VENUS_V2_FALSE = (
+    "probe_result_available", "native_probe_qualified", "firmware_loading_qualified",
+    "pas9_qualified", "hfi_initialization_qualified", "physical_or_guest_qualification",
+)
+
+
 def subset(value, wanted, label):
     require(type(value) is dict and all(key in value and same_json(value[key], item)
                                       for key, item in wanted.items()), label)
 
 
-def expected_configuration(*, cohort=None):
+def expected_configuration(*, cohort=None, native_venus_v2=False):
     selected = snapshot_cohort() if cohort is None else cohort
+    require(type(native_venus_v2) is bool, "venus-v2-configuration-selector")
+    decoder_pin = V2_DECODER_PIN if native_venus_v2 else DECODER_PIN
     return {
         "schema": "tb371fc-l3-icc-memory-extract-configuration-v1",
         "profile": PROFILE, "diagnostic_profile": MEMORY_PROFILE,
@@ -791,7 +1043,7 @@ def expected_configuration(*, cohort=None):
         "transport_schema": "tb371fc-l3-memory-hex-transport-v1",
         "transport_marker": "TB371FC_L3_ICC_MEMORY_HEX_V1",
         "source_identities": {"mm8013_ktz_consumer_init.c": dict(selected["runtime_linux"]["c_source"]),
-                              "l3_icc_memory_transport.py": dict(DECODER_PIN)},
+                              "l3_icc_memory_transport.py": dict(decoder_pin)},
         "snapshot_name": SNAPSHOT_NAME, "snapshot_bytes_limit": SNAPSHOT_LIMIT,
         "post_complete_transport_only": True, "live_seq0_associated": False,
         "complete_capture_proven": False, "icc_causality_proven": False,
@@ -844,29 +1096,40 @@ def original_error_binding(run):
             "declared_window_recomputed": False, "legacy184_recomputed": False}
 
 
-def bundle_binding(before, build, launch, run, manifest, manifest_id):
+def bundle_binding(before, build, launch, run, manifest, manifest_id, *, native_venus_v2=False):
     """Cross-link public declarations, without reopening Image/config/module bytes."""
+
+    require(type(native_venus_v2) is bool, "venus-v2-bundle-selector")
+    module_profile = VENUS_V2_MODULE_PROFILE if native_venus_v2 else MODULE_PROFILE
+    public_files = VENUS_V2_PUBLIC_FILES if native_venus_v2 else PUBLIC_FILES
+    producer_commit = VENUS_V2_PRODUCER_COMMIT if native_venus_v2 else PRODUCER_COMMIT
+    producer_tree = VENUS_V2_PRODUCER_TREE if native_venus_v2 else PRODUCER_TREE
+    producer_sources = VENUS_V2_PRODUCER_SOURCE_PINS if native_venus_v2 else PRODUCER_SOURCE_PINS
+    source_inventory = VENUS_V2_SOURCE_INVENTORY if native_venus_v2 else SOURCE_INVENTORY
+    image_pin = VENUS_V2_IMAGE_PIN if native_venus_v2 else IMAGE_PIN
+    patch_pin = VENUS_V2_PATCH_PIN if native_venus_v2 else PATCH_PIN
+    module_count = 32 if native_venus_v2 else 28
     subset(manifest, {
         "schema": "tb371fc-icc-kernel-bundle-v1", "qualified_bundle": True,
-        "module_profile": MODULE_PROFILE, "diagnostic_profile": MEMORY_PROFILE,
+        "module_profile": module_profile, "diagnostic_profile": MEMORY_PROFILE,
         "source_commit": BUNDLE_SOURCE, "kernel_release": BUNDLE_RELEASE,
         "private_key_removed": True, "physical_or_guest_qualification": False}, "manifest-profile")
     producer = manifest.get("producer")
-    subset(producer, {"commit": PRODUCER_COMMIT, "tree": PRODUCER_TREE, "tracked_status": ""},
+    subset(producer, {"commit": producer_commit, "tree": producer_tree, "tracked_status": ""},
            "manifest-producer")
     require(type(producer.get("files")) is dict and all(
-        same_json(producer["files"].get(path), wanted) for path, wanted in PRODUCER_SOURCE_PINS.items()),
+        same_json(producer["files"].get(path), wanted) for path, wanted in producer_sources.items()),
         "manifest-memory-source-declarations")
-    require(manifest.get("source_only_inventory_sha256") == SOURCE_INVENTORY, "manifest-source-inventory")
+    require(manifest.get("source_only_inventory_sha256") == source_inventory, "manifest-source-inventory")
     public = manifest.get("public_files")
-    require(type(public) is dict and set(public) == PUBLIC_FILES
+    require(type(public) is dict and set(public) == public_files
             and all(type(name) is str and type(item) is dict and
                     set(item) == {"bytes", "sha256", "mode"} and item.get("mode") == "0644"
                     for name, item in public.items()), "manifest-public-inventory")
     for item in public.values():
         pair(item)
     require(same_json(public.get("config"), {**CONFIG_PIN, "mode": "0644"})
-            and same_json(public.get("Image"), {**IMAGE_PIN, "mode": "0644"}),
+            and same_json(public.get("Image"), {**image_pin, "mode": "0644"}),
             "manifest-public-config-image-declarations")
     leaves = before.get("bundle_leaves")
     require(type(leaves) is dict and set(leaves) == set(public) | {"bundle.json"}
@@ -920,8 +1183,8 @@ def bundle_binding(before, build, launch, run, manifest, manifest_id):
     require(type(bundle) is dict and all(same_json(record.get("icc_kernel_bundle"), bundle)
             for record in (build, launch, run)), "four-phase-bundle-declaration")
     subset(bundle, {
-        "manifest": manifest_id, "module_profile": MODULE_PROFILE, "new_signed_module_count": 28,
-        "producer_commit": PRODUCER_COMMIT, "producer_tree": PRODUCER_TREE,
+        "manifest": manifest_id, "module_profile": module_profile, "new_signed_module_count": module_count,
+        "producer_commit": producer_commit, "producer_tree": producer_tree,
         "source_commit": BUNDLE_SOURCE, "kernel_release": BUNDLE_RELEASE,
         "consumer_cryptographic_reverification": False, "consumer_dependency_graph_reverification": False,
         "physical_or_guest_qualification": False}, "consumer-bundle-declaration")
@@ -930,25 +1193,29 @@ def bundle_binding(before, build, launch, run, manifest, manifest_id):
         for record in (before, build, launch, run)), "orphan-or-mixed-input-selector")
     expected_input = {
         "schema": "tb371fc-l3-icc-memory-snapshot-inputs-v1", "diagnostic_profile": MEMORY_PROFILE,
-        "module_profile": MODULE_PROFILE, "producer_memory_snapshot": expected_claim,
-        "producer_source_declarations": {path: producer["files"][path] for path in PRODUCER_SOURCE_PINS},
-        "producer_source_only_preflight": preflight, "producer_source_only_inventory_sha256": SOURCE_INVENTORY,
+        "module_profile": module_profile, "producer_memory_snapshot": expected_claim,
+        "producer_source_declarations": {path: producer["files"][path] for path in producer_sources},
+        "producer_source_only_preflight": preflight, "producer_source_only_inventory_sha256": source_inventory,
         "producer_contract_base_operations": 43, "producer_contract_total_operations": 44,
         "producer_contract_appended_sequence": 44, "consumer_effective_config_reverified": True,
         "consumer_image_ikconfig_reverified": True, **{key: False for key in MEMORY_INPUT_FALSE},
     }
     require(same_json(bundle.get("l3_icc_memory_snapshot_inputs"), expected_input),
             "consumer-memory-input-declaration")
-    plan = bundle.get("msm_module_plan")
-    require(type(plan) is dict and plan.get("sha256") == MSM_PLAN_SHA256
-            and type(plan.get("selected_module_count")) is int and plan["selected_module_count"] == 9
-            and type(plan.get("modules")) is list and len(plan["modules"]) == 9
-            and same_json(plan.get("load_order"), list(MSM_LOAD_ORDER)), "consumer-msm-plan-declaration")
-    return {"manifest": manifest_id, "module_profile": MODULE_PROFILE, "diagnostic_profile": MEMORY_PROFILE,
+    if native_venus_v2:
+        plan_report = venus_v2_declared_plan(manifest, bundle, manifest_id)
+    else:
+        plan = bundle.get("msm_module_plan")
+        require(type(plan) is dict and plan.get("sha256") == MSM_PLAN_SHA256
+                and type(plan.get("selected_module_count")) is int and plan["selected_module_count"] == 9
+                and type(plan.get("modules")) is list and len(plan["modules"]) == 9
+                and same_json(plan.get("load_order"), list(MSM_LOAD_ORDER)), "consumer-msm-plan-declaration")
+        plan_report = {"declared_msm_plan_sha256": MSM_PLAN_SHA256}
+    return {"manifest": manifest_id, "module_profile": module_profile, "diagnostic_profile": MEMORY_PROFILE,
             "public_leaf_declaration_count": len(public), "consumer_manifest_declarations_equal": True,
-            "producer_commit": PRODUCER_COMMIT, "producer_tree": PRODUCER_TREE,
-            "memory_patch_declaration": dict(PATCH_PIN), "source_inventory_sha256": SOURCE_INVENTORY,
-            "declared_msm_plan_sha256": MSM_PLAN_SHA256,
+            "producer_commit": producer_commit, "producer_tree": producer_tree,
+            "memory_patch_declaration": dict(patch_pin), "source_inventory_sha256": source_inventory,
+            **plan_report,
             "producer_and_consumer_claims_crosslinked": True,
             "config_and_image_independently_reread": False, "declared_module_dag_recomputed": False,
             "producer_operation_44_independently_replayed": False,
@@ -972,7 +1239,7 @@ def original_fd_binding(launch, run):
             "original_runtime_fd_reopened": False, "runtime_pass_fds_independently_observed": False}
 
 
-def original_capture_binding(build, launch, run, build_id, init_id, *, cohort=None):
+def original_capture_binding(build, launch, run, build_id, init_id, *, cohort=None, native_venus_v2=False):
     selected = snapshot_cohort() if cohort is None else cohort
     commands = build.get("commands")
     require(type(commands) is list, "declared-compile-commands")
@@ -995,7 +1262,7 @@ def original_capture_binding(build, launch, run, build_id, init_id, *, cohort=No
             and init_path.parts[-2:] == ("inputs", "init"), "declared-capture-path-shape")
     expected = {
         str(c_path): selected["runtime_linux"]["c_source"],
-        str(c_path.parent / "l3_icc_memory_transport.py"): DECODER_PIN,
+        str(c_path.parent / "l3_icc_memory_transport.py"): V2_DECODER_PIN if native_venus_v2 else DECODER_PIN,
         str(init_path): init_id, str(init_path.parent / "build.json"): build_id,
     }
     capture = launch.get(FIELDS[2])
@@ -1161,16 +1428,267 @@ def native_videocc_record_binding(before, build, launch, run, manifest):
     }
 
 
-def original_records(raw, report, *, cohort=None, native_videocc=False):
+
+def native_venus_v2_binding():
+    """Select only the fourth cohort; provenance is not a runtime qualification."""
+    pin = NATIVE_VENUS_V2_COHORT_PIN
+    require(type(pin) is dict, "venus-v2-cohort-not-pinned")
+    bound = census_cohort_binding(cohort=pin, native_venus_v2=True)
+    require(pin["transport_mode"] == "snapshot"
+            and all(pin["run"] != item["run"] and pin["head"] != item["head"]
+                    and pin["artifact_id"] != item["artifact_id"]
+                    for item in (snapshot_cohort(), CENSUS_COHORT_PIN, NATIVE_VIDEOCC_COHORT_PIN))
+            and all(pin["runtime_linux"][key] == V2_DECODER_CHECKOUT[key]
+                    for key in ("commit", "tree")), "venus-v2-cohort-selection")
+    contract = identity((json.dumps(NATIVE_VIDEOCC_CONTRACT, indent=2, sort_keys=True) + "\n").encode("ascii"))
+    require(same_json(contract, NATIVE_VIDEOCC_QEMU["contract_identity"]),
+            "venus-v2-fixed-contract-writer")
+    return {**bound, "native_venus_v2_selected": True,
+            "runtime_qemu_source_commit": NATIVE_VIDEOCC_QEMU["commit"],
+            "runtime_qemu_source_tree": NATIVE_VIDEOCC_QEMU["tree"],
+            "runtime_qemu_elf_declaration": dict(NATIVE_VIDEOCC_QEMU["elf"]),
+            "transport_source_declaration": dict(V2_DECODER_PIN),
+            "runtime_or_firmware_execution_independently_verified": False}
+
+
+def sealed_declaration(value, label):
+    """Check a producer's canonical JSON digest, without executing its generator."""
+    require(type(value) is dict and type(value.get("sha256")) is str
+            and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]), label)
+    raw = json.dumps({key: item for key, item in value.items() if key != "sha256"},
+                     sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode("ascii")
+    require(len(raw) <= 256 * 1024 and identity(raw)["sha256"] == value["sha256"], label)
+    return value["sha256"]
+
+
+def venus_v2_declared_plan(manifest, bundle, manifest_id):
+    """Bind canonical declarations only; do not repeat the producer's graph tools."""
+    require("msm_module_plan" not in bundle, "venus-v2-no-historical-msm-plan")
+    receipt = manifest.get("venus_core_inputs")
+    require(type(receipt) is dict and type(receipt.get("selection")) is dict,
+            "venus-v2-selection-declaration")
+    selection = receipt["selection"]
+    raw = json.dumps(selection, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    selection_sha = identity(raw)["sha256"]
+    require(selection_sha == VENUS_V2_DECLARED_INPUTS["selection_sha256"],
+            "venus-v2-fixed-selection-declaration")
+    subset(selection, {"schema": "tb371fc-venus-core-module-selection-v1",
+                       "module_profile": VENUS_V2_MODULE_PROFILE, "resolved_module_count": 32,
+                       "requested_root": VENUS_V2_ROOT}, "venus-v2-selection-shape")
+    names = selection.get("resolved_modules")
+    require(type(names) is list and len(names) == 32
+            and all(type(name) is str for name in names) and set(names) == set(VENUS_V2_MODULES),
+            "venus-v2-selected-name-declaration")
+    for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs", "venus_core_inputs"):
+        subset(manifest.get(key), {"module_profile": VENUS_V2_MODULE_PROFILE,
+                                   "requested_module_count": 32,
+                                   "requested_modules": names},
+               "venus-v2-subreceipt-count")
+    plan = bundle.get("venus_core_declared_module_plan")
+    plan_sha = sealed_declaration(plan, "venus-v2-declared-plan-digest")
+    require(plan_sha == VENUS_V2_DECLARED_INPUTS["declared_plan_sha256"],
+            "venus-v2-fixed-declared-plan")
+    subset(plan, {
+        "schema": "tb371fc-venus-core-declared-module-plan-v1",
+        "module_profile": VENUS_V2_MODULE_PROFILE, "manifest_sha256": manifest_id["sha256"],
+        "requested_root": VENUS_V2_ROOT, "selected_module_count": 32,
+        "consumer_modinfo_or_depmod_executed": False, "modules_loaded": False,
+        "native_probe_qualified": False, "physical_or_guest_qualification": False,
+    }, "venus-v2-complete-declared-plan")
+    require(type(plan.get("modules")) is list and len(plan["modules"]) == 32
+            and type(plan.get("load_order")) is list and len(plan["load_order"]) == 32,
+            "venus-v2-declared-plan-count")
+    return {"declared_venus_plan_sha256": plan_sha, "declared_selection_sha256": selection_sha,
+            "declared_selected_module_count": 32, "declared_load_order_count": 32,
+            "private_graph_tools_executed": False, "module_rows_independently_qualified": False,
+            "graph_reachability_recomputed": False}
+
+
+def native_venus_v2_record_binding(before, build, launch, run, manifest, build_id, init_id, serial_id):
+    """Bind phase declarations, without loading the consumer or parsing Venus wire records."""
+    records = (before, build, launch, run)
+    config = {
+        "schema": "tb371fc-native-venus-runtime-v1", "module_profile": VENUS_V2_MODULE_PROFILE,
+        "compile_definition": "CONSUMER_NATIVE_VENUS=1", "qce_smmu_sid": 0x592,
+        "module_count_source": "the complete retained Venus manifest selection",
+        "observation_source": "the original normal post-exit serial snapshot only",
+        "outer_qemu_timeout_seconds": 600, "additional_launch_fds": 0,
+        "external_firmware_input_added": False, **{key: False for key in VENUS_V2_FALSE},
+    }
+    require(all(same_json(record.get(VENUS_V2_FIELDS[0]), config) for record in records),
+            "venus-v2-four-phase-configuration")
+    require(all(set(record) & set(VENUS_V2_FIELDS) == set(VENUS_V2_FIELDS[:count])
+                for record, count in zip(records, (2, 6, 7, 8))), "venus-v2-phase-field-inventory")
+    base_fields = ("usb_reference_configuration", "native_qce_bwmon_configuration", "native_mdss_configuration",
+                   "usb_module_plan", "native_qce_bwmon_plan", "native_mdss_plan",
+                   "usb_module_header", "native_qce_bwmon_header", "native_mdss_header")
+    require(not any(key in before for key in base_fields), "venus-v2-prepare-has-no-compiled-view")
+    plan = before["native_venus_plan"]
+    plan_sha = sealed_declaration(plan, "venus-v2-root-plan-digest")
+    manifest_id = before["icc_kernel_bundle"]["manifest"]
+    selection = manifest["venus_core_inputs"]["selection"]
+    selection_sha = identity(json.dumps(selection, sort_keys=True, separators=(",", ":")).encode("ascii"))["sha256"]
+    subset(plan, {"schema": "tb371fc-native-venus-root-plan-v1", "module_profile": VENUS_V2_MODULE_PROFILE,
+                  "manifest_sha256": manifest_id["sha256"], "selected_module_count": 32,
+                  "selection_sha256": selection_sha, "requested_root": VENUS_V2_ROOT,
+                  "runtime_wired": False, "modules_loaded": False,
+                  **{key: False for key in VENUS_V2_FALSE}}, "venus-v2-root-plan-binding")
+    require(all(same_json(record.get("native_venus_plan"), plan) for record in records),
+            "venus-v2-four-phase-root-plan")
+    previous, roots, segments = (plan.get(key) for key in ("previous_modules", "root_modules", "base_segments"))
+    require(type(previous) is list and 1 <= len(previous) <= 28 and type(roots) is list
+            and 1 <= len(roots) <= 64 and type(segments) is dict and set(segments) == {"usb", "qbw", "mdss"}
+            and all(type(rows) is list for rows in segments.values())
+            and same_json(previous, [row for name in ("usb", "qbw", "mdss") for row in segments[name]])
+            and type(plan.get("root_module_count")) is int and plan["root_module_count"] == len(roots)
+            and type(plan.get("new_module_count")) is int, "venus-v2-root-row-shape")
+    require(plan_sha == VENUS_V2_DECLARED_INPUTS["root_plan_sha256"]
+            and selection_sha == VENUS_V2_DECLARED_INPUTS["selection_sha256"],
+            "venus-v2-fixed-plan-declarations")
+    require(type(plan.get("required_mask")) is int and 0 <= plan["required_mask"] < 2**64
+            and 0 <= plan["new_module_count"] <= len(roots), "venus-v2-root-count-declarations")
+    # The fixed canonical plan identity covers slots/masks/module rows.  Repeating
+    # its graph construction here would not independently authenticate any module.
+    binding = build["native_venus_compile_headers"]
+    require(type(binding) is dict and all(same_json(record.get("native_venus_compile_headers"), binding)
+            for record in records[1:]) and "headers" not in binding, "venus-v2-compiled-binding-phases")
+    common = {"module_profile": VENUS_V2_MODULE_PROFILE, "selected_module_count": 32,
+              "manifest_sha256": manifest_id["sha256"], "selection_sha256": selection_sha,
+              "native_venus_plan_sha256": plan_sha}
+    subset(binding, {"schema": "tb371fc-native-venus-compile-headers-v1", **common,
+                     "consumer_payload_bytes_read": False, "probe_bytes_read": False,
+                     "compiler_executed": False, "modules_loaded": False, "runtime_wired": False,
+                     **{key: False for key in VENUS_V2_FALSE if key != "probe_result_available"}},
+           "venus-v2-compiled-binding-scope")
+    headers = binding.get("header_identities")
+    require(type(headers) is dict and set(headers) == {
+        "usb-module-plan.h", "native-qce-bwmon-plan.h", "native-mdss-plan.h", "native-venus-plan.h"},
+        "venus-v2-four-header-identities")
+    require(same_json(headers, VENUS_V2_DECLARED_INPUTS["header_identities"]),
+            "venus-v2-fixed-header-declarations")
+    for value in headers.values():
+        require(type(value) is dict and set(value) == {"bytes", "sha256"}
+                and 0 < pair(value)["bytes"] <= 64 * 1024, "venus-v2-header-identity")
+    probe = binding.get("probe_identity")
+    require(type(probe) is dict and set(probe) == {"bytes", "sha256"}
+            and 64 <= pair(probe)["bytes"] <= MIB
+            and same_json(probe, VENUS_V2_DECLARED_INPUTS["probe_identity"]), "venus-v2-probe-declaration")
+    views = binding.get("base_plans")
+    require(type(views) is dict and set(views) == {"usb", "qbw", "mdss"},
+            "venus-v2-three-base-views")
+    prior_views = {}
+    for segment, plan_key, config_key, schema, count_key in (
+            ("usb", "usb_module_plan", "usb_reference_configuration", "usb-reference", "module_cohort_count"),
+            ("qbw", "native_qce_bwmon_plan", "native_qce_bwmon_configuration", "qce-bwmon", "module_count"),
+            ("mdss", "native_mdss_plan", "native_mdss_configuration", "mdss", "module_count")):
+        view = views[segment]
+        digest = sealed_declaration(view, "venus-v2-base-view-digest")
+        require(digest == VENUS_V2_DECLARED_INPUTS["base_view_sha256"][segment],
+                "venus-v2-fixed-base-view-declaration")
+        subset(view, {"schema": "tb371fc-native-venus-base-segment-v1", **common,
+                      "segment": segment, "preceding_plan_sha256": prior_views}, "venus-v2-base-view-binding")
+        require(all(same_json(record.get(plan_key), view) for record in records[1:]),
+                "venus-v2-base-view-phases")
+        base_config = build.get(config_key)
+        subset(base_config, {"schema": "tb371fc-native-venus-" + schema + "-v1",
+                             "module_profile": VENUS_V2_MODULE_PROFILE, count_key: 32,
+                             "native_venus_plan_sha256": plan_sha, "base_view_sha256": digest},
+               "venus-v2-base-configuration")
+        require(all(same_json(record.get(config_key), base_config) for record in records[1:]),
+                "venus-v2-base-configuration-phases")
+        prior_views[segment] = digest
+    msm = binding.get("msm_root_plan")
+    msm_sha = sealed_declaration(msm, "venus-v2-msm-view-digest")
+    subset(msm, {"schema": "tb371fc-native-venus-msm-root-view-v1", **common,
+                 "requested_root": "kernel/drivers/gpu/drm/msm/msm.ko"}, "venus-v2-msm-view-binding")
+    require(views["mdss"].get("msm_root_plan_sha256") == msm_sha, "venus-v2-msm-view-reference")
+    source_ids = {"mm8013_ktz_consumer_init.c": dict(V2_C_PIN)}
+    for record in records[1:]:
+        require(same_json(record.get("native_venus_sources"), source_ids)
+                and same_json(record.get("native_venus_init"), init_id)
+                and same_json(record.get("native_venus_header"), headers["native-venus-plan.h"])
+                and same_json(record.get("native_qce_bwmon_header"), headers["native-qce-bwmon-plan.h"])
+                and same_json(record.get("native_mdss_header"), headers["native-mdss-plan.h"])
+                and same_json(record.get("native_qce_bwmon_probe"), probe),
+                "venus-v2-three-phase-compiled-identities")
+    require(same_json(build.get("usb_module_header"), headers["usb-module-plan.h"])
+            and all("usb_module_header" not in record for record in (launch, run)),
+            "venus-v2-usb-header-phase")
+    compile_row = next(row for row in build["commands"] if row.get("name") == "compile-init")
+    argv = compile_row["argv"]
+    require([word for word in argv if "CONSUMER_NATIVE_VENUS" in word] == ["-DCONSUMER_NATIVE_VENUS=1"],
+            "venus-v2-compile-macro")
+    c_path = next(word for word in argv if word.endswith("/" + LINUX_PREFIX + "mm8013_ktz_consumer_init.c"))
+    directory = PurePosixPath(argv[-1]).parent
+    expected_capture = {c_path: V2_C_PIN, str(directory / "native-venus-plan.h"): headers["native-venus-plan.h"],
+                        str(directory / "init"): init_id, str(directory / "build.json"): build_id}
+    capture = launch["native_venus_input_capture"]
+    require(type(capture) is dict and set(capture) == set(expected_capture)
+            and same_json(run["native_venus_input_capture"], capture), "venus-v2-capture-inventory")
+    for path, wanted in expected_capture.items():
+        value = capture[path]
+        require(type(value) is dict and set(value) == {"identity", "stat"}
+                and same_json(value["identity"], wanted) and type(value["stat"]) is dict
+                and set(value["stat"]) == {"st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns"}
+                and all(type(item) is int and item >= 0 for item in value["stat"].values())
+                and value["stat"]["st_ino"] > 0 and stat.S_ISREG(value["stat"]["st_mode"])
+                and value["stat"]["st_size"] == wanted["bytes"], "venus-v2-capture-declaration")
+    child = run["native_venus_observation"]
+    subset(child, {"schema": "tb371fc-native-venus-runtime-observation-v1",
+                   "diagnostic_available": True, "verification_completed": True,
+                   "retained_inputs_verified": True, "retained_serial_verified": True,
+                   "passed": False, "qualified": False, "runtime_qualified": False,
+                   "probe_errno": None, "live_seq0_associated": False,
+                   **{key: False for key in VENUS_V2_FALSE},
+                   "serial_identity": serial_id}, "venus-v2-retained-observation-declaration")
+    observed = child.get("observation")
+    subset(observed, {"schema": "tb371fc-native-venus-observation-v1",
+                      "manifest_sha256": manifest_id["sha256"], "plan_sha256": plan_sha,
+                      "serial": pair(serial_id), "probe_errno": None,
+                      "driver_probe_succeeded_inferred": False, "video_session_qualified": False,
+                      "runtime_wired": False, "sysfs_observations_atomic": False,
+                      "managed_flags_observed": False, "seq0_associated": False,
+                      **{key: False for key in VENUS_V2_FALSE}},
+           "venus-v2-original-parser-scope")
+    require(all(type(observed.get(key)) is bool for key in
+                ("protocol_complete", "required_module_receipts_zero", "all_module_records_returned"))
+            and observed["protocol_complete"] is True and
+            type(observed.get("records")) is int and 0 < observed["records"] <= 192,
+            "venus-v2-original-parser-completeness")
+    return {"configuration": config, "selected_module_count": 32,
+            "root_plan_sha256": plan_sha, "root_module_count": len(roots),
+            "previous_module_count": len(previous), "new_module_count": plan["new_module_count"],
+            "base_view_sha256": {key: value["sha256"] for key, value in views.items()},
+            "msm_root_view_sha256": msm_sha, "header_identity_declarations": headers,
+            "probe_identity_declaration": probe, "init_identity": init_id,
+            "declared_capture_roles": 4, "phase_declarations_crosschecked": True,
+            "original_parser_declaration": {
+                "identity": identity(json.dumps(observed, sort_keys=True, separators=(",", ":")).encode("ascii")),
+                "protocol_complete": observed["protocol_complete"], "record_count": observed["records"],
+                "required_module_receipts_zero": observed["required_module_receipts_zero"],
+                "all_module_records_returned": observed["all_module_records_returned"],
+                "probe_result_available": False, "probe_errno": None},
+            "native_venus_serial_reparsed": False, "native_module_loads_reexecuted": False,
+            "headers_probe_or_newc_bytes_read": False, "runtime_sources_reread": False,
+            "original_capture_inode_reobserved": False, "native_venus_root_plan_regenerated": False,
+            **{key: False for key in VENUS_V2_FALSE}}
+
+
+def original_records(raw, report, *, cohort=None, native_videocc=False, native_venus_v2=False):
     selected = snapshot_cohort() if cohort is None else cohort
-    require(type(native_videocc) is bool, "native-videocc-record-selector")
+    require(type(native_videocc) is bool and type(native_venus_v2) is bool
+            and not (native_videocc and native_venus_v2), "native-videocc-record-selector")
+    if native_venus_v2:
+        require(cohort is not None and same_json(selected, NATIVE_VENUS_V2_COHORT_PIN),
+                "venus-v2-record-cohort")
+    native_qemu = native_videocc or native_venus_v2
     if native_videocc:
         require(cohort is not None and same_json(selected, NATIVE_VIDEOCC_COHORT_PIN),
                 "native-videocc-record-cohort")
-    qemu_commit = NATIVE_VIDEOCC_QEMU["commit"] if native_videocc else QEMU_COMMIT
-    qemu_tree = NATIVE_VIDEOCC_QEMU["tree"] if native_videocc else QEMU_TREE
-    qemu_pin = NATIVE_VIDEOCC_QEMU["elf"] if native_videocc else QEMU_PIN
-    contract = NATIVE_VIDEOCC_CONTRACT if native_videocc else CONTRACT
+    qemu_commit = NATIVE_VIDEOCC_QEMU["commit"] if native_qemu else QEMU_COMMIT
+    qemu_tree = NATIVE_VIDEOCC_QEMU["tree"] if native_qemu else QEMU_TREE
+    qemu_pin = NATIVE_VIDEOCC_QEMU["elf"] if native_qemu else QEMU_PIN
+    contract = NATIVE_VIDEOCC_CONTRACT if native_qemu else CONTRACT
     require(type(raw) is dict and set(raw) == set(selected["members"]),
             "selected-eight-member-inventory" if selected["transport_mode"] == "snapshot"
             else "selected-seven-member-inventory")
@@ -1179,7 +1697,7 @@ def original_records(raw, report, *, cohort=None, native_videocc=False):
         "inputs/icc-bundle/bundle.json"))
     report["original_runtime_fields"] = original_runtime_fields(run)
     report["original_error_declaration"] = original_error_binding(run)
-    config = expected_configuration(cohort=selected)
+    config = expected_configuration(cohort=selected, native_venus_v2=native_venus_v2)
     for record in (before, build, launch, run):
         require(same_json(record.get(FIELDS[0]), config), "four-phase-extraction-selection")
     require(not any(key in before for key in FIELDS[1:])
@@ -1200,7 +1718,8 @@ def original_records(raw, report, *, cohort=None, native_videocc=False):
     files = sources["linux"].get("files")
     require(type(files) is dict and all(same_json(files.get(LINUX_PREFIX + name), wanted)
             for name, wanted in (
-                ("mm8013_ktz_consumer_init.c", selected["runtime_linux"]["c_source"]), ("l3_icc_memory_transport.py", DECODER_PIN),
+                ("mm8013_ktz_consumer_init.c", selected["runtime_linux"]["c_source"]),
+                ("l3_icc_memory_transport.py", V2_DECODER_PIN if native_venus_v2 else DECODER_PIN),
                 ("mm8013_ktz_consumer.py", selected["runtime_linux"]["consumer_source"]))), "original-linux-source-identities")
     contract_id = identity((json.dumps(contract, indent=2, sort_keys=True) + "\n").encode("ascii"))
     require(same_json(before.get("contract"), contract_id)
@@ -1244,7 +1763,7 @@ def original_records(raw, report, *, cohort=None, native_videocc=False):
     artifacts = build.get("artifacts")
     require(type(artifacts) is dict and set(artifacts) == artifact_names
             and same_json(artifacts["init"], init_id)
-            and same_json(artifacts["Image"], IMAGE_PIN), "original-built-artifacts")
+            and same_json(artifacts["Image"], VENUS_V2_IMAGE_PIN if native_venus_v2 else IMAGE_PIN), "original-built-artifacts")
     for value in artifacts.values():
         require(type(value) is dict and set(value) == {"bytes", "sha256"}, "original-artifact-identity-shape")
         pair(value)
@@ -1265,11 +1784,12 @@ def original_records(raw, report, *, cohort=None, native_videocc=False):
     report["record_bindings"] = {
         "configuration": config,
         "bundle": bundle_binding(before, build, launch, run, manifest,
-                                 identity(raw["inputs/icc-bundle/bundle.json"])),
+                                 identity(raw["inputs/icc-bundle/bundle.json"]), native_venus_v2=native_venus_v2),
         "init": {**init_id, "elf_class": 2, "elf_data": 1, "type": 2, "machine": 183,
                  "entry_nonzero": True, "binary_executed": False},
         "capture_declarations": original_capture_binding(
-            build, launch, run, identity(raw["inputs/build.json"]), init_id, cohort=selected),
+            build, launch, run, identity(raw["inputs/build.json"]), init_id, cohort=selected,
+            native_venus_v2=native_venus_v2),
         "fd_declarations": original_fd_binding(launch, run),
         "original_post_exit_serial": serial, "failure_serial_alias_agrees": True,
         "source_declarations_match_fixed_reviewed_sources": True,
@@ -1277,8 +1797,11 @@ def original_records(raw, report, *, cohort=None, native_videocc=False):
         "contract_identity_reconstructed_from_fixed_writer_format": True,
         "original_source_files_reread": False, "launch_argv_reexecuted": False,
     }
-    if native_videocc:
+    if native_qemu:
         report["native_videocc_declarations"] = native_videocc_record_binding(before, build, launch, run, manifest)
+    if native_venus_v2:
+        report["native_venus_declarations"] = native_venus_v2_record_binding(
+            before, build, launch, run, manifest, identity(raw["inputs/build.json"]), init_id, serial)
     return run, serial
 
 
@@ -1390,11 +1913,17 @@ def review_extractor_error_members(archive, raw, run, decoder, census_decoder, r
         raise primary_error
 
 
-def review_members(archive, decoder, report, *, census_decoder=None, native_videocc_census=False):
+def review_members(archive, decoder, report, *, census_decoder=None, native_videocc_census=False,
+                   native_venus_v2=False):
     """Read only the selected fixed cohort; keep every original runtime verdict."""
-    require(type(native_videocc_census) is bool, "native-videocc-census-selector")
+    require(type(native_videocc_census) is bool and type(native_venus_v2) is bool
+            and not (native_videocc_census and native_venus_v2), "native-videocc-census-selector")
     selected = snapshot_cohort()
-    if native_videocc_census:
+    if native_venus_v2:
+        require(census_decoder is not None, "venus-v2-requires-census-decoder")
+        report["census_input_binding"] = native_venus_v2_binding()
+        selected = NATIVE_VENUS_V2_COHORT_PIN
+    elif native_videocc_census:
         require(census_decoder is not None, "native-videocc-census-requires-decoder")
         report["census_input_binding"] = native_videocc_census_binding()
         selected = NATIVE_VIDEOCC_COHORT_PIN
@@ -1418,7 +1947,8 @@ def review_members(archive, decoder, report, *, census_decoder=None, native_vide
         raw[name] = value
     report["selected_members"] = {name: identity(value) for name, value in raw.items()}
     report["stage"] = "original-phase-records"
-    run, serial_id = original_records(raw, report, cohort=selected, native_videocc=native_videocc_census)
+    run, serial_id = original_records(raw, report, cohort=selected, native_videocc=native_videocc_census,
+                                      native_venus_v2=native_venus_v2)
     if selected["transport_mode"] == "extractor-error":
         return review_extractor_error_members(archive, raw, run, decoder, census_decoder, report)
     report["stage"] = "independent-reviewed-transport"
@@ -1443,7 +1973,8 @@ def review_members(archive, decoder, report, *, census_decoder=None, native_vide
     report["serial_decodes_to_exact_retained_snapshot"] = True
     report["producer_transport_result_matches_independent_decode"] = True
     report["stage"] = "snapshot-local-record-observation"
-    report["payload_observation"] = observe_snapshot_payload(decoded, transport["snapshot"])
+    report["payload_observation"] = observe_snapshot_payload(
+        decoded, transport["snapshot"], native_venus_v2=native_venus_v2)
     census_error = None
     if census_decoder is not None:
         report["stage"] = "independent-reviewed-census"
@@ -1470,6 +2001,8 @@ def review_members(archive, decoder, report, *, census_decoder=None, native_vide
     report["unselected_archive_payloads_read"] = False
     if census_error is not None:
         raise census_error
+    if native_venus_v2:
+        report["venus_source_messages"] = observe_venus_source_messages(raw["guest/serial.log"])
 
 
 def error_summary(error):
@@ -1518,8 +2051,10 @@ def main():
                        help="select the fixed seven-member #200 extraction-error cohort and decode its independent census")
     modes.add_argument("--native-videocc-census", action="store_true",
                        help="select the fixed eight-member #202 native VIDEOCC snapshot and census cohort")
+    modes.add_argument("--native-venus-v2-runtime", action="store_true",
+                       help="select fixed #207 N32 Venus declarations, V2 memory snapshot and same-serial census")
     args = parser.parse_args()
-    with_census = args.census or args.native_videocc_census
+    with_census = args.census or args.native_videocc_census or args.native_venus_v2_runtime
     if sys.version_info < (3, 11):
         parser.error("Use Python 3.11 or newer")
     report = {
@@ -1536,12 +2071,17 @@ def main():
         require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
                 and os.environ.get("GITHUB_EVENT_NAME") == "push"
                 and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
-                and os.environ.get("GITHUB_REF") == (NATIVE_VIDEOCC_READER_BRANCH if args.native_videocc_census
+                and os.environ.get("GITHUB_REF") == (NATIVE_VENUS_V2_READER_BRANCH if args.native_venus_v2_runtime
+                                                    else NATIVE_VIDEOCC_READER_BRANCH if args.native_videocc_census
                                                     else CENSUS_READER_BRANCH if args.census else READER_BRANCH)
                 and re.fullmatch(r"[0-9a-f]{40}", os.environ.get("GITHUB_SHA", ""))
                 and re.fullmatch(r"[1-9][0-9]{0,19}", os.environ.get("GITHUB_RUN_ID", "")),
                 "reader-normal-data-workflow")
-        if args.native_videocc_census:
+        if args.native_venus_v2_runtime:
+            report["stage"] = "native-venus-v2-input-contract"
+            report["census_input_binding"] = native_venus_v2_binding()
+            cohort = NATIVE_VENUS_V2_COHORT_PIN
+        elif args.native_videocc_census:
             report["stage"] = "native-videocc-census-input-contract"
             report["census_input_binding"] = native_videocc_census_binding()
             cohort = NATIVE_VIDEOCC_COHORT_PIN
@@ -1566,10 +2106,11 @@ def main():
         report["source"] = api_binding(run, artifact, repository, cohort=cohort)
         report["stage"] = "fixed-reviewed-decoder"
         decoder_raw = retained["decoder_source"][2][0]
-        decoder = load_decoder(decoder_raw, decoder_path)
+        decoder = load_decoder(decoder_raw, decoder_path, native_venus_v2=args.native_venus_v2_runtime)
         report["reviewed_decoder"] = {
             "repository": "cyjin-yl/TB371FC-6.12",
-            "commit": TRANSPORT_ORIGIN_COMMIT, "tree": TRANSPORT_ORIGIN_TREE,
+            "commit": V2_DECODER_CHECKOUT["commit"] if args.native_venus_v2_runtime else TRANSPORT_ORIGIN_COMMIT,
+            "tree": V2_DECODER_CHECKOUT["tree"] if args.native_venus_v2_runtime else TRANSPORT_ORIGIN_TREE,
             "path": DECODER_PATH, **identity(decoder_raw), "identity_checked_before_load": True,
             "source_loaded_from_artifact": False, "consumer_or_kernel_code_executed": False,
         }
@@ -1592,7 +2133,10 @@ def main():
         archive, inventory = open_archive(retained["archive"][2][0], cohort=cohort)
         with archive:
             report["archive"] = {**zip_pin, **inventory}
-            if args.native_videocc_census:
+            if args.native_venus_v2_runtime:
+                review_members(archive, decoder, report, census_decoder=census_decoder,
+                               native_venus_v2=True)
+            elif args.native_videocc_census:
                 review_members(archive, decoder, report, census_decoder=census_decoder,
                                native_videocc_census=True)
             elif args.census:

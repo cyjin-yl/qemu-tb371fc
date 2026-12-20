@@ -2113,10 +2113,709 @@ class NativeVideoccCensusContracts(unittest.TestCase):
         self.assertNotIn("census_observation", reduced)
 
 
+# The fourth mode uses a second source checkout. Historical fixtures above keep
+# their original V1 decoder and every prior test method unchanged.
+V2_DECODER_ID = {"bytes": 10873,
+                 "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"}
+V2_DECODER = V2_DECODER_BYTES = V2_DECODER_FILE = V2_CENSUS_FILE = None
+V2_PHASES = ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json")
+V2_FALSE = ("probe_result_available", "native_probe_qualified", "firmware_loading_qualified",
+            "pas9_qualified", "hfi_initialization_qualified", "physical_or_guest_qualification")
+
+
+def v2_snapshot(payload, *, synced=False, capture_failed=False):
+    if type(synced) is not bool or type(capture_failed) is not bool:
+        raise ValueError("owned V2 flags must be bool")
+    return (b"TB371FC_L3_ICC_MEMORY_SNAPSHOT_V2 " +
+            (f"records={payload.count(bytes([10]))} bytes={len(payload)} "
+             f"capture_failed={int(capture_failed)} synced_at_open={int(synced)}\n").encode("ascii") + payload)
+
+
+def canonical_sha(value):
+    return identity(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                               allow_nan=False).encode("ascii"))["sha256"]
+
+
+def sealed(value):
+    return {**value, "sha256": canonical_sha(value)}
+
+
+def refresh_v2_build_capture(members):
+    refresh_build_capture(members)
+    pin = identity(members["inputs/build.json"])
+    for name in ("guest/launch.json", "guest/run.json"):
+        def update(value):
+            item = value["native_venus_input_capture"]["/owned/runtime/inputs/build.json"]
+            item["identity"] = pin
+            item["stat"]["st_size"] = pin["bytes"]
+        edit_json(members, name, update)
+
+
+def venus_v2_members(payload=None, *, synced=False, capture_failed=False, census_bytes=None):
+    """Own eight leaves and sealed declarations; never execute a consumer graph.
+
+    The generated plans are format fixtures, not a qualified module selection.
+    Only their declared canonical trust anchors and ZIP/member pins are rebound;
+    the actual record binders, both reviewed decoders and every final gate run.
+    """
+    payload = before() + after() if payload is None else payload
+    with patch.object(REVIEWER, "NATIVE_VIDEOCC_COHORT_PIN",
+                      copy.deepcopy(REVIEWER.NATIVE_VENUS_V2_COHORT_PIN)):
+        members = native_videocc_members(payload, census_bytes=census_bytes)
+    manifest = json.loads(members["inputs/icc-bundle/bundle.json"])
+    names = list(REVIEWER.VENUS_V2_MODULES)
+    public = manifest["public_files"]
+    public["Image"] = {**REVIEWER.VENUS_V2_IMAGE_PIN, "mode": "0644"}
+    for name in names[28:]:
+        public["modules/" + name] = {**identity(("unopened: " + name).encode("ascii")), "mode": "0644"}
+    profile = "usb-qce-hash-bwmon-msm-venus-core-v1"
+    paths = [REVIEWER.VENUS_V2_ROOT if name == "venus-core.ko" else "kernel/owned/" + name for name in names]
+    load_names = names[:28] + ["videobuf2-common.ko", "videobuf2-v4l2.ko", "v4l2-mem2mem.ko", "venus-core.ko"]
+    load_paths = [paths[names.index(name)] for name in load_names]
+    module_rows = [{"name": name[:-3].replace("-", "_"), "filename": name,
+                    "identity": {key: public["modules/" + name][key] for key in ("bytes", "sha256")},
+                    "installed_path": path}
+                   for name, path in zip(names, paths)]
+    selection = {
+        "schema": "tb371fc-venus-core-module-selection-v1", "module_profile": profile,
+        "resolved_module_count": 32, "requested_root": REVIEWER.VENUS_V2_ROOT,
+        "resolved_modules": names, "selected_paths": paths, "load_order": load_paths,
+        "modinfo_graph": {path: [] for path in paths},
+        "depmod_graph": {path: [] for path in paths},
+        "root_modinfo_reachable": load_paths[-4:], "root_depmod_reachable": load_paths[-4:],
+        "direct_edges_required_equal": False, "discovery_inputs_retained": True,
+    }
+    manifest.update(module_profile=profile, modules=module_rows,
+                    source_only_inventory_sha256=REVIEWER.VENUS_V2_SOURCE_INVENTORY,
+                    producer={"commit": REVIEWER.VENUS_V2_PRODUCER_COMMIT,
+                              "tree": REVIEWER.VENUS_V2_PRODUCER_TREE, "tracked_status": "",
+                              "files": copy.deepcopy(REVIEWER.VENUS_V2_PRODUCER_SOURCE_PINS)})
+    for name in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs", "venus_core_inputs"):
+        manifest[name] = {"module_profile": profile, "requested_module_count": 32,
+                          "requested_modules": names}
+    manifest["venus_core_inputs"]["selection"] = selection
+    members["inputs/icc-bundle/bundle.json"] = json_bytes(manifest)
+    manifest_id = identity(members["inputs/icc-bundle/bundle.json"])
+    selection_sha = canonical_sha(selection)
+    declared = sealed({
+        "schema": "tb371fc-venus-core-declared-module-plan-v1", "module_profile": profile,
+        "manifest_sha256": manifest_id["sha256"], "requested_root": REVIEWER.VENUS_V2_ROOT,
+        "base_modules": names[:28], "selected_module_count": 32,
+        "modules": [{key: row[key] for key in ("name", "filename", "identity")} for row in module_rows],
+        "load_order": load_names, "consumer_modinfo_or_depmod_executed": False,
+        "modules_loaded": False, "native_probe_qualified": False, "physical_or_guest_qualification": False,
+    })
+    previous = [{**row, "slot": index, "depends": [], "dependency_mask": 0}
+                for index, row in enumerate(module_rows[:19])]
+    roots = [{**previous[-1], "previous_index": 18},
+             *[{**row, "previous_index": -1, "slot": 19 + index,
+                "depends": [], "dependency_mask": 0} for index, row in enumerate([module_rows[names.index(name)] for name in load_names[-4:]])]]
+    segments = {"usb": previous[:8], "qbw": previous[8:10], "mdss": previous[10:]}
+    root = sealed({
+        "schema": "tb371fc-native-venus-root-plan-v1", "module_profile": profile,
+        "manifest_sha256": manifest_id["sha256"], "selected_module_count": 32,
+        "selection_sha256": selection_sha, "requested_root": REVIEWER.VENUS_V2_ROOT,
+        "base_segments": segments, "previous_modules": previous, "root_modules": roots,
+        "root_module_count": 5, "new_module_count": 4, "required_mask": 7995392,
+        "runtime_wired": False, "modules_loaded": False, **{key: False for key in V2_FALSE},
+    })
+    common = {"module_profile": profile, "manifest_sha256": manifest_id["sha256"],
+              "selected_module_count": 32, "selection_sha256": selection_sha,
+              "native_venus_plan_sha256": root["sha256"]}
+    msm = sealed({"schema": "tb371fc-native-venus-msm-root-view-v1", **common,
+                  "requested_root": "kernel/drivers/gpu/drm/msm/msm.ko", "modules": []})
+    views, previous_views = {}, {}
+    for segment in ("usb", "qbw", "mdss"):
+        view = {"schema": "tb371fc-native-venus-base-segment-v1", **common,
+                "segment": segment, "preceding_plan_sha256": dict(previous_views),
+                "modules": copy.deepcopy(segments[segment])}
+        if segment == "mdss":
+            view["msm_root_plan_sha256"] = msm["sha256"]
+        views[segment] = sealed(view)
+        previous_views[segment] = views[segment]["sha256"]
+    headers = {name: identity(("unopened owned header: " + name).encode("ascii")) for name in (
+        "usb-module-plan.h", "native-qce-bwmon-plan.h", "native-mdss-plan.h", "native-venus-plan.h")}
+    probe = identity(b"owned unopened ELF-shaped probe declaration".ljust(64, b"\0"))
+    binding = {
+        "schema": "tb371fc-native-venus-compile-headers-v1", **common,
+        "probe_identity": probe, "base_plans": views, "msm_root_plan": msm,
+        "header_identities": headers, "consumer_payload_bytes_read": False,
+        "probe_bytes_read": False, "compiler_executed": False, "modules_loaded": False,
+        "runtime_wired": False, **{key: False for key in V2_FALSE if key != "probe_result_available"},
+    }
+    configuration = {
+        "schema": "tb371fc-native-venus-runtime-v1", "module_profile": profile,
+        "compile_definition": "CONSUMER_NATIVE_VENUS=1", "qce_smmu_sid": 0x592,
+        "module_count_source": "the complete retained Venus manifest selection",
+        "observation_source": "the original normal post-exit serial snapshot only",
+        "outer_qemu_timeout_seconds": 600, "additional_launch_fds": 0,
+        "external_firmware_input_added": False, **{key: False for key in V2_FALSE},
+    }
+    for name in V2_PHASES:
+        value = json.loads(members[name])
+        bundle = value["icc_kernel_bundle"]
+        bundle.pop("msm_module_plan")
+        bundle.update(manifest=manifest_id, module_profile=profile, new_signed_module_count=32,
+                      producer_commit=REVIEWER.VENUS_V2_PRODUCER_COMMIT,
+                      producer_tree=REVIEWER.VENUS_V2_PRODUCER_TREE,
+                      venus_core_declared_module_plan=copy.deepcopy(declared))
+        bundle["l3_icc_memory_snapshot_inputs"].update(
+            module_profile=profile,
+            producer_source_declarations=copy.deepcopy(REVIEWER.VENUS_V2_PRODUCER_SOURCE_PINS),
+            producer_source_only_inventory_sha256=REVIEWER.VENUS_V2_SOURCE_INVENTORY)
+        value[REVIEWER.FIELDS[0]]["source_identities"]["l3_icc_memory_transport.py"] = dict(V2_DECODER_ID)
+        value.update(native_venus_configuration=copy.deepcopy(configuration),
+                     native_venus_plan=copy.deepcopy(root))
+        if name == "prepare.json":
+            value["sources"]["linux"]["files"][DECODER_RELATIVE] = dict(V2_DECODER_ID)
+            value["bundle_leaves"] = {"bundle.json": manifest_id, **{
+                key: {field: row[field] for field in ("bytes", "sha256")} for key, row in public.items()}}
+        else:
+            value["artifacts"]["Image"] = dict(REVIEWER.VENUS_V2_IMAGE_PIN)
+            value.update(native_venus_compile_headers=copy.deepcopy(binding),
+                         native_venus_sources={"mm8013_ktz_consumer_init.c": dict(REVIEWER.V2_C_PIN)},
+                         native_venus_header=headers["native-venus-plan.h"],
+                         native_venus_init=identity(members["inputs/init"]),
+                         native_qce_bwmon_header=headers["native-qce-bwmon-plan.h"],
+                         native_mdss_header=headers["native-mdss-plan.h"],
+                         native_qce_bwmon_probe=probe)
+            for segment, plan_key, config_key, suffix, count_key in (
+                    ("usb", "usb_module_plan", "usb_reference_configuration", "usb-reference", "module_cohort_count"),
+                    ("qbw", "native_qce_bwmon_plan", "native_qce_bwmon_configuration", "qce-bwmon", "module_count"),
+                    ("mdss", "native_mdss_plan", "native_mdss_configuration", "mdss", "module_count")):
+                value[plan_key] = copy.deepcopy(views[segment])
+                value[config_key] = {"schema": "tb371fc-native-venus-" + suffix + "-v1",
+                                     "module_profile": profile, count_key: 32,
+                                     "native_venus_plan_sha256": root["sha256"],
+                                     "base_view_sha256": views[segment]["sha256"]}
+            if name == "inputs/build.json":
+                value["usb_module_header"] = headers["usb-module-plan.h"]
+                value["commands"][0]["argv"].insert(2, "-DCONSUMER_NATIVE_VENUS=1")
+            else:
+                value[REVIEWER.FIELDS[2]]["/owned/fixed-linux/" + DECODER_RELATIVE]["identity"] = dict(V2_DECODER_ID)
+                value[REVIEWER.FIELDS[2]]["/owned/fixed-linux/" + DECODER_RELATIVE]["stat"]["st_size"] = V2_DECODER_ID["bytes"]
+            if name == "guest/run.json":
+                value["launch_artifacts"]["Image"] = dict(REVIEWER.VENUS_V2_IMAGE_PIN)
+        members[name] = json_bytes(value)
+    capture = {}
+    for index, (path, pin) in enumerate((
+            ("/owned/fixed-linux/" + REVIEWER.LINUX_PREFIX + "mm8013_ktz_consumer_init.c", REVIEWER.V2_C_PIN),
+            ("/owned/runtime/inputs/native-venus-plan.h", headers["native-venus-plan.h"]),
+            ("/owned/runtime/inputs/init", identity(members["inputs/init"])),
+            ("/owned/runtime/inputs/build.json", identity(members["inputs/build.json"]))), 51):
+        capture[path] = {"identity": dict(pin), "stat": {
+            "st_dev": 1, "st_ino": index, "st_mode": stat.S_IFREG | 0o644, "st_size": pin["bytes"],
+            "st_mtime_ns": 1, "st_ctime_ns": 1}}
+    for name in ("guest/launch.json", "guest/run.json"):
+        edit_json(members, name, lambda value: value.update(native_venus_input_capture=copy.deepcopy(capture)))
+    snap = v2_snapshot(payload, synced=synced, capture_failed=capture_failed)
+    census_bytes = census_fixture() if census_bytes is None else census_bytes
+    serial = b"Owned V2 serial; no guest executed.\n" + envelope(snap) + census_bytes
+    transport, recovered = V2_DECODER.decode_transport(serial)
+    if recovered != snap:
+        raise ValueError("owned V2 snapshot byte mismatch")
+    serial_id = {**identity(serial), "line_count": serial.count(b"\n"),
+                 "ends_with_newline": True, "max_bytes": 64 * 1024 * 1024}
+    members["guest/serial.log"], members["guest/l3-icc-memory-snapshot.bin"] = serial, snap
+    def update_run(value):
+        value["observation_snapshot_identities"]["serial"] = serial_id
+        value["failure_observation_artifacts"]["serial"] = {"qualified": False, **serial_id}
+        value["serial"] = {"qualified": False, **serial_id}
+        value[REVIEWER.FIELDS[3]].update(serial_identity=serial_id, transport=transport,
+                                       snapshot={"name": REVIEWER.SNAPSHOT_NAME, **identity(snap)})
+        observed = {"schema": "tb371fc-native-venus-observation-v1", "manifest_sha256": manifest_id["sha256"],
+                    "plan_sha256": root["sha256"], "serial": identity(serial), "probe_errno": None,
+                    "driver_probe_succeeded_inferred": False, "video_session_qualified": False,
+                    "runtime_wired": False, "sysfs_observations_atomic": False,
+                    "managed_flags_observed": False, "seq0_associated": False,
+                    **{key: False for key in V2_FALSE}, "protocol_complete": True,
+                    "required_module_receipts_zero": True, "all_module_records_returned": True,
+                    "records": 41, "protocol_bytes": 4268, "ready_mask": 8388607,
+                    "pending_module": None, "previous_modules": [], "root_modules": [],
+                    "identity_observations": {"before": {"expected_driver_observed": False},
+                                              "after": {"expected_driver_observed": False}}}
+        value["native_venus_observation"] = {
+            "schema": "tb371fc-native-venus-runtime-observation-v1",
+            "diagnostic_available": True, "verification_completed": True,
+            "retained_inputs_verified": True, "retained_serial_verified": True,
+            "passed": False, "qualified": False, "runtime_qualified": False,
+            "probe_errno": None, "live_seq0_associated": False,
+            **{key: False for key in V2_FALSE}, "serial_identity": serial_id, "observation": observed}
+    edit_json(members, "guest/run.json", update_run)
+    refresh_v2_build_capture(members)
+    anchors = {"declared_plan_sha256": declared["sha256"],
+               "root_plan_sha256": root["sha256"], "selection_sha256": selection_sha,
+               "base_view_sha256": previous_views, "header_identities": headers, "probe_identity": probe}
+    return members, anchors
+
+
+def owned_venus_v2_pins(members, raw, anchors):
+    stack = ExitStack()
+    pin = copy.deepcopy(REVIEWER.NATIVE_VENUS_V2_COHORT_PIN)
+    pin.update(zip=identity(raw), members={name: identity(value) for name, value in members.items()})
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        pin["archive_regular_files"] = sum(not item.is_dir() for item in archive.infolist())
+    stack.enter_context(patch.object(REVIEWER, "NATIVE_VENUS_V2_COHORT_PIN", pin))
+    stack.enter_context(patch.object(REVIEWER, "VENUS_V2_DECLARED_INPUTS", copy.deepcopy(anchors)))
+    return stack
+
+
+class NativeVenusV2Contracts(unittest.TestCase):
+    def setUp(self):
+        EightMemberContracts.setUp(self)
+
+    def main_v2(self, members, anchors, *, after_review=None, changed_second_read=None,
+                metadata_edit=None, decoder_bytes=None, fail_binding=False, report_padding=False):
+        directory = Path(tempfile.mkdtemp(dir=self.root))
+        linux = directory / "fixed-v2"
+        decoder, census = linux / DECODER_RELATIVE, linux / CENSUS_RELATIVE
+        decoder.parent.mkdir(parents=True)
+        decoder.write_bytes(V2_DECODER_BYTES if decoder_bytes is None else decoder_bytes)
+        census.write_bytes(CENSUS_BYTES)
+        reader = directory / "reader.py"
+        reader.write_bytes(Path(REVIEWER.__file__).read_bytes())
+        raw = owned_archive(members)
+        archive_path = directory / "owned.zip"; archive_path.write_bytes(raw)
+        run, artifact, repository = api_fixture(identity(raw))
+        pin = REVIEWER.NATIVE_VENUS_V2_COHORT_PIN
+        run.update(id=pin["run"], head_sha=pin["head"], head_branch=pin["branch"],
+                   head_commit={"id": pin["head"], "tree_id": pin["tree"]})
+        artifact.update(id=pin["artifact_id"], name=pin["artifact_name"])
+        artifact["workflow_run"].update(id=pin["run"], head_sha=pin["head"], head_branch=pin["branch"])
+        if metadata_edit is not None:
+            metadata_edit(run, artifact, repository)
+        paths = {"archive": archive_path, "decoder_source": decoder,
+                 "census_decoder_source": census, "reader_source": reader}
+        for role, value in (("run_api", run), ("artifact_api", artifact), ("repository_api", repository)):
+            path = directory / (role + ".json"); path.write_bytes(json_bytes(value)); paths[role] = path
+        output = directory / "out"
+        argv = ["l3_memory_artifact_review.py", "--native-venus-v2-runtime",
+                "--archive", str(archive_path), "--artifact-metadata", str(paths["artifact_api"]),
+                "--run-metadata", str(paths["run_api"]), "--repository-metadata", str(paths["repository_api"]),
+                "--linux-repo", str(linux), "--output", str(output)]
+        environment = {"GITHUB_REPOSITORY": REVIEWER.REPOSITORY, "GITHUB_EVENT_NAME": "push",
+                       "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REF": REVIEWER.NATIVE_VENUS_V2_READER_BRANCH,
+                       "GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "987654321"}
+        original_review, original_member = REVIEWER.review_members, REVIEWER.member
+        reads, counts = [], {}
+        def observed_member(archive, name, cap):
+            self.assertIn(name, members, "selected reader opened an extra member")
+            value = original_member(archive, name, cap)
+            reads.append(name); counts[name] = counts.get(name, 0) + 1
+            if name == changed_second_read and counts[name] == 2:
+                return bytes([value[0] ^ 1]) + value[1:]
+            return value
+        def observed_review(*args, **kwargs):
+            try:
+                result = original_review(*args, **kwargs)
+                if report_padding:
+                    args[2]["owned_over_budget"] = "x" * (128 * 1024)
+                return result
+            finally:
+                if after_review is not None:
+                    after_review(paths)
+        stream = io.StringIO()
+        with owned_venus_v2_pins(members, raw, anchors), patch.object(REVIEWER, "__file__", str(reader)), \
+                patch.dict(os.environ, environment, clear=True), patch("sys.argv", argv), \
+                patch.object(REVIEWER, "member", side_effect=observed_member), \
+                patch.object(REVIEWER, "review_members", side_effect=observed_review), \
+                ExitStack() as state, redirect_stdout(stream):
+            if fail_binding:
+                state.enter_context(patch.object(REVIEWER, "NATIVE_VENUS_V2_COHORT_PIN", None))
+                state.enter_context(patch.object(REVIEWER, "file_snapshot",
+                                                side_effect=AssertionError("unpinned input opened")))
+            rc = REVIEWER.main()
+        emitted = (output / "review.json").read_bytes()
+        self.assertEqual(stream.getvalue().encode("ascii"), emitted)
+        self.assertLessEqual(len(emitted), 128 * 1024)
+        report = json.loads(emitted)
+        EightMemberContracts.assert_main_scope(self, report)
+        return rc, report, emitted, paths, reads
+
+    def rejected(self, members, anchors, label):
+        rc, report, _, _, _ = self.main_v2(members, anchors)
+        self.assertEqual(rc, 1)
+        self.assertFalse(report["diagnostic_completed"])
+        self.assertEqual(report["error"]["label"], label)
+        return report
+
+    def test_v2_header_truth_values_empty_failed_prefix_and_legacy_separation(self):
+        for synced in (False, True):
+            for payload, failed in ((b"", False), (before(), True), (before() + after(), False)):
+                with self.subTest(synced=synced, failed=failed, empty=not payload):
+                    raw = v2_snapshot(payload, synced=synced, capture_failed=failed)
+                    transport, recovered = V2_DECODER.decode_transport(envelope(raw))
+                    self.assertEqual(recovered, raw)
+                    value = REVIEWER.observe_snapshot_payload(raw, transport["snapshot"], native_venus_v2=True)
+                    self.assertIs(value["global_synced_at_open"], synced)
+                    self.assertIs(value["capture_failed"], failed)
+                    self.assertFalse(value["global_sync_at_seq0_inferred"])
+                    PayloadAndInputContracts.assert_unqualified(self, value)
+                    bad = copy.deepcopy(transport["snapshot"]); bad["global_synced_at_open"] = int(synced)
+                    with self.assertRaisesRegex(ValueError, "^payload-global-synced-at-open-type$"):
+                        REVIEWER.observe_snapshot_payload(raw, bad, native_venus_v2=True)
+                    with self.assertRaisesRegex(ValueError, "^payload-decoder-contract$"):
+                        REVIEWER.observe_snapshot_payload(raw, transport["snapshot"])
+        old = snapshot(before() + after())
+        legacy, _ = DECODER.decode_transport(envelope(old))
+        compatible, _ = V2_DECODER.decode_transport(envelope(old))
+        self.assertEqual(legacy, compatible)
+        self.assertNotIn("global_synced_at_open", compatible["snapshot"])
+        with self.assertRaisesRegex(ValueError, "^payload-global-synced-at-open-type$"):
+            REVIEWER.observe_snapshot_payload(old, compatible["snapshot"], native_venus_v2=True)
+
+    def test_v2_maximum_real_main_and_both_decoders_keep_original_failure_and_limits(self):
+        payload = b"".join(before(call) + after(call) for call in range(1, 129)) + budget()
+        members, anchors = venus_v2_members(payload, census_bytes=census_fixture(128))
+        original = json.loads(members["guest/run.json"])["error"]
+        manifest = json.loads(members["inputs/icc-bundle/bundle.json"])
+        self.assertEqual(manifest["venus_core_inputs"]["selection"]["resolved_modules"][-2:],
+                         ["venus-core.ko", "v4l2-mem2mem.ko"])
+        self.assertEqual(json.loads(members["prepare.json"])["icc_kernel_bundle"]
+                         ["venus_core_declared_module_plan"]["load_order"][-2:],
+                         ["v4l2-mem2mem.ko", "venus-core.ko"])
+        rc, report, emitted, _, reads = self.main_v2(members, anchors)
+        self.assertEqual(rc, 0)
+        self.assertTrue(report["diagnostic_completed"])
+        self.assertEqual(report["original_runtime_fields"]["error"]["value"], original)
+        self.assertEqual(report["source"]["head"], "a97c698472575a89b624540dfe6bfb2d1f98242e")
+        self.assertEqual(report["reviewed_decoder"]["commit"], "43b449e43433ccdbd7dc69241b78a33ebf0d388c")
+        self.assertEqual(report["reviewed_decoder"]["sha256"], V2_DECODER_ID["sha256"])
+        self.assertEqual((report["payload_observation"]["paired_count"],
+                          len(report["payload_observation"]["pair_samples"]),
+                          report["payload_observation"]["omitted_pair_count"]), (128, 16, 112))
+        self.assertEqual(report["transport"]["snapshot"]["committed_records"], 257)
+        self.assertIs(report["payload_observation"]["global_synced_at_open"], False)
+        self.assertEqual(report["census_observation"]["records"], 165)
+        self.assertEqual(len(report["census_observation"]["nodes"]), 14)
+        self.assertEqual(report["census_observation"]["sample_verification"]["omitted_nonactive_count"], 112)
+        self.assertFalse(report["census_observation"]["scope"]["icc_global_synced_observed"])
+        declared = report["native_venus_declarations"]
+        self.assertEqual(declared["selected_module_count"], 32)
+        self.assertEqual(declared["original_parser_declaration"]["record_count"], 41)
+        self.assertTrue(declared["original_parser_declaration"]["required_module_receipts_zero"])
+        for key in ("native_venus_serial_reparsed", "native_module_loads_reexecuted",
+                    "headers_probe_or_newc_bytes_read", "native_venus_root_plan_regenerated"):
+            self.assertFalse(declared[key])
+        self.assertTrue(report["serial_decodes_to_exact_retained_snapshot"])
+        self.assertEqual(len(reads), 16)
+        self.assertTrue(all(reads.count(name) == 2 for name in members))
+        self.assertFalse(report["unselected_archive_payloads_read"])
+        self.assertEqual(len(report["retained_inputs"]), 7)
+        self.assertLessEqual(len(emitted), 128 * 1024)
+
+    def test_v2_selectors_metadata_and_source_bytes_never_fall_back(self):
+        members, anchors = venus_v2_members()
+        rc, report, _, _, reads = self.main_v2(members, anchors, fail_binding=True)
+        self.assertEqual(rc, 1); self.assertEqual(reads, [])
+        self.assertEqual(report["error"]["label"], "venus-v2-cohort-not-pinned")
+        rc, report, _, _, reads = self.main_v2(members, anchors, decoder_bytes=DECODER_BYTES)
+        self.assertEqual(rc, 1); self.assertEqual(reads, [])
+        self.assertEqual(report["error"]["label"], "fixed-decoder-source")
+        for edit in (lambda run, artifact, repo: run.update(run_attempt=True),
+                     lambda run, artifact, repo: repo.update(private=True),
+                     lambda run, artifact, repo: artifact.update(digest="sha256:" + "0" * 64)):
+            with self.subTest(edit=edit):
+                rc, report, _, _, reads = self.main_v2(members, anchors, metadata_edit=edit)
+                self.assertEqual(rc, 1); self.assertEqual(reads, [])
+        with self.assertRaisesRegex(ValueError, "^venus-v2-decoder-selector$"):
+            REVIEWER.load_decoder(V2_DECODER_BYTES, V2_DECODER_FILE, native_venus_v2=1)
+        with self.assertRaisesRegex(ValueError, "^native-videocc-census-selector$"):
+            REVIEWER.review_members(None, V2_DECODER, {}, census_decoder=CENSUS_DECODER,
+                                    native_videocc_census=True, native_venus_v2=True)
+
+    def test_v2_phase_plan_capture_and_probe_declarations_reject_conflicts(self):
+        members, anchors = venus_v2_members()
+        cases = [
+            ("prepare.json", lambda v: v.update(native_venus_header=anchors["header_identities"]["native-venus-plan.h"]),
+             "venus-v2-phase-field-inventory"),
+            ("inputs/build.json", lambda v: v.update(native_venus_input_capture={}), "venus-v2-phase-field-inventory"),
+            ("inputs/build.json", lambda v: v["native_venus_compile_headers"]["probe_identity"].update(bytes=65),
+             "venus-v2-compiled-binding-phases"),
+            ("inputs/build.json", lambda v: v["native_venus_plan"].update(selected_module_count=True),
+             "venus-v2-four-phase-root-plan"),
+            ("inputs/build.json", lambda v: v["commands"][0]["argv"].remove("-DCONSUMER_NATIVE_VENUS=1"),
+             "venus-v2-compile-macro"),
+            ("inputs/build.json", lambda v: v.pop("usb_module_header"), "venus-v2-usb-header-phase"),
+            ("guest/run.json", lambda v: v["native_venus_observation"].update(probe_errno=0),
+             "venus-v2-retained-observation-declaration"),
+            ("guest/run.json", lambda v: v["native_venus_observation"]["observation"].update(seq0_associated=True),
+             "venus-v2-original-parser-scope"),
+        ]
+        for name, change, label in cases:
+            with self.subTest(label=label):
+                changed = copy.deepcopy(members); edit_json(changed, name, change)
+                refresh_v2_build_capture(changed)
+                self.rejected(changed, anchors, label)
+        for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs", "venus_core_inputs"):
+            with self.subTest(receipt=key):
+                changed = copy.deepcopy(members)
+                edit_json(changed, "inputs/icc-bundle/bundle.json",
+                          lambda v: v[key].update(requested_module_count=True))
+                refresh_manifest_links(changed); refresh_v2_build_capture(changed)
+                self.rejected(changed, anchors, "venus-v2-subreceipt-count")
+        changed = copy.deepcopy(members)
+        change_bundle(changed, lambda v: v.update(new_signed_module_count=True))
+        refresh_v2_build_capture(changed)
+        self.rejected(changed, anchors, "consumer-bundle-declaration")
+        changed = copy.deepcopy(members)
+        for name in V2_PHASES:
+            edit_json(changed, name, lambda v: v["native_venus_plan"].update(required_mask=0))
+        refresh_v2_build_capture(changed)
+        self.rejected(changed, anchors, "venus-v2-root-plan-digest")
+        changed = copy.deepcopy(members)
+        for name in ("guest/launch.json", "guest/run.json"):
+            edit_json(changed, name, lambda v: v["native_venus_input_capture"]
+                      ["/owned/runtime/inputs/native-venus-plan.h"]["stat"].update(st_ino=True))
+        self.rejected(changed, anchors, "venus-v2-capture-declaration")
+
+    def test_v2_unsampled_middle_payload_and_normal_serial_aliases_are_still_verified(self):
+        payload = b"".join(before(call) + after(call) for call in range(1, 129)) + budget()
+        payload = payload.replace(b"phase=after call=80 ", b"phase=after call=79 ", 1)
+        members, anchors = venus_v2_members(payload)
+        report = self.rejected(members, anchors, "payload-after-pair")
+        self.assertEqual(report["error"]["details"]["snapshot_physical_lf"], 161)
+        self.assertTrue(report["reader_current_inputs_unchanged"])
+        members, anchors = venus_v2_members()
+        changed = copy.deepcopy(members)
+        edit_json(changed, "guest/run.json", lambda v: v["observation_snapshot_identities"].pop("serial"))
+        self.rejected(changed, anchors, "original-post-exit-serial-required")
+        changed = copy.deepcopy(members)
+        changed["guest/l3-icc-memory-snapshot.bin"] = v2_snapshot(before() + after(), synced=True)
+        self.rejected(changed, anchors, "serial-snapshot-byte-equivalence")
+        changed = copy.deepcopy(members)
+        edit_json(changed, "guest/run.json", lambda v: v[REVIEWER.FIELDS[3]]["transport"]["snapshot"]
+                  .update(global_synced_at_open=True))
+        self.rejected(changed, anchors, "original-extraction-result")
+
+    def test_v2_reader_retains_all_inputs_and_rechecks_each_of_eight_member_bytes(self):
+        members, anchors = venus_v2_members()
+        for name in members:
+            with self.subTest(member=name):
+                rc, report, _, _, _ = self.main_v2(members, anchors, changed_second_read=name)
+                self.assertEqual(rc, 1)
+                self.assertEqual(report["error"]["label"], "selected-member-changed")
+                self.assertTrue(report["reader_current_inputs_unchanged"])
+        for role in ("archive", "decoder_source", "census_decoder_source", "reader_source",
+                     "run_api", "artifact_api", "repository_api"):
+            for inode_only in (False, True):
+                with self.subTest(role=role, inode_only=inode_only):
+                    def change(paths):
+                        path = paths[role]
+                        if inode_only:
+                            replacement = path.with_name(path.name + ".replacement")
+                            replacement.write_bytes(path.read_bytes()); replacement.replace(path)
+                        else:
+                            path.write_bytes(path.read_bytes() + b"\n")
+                    rc, report, _, _, _ = self.main_v2(members, anchors, after_review=change)
+                    self.assertEqual(rc, 1)
+                    self.assertEqual(report["error"]["label"], "retained-input-changed")
+                    self.assertIn(role, report["retention_error_roles"])
+                    self.assertFalse(report["reader_current_inputs_unchanged"])
+
+    def test_v2_negative_receipt_claims_and_report_failure_never_grant_runtime(self):
+        members, anchors = venus_v2_members(synced=True, capture_failed=True)
+        edit_json(members, "guest/run.json", lambda v: v["native_venus_observation"]["observation"]
+                  .update(required_module_receipts_zero=False, all_module_records_returned=True))
+        rc, report, _, _, _ = self.main_v2(members, anchors)
+        self.assertEqual(rc, 0)
+        self.assertIs(report["payload_observation"]["global_synced_at_open"], True)
+        self.assertTrue(report["payload_observation"]["capture_failed"])
+        self.assertFalse(report["native_venus_declarations"]["original_parser_declaration"]
+                         ["required_module_receipts_zero"])
+        original_error = report["original_runtime_fields"]
+        changed = copy.deepcopy(members)
+        edit_json(changed, "guest/run.json", lambda v: v["observation_snapshot_identities"].pop("serial"))
+        def change_file(paths):
+            paths["reader_source"].write_bytes(paths["reader_source"].read_bytes() + b"\n")
+        rc, failed, _, _, _ = self.main_v2(changed, anchors, after_review=change_file)
+        self.assertEqual(rc, 1)
+        self.assertEqual(failed["error"]["label"], "original-post-exit-serial-required")
+        self.assertIn("reader_source", failed["retention_error_roles"])
+        self.assertEqual(failed["original_runtime_fields"], original_error)
+        rc, reduced, encoded, _, reads = self.main_v2(members, anchors, report_padding=True)
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(reads), 16)
+        self.assertLessEqual(len(encoded), 128 * 1024)
+        self.assertEqual(reduced["original_runtime_fields"], original_error)
+        self.assertFalse(reduced["diagnostic_completed"])
+        self.assertEqual(reduced["error"]["label"], "finite-report-budget")
+
+
+
+    def test_venus_source_messages_fixed_formats_target_and_no_disclosure(self):
+        bodies = [
+            ("probe-error", b"probe with driver qcom-venus failed with error 0"),
+            ("probe-defer", b"Driver qcom-venus requests probe deferral"),
+            ("probe-reject", b"probe with driver qcom-venus rejects match -19"),
+            ("nonlegacy-binding", b"non legacy binding"),
+            ("opp-table-error", b"invalid OPP table in device tree"),
+            ("firmware-load-error", b"fail to load video firmware"),
+            ("firmware-direct-error", b"Direct firmware load for /do-not-emit/a.mbn failed with error -2"),
+            ("firmware-memory-region-missing", b"no memory-region specified"),
+            ("firmware-memory-region-lookup-error", b"failed to lookup reserved memory-region"),
+            ("mdt-metadata-error", b"error -22 reading firmware /do-not-emit/a.mbn metadata"),
+            ("mdt-init-error", b"error -5 initializing firmware /do-not-emit/a.mbn"),
+            ("mdt-setup-error", b"error -22 setting up firmware /do-not-emit/a.mbn"),
+            ("mdt-segment-load-error", b"error -2 loading /do-not-emit/a.b01"),
+            ("mdt-segment-range-error", b"segment outside memory range"),
+            ("hfi-uc-region-error", b"invalid setting for UC_REGION"),
+            ("hfi-core-reset-error", b"failed to reset venus core"),
+            ("hfi-command-queue-error", b"write to iface cmd queue failed (-2147483648)"),
+        ]
+        rows = [b"<3>[    1.234567] qcom-venus aa00000.video-codec: " + body
+                + (b"\r\n" if index == 0 else b"\n") for index, (_, body) in enumerate(bodies)]
+        raw = b"".join(rows) + (
+            b"qcom-venus other-secret-device: non legacy binding\n"
+            b"other-secret-driver aa00000.video-codec: non legacy binding\n"
+            b"non legacy binding\n")
+        report = REVIEWER.observe_venus_source_messages(raw)
+        self.assertEqual(report["serial_identity"], identity(raw))
+        self.assertTrue(report["scan_reached_end"])
+        self.assertTrue(report["format_coverage_complete"])
+        self.assertEqual(report["physical_lf_lines_scanned"], 20)
+        self.assertEqual(report["target_message_count"], 17)
+        self.assertEqual(report["known_message_other_device_count"], 2)
+        self.assertEqual(report["known_message_without_device_prefix_count"], 1)
+        self.assertEqual(set(report["categories"]), {name for name, _ in bodies})
+        for line, (name, _) in enumerate(bodies, 1):
+            self.assertEqual(report["categories"][name],
+                             {"count": 1, "first_physical_lf": line, "last_physical_lf": line})
+        self.assertEqual([row["physical_lf"] for row in report["samples"]],
+                         list(range(1, 9)) + list(range(10, 18)))
+        self.assertEqual(report["omitted_target_message_count"], 1)
+        self.assertEqual(report["samples"][0]["message_errno"], 0)
+        self.assertEqual(report["samples"][-1]["message_errno"], -(2**31))
+        self.assertEqual(report["samples"][0]["line_identity"], identity(rows[0]))
+        self.assertNotEqual(report["samples"][0]["line_identity"], identity(rows[0][:-2] + b"\n"))
+        self.assertTrue(all(row["target_driver_matched"] and row["target_device_token_matched"]
+                            for row in report["samples"]))
+        encoded = json.dumps(report, sort_keys=True)
+        for forbidden in ("/do-not-emit", "other-secret-device", "other-secret-driver",
+                          "failed with error", "non legacy binding"):
+            self.assertNotIn(forbidden, encoded)
+        self.assertFalse(report["scope"]["message_errno_is_probe_errno"])
+        self.assertFalse(report["scope"]["probe_callback_entry_proven"])
+        self.assertFalse(report["scope"]["probe_success_proven"])
+        self.assertFalse(report["scope"]["failure_cause_inferred"])
+        self.assertFalse(report["scope"]["seq0_associated"])
+        self.assertEqual(report["source_format_references"]["commit"],
+                         "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e")
+
+    def test_venus_source_messages_repetition_order_and_incomplete_bounds(self):
+        wire = b"qcom-venus aa00000.video-codec: non legacy binding\n"
+        for raw in (b"", b"unrelated console line\n"):
+            report = REVIEWER.observe_venus_source_messages(raw)
+            self.assertEqual(report["observation_status"], "not-observed")
+            self.assertEqual(report["target_message_count"], 0)
+            self.assertEqual(report["samples"], [])
+            self.assertEqual(report["categories"], {})
+            self.assertTrue(report["scan_reached_end"])
+            self.assertTrue(report["format_coverage_complete"])
+            self.assertFalse(report["scope"]["probe_callback_entry_proven"])
+        rows = [wire] * 24
+        rows[8] = b"qcom-venus another-device: non legacy binding\n"
+        rows[9] = b"unrelated line\n"
+        report = REVIEWER.observe_venus_source_messages(b"".join(rows))
+        self.assertEqual(report["target_message_count"], 22)
+        self.assertEqual(report["emitted_sample_count"], 16)
+        self.assertEqual(report["omitted_target_message_count"], 6)
+        self.assertEqual([row["physical_lf"] for row in report["samples"]],
+                         list(range(1, 9)) + list(range(17, 25)))
+        self.assertEqual(report["categories"]["nonlegacy-binding"],
+                         {"count": 22, "first_physical_lf": 1, "last_physical_lf": 24})
+        self.assertTrue(all(row["line_identity"] == identity(wire) for row in report["samples"]))
+        base = b"[1.000] " + wire
+        exact = b"[" + b" " * (512 - len(base)) + base[1:]
+        self.assertEqual(len(exact), 512)
+        report = REVIEWER.observe_venus_source_messages(exact + b" " + exact)
+        self.assertEqual(report["target_message_count"], 1)
+        self.assertEqual(report["overlong_line_count"], 1)
+        self.assertFalse(report["format_coverage_complete"])
+        fragment = b"qcom-venus aa00000.video-codec: fail to load video firmware\r"
+        malformed = (wire + b"\xe2\x80\xa8not-an-LF\n" + b"interior\rcarriage\n"
+                     + b"qcom-venus aa00000.video-codec: probe with driver qcom-venus failed with error 1\n"
+                     + b"qcom-venus aa00000.video-codec: probe with driver qcom-venus failed with error -2147483649\n"
+                     + b"qcom-venus aa00000.video-codec: probe with driver qcom-venus failed with error -0\n"
+                     + fragment)
+        report = REVIEWER.observe_venus_source_messages(malformed)
+        self.assertEqual(report["physical_lf_lines_scanned"], 6)
+        self.assertEqual(report["target_message_count"], 1)
+        self.assertEqual(report["control_or_nonascii_line_count"], 2)
+        self.assertEqual(report["out_of_range_errno_line_count"], 2)
+        self.assertEqual(report["unterminated_fragment"],
+                         {"physical_lf": 7, "identity": identity(fragment)})
+        self.assertTrue(report["scan_reached_end"])
+        self.assertFalse(report["format_coverage_complete"])
+        with patch.object(REVIEWER, "VENUS_MESSAGE_SCAN_LIMIT", 2):
+            report = REVIEWER.observe_venus_source_messages(wire * 3)
+        self.assertEqual(report["physical_lf_lines_scanned"], 2)
+        self.assertEqual(report["target_message_count"], 2)
+        self.assertFalse(report["scan_reached_end"])
+        self.assertFalse(report["format_coverage_complete"])
+        self.assertIsNone(report["unterminated_fragment"])
+        self.assertEqual(report["physical_lf_limit"], 2)
+
+    def test_venus_source_messages_real_main_keeps_failure_and_retention(self):
+        members, anchors = venus_v2_members()
+        original_error = json.loads(members["guest/run.json"])["error"]
+        wire = b"[ 12.345] qcom-venus aa00000.video-codec: fail to load video firmware\r\n"
+        serial = members["guest/serial.log"] + wire + b"unrelated: " + b"x" * 512 + b"\n"
+        transport, recovered = V2_DECODER.decode_transport(serial)
+        self.assertEqual(recovered, members["guest/l3-icc-memory-snapshot.bin"])
+        serial_id = {**identity(serial), "line_count": serial.count(b"\n"),
+                     "ends_with_newline": True, "max_bytes": 64 * 1024 * 1024}
+        members["guest/serial.log"] = serial
+        def retain_serial(value):
+            value["observation_snapshot_identities"]["serial"] = copy.deepcopy(serial_id)
+            value["failure_observation_artifacts"]["serial"] = {"qualified": False, **serial_id}
+            value["serial"] = {"qualified": False, **serial_id}
+            value[REVIEWER.FIELDS[3]].update(serial_identity=copy.deepcopy(serial_id), transport=transport)
+            value["native_venus_observation"]["serial_identity"] = copy.deepcopy(serial_id)
+            value["native_venus_observation"]["observation"]["serial"] = identity(serial)
+        edit_json(members, "guest/run.json", retain_serial)
+        rc, report, emitted, _, reads = self.main_v2(members, anchors)
+        self.assertEqual(rc, 0)
+        self.assertTrue(report["diagnostic_completed"])
+        observed = report["venus_source_messages"]
+        self.assertEqual(observed["target_message_count"], 1)
+        self.assertEqual(observed["samples"][0]["line_identity"], identity(wire))
+        self.assertEqual(observed["samples"][0]["physical_lf"], serial.count(b"\n") - 1)
+        # The owned serial already contains a long protocol record.
+        # Count complete physical-LF wire sizes independently of the observer.
+        expected_overlong = sum(len(line) + 1 > 512 for line in serial.split(b"\n")[:-1])
+        self.assertGreater(expected_overlong, 0)
+        self.assertEqual(observed["overlong_line_count"], expected_overlong)
+        self.assertFalse(observed["format_coverage_complete"])
+        self.assertEqual(report["original_runtime_fields"]["error"]["value"], original_error)
+        self.assertEqual(report["transport"], transport)
+        self.assertEqual(report["native_venus_declarations"]["original_parser_declaration"]["record_count"], 41)
+        self.assertEqual(len(report["census_observation"]["nodes"]), 14)
+        self.assertEqual(report["selected_members"]["guest/serial.log"], identity(serial))
+        self.assertTrue(report["serial_decodes_to_exact_retained_snapshot"])
+        self.assertTrue(report["selected_member_payloads_reread"])
+        self.assertEqual(len(reads), 16)
+        self.assertTrue(all(reads.count(name) == 2 for name in members))
+        self.assertEqual(len(report["retained_inputs"]), 7)
+        self.assertLessEqual(len(emitted), 128 * 1024)
+        self.assertFalse(report["runtime_qualified"])
+        self.assertFalse(report["strict_l3_recomputed"])
+        self.assertNotIn(b"fail to load video firmware", emitted)
+        rc, failed, _, _, reads = self.main_v2(members, anchors, changed_second_read="guest/serial.log")
+        self.assertEqual(rc, 1)
+        self.assertEqual(failed["error"]["label"], "selected-member-changed")
+        self.assertEqual(failed["original_runtime_fields"]["error"]["value"], original_error)
+        self.assertNotIn("venus_source_messages", failed)
+        self.assertFalse(failed["diagnostic_completed"])
+
+
+
 def main(argv=None):
     global REVIEWER, DECODER, DECODER_BYTES, DECODER_FILE, CENSUS_DECODER, CENSUS_BYTES, CENSUS_FILE
+    global V2_DECODER, V2_DECODER_BYTES, V2_DECODER_FILE, V2_CENSUS_FILE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--linux-repo", type=Path, required=True)
+    parser.add_argument("--v2-linux-repo", type=Path, required=True)
     args = parser.parse_args(argv)
     REVIEWER = load_source("owned_l3_memory_review", HERE.parent / "scripts" /
                            "l3_memory_artifact_review.py")
@@ -2130,16 +2829,24 @@ def main(argv=None):
     if identity(CENSUS_BYTES) != CENSUS_ID:
         raise ValueError("fixed reviewed census decoder source is required")
     CENSUS_DECODER = REVIEWER.load_census_decoder(CENSUS_BYTES, CENSUS_FILE)
+    V2_DECODER_FILE = args.v2_linux_repo / DECODER_RELATIVE
+    V2_DECODER_BYTES = V2_DECODER_FILE.read_bytes()
+    V2_CENSUS_FILE = args.v2_linux_repo / CENSUS_RELATIVE
+    if identity(V2_DECODER_BYTES) != V2_DECODER_ID or V2_CENSUS_FILE.read_bytes() != CENSUS_BYTES:
+        raise ValueError("the fixed V2 source checkout and unchanged census decoder are required")
+    V2_DECODER = REVIEWER.load_decoder(V2_DECODER_BYTES, V2_DECODER_FILE, native_venus_v2=True)
     suite = unittest.TestSuite([
         unittest.defaultTestLoader.loadTestsFromTestCase(PayloadAndInputContracts),
         unittest.defaultTestLoader.loadTestsFromTestCase(EightMemberContracts),
         unittest.defaultTestLoader.loadTestsFromTestCase(CensusExtensionContracts),
         unittest.defaultTestLoader.loadTestsFromTestCase(NativeVideoccCensusContracts),
+        unittest.defaultTestLoader.loadTestsFromTestCase(NativeVenusV2Contracts),
     ])
-    if suite.countTestCases() != 33:
+    if suite.countTestCases() != 43:
         raise ValueError("owned data fixture inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if DECODER_FILE.read_bytes() != DECODER_BYTES or CENSUS_FILE.read_bytes() != CENSUS_BYTES:
+    if (DECODER_FILE.read_bytes() != DECODER_BYTES or CENSUS_FILE.read_bytes() != CENSUS_BYTES or
+            V2_DECODER_FILE.read_bytes() != V2_DECODER_BYTES or V2_CENSUS_FILE.read_bytes() != CENSUS_BYTES):
         raise ValueError("fixture changed a reviewed decoder source")
     return 0 if result.wasSuccessful() else 1
 
