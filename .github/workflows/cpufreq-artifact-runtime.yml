@@ -2,7 +2,7 @@ name: Full-DT L3 provider census artifact runtime
 
 on:
   push:
-    branches: [codex/l3-icc-provider-census-runtime-20261212-847964cc]
+    branches: [codex/native-mdss-qfprom-word-runtime-20261212-847964cc]
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
