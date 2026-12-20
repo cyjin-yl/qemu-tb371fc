@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * Independent QTest-only QCE/BAM single-shot SHA256 reference (QS01).
+ * QTest-only QCE/BAM SHA256 (QS01) and HMAC-SHA256 (QH01) references.
  */
 #ifndef HW_MISC_QCOM_SM8250_QCE_BAM_SHA256_H
 #define HW_MISC_QCOM_SM8250_QCE_BAM_SHA256_H
