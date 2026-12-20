@@ -1,8 +1,8 @@
-name: Fixed native Venus V2 snapshot and provider census review
+name: Fixed native Venus discovery snapshot and provider census review
 
 on:
   push:
-    branches: [codex/l3-venus-v2-runtime-review-20261212-847964cc]
+    branches: [codex/l3-venus-discovery-runtime-review-20261213-847964cc]
     paths:
       - '.github/workflows/l3-memory-artifact-review.yml'
       - 'tb371fc/scripts/l3_memory_artifact_review.py'
@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: native-venus-v2-artifact-review-${{ github.ref }}
+  group: native-venus-discovery-artifact-review-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -70,7 +70,7 @@ jobs:
           test "$(git -C fixed-linux-v2 rev-parse HEAD)" = 43b449e43433ccdbd7dc69241b78a33ebf0d388c
           test "$(git -C fixed-linux-v2 rev-parse 'HEAD^{tree}')" = 1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc
           test -z "$(git -C fixed-linux-v2 status --porcelain --untracked-files=no)"
-          REVIEW_WORK="$RUNNER_TEMP/native-venus-v2-artifact-review"
+          REVIEW_WORK="$RUNNER_TEMP/native-venus-discovery-artifact-review"
           printf 'REVIEW_WORK=%s\n' "$REVIEW_WORK" >> "$GITHUB_ENV"
           mkdir -p "$REVIEW_WORK/input" "$REVIEW_WORK/evidence"
       - name: Run authored reader regression tests
@@ -99,9 +99,9 @@ jobs:
             -H "Authorization: Bearer $GITHUB_TOKEN")
           "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc \
             --output "$REVIEW_WORK/input/repository.json"
-          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/runs/49041698712 \
+          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/runs/49050336504 \
             --output "$REVIEW_WORK/input/run.json"
-          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16645856321 \
+          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16649088600 \
             --output "$REVIEW_WORK/input/artifact.json"
           python3 -B - "$REVIEW_WORK/input" <<'PY'
           import importlib.util
@@ -115,9 +115,9 @@ jobs:
           spec.loader.exec_module(reader)
           def read(name):
               return reader.object_json((root / name).read_bytes())
-          reader.native_venus_v2_binding()
+          reader.native_venus_discovery_binding()
           reader.api_binding(read("run.json"), read("artifact.json"),
-                             read("repository.json"), cohort=reader.NATIVE_VENUS_V2_COHORT_PIN)
+                             read("repository.json"), cohort=reader.NATIVE_VENUS_DISCOVERY_COHORT_PIN)
           print("Fixed public repository, failed producer run and artifact metadata accepted.")
           PY
       - name: Download the fixed public archive
@@ -127,19 +127,19 @@ jobs:
           set -euo pipefail
           curl --fail --show-error --silent --location --max-redirs 3 \
             --proto '=https' --proto-redir '=https' \
-            --connect-timeout 20 --max-time 180 --max-filesize 18509503 \
+            --connect-timeout 20 --max-time 180 --max-filesize 18465456 \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
-            https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16645856321/zip \
+            https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16649088600/zip \
             --output "$REVIEW_WORK/input/artifact.zip"
-          test "$(wc -c < "$REVIEW_WORK/input/artifact.zip")" = 18509503
-          printf '%s  %s\n' fb052631ba3efad6d1a392585656bc8eeb99ebf38a1ce6a32e5e36d429dcb36b \
+          test "$(wc -c < "$REVIEW_WORK/input/artifact.zip")" = 18465456
+          printf '%s  %s\n' 41be731f65293785ff13d79c8b35bcb42e78306b5cc7ea35eb43fe218e0c6867 \
             "$REVIEW_WORK/input/artifact.zip" | sha256sum --check --status
-      - name: Review eight fixed native Venus V2 members and same-serial census
+      - name: Review eight fixed discovery members and their own census and messages
         run: |
           set -euo pipefail
-          python3 -B tb371fc/scripts/l3_memory_artifact_review.py --native-venus-v2-runtime \
+          python3 -B tb371fc/scripts/l3_memory_artifact_review.py --native-venus-discovery-runtime \
             --archive "$REVIEW_WORK/input/artifact.zip" \
             --artifact-metadata "$REVIEW_WORK/input/artifact.json" \
             --run-metadata "$REVIEW_WORK/input/run.json" \
@@ -162,10 +162,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tb371fc-native-venus-v2-artifact-review-${{ github.sha }}-${{ github.run_attempt }}
+          name: tb371fc-native-venus-discovery-artifact-review-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 14
           if-no-files-found: warn
           path: |
-            ${{ runner.temp }}/native-venus-v2-artifact-review/evidence/review/review.json
-            ${{ runner.temp }}/native-venus-v2-artifact-review/evidence/host-normal.log
-            ${{ runner.temp }}/native-venus-v2-artifact-review/evidence/host-optimized.log
+            ${{ runner.temp }}/native-venus-discovery-artifact-review/evidence/review/review.json
+            ${{ runner.temp }}/native-venus-discovery-artifact-review/evidence/host-normal.log
+            ${{ runner.temp }}/native-venus-discovery-artifact-review/evidence/host-optimized.log
