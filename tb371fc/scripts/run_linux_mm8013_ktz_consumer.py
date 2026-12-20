@@ -21,12 +21,12 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-LINUX_COMMIT = "919c5b67a97bf14004e57de644068a7b316b1cd2"
+LINUX_COMMIT = "3814bd50c6bb66de10be6b31235656ce6d5547af"
 SINGLE_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
 MULTI_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-multi-events-v1"
 LINUX_PROFILE = MULTI_ADC5_PROFILE
 BUILD_SELECTOR = "--adc5-multi-events"
-MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
+MODEL_ONLY_SHA = "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d"
 LINUX_REPOSITORY = "https://github.com/cyjin-yl/TB371FC-6.12.git"
 VERSION = "6.12.114"
 TAR_SHA = "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3"
@@ -303,9 +303,9 @@ def git_head(repo):
 
 
 def qemu_contract(record, work):
-    """Bind this already-built CI executable without replacing the fixed guard."""
+    """Bind this CI executable to the fixed guard selected by this wrapper."""
     require(record["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
-            "pinned Linux consumer requires the unchanged canonical guard")
+            "pinned Linux consumer requires the selected canonical guard")
     contract = {
         "schema": "tb371fc-qemu-artifact-contract-v1",
         "repository": "cyjin-yl/qemu-tb371fc",

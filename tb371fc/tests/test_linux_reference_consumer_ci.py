@@ -50,7 +50,7 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.record = {"qemu_before": self.before, "qemu_source_commit": "b" * 40,
                        "qemu_source_tree": "c" * 40,
                        "qemu_board_source": {"sha256": "d" * 64, "bytes": 128},
-                       "model_only_guard": {"sha256": CI.MODEL_ONLY_SHA, "bytes": 9906}}
+                       "model_only_guard": {"sha256": CI.MODEL_ONLY_SHA, "bytes": 10194}}
         self.contract_path, self.contract = CI.qemu_contract(self.record, self.work)
         self.build = {"profile": CI.LINUX_PROFILE,
                       "artifacts": {name: {"sha256": "e" * 64, "bytes": 256}
@@ -292,9 +292,10 @@ class ConsumerHandoffTests(unittest.TestCase):
     def test_contract_cannot_replace_guard_or_existing_file(self):
         with self.assertRaises(FileExistsError):
             CI.qemu_contract(self.record, self.work)
-        self.record["model_only_guard"]["sha256"] = "0" * 64
-        with self.assertRaises(ValueError):
-            CI.qemu_contract(self.record, self.work)
+        for digest in ("6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad", "0" * 64):
+            self.record["model_only_guard"]["sha256"] = digest
+            with self.subTest(digest=digest), self.assertRaises(ValueError):
+                CI.qemu_contract(self.record, self.work)
 
     def test_adc5_dynamic_virq_is_not_hard_coded(self):
         self.run["adc5_events"]["linux_virq"] = 202
