@@ -462,6 +462,89 @@ jobs:
               "normal_tcg_paused_admission_tested": True,
               **{field: False for field in scope}}, sort_keys=True))
           PYQN
+      - name: Check ordered QN01 DMA observations and retained partial output
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_qce_bam_native_observation.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/qce-bam-native-observation" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qce-bam-native-observation.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/qce-bam-native-observation/qce-bam-native-observation.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" <<'PYQNO'
+          import hashlib, json, sys
+          from pathlib import Path
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("QN01 observation qualification: " + reason)
+
+          def identity(path):
+              raw = path.read_bytes()
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+          result_path, binary_path = map(Path, sys.argv[1:])
+          report = json.loads(result_path.read_text())
+          names = (
+              "same-device-order-and-reset-counter-reuse",
+              "maximum-257-events-single-terminal",
+              "descriptor-input-fault-no-success",
+              "descriptor-read-success-before-validation-fault",
+              "input-payload-fault-no-completion",
+              "late-output-fault-retains-successful-prefix",
+              "qs01-events-silent", "qh01-events-silent")
+          require(report["schema"] == "tb371fc-qce-bam-native-observation-v1" and
+                  report["policy"] == "QN01" and report["expected_checks"] == 8 and
+                  report["all_passed"] is True, "schema, policy or outcome differs")
+          rows = report["checks"]
+          require(type(rows) is list and tuple(row["name"] for row in rows) == names and
+                  all(row["passed"] is True and
+                      row["observation"]["complete_after_actual_wait"] is True
+                      for row in rows), "ordered complete observation inventory differs")
+          require((report["selected_event_count"], report["terminal_event_count"],
+                   report["completed_event_count"], report["failed_event_count"]) ==
+                  (289, 9, 5, 4), "event inventory differs")
+          cleanup = report["cleanup"]
+          require(type(cleanup) is list and len(cleanup) == 8 and
+                  {row["fixture"] for row in cleanup} == set(names) and
+                  all(type(row["exit_code"]) is int and row["exit_code"] == 0 and
+                      row["expected_exit_code"] == 0 and row["actually_waited_and_reaped"] is True
+                      and row["forced_terminate"] is False and row["forced_kill"] is False
+                      for row in cleanup), "actual owned child outcomes differ")
+          for row in rows:
+              receipt = next(item for item in cleanup if item["fixture"] == row["name"])
+              current = identity(result_path.parent / row["name"] / "qemu.stderr")
+              require(current == row["observation"]["stderr"] ==
+                      {key: receipt["stdio"]["qemu.stderr"][key] for key in ("bytes", "sha256")},
+                      "retained stderr differs")
+          source_paths = {
+              "test": "tb371fc/tests/test_qce_bam_native_observation.py",
+              "qn01_helpers": "tb371fc/tests/test_qce_bam_native_hash_reference.py",
+              "qs01_helpers": "tb371fc/tests/test_qce_bam_sha256_reference.py",
+              "qh01_helpers": "tb371fc/tests/test_qce_bam_hmac_sha256_reference.py",
+              "transport": "tb371fc/tests/qce_bam_test_transport.py"}
+          sources = {key: identity(Path(path)) for key, path in source_paths.items()}
+          binary = identity(binary_path)
+          require(report["sources_unchanged"] is True and report["launcher_unchanged"] is True and
+                  report["source_identity"] == report["source_identity_after"] == sources and
+                  report["launcher_before"] == report["launcher_after"] == binary,
+                  "actual source or underlying ELF bytes changed")
+          scope = ("physical_hardware_tested", "normal_guest_tested", "qcrypto_probe_claimed",
+                   "icc_dependency_closed", "cpu_execution_tested")
+          require(all(report[key] is False for key in scope), "component scope was promoted")
+          summary = {
+              "schema": "tb371fc-qce-bam-native-observation-qualified-v1",
+              "all_passed": True, "policy": "QN01", "checks": list(names),
+              "child_count": 8, "exit0": 8, "selected_event_count": 289,
+              "terminal_event_count": 9, "completed_event_count": 5, "failed_event_count": 4,
+              "qemu": binary, "report": identity(result_path), "source_identity": sources,
+              "core_sources": {path: identity(Path(path)) for path in (
+                  "hw/misc/qcom-sm8250-qce-bam-sha256.c", "hw/misc/trace-events")},
+              **{key: False for key in scope}}
+          (result_path.parent / "qualification.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(summary, sort_keys=True))
+          PYQNO
       - name: Check DSI host PHY reset wiring and canceled PLL deadlines
         run: |
           set -euo pipefail

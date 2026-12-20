@@ -28,6 +28,7 @@
 #include "qemu/module.h"
 #include "system/dma.h"
 #include "system/qtest.h"
+#include "trace.h"
 
 #define QS_ABI UINT32_C(0x51533031)
 #define QH_PROFILE UINT32_C(0x51483031)
@@ -245,7 +246,23 @@ static bool qs_dma_write(QcomSm8250QceBamSha256State *s, uint32_t address,
         dma_memory_write(s->dma_as, address, data, bytes, attrs) == MEMTX_OK;
 }
 
-static MemTxResult qs_fault(QcomSm8250QceBamSha256State *s, uint32_t fault)
+/*
+ * Observation only: the existing completed counter is not a transaction ID.
+ * Reset/restore and failed attempts may reuse it. No payload/key/address is
+ * logged, and legacy QS01/QH01/off profiles do not emit these QN01 events.
+ */
+static void qn_dma_observed(QcomSm8250QceBamSha256State *s,
+                            const char *phase, unsigned ordinal,
+                            unsigned bytes)
+{
+    if (s->native_hash_reference) {
+        trace_qcom_sm8250_qce_native_dma(s->reference_sid, s->completed,
+                                       phase, ordinal, bytes);
+    }
+}
+
+static MemTxResult qs_fault(QcomSm8250QceBamSha256State *s, uint32_t fault,
+                            const char *phase)
 {
     s->fault = fault;
     s->status = fault == 1 ? QS_AXI_ERROR : QS_SW_ERROR;
@@ -253,6 +270,10 @@ static MemTxResult qs_fault(QcomSm8250QceBamSha256State *s, uint32_t fault)
      * No head advance, DONE or fabricated BAM completion IRQ on a fault.
      * Guest bytes already written before a later DMA fault are not rolled back.
      */
+    if (s->native_hash_reference) {
+        trace_qcom_sm8250_qce_native_terminal(
+            s->reference_sid, s->completed, s->completed, phase, fault, false);
+    }
     return MEMTX_ERROR;
 }
 
@@ -288,6 +309,8 @@ static unsigned qs_descriptors(QcomSm8250QceBamSha256State *s, unsigned pipe,
         if (!qs_dma_read(s, p->descriptor + offset, raw, sizeof(raw))) {
             return 1;
         }
+        qn_dma_observed(s, pipe ? "descriptor_output" : "descriptor_input",
+                        n + 1, sizeof(raw));
         d = &desc[n++];
         d->address = ldl_le_p(raw);
         d->bytes = lduw_le_p(raw + 4);
@@ -314,6 +337,7 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
 {
     QsDescriptor in[QS_MAX_DESCS], out[QS_MAX_DESCS];
     unsigned ni, no, error;
+    const char *descriptor_phase = "descriptor_input";
     uint32_t offset;
     uint8_t dump[QS_DUMP_BYTES] = {0};
     uint8_t *digest = dump;
@@ -344,27 +368,29 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
     }
     error = qs_descriptors(s, 0, in, &ni, s->segment);
     if (!error) {
+        descriptor_phase = "descriptor_output";
         error = qs_descriptors(s, 1, out, &no, QS_DUMP_BYTES);
     }
     if (error) {
-        return qs_fault(s, error);
+        return qs_fault(s, error, descriptor_phase);
     }
     input = g_malloc(s->segment);
     offset = 0;
     for (unsigned i = 0; i < ni; i++) {
         if (!qs_dma_read(s, in[i].address, input + offset, in[i].bytes)) {
-            return qs_fault(s, 1);
+            return qs_fault(s, 1, "input");
         }
+        qn_dma_observed(s, "input", i + 1, in[i].bytes);
         offset += in[i].bytes;
     }
     if (qs_request_hmac(s)) {
         if (!qh_digest(s, input, &digest, &digest_bytes)) {
-            return qs_fault(s, 3);
+            return qs_fault(s, 3, "hash");
         }
     } else if (qcrypto_hash_bytes(QCRYPTO_HASH_ALGO_SHA256, input, s->segment,
                                   &digest, &digest_bytes, NULL) < 0 ||
                digest_bytes != 32) {
-        return qs_fault(s, 3);
+        return qs_fault(s, 3, "hash");
     }
     /*
      * Source-defined result fields; unused IV words and padding are QS01/QH01
@@ -377,8 +403,9 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
     offset = 0;
     for (unsigned i = 0; i < no; i++) {
         if (!qs_dma_write(s, out[i].address, dump + offset, out[i].bytes)) {
-            return qs_fault(s, 1);
+            return qs_fault(s, 1, "output");
         }
+        qn_dma_observed(s, "output", i + 1, out[i].bytes);
         offset += out[i].bytes;
     }
     /* Synchronous functional completion: no claimed hardware latency. */
@@ -393,6 +420,10 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
                          (flags & QS_DESC_INT ? 1 : 0);
     }
     qs_update_irq(s);
+    if (s->native_hash_reference) {
+        trace_qcom_sm8250_qce_native_terminal(
+            s->reference_sid, s->completed - 1, s->completed, "commit", 0, true);
+    }
     return MEMTX_OK;
 }
 
