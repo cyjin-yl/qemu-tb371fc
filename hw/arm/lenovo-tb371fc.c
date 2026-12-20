@@ -24,6 +24,7 @@
 #include "qapi/error.h"
 #include "qapi/visitor.h"
 #include "migration/vmstate.h"
+#include "migration/blocker.h"
 #include "qemu/error-report.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
@@ -33,6 +34,7 @@
 #include "hw/arm/boot.h"
 #include "hw/arm/arm-smmuv2.h"
 #include "hw/arm/qcom-adreno-smmu.h"
+#include "hw/arm/qcom-venus-scm.h"
 #include "hw/arm/qcom-adreno-a650.h"
 #include "hw/arm/tb371fc-gmu.h"
 #include "hw/display/qcom-sm8250-dp-host.h"
@@ -355,6 +357,9 @@ struct TB371FCMachineState {
     DeviceState *pcie[2];
     bool enable_ufs;
     bool ufs_crypto_reference, ufs_scm_raw_key_reference;
+    bool venus_scm_boundary;
+    Error *venus_scm_migration_blocker;
+    bool venus_scm_vmstate_registered;
     bool ufs_boot_handoff_reference;
     bool counter_exact;
     uint32_t hyp_timer_ppi;
@@ -3465,6 +3470,14 @@ static void tb371fc_create_eud(TB371FCMachineState *s)
                        qdev_get_gpio_in_named(s->pdc, "irq-in", 11));
 }
 
+/* Register only when selected: incoming migration and loadvm must reject it. */
+static const VMStateDescription vmstate_tb371fc_venus_scm_boundary = {
+    .name = "tb371fc/venus-scm-boundary",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .unmigratable = true,
+};
+
 /*
  * Each provider owns only its declared calls. EUD must precede UFS because
  * UFS answers unsupported INFO queries with the service's normal zero result.
@@ -3496,13 +3509,24 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
             return true;
         }
     }
+    /*
+     * This board slice owns only ordinary AArch64 PIL/PAS calls. The unchanged
+     * component also recognizes remote-state, but that service is not routed
+     * here. It has no backend: recognized PAS9 requests can only be rejected.
+     */
+    if (s->venus_scm_boundary && aarch64 &&
+        (args[0] & ~UINT64_C(0xff)) == UINT64_C(0x42000200) &&
+        qcom_venus_scm_reject(args, aarch64)) {
+        return true;
+    }
     return false;
 }
 
 static void tb371fc_connect_smccc(TB371FCMachineState *s)
 {
     if (s->secure.enabled ||
-        (!s->adreno_smmu && !s->eud && !(s->ufs && s->ufs_crypto_reference))) {
+        (!s->adreno_smmu && !s->eud && !(s->ufs && s->ufs_crypto_reference) &&
+         !s->venus_scm_boundary)) {
         return;
     }
     for (unsigned i = 0; i < TB371FC_CPUS; i++) {
@@ -4160,6 +4184,30 @@ static void tb371fc_init(MachineState *ms)
     SysBusDevice *uart;
     uint64_t load_base;
 
+    if (s->venus_scm_boundary) {
+        if (s->secure.enabled) {
+            error_report("tb371fc: venus-scm-boundary requires secure-el3=off");
+            exit(EXIT_FAILURE);
+        }
+        /*
+         * The immutable service selector has no migration contract in this
+         * slice. Leave the default machine's migration sections unchanged.
+         */
+        error_setg(&s->venus_scm_migration_blocker,
+                   "tb371fc venus-scm-boundary is not migratable");
+        if (migrate_add_blocker(&s->venus_scm_migration_blocker,
+                               &error_fatal) < 0) {
+            return;
+        }
+        if (vmstate_register_with_alias_id(
+                NULL, 0, &vmstate_tb371fc_venus_scm_boundary, s,
+                -1, 0, &error_fatal) < 0) {
+            migrate_del_blocker(&s->venus_scm_migration_blocker);
+            return;
+        }
+        s->venus_scm_vmstate_registered = true;
+    }
+
     if (s->gmu_rpmh_config_reference && strcmp(s->rpmh_profile, "off")) {
         error_report("tb371fc: gmu-rpmh-config-reference requires "
                      "rpmh-profile=off; the RPMh GPU TCS and configuration "
@@ -4473,6 +4521,22 @@ static void tb371fc_set_ufs_boot_handoff_reference(Object *obj, bool value,
     s->ufs_boot_handoff_reference = value;
 }
 
+
+static bool tb371fc_get_venus_scm_boundary(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->venus_scm_boundary;
+}
+
+static void tb371fc_set_venus_scm_boundary(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "venus-scm-boundary is fixed after CPU creation");
+        return;
+    }
+    s->venus_scm_boundary = value;
+}
 
 static bool tb371fc_get_ufs_crypto_reference(Object *obj, Error **errp)
 {
@@ -6028,6 +6092,7 @@ static void tb371fc_instance_init(Object *obj)
     s->gpu_smmuv500_reference = false;
     s->psci_cpuidle_reference = false;
     s->eud_reference = false;
+    s->venus_scm_boundary = false;
     s->pcie_reference = false;
     s->sdcc2_reference = false;
     s->geni_spi_reference = false;
@@ -6067,6 +6132,13 @@ static void tb371fc_instance_finalize(Object *obj)
     g_free(s->smem_profile);
     g_free(s->aop_profile);
     g_free(s->tbu_profile);
+    if (s->venus_scm_vmstate_registered) {
+        vmstate_unregister(NULL, &vmstate_tb371fc_venus_scm_boundary, s);
+        s->venus_scm_vmstate_registered = false;
+    }
+    if (s->venus_scm_migration_blocker) {
+        migrate_del_blocker(&s->venus_scm_migration_blocker);
+    }
     tb371fc_secure_finalize(&s->secure);
 }
 
@@ -6516,6 +6588,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "Opt-in direct-kernel SMMU identity handoff for UFS SID e0; "
         "guest-controlled architectural state, not sampled firmware "
         "(default off)");
+    object_class_property_add_bool(oc, "venus-scm-boundary",
+        tb371fc_get_venus_scm_boundary, tb371fc_set_venus_scm_boundary);
+    object_class_property_set_description(oc, "venus-scm-boundary",
+        "Opt-in ordinary ARM64 PAS9 refusal routing; no firmware/backend, "
+        "HFI, MMIO or DMA; requires EL3 off and blocks migration (default off)");
     object_class_property_add_bool(oc, "ufs-crypto-reference",
         tb371fc_get_ufs_crypto_reference, tb371fc_set_ufs_crypto_reference);
     object_class_property_set_description(oc, "ufs-crypto-reference",
