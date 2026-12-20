@@ -24,8 +24,8 @@ import zipfile
 
 QEMU_COMMIT = "c223dcd949d0cc7bf19f9aa0f661e652d33f92ff"
 QEMU_TREE = "ef3e0bbec3c0f4c66045c1a7902a34b58c4a8bc8"
-LINUX_COMMIT = "033b101be934bac0fc6e26ac58732277856a2a30"
-LINUX_TREE = "33b01322c0be61abcf48c9360cadd0c649b91edc"
+LINUX_COMMIT = "7c72ee3755365bcb0ee95d30683a081b31b4c6bb"
+LINUX_TREE = "3c17db24304ea779f276c6833cd4ca54b0f4b23a"
 RUN_ID = 50660602802
 ARTIFACT_ID = 17381318794
 ZIP_ID = {"bytes": 180343599, "sha256": "b922e6706da39f9b77c1457ebf0bae817bc3a9bac64768bcf1adae37c6673b42"}
@@ -42,7 +42,7 @@ QEMU_FILES = {
     "tb371fc/tests/test_tsens24xx.py": "5f008ed381c7cf308e5c3fb3c27ef53514037eec4f14e21e05ba6329ad9ef895",
 }
 LINUX_FILES = {
-    LINUX_PREFIX + "mm8013_ktz_consumer.py": "791b17b4a683006b72f77ea92c1e7cd1a6122452e6a7761a684e6eaf5dc36261",
+    LINUX_PREFIX + "mm8013_ktz_consumer.py": "d1232f1ca6df3e1355c066ec7d0cdd29ef28cec03f3ee983db050ff67f1f1842",
     LINUX_PREFIX + "mm8013_ktz_consumer_init.c": "0a256b24e33c9024a5f4e3b04a992e718eeba4429879cd8bece02962fd06de85",
     LINUX_PREFIX + "test_tsens_consumer.py": "01967db325409c02534a840592508a6d6bee7891c6e58418fadc474bf0ca0589",
     LINUX_PREFIX + "README-mm8013-ktz-pdc-llcc-adc5-28-tsens-consumer.md": "184f2010a3e338c4e2475c86b4c4f1523d714eccdb8f60a3a83ecbb6aff737be",
