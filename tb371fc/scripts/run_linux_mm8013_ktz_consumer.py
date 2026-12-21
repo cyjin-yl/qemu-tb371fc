@@ -816,10 +816,16 @@ def accept_launch(launch, run, build):
             and len(set(launch["launch_descriptors"].values())) == len(names)
             and launch["qemu_descriptor"] not in launch["launch_descriptors"].values(),
             "launch descriptor paths must name distinct retained inputs and executable")
+    # The pinned Round 17 consumer inherits the retained pdc-mmio.log trace
+    # descriptor for every PDC profile in addition to the executable and the
+    # four artifact descriptors, so pass_fds carries exactly one descriptor
+    # beyond the retained execution set: the retained trace descriptor.
+    retained = {launch["qemu_fd"], *fds}
+    extra_trace = set(launch["pass_fds"]) - retained
     require(type(launch["pass_fds"]) is list
             and all(type(fd) is int and fd >= 0 for fd in launch["pass_fds"])
-            and set(launch["pass_fds"]) == {launch["qemu_fd"], *fds},
-            "pass_fds must carry exactly the retained execution descriptors")
+            and len(extra_trace) == 1,
+            "pass_fds must carry exactly the retained execution descriptors plus the retained trace descriptor")
     seals = [*launch["launch_seals"].values(), launch["qemu_seals"]]
     require(all(type(values) is list and values
                 and all(type(value) is str and value for value in values)
