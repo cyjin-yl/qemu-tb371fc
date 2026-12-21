@@ -1,11 +1,12 @@
-name: Pinned CPUFreq timeout artifact data review
+name: Pinned CPUFreq timeout trace context data review
 
 on:
   push:
-    branches: [codex/cpufreq-kernel-diagnostic-20261211-847964cc]
+    branches: [codex/cpufreq-trace-context-20261211-847964cc]
     paths:
       - '.github/workflows/cpufreq-timeout-artifact-review.yml'
       - 'tb371fc/scripts/cpufreq_timeout_artifact_review.py'
+      - 'tb371fc/scripts/test_cpufreq_timeout_artifact_review.py'
 
 permissions:
   contents: read
@@ -32,12 +33,18 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             tb371fc/scripts/cpufreq_timeout_artifact_review.py
+            tb371fc/scripts/test_cpufreq_timeout_artifact_review.py
             .github/workflows/cpufreq-timeout-artifact-review.yml
       - name: Bind the data review to this clean workflow checkout
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Test complete and budget-limited report publication
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/test_cpufreq_timeout_artifact_review.py -v
+          python3 -B -O tb371fc/scripts/test_cpufreq_timeout_artifact_review.py -v
       - name: Download the fixed failed-run metadata and artifact through the official API
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,18 +53,18 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/cpufreq-timeout-fetch"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/runs/48781220333 \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48820988121 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-run.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/jobs/149969863713 \
+            repos/cyjin-yl/qemu-tb371fc/actions/jobs/150109433935 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-job.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562 \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16542111662 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/artifact.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562/zip \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16542111662/zip \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/failed-run.zip"
-      - name: Read existing JSON serial and trace bytes without executing payloads
+      - name: Read fixed failed-run records and bounded trace context without executing payloads
         run: |
           set -euo pipefail
           python3 -B tb371fc/scripts/cpufreq_timeout_artifact_review.py \

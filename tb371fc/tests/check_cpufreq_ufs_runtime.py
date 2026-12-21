@@ -189,6 +189,21 @@ def main():
                                     "Same-run UFS consumer differs: host_hardware_forwarding")
                         self.assertEqual(child["error"]["message"], expected)
 
+        def test_bundle_transport_fallback_retains_exact_identity(self):
+            workflow = Path(__file__).resolve().parents[2] / ".github/workflows/cpufreq-artifact-runtime.yml"
+            text = workflow.read_text()
+            for literal in (
+                    "https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16618297557.zip",
+                    "https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16618297557/zip",
+                    "if ! env -u GH_TOKEN -u GITHUB_TOKEN curl",
+                    "Authorization: Bearer ${GITHUB_TOKEN:?GitHub token required for artifact fallback}",
+                    'test "$(wc -c < "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip")" -eq 15847951',
+                    "50dd480b73ecf4d161e740dd9fe901e5f9d7d9fc09d1e8cb6f16d8087e02f349",
+                    "sha256sum -c -",
+                    "github.run_attempt == '1'"):
+                with self.subTest(literal=literal):
+                    self.assertIn(literal, text)
+
         def test_whole_disk_content_includes_the_unwritten_tail(self):
             payload = bytes((index * 37 + 0x61) & 255 for index in range(32768))
             self.assertEqual(os.pwrite(self.fixture["fd"], payload, 4 * 1024 * 1024), len(payload))
