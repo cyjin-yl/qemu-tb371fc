@@ -6,6 +6,8 @@
  * fields and software sequence. BR01 is an explicit reference policy for
  * otherwise unspecified counting, clearing and timing boundaries; it is not
  * a silicon revision, a bandwidth measurement or a Linux probe qualification.
+ * The separate control-plane mode accepts the same register protocol without
+ * a traffic source. Its windows remain unaccounted; reference input is refused.
  * See tb371fc/docs/bwmon-reference.md.
  */
 #include "qemu/osdep.h"
@@ -68,6 +70,7 @@ struct QcomSm8250BwmonState {
     qemu_irq irq;
     QEMUTimer *timer;
     bool enabled_reference;
+    bool control_plane;
     uint32_t instance_id;
 
     /* Destination configuration identity precedes every mutable wire field. */
@@ -135,9 +138,14 @@ static bool configured(const QcomSm8250BwmonState *s)
            zone1 && zone1 < 0xff && zone3 && zone3 < 0xff;
 }
 
+static bool bwmon_enabled(const QcomSm8250BwmonState *s)
+{
+    return s->enabled_reference || s->control_plane;
+}
+
 static bool irq_level(const QcomSm8250BwmonState *s)
 {
-    return s->ready && s->enabled_reference &&
+    return s->ready && bwmon_enabled(s) &&
            (s->layout == 4 ? s->global_enable && s->global_pending :
                             (s->irq_pending & s->irq_enable) != 0);
 }
@@ -283,7 +291,7 @@ static MemTxResult bwmon_read(void *opaque, hwaddr offset, uint64_t *value,
     int reg = register_at(s, offset);
 
     *value = 0;
-    if (!s->ready || !s->enabled_reference) {
+    if (!s->ready || !bwmon_enabled(s)) {
         return reject_access(s, offset, 0, size, false, "reference disabled");
     }
     if (size != 4 || (offset & 3) || reg < 0) {
@@ -319,7 +327,7 @@ static MemTxResult bwmon_write(void *opaque, hwaddr offset, uint64_t value,
     int64_t deadline;
     int reg = register_at(s, offset);
 
-    if (!s->ready || !s->enabled_reference) {
+    if (!s->ready || !bwmon_enabled(s)) {
         return reject_access(s, offset, value, size, true, "reference disabled");
     }
     if (size != 4 || (offset & 3) || reg < 0 || value > UINT32_MAX) {
@@ -509,7 +517,7 @@ static int bwmon_post_load(void *opaque, int version_id)
             return -EINVAL;
         }
     }
-    if (!s->enabled_reference &&
+    if (!bwmon_enabled(s) &&
         (s->enable || s->irq_enable || s->irq_pending || s->global_enable ||
          s->global_pending || s->counter_clear_hold || s->irq_clear_hold ||
          s->sample_window || s->high || s->medium || s->low || s->actions ||
@@ -518,6 +526,18 @@ static int bwmon_post_load(void *opaque, int version_id)
          s->zone_max[1] || s->zone_max[3] ||
          s->zone_count[1] || s->zone_count[3])) {
         error_report(TYPE_QCOM_SM8250_BWMON ": migrated disabled reference state");
+        return -EINVAL;
+    }
+    if (s->control_plane &&
+        (s->window_count || s->input_events || s->sample_windows ||
+         s->irq_pending || s->global_pending ||
+         (s->reference_fault && s->reference_fault != FAULT_TIME) ||
+         s->zone_max[0] || s->zone_max[1] ||
+         s->zone_max[2] || s->zone_max[3] ||
+         s->zone_count[0] || s->zone_count[1] ||
+         s->zone_count[2] || s->zone_count[3])) {
+        error_report(TYPE_QCOM_SM8250_BWMON
+                     ": migrated control-plane state contains reference samples");
         return -EINVAL;
     }
     /*
@@ -659,13 +679,19 @@ static void bwmon_realize(DeviceState *dev, Error **errp)
         error_setg(errp, TYPE_QCOM_SM8250_BWMON ": instance-id must be 0 or 1");
         return;
     }
+    if (s->enabled_reference && s->control_plane) {
+        error_setg(errp, TYPE_QCOM_SM8250_BWMON
+                   ": BR01 reference and control-plane modes are mutually exclusive");
+        return;
+    }
     if (s->enabled_reference && !qtest_enabled()) {
         error_setg(errp, TYPE_QCOM_SM8250_BWMON
                    ": BR01 requires QTest; real CPU/LLCC traffic is unaccounted");
         return;
     }
     region = &qcom_sm8250_bwmon_regions[s->instance_id];
-    s->profile_marker = s->enabled_reference;
+    /* Preserve BR01's existing 0/off and 1/reference migration identities. */
+    s->profile_marker = s->control_plane ? 2 : s->enabled_reference;
     s->reference_identity = BR01;
     s->layout = region->layout;
     s->physical_base = region->base;
@@ -728,6 +754,8 @@ static void bwmon_finalize(Object *obj)
 static const Property bwmon_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250BwmonState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("control-plane", QcomSm8250BwmonState,
+                     control_plane, false),
     DEFINE_PROP_UINT32("instance-id", QcomSm8250BwmonState, instance_id, 0),
 };
 
@@ -736,7 +764,7 @@ static void bwmon_class_init(ObjectClass *klass, const void *data)
     DeviceClass *dc = DEVICE_CLASS(klass);
     ResettableClass *rc = RESETTABLE_CLASS(klass);
 
-    dc->desc = "SM8250 QTest-only raw-counter BWMON v4/v5 reference";
+    dc->desc = "SM8250 BWMON v4/v5 control plane and QTest-only BR01 reference";
     dc->realize = bwmon_realize;
     dc->unrealize = bwmon_unrealize;
     dc->vmsd = &vmstate_bwmon;
