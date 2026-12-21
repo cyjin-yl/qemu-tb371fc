@@ -763,6 +763,11 @@ LAUNCH_SHARED_FIELDS = (
     "artifacts", "launch_artifacts", "launch_fds", "qemu_fd", "launch_binding", "dt_contract",
     "pdc_trace_file_limit_bytes", "pdc_model_source", "llcc_model_source", "llcc_window_source",
     "adc5_event_sources",
+    # Sealed-memfd execution identity added by the pinned Linux merge: descriptor
+    # paths, retained memfd seals, the inherited descriptor list and the guard
+    # path role. run.json repeats every one of them unchanged after execution.
+    "launch_descriptors", "launch_seals", "qemu_descriptor", "qemu_seals", "pass_fds",
+    "guard_path_role", "build_inputs",
 )
 LAUNCH_INITIAL_FLAGS = ("guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed")
 
@@ -773,6 +778,8 @@ def accept_launch(launch, run, build):
     launch.json precedes subprocess execution: its three guest flags are false,
     and qemu_launch_attempted is not yet present. FD argv and retained-path argv
     intentionally differ; each must match the same-named field in run.json.
+    Sealed-memfd descriptor and seal identities are shared fields as well: the
+    post-execution record repeats them verbatim.
     """
     receipt_object(launch, "consumer launch receipt")
     require(set(launch) == set(LAUNCH_SHARED_FIELDS) | set(LAUNCH_INITIAL_FLAGS)
@@ -781,10 +788,12 @@ def accept_launch(launch, run, build):
     require(all(name in run and same_json(launch[name], run[name]) for name in LAUNCH_SHARED_FIELDS),
             "consumer launch/run immutable identities differ")
     for name in ("qemu", "qemu_artifact_contract", "qemu_board_source", "model_only_guard", "artifacts",
-                 "launch_artifacts", "launch_fds", "dt_contract", "pdc_model_source", "llcc_model_source",
+                 "launch_artifacts", "launch_fds", "launch_descriptors", "launch_seals",
+                 "build_inputs", "dt_contract", "pdc_model_source", "llcc_model_source",
                  "llcc_window_source", "adc5_event_sources"):
         receipt_object(launch[name], "launch " + name)
-    for name in ("profile", "qemu_source_commit", "qemu_source_tree", "launch_binding"):
+    for name in ("profile", "qemu_source_commit", "qemu_source_tree", "launch_binding",
+                 "guard_path_role", "qemu_descriptor"):
         require(isinstance(launch[name], str) and launch[name], "launch string identity differs: " + name)
     for name in ("argv", "guard_validated_argv"):
         require(isinstance(launch[name], list) and launch[name]
@@ -803,6 +812,21 @@ def accept_launch(launch, run, build):
     require(all(type(fd) is int and fd >= 0 for fd in fds)
             and len(set(fds)) == len(names) and launch["qemu_fd"] not in fds,
             "launch descriptors must name distinct retained inputs and executable")
+    require(set(launch["launch_descriptors"]) == names
+            and len(set(launch["launch_descriptors"].values())) == len(names)
+            and launch["qemu_descriptor"] not in launch["launch_descriptors"].values(),
+            "launch descriptor paths must name distinct retained inputs and executable")
+    require(type(launch["pass_fds"]) is list
+            and all(type(fd) is int and fd >= 0 for fd in launch["pass_fds"])
+            and set(launch["pass_fds"]) == {launch["qemu_fd"], *fds},
+            "pass_fds must carry exactly the retained execution descriptors")
+    seals = [*launch["launch_seals"].values(), launch["qemu_seals"]]
+    require(all(type(values) is list and values
+                and all(type(value) is str and value for value in values)
+                and values == seals[0] for values in seals),
+            "retained execution seals differ across descriptors")
+    require(same_json(launch["build_inputs"], build["inputs"]),
+            "launch build inputs differ from the qualified build")
 
 
 def accept_run(run, build, before, work, contract, *, launch):
