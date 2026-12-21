@@ -24,7 +24,8 @@ FIXTURE_LAUNCH_FIELDS = (
     "qemu_artifact_contract", "qemu_board_source", "model_only_guard", "argv", "guard_validated_argv",
     "artifacts", "launch_artifacts", "launch_fds", "qemu_fd", "launch_binding", "dt_contract",
     "pdc_trace_file_limit_bytes", "pdc_model_source", "llcc_model_source", "llcc_window_source",
-    "adc5_event_sources",
+    "adc5_event_sources", "launch_descriptors", "launch_seals", "qemu_descriptor",
+    "qemu_seals", "pass_fds", "guard_path_role", "build_inputs",
 )
 
 
@@ -56,7 +57,8 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.build = {"profile": CI.LINUX_PROFILE,
                       "artifacts": {name: {"sha256": "e" * 64, "bytes": 256}
                                     for name in ("Image", "init", "initramfs.cpio.gz", "consumer.dtb",
-                                                 "round17-baseline.dtb")}}
+                                                 "round17-baseline.dtb")},
+                      "inputs": {"modules_preserved": 15}}
         trace = CI.observation(self.work / "guest/pdc-mmio.log")[1]
         self.run = {
             "guest_checks_completed": True, "guest_kernel_boot_observed": True,
@@ -128,7 +130,14 @@ class ConsumerHandoffTests(unittest.TestCase):
             pdc_model_source={"sha256": "1" * 64, "bytes": 100},
             llcc_model_source={"sha256": "2" * 64, "bytes": 100},
             llcc_window_source={"sha256": "3" * 64, "bytes": 100},
-            adc5_event_sources={"synthetic-source.c": {"sha256": "4" * 64, "bytes": 100}})
+            adc5_event_sources={"synthetic-source.c": {"sha256": "4" * 64, "bytes": 100}},
+            launch_descriptors={name: "/synthetic/sealed/" + name for name in launch_names},
+            launch_seals={name: ["synthetic-seal"] for name in launch_names},
+            qemu_descriptor="/synthetic/sealed/qemu",
+            qemu_seals=["synthetic-seal"],
+            pass_fds=[70, 71, 72, 73, 74],
+            guard_path_role="qemu-binary",
+            build_inputs=copy.deepcopy(self.build["inputs"]))
         self.launch = fixture_launch(self.run)
 
     def accept(self):
@@ -442,6 +451,7 @@ class ConsumerHandoffTests(unittest.TestCase):
                        qemu_board_source=CI.identity(CI.ROOT / "hw/arm/lenovo-tb371fc.c"))
             run["launch_artifacts"] = {name: copy.deepcopy(build["artifacts"][name])
                                        for name in run["launch_artifacts"]}
+            run["build_inputs"] = copy.deepcopy(build["inputs"])
             launch = fixture_launch(run)
             if before_accept is not None:
                 before_accept(run, launch)
