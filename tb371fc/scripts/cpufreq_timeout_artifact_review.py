@@ -13,16 +13,25 @@ import stat
 import zipfile
 
 REPOSITORY = "cyjin-yl/qemu-tb371fc"
-SOURCE_RUN = 48820988121
-SOURCE_JOB = 150109433935
-SOURCE_HEAD = "4ca6ea971b5686724bed497abe0eec9ba179fa1b"
-SOURCE_TREE = "d3dca32b5979a0212ad42b67d4599846da84771c"
-ARTIFACT_ID = 16542111662
+SOURCE_RUN = 48842439928
+SOURCE_JOB = 150185783013
+SOURCE_HEAD = "7d6b9429801924f39c06b3d6da35e7e4713480b3"
+SOURCE_TREE = "c7900869e8d2840bccfe516173b5f6431438742a"
+ARTIFACT_ID = 16554407715
 ARTIFACT_NAME = "tb371fc-cpufreq-runtime-" + SOURCE_HEAD + "-1"
-ZIP_PIN = {"bytes": 16339855, "sha256": "a0090b031e27fb48453b426a1b7a289b187f1971ac5644616f9fdc306fe6f2e0"}
-PREPARE_SHA = "6a37f8d3318cc9f25f2bedf23044f006f28c9a279068765fa37a6493af958c19"
-MANIFEST_PIN = {"bytes": 52159, "sha256": "6283effef693a065a4974d59c8fd05566edd0ad45f23d42b0ce8d338e182da5b"}
+ZIP_PIN = {"bytes": 16437354, "sha256": "a9cc6193ee8813754c22d7471e866aaa640cfdba1bbdef13594b6f1a17a9076b"}
+PREPARE_SHA = "5e21f846cf17ccc5eff3e9d1db25b91c6c879d856321e5491beaab3db402bbbd"
+MANIFEST_PIN = {"bytes": 53050, "sha256": "67f8d63f9ab1ec8095a7e6b26efdc63ccc9069c9db9369bd567ae2bf685749a2"}
 CONTRACT_PIN = {"bytes": 505, "sha256": "7eb24ea196711fbdc95807908eb4d8f648d0b5b86bb1c1a019bd76ccd9fbf5c5"}
+# Pinned against the fixed failed run 48820988121 artifact 16542111662,
+# member cpufreq-runtime/guest/pdc-mmio.log: the retained trace of the
+# same second CPUFreq timeout profile on the merged base. Independent
+# entry points may rebind this pin to their own trace identity.
+TRACE_PIN = {"bytes": 18744675,
+             "sha256": "8920f407e93808e755f37bbbd55484ee8bb665316ead81cb4df826a4e1c9e348",
+             "lf_count": 189190, "line_count": 189190, "ends_with_lf": True}
+# The fixed failed-run artifact publishes exactly this many regular files.
+ZIP_REGULAR_FILE_COUNT = 69
 PREFIX = "cpufreq-runtime/"
 MIB = 1024 * 1024
 REPORT_LIMIT = 256 * 1024
@@ -40,7 +49,8 @@ TRACE_FIRST_IAR_BACK_LINES = 48
 TRACE_FIRST_IAR_FWD_LINES = 24
 TRACE_TAIL_LINE_LIMIT = 96
 JSON_NAMES = ("prepare.json", "result.json", "inputs/build.json", "guest/launch.json",
-              "guest/run.json", "qemu-artifact-contract.json", "inputs/icc-bundle/bundle.json")
+              "guest/run.json", "qemu-artifact-contract.json", "inputs/icc-bundle/bundle.json",
+              "ufs-result.json")
 BOOT = b"Booting Linux on physical CPU"
 PID1 = b"TB371FC_MM8013_KTZ_V1 step=pid1 actual=1 expected=1"
 
@@ -140,7 +150,7 @@ def open_archive(raw):
         expanded += item.file_size
         regular += not item.is_dir()
         require(expanded <= 512 * MIB, "zip-expanded-budget")
-    require(regular == 66, "zip-public-file-count")
+    require(regular == ZIP_REGULAR_FILE_COUNT, "zip-public-file-count")
     return archive, {"regular_files": regular, "entries": len(infos),
                      "expanded_bytes_declared": expanded, "extraction_performed": False}
 
@@ -296,12 +306,7 @@ def observation(raw, trace=False):
 
 def trace_context(raw):
     """Bounded lexical context only; a trace write is not callback success."""
-    # Pinned against the fixed failed run 48820988121 artifact 16542111662,
-    # member cpufreq-runtime/guest/pdc-mmio.log: the retained trace of the
-    # same second CPUFreq timeout profile on the merged base.
-    expected = {"bytes": 18744675,
-                "sha256": "8920f407e93808e755f37bbbd55484ee8bb665316ead81cb4df826a4e1c9e348",
-                "lf_count": 189190, "line_count": 189190, "ends_with_lf": True}
+    expected = TRACE_PIN
     observed = {**identity(raw), "lf_count": raw.count(b"\n"),
                 "line_count": sum(1 for _ in lines(raw)),
                 "ends_with_lf": raw.endswith(b"\n")}
@@ -515,20 +520,125 @@ def bounded_trace_context_summary(context):
         "summary_only": True,
     }
 
+# Fields a record summary retains verbatim; absent keys are listed instead.
+RECORD_SUMMARY_FIELDS = ("schema", "phase", "profile", "passed", "error", "started_utc", "completed_utc",
+                         "qemu_launch_attempted", "qemu_exit_code", "guest_checks_completed",
+                         "guest_kernel_boot_observed", "guest_pid1_observed", "guest_executed",
+                         "qemu_binary_unchanged", "observation_artifacts_verified_unchanged",
+                         "build_completed", "guest_started", "kernel_rebuilt", "modules_rebuilt",
+                         "workflow_commit", "workflow_run_id", "workflow_run_attempt",
+                         "qemu_source_commit", "qemu_source_tree", "linux_source_commit", "linux_source_tree",
+                         "pdc_trace_file_limit_bytes", "physical_hardware_tested", "host_hardware_forwarding")
+
 def compact_record(record):
-    keys = ("schema", "phase", "profile", "passed", "error", "started_utc", "completed_utc",
-            "qemu_launch_attempted", "qemu_exit_code", "guest_checks_completed",
-            "guest_kernel_boot_observed", "guest_pid1_observed", "guest_executed",
-            "qemu_binary_unchanged", "observation_artifacts_verified_unchanged",
-            "build_completed", "guest_started", "kernel_rebuilt", "modules_rebuilt",
-            "workflow_commit", "workflow_run_id", "workflow_run_attempt",
-            "qemu_source_commit", "qemu_source_tree", "linux_source_commit", "linux_source_tree",
-            "pdc_trace_file_limit_bytes")
-    result = {key: record[key] for key in keys if key in record}
-    result["absent_fields"] = [key for key in keys if key not in record]
+    result = {key: record[key] for key in RECORD_SUMMARY_FIELDS if key in record}
+    result["absent_fields"] = [key for key in RECORD_SUMMARY_FIELDS if key not in record]
     require(len(json.dumps(result, ensure_ascii=True).encode("utf-8")) <= 16 * 1024,
             "record-summary-budget")
     return result
+
+# Fixed driver symbols distinguish actual built-in/module/absent inputs;
+# retain literal lines only and keep the original sync-state field intact.
+# Independent entry points may extend this tuple with their own symbols.
+CONFIG_SYMBOLS = (
+    "CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT",
+    "CONFIG_QCOM_ICC_BWMON",
+    "CONFIG_CRYPTO_DEV_QCE",
+    "CONFIG_QCOM_BAM_DMA",
+    "CONFIG_VIDEO_QCOM_VENUS",
+    "CONFIG_SM_VIDEOCC_8250",
+    "CONFIG_SM_DISPCC_8250",
+    "CONFIG_DRM",
+    "CONFIG_DRM_MSM",
+    "CONFIG_DRM_MSM_MDSS",
+    "CONFIG_DRM_MSM_DPU",
+    "CONFIG_SCSI_UFSHCD",
+    "CONFIG_SCSI_UFS_QCOM",
+    "CONFIG_USB",
+    "CONFIG_USB_DWC3",
+    "CONFIG_USB_DWC3_QCOM",
+    "CONFIG_SCSI",
+    "CONFIG_BLK_DEV_SD",
+    "CONFIG_PHY_QCOM_QMP_UFS",
+    "CONFIG_ARM_SMMU",
+    "CONFIG_SCSI_UFSHCD_PLATFORM",
+    "CONFIG_PHY_QCOM_QMP",
+    "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
+    "CONFIG_PHY_QCOM_QMP_COMBO",
+    "CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2",
+    "CONFIG_USB_DWC3_HOST",
+    "CONFIG_USB_DWC3_GADGET",
+    "CONFIG_USB_DWC3_DUAL_ROLE",
+    "CONFIG_USB_GADGET",
+    "CONFIG_USB_XHCI_HCD",
+    "CONFIG_USB_XHCI_PLATFORM",
+    "CONFIG_USB_ROLE_SWITCH",
+    "CONFIG_TYPEC",
+    "CONFIG_TYPEC_TCPM",
+    "CONFIG_TYPEC_QCOM_PMIC",
+    "CONFIG_DRM_BRIDGE",
+    "CONFIG_DRM_AUX_BRIDGE",
+    "CONFIG_DRM_AUX_HPD_BRIDGE",
+    "CONFIG_REGULATOR_QCOM_USB_VBUS",
+    "CONFIG_TYPEC_MUX_FSA4480",
+)
+
+def ufs_data_observation(archive, docs, serial):
+    """Observe original JSON, literal lines and complete disk bytes as data only."""
+    run, launch, finish = (docs[name] for name in
+                          ("guest/run.json", "guest/launch.json", "result.json"))
+    standalone = docs["ufs-result.json"]
+    require(type(finish.get("ufs_reference")) is dict
+            and standalone == finish["ufs_reference"], "ufs-finish-child-association")
+    native = []
+    for number, row, terminated in lines(serial):
+        if b"TB371FC_UFS_REFERENCE_V1 " in row:
+            require(len(native) < 64, "ufs-literal-count-budget")
+            native.append(excerpt(number, row, terminated, cap=1024))
+    disk = member(archive, "guest/ufs-reference-lun0.raw", 64 * MIB)
+    require(len(disk) == 64 * MIB, "ufs-owned-disk-size")
+    offset, length = 4 * MIB, 32768
+    payload = disk[offset:offset + length]
+    expected = bytes((index * 37 + 0x61) & 255 for index in range(length))
+    final_disk = {**identity(disk), "payload_bytes": len(payload),
+                  "payload_sha256": hashlib.sha256(payload).hexdigest(),
+                  "payload_matches_expected": payload == expected,
+                  "outside_payload_zero": not any(disk[:offset]) and not any(disk[offset + length:]),
+                  "entire_disk_zero": not any(disk)}
+    child = run.get("ufs_reference")
+    return {
+        "schema": "tb371fc-ufs-failed-run-data-observation-v1",
+        "source_run": SOURCE_RUN, "source_head": SOURCE_HEAD,
+        "source_guest_passed": False, "domain_acceptance_parsers_executed": False,
+        "independent_runtime_child_qualification_recomputed": False,
+        "record_field_names": {name: sorted(docs[name]) for name in
+                               ("guest/run.json", "guest/launch.json", "ufs-result.json")},
+        "physical_hardware_tested_declarations": {
+            name: {"present": "physical_hardware_tested" in record,
+                   **({"value": record["physical_hardware_tested"]}
+                      if "physical_hardware_tested" in record else {})}
+            for name, record in (("run", run), ("launch", launch))},
+        "host_hardware_forwarding_declarations": {
+            name: {"present": "host_hardware_forwarding" in record,
+                   **({"value": record["host_hardware_forwarding"]}
+                      if "host_hardware_forwarding" in record else {})}
+            for name, record in (("run", run), ("launch", launch))},
+        "original_consumer_child": child,
+        "original_finish_child": standalone,
+        "native_literal_lines": native, "native_literal_count": len(native),
+        "native_lines_are_acceptance_result": False,
+        "serial": identity(serial),
+        "original_serial_snapshot_matches": (
+            pair(run["observation_snapshot_identities"]["serial"]) == identity(serial)
+            if type(run.get("observation_snapshot_identities")) is dict
+            and type(run["observation_snapshot_identities"].get("serial")) is dict else None),
+        "disk_member": PREFIX + "guest/ufs-reference-lun0.raw", "whole_disk_observation": final_disk,
+        "consumer_final_disk_equals_observation": (
+            child["final_disk"] == final_disk
+            if type(child) is dict and type(child.get("final_disk")) is dict else None),
+        "initial_disk_bytes_independently_reread": False,
+        "physical_hardware_qualification": False,
+    }
 
 def review_members(archive):
     raw_json = {name: member(archive, name, 4 * MIB) for name in JSON_NAMES}
@@ -569,49 +679,8 @@ def review_members(archive):
             "config-prepare-identity")
     require(config_identity == pair(docs["inputs/icc-bundle/bundle.json"].get(
                 "public_files", {}).get("config")), "config-manifest-identity")
-    # Fixed driver symbols distinguish actual built-in/module/absent inputs;
-    # retain literal lines only and keep the original sync-state field intact.
     config_fields = {}
-    for symbol in (
-        "CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT",
-        "CONFIG_QCOM_ICC_BWMON",
-        "CONFIG_CRYPTO_DEV_QCE",
-        "CONFIG_QCOM_BAM_DMA",
-        "CONFIG_VIDEO_QCOM_VENUS",
-        "CONFIG_SM_VIDEOCC_8250",
-        "CONFIG_SM_DISPCC_8250",
-        "CONFIG_DRM",
-        "CONFIG_DRM_MSM",
-        "CONFIG_DRM_MSM_MDSS",
-        "CONFIG_DRM_MSM_DPU",
-        "CONFIG_SCSI_UFSHCD",
-        "CONFIG_SCSI_UFS_QCOM",
-        "CONFIG_USB",
-        "CONFIG_USB_DWC3",
-        "CONFIG_USB_DWC3_QCOM",
-        "CONFIG_SCSI",
-        "CONFIG_BLK_DEV_SD",
-        "CONFIG_PHY_QCOM_QMP_UFS",
-        "CONFIG_ARM_SMMU",
-        "CONFIG_SCSI_UFSHCD_PLATFORM",
-        "CONFIG_PHY_QCOM_QMP",
-        "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
-        "CONFIG_PHY_QCOM_QMP_COMBO",
-        "CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2",
-        "CONFIG_USB_DWC3_HOST",
-        "CONFIG_USB_DWC3_GADGET",
-        "CONFIG_USB_DWC3_DUAL_ROLE",
-        "CONFIG_USB_GADGET",
-        "CONFIG_USB_XHCI_HCD",
-        "CONFIG_USB_XHCI_PLATFORM",
-        "CONFIG_USB_ROLE_SWITCH",
-        "CONFIG_TYPEC",
-        "CONFIG_TYPEC_TCPM",
-        "CONFIG_TYPEC_QCOM_PMIC",
-        "CONFIG_DRM_BRIDGE",
-        "CONFIG_DRM_AUX_BRIDGE",
-        "CONFIG_DRM_AUX_HPD_BRIDGE",
-    ):
+    for symbol in CONFIG_SYMBOLS:
         encoded_symbol = symbol.encode("ascii")
         config_count, config_lines = 0, []
         for number, row, terminated in lines(config_raw):
@@ -682,20 +751,54 @@ def review_members(archive):
         "bundle_signature_or_dependency_graph_reverified": False,
         "domain_acceptance_parsers_executed": False,
         "physical_hardware_qualification": False,
+        "ufs_data_observation": ufs_data_observation(archive, docs, serial),
+        "complete_json_exports": {name: raw_json[name].decode("utf-8", errors="strict") for name in
+                                  ("guest/run.json", "guest/launch.json", "ufs-result.json")},
     }
     result["trace_context"] = trace_context(trace)
     return result, serial
 
 def write_reports(out, report, serial):
+    # Keep the original 256 KiB CPU/trace summary bound. UFS data and complete
+    # JSON originals have separate explicit budgets and identities, never code.
+    finite = {key: value for key, value in report.items()
+              if key not in ("ufs_data_observation", "complete_json_exports")}
+    extra = []
+    if "ufs_data_observation" in report:
+        data = json.dumps(report["ufs_data_observation"], sort_keys=True, ensure_ascii=True,
+                          separators=(",", ":"))
+        require(len(data.encode("utf-8")) <= 64 * 1024, "ufs-data-report-budget")
+        extra.append(("ufs-data-review.json", (data + "\n").encode("utf-8"),
+                      "TB371FC_UFS_DATA_REVIEW_JSON " + data))
+    if "complete_json_exports" in report:
+        exports = report["complete_json_exports"]
+        names = {"guest/run.json": "guest-run-complete.json",
+                 "guest/launch.json": "guest-launch-complete.json",
+                 "ufs-result.json": "ufs-result-complete.json"}
+        require(type(exports) is dict and set(exports) == set(names), "complete-json-inventory")
+        for name, filename in names.items():
+            require(type(exports[name]) is str, "complete-json-text")
+            raw = exports[name].encode("utf-8")
+            require(0 < len(raw) <= MIB, "complete-json-original-budget")
+            envelope = json.dumps({"member": PREFIX + name, "identity": identity(raw),
+                                   "text_decoding": "strict UTF-8; original bytes retained",
+                                   "text": exports[name]}, ensure_ascii=True, separators=(",", ":"))
+            require(len(envelope.encode("utf-8")) <= 8 * MIB, "complete-json-console-budget")
+            extra.append((filename, raw, "TB371FC_JSON_MEMBER_COMPLETE_JSON " + envelope))
+    if extra:
+        finite["data_export_identities"] = {name: identity(raw) for name, raw, _line in extra}
+
     def encoded():
-        compact = json.dumps(report, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+        compact = json.dumps(finite, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
         return ("TB371FC_CPUFREQ_FAILED_RUN_ARTIFACT_REVIEW_JSON " + compact + "\n",
-                json.dumps(report, indent=2, sort_keys=True, ensure_ascii=True) + "\n")
+                json.dumps(finite, indent=2, sort_keys=True, ensure_ascii=True) + "\n")
     printable, pretty = encoded()
     if max(len(pretty.encode("utf-8")), len(printable.encode("utf-8"))) > REPORT_LIMIT:
         if "trace_context" in report:
             report["trace_context"] = bounded_trace_context_summary(report["trace_context"])
+            finite["trace_context"] = report["trace_context"]
             report["diagnostic_completed"] = False
+            finite["diagnostic_completed"] = False
             printable, pretty = encoded()
     require(max(len(pretty.encode("utf-8")), len(printable.encode("utf-8"))) <= REPORT_LIMIT,
             "finite-report-budget")
@@ -728,6 +831,9 @@ def write_reports(out, report, serial):
                           ensure_ascii=True, separators=(",", ":"))
         require(len(full.encode("utf-8")) <= 8 * MIB, "complete-serial-console-budget")
         print("TB371FC_SERIAL_COMPLETE_JSON " + full)
+    for name, raw, printable in extra:
+        (out / name).write_bytes(raw)
+        print(printable)
 
 
 def main():
