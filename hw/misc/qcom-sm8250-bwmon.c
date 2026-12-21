@@ -442,8 +442,14 @@ static const MemoryRegionOps bwmon_ops = {
     .read_with_attrs = bwmon_read,
     .write_with_attrs = bwmon_write,
     .endianness = DEVICE_LITTLE_ENDIAN,
-    .valid = { .min_access_size = 4, .max_access_size = 4, .unaligned = false },
-    .impl = { .min_access_size = 4, .max_access_size = 4 },
+    /* BR01 accepts only whole aligned DWORD accesses. Advertise the 4..8
+     * byte range and unaligned delivery so the core passes an 8-byte or
+     * unaligned access to bwmon_write/bwmon_read in one piece, where the
+     * size/offset checks reject it; with a 4-byte max the core would split
+     * an 8-byte access into two accepted 4-byte halves.
+     */
+    .valid = { .min_access_size = 4, .max_access_size = 8, .unaligned = true },
+    .impl = { .min_access_size = 4, .max_access_size = 8, .unaligned = true },
 };
 
 static void bwmon_reset_enter(Object *obj, ResetType type)

@@ -476,11 +476,31 @@ def rejected_input_and_mmio_do_not_modify_state(rig):
     rig.command(f"writel {base + 0x1c:#x} 0xdead")
     rig.command(f"writeb {base + OFFSETS[rig.index]['enable']:#x} 1")
     assert snapshot(rig) == before
+    # Wide and unaligned writes must be ignored whole, not split into
+    # accepted 4-byte halves (docs/bwmon-reference.md: all accesses are
+    # aligned little-endian DWORDs).
+    enable_off = base + OFFSETS[rig.index]["enable"]
+    clear_off = base + OFFSETS[rig.index]["clear"]
+    before = snapshot(rig)
+    rig.command(f"writeq {clear_off:#x} 0x1")
+    assert snapshot(rig) == before
+    before = snapshot(rig)
+    rig.command(f"writeq {enable_off:#x} 0x0")
+    assert snapshot(rig) == before
+    before = snapshot(rig)
+    rig.command(f"writel {enable_off + 1:#x} 0x1")
+    rig.command(f"writel {enable_off + 2:#x} 0x1")
+    rig.command(f"writeq {enable_off + 1:#x} 0x1")
+    rig.command(f"writew {clear_off + 2:#x} 0x1")
+    assert snapshot(rig) == before
+    # A legal aligned DWORD write still takes effect.
+    rig.write("irq_enable", 0xa << shift(rig.index))
+    assert rig.read("irq_enable") == 0xa << shift(rig.index)
     log = rig.log_path.read_text()
     assert TYPE + ": read-only register" in log
     assert TYPE + ": BR01 requires monitor disabled for reprogramming" in log
     assert TYPE + ": unsupported register" in log
-    assert "invalid size (min:4 max:4)" in log
+    assert "invalid size (min:4 max:8)" in log
     disable(rig)
     before = snapshot(rig)
     rig.write("clear", 2)
