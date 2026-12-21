@@ -21,7 +21,10 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-LINUX_COMMIT = "49264e3054c5a0ba9b947b96982c8150d974149a"
+# Bumped to TB371FC-6.12 main merge 5d2f805b3626 (PR #176), whose
+# mm8013_ktz_consumer.py MODEL_ONLY_SHA matches the re-pinned model_only.py
+# content hash dfe2e10471321617973ddd72a8cca11263a7b317918a53f410dfaecf89d334aa.
+LINUX_COMMIT = "5d2f805b3626a087134653933cccaa15a1803833"
 SINGLE_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
 MULTI_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-multi-events-v1"
 LINUX_PROFILE = MULTI_ADC5_PROFILE
