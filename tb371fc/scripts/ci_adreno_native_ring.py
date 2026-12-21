@@ -319,7 +319,8 @@ def guarded_launcher(work, qemu):
 
 def validate_result(result, fixtures, case):
     fields = {"passed", "checks", "fixture", "case", "scope", "sqe_sha256", "sqe_version",
-              "firmware_steps", "firmware_pc", "firmware_instruction", "rptr", "fault_log", "qemu_exit_code"}
+              "firmware_steps", "firmware_pc", "firmware_instruction", "rptr", "fault_log",
+              "qemu_exit_code", "irq_consumer"}
     if case == "rust":
         fields.add("rust_fixture")
     require(isinstance(result, dict) and set(result) == fields,
