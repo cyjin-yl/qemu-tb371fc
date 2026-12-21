@@ -135,7 +135,7 @@ class ConsumerHandoffTests(unittest.TestCase):
             launch_seals={name: ["synthetic-seal"] for name in launch_names},
             qemu_descriptor="/synthetic/sealed/qemu",
             qemu_seals=["synthetic-seal"],
-            pass_fds=[70, 71, 72, 73, 74],
+            pass_fds=[70, 71, 72, 73, 74, 75],  # 75: retained PDC trace descriptor
             guard_path_role="qemu-binary",
             build_inputs=copy.deepcopy(self.build["inputs"]))
         self.launch = fixture_launch(self.run)
