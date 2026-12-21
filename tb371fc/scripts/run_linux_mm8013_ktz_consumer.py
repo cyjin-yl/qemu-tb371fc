@@ -26,7 +26,7 @@ SINGLE_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
 MULTI_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-multi-events-v1"
 LINUX_PROFILE = MULTI_ADC5_PROFILE
 BUILD_SELECTOR = "--adc5-multi-events"
-MODEL_ONLY_SHA = "3a4c50d6930712cf544900a7e0a7239d82030436a70c39d39308831d08bb1ecd"
+MODEL_ONLY_SHA = "dfe2e10471321617973ddd72a8cca11263a7b317918a53f410dfaecf89d334aa"
 LINUX_REPOSITORY = "https://github.com/cyjin-yl/TB371FC-6.12.git"
 VERSION = "6.12.114"
 TAR_SHA = "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3"
@@ -439,9 +439,9 @@ def git_head(repo):
 
 
 def qemu_contract(record, work):
-    """Bind this already-built CI executable without replacing the fixed guard."""
+    """Bind this CI executable to the fixed guard selected by this wrapper."""
     require(record["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
-            "pinned Linux consumer requires the unchanged canonical guard")
+            "pinned Linux consumer requires the selected canonical guard")
     contract = {
         "schema": "tb371fc-qemu-artifact-contract-v1",
         "repository": "cyjin-yl/qemu-tb371fc",

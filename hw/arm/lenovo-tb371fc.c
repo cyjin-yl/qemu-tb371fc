@@ -78,6 +78,7 @@
 #include "hw/display/qcom-sm8250-dsi-host.h"
 #include "hw/misc/qcom-sm8250-dp-pll.h"
 #include "hw/misc/qcom-sm8250-llcc.h"
+#include "hw/misc/qcom-sm8250-bwmon.h"
 #include "hw/misc/qcom-noc-qos.h"
 #include "hw/misc/qcom-pshold.h"
 #include "hw/misc/qcom-dcc.h"
@@ -101,6 +102,7 @@
 #include "hw/misc/qcom-sm8250-rpm-stats-offset.h"
 #include "hw/misc/qcom-sm8250-ddr-stats-offset.h"
 #include "hw/misc/qcom-sm8250-qce-bam.h"
+#include "hw/misc/qcom-sm8250-qce-bam-sha256.h"
 #include "hw/misc/qcom-tcsr-mutex.h"
 #include "hw/misc/qcom-tsens24xx.h"
 #include "hw/misc/qcom-cpufreq-hw.h"
@@ -299,6 +301,11 @@ struct TB371FCMachineState {
     DeviceState *dpu_linear;
 #endif
     DeviceState *llcc;
+    DeviceState *bwmon[QCOM_SM8250_BWMON_COUNT];
+    bool bwmon_reference;
+    bool qce_sha256_reference;
+    bool qce_hmac_sha256_reference;
+    uint32_t qce_sha256_reference_sid;
     DeviceState *apps_smmu, *kgsl_smmu, *mmio_timer, *rpmh, *watchdog;
     DeviceState *adreno_smmu;
     DeviceState *adreno;
@@ -1795,6 +1802,32 @@ static void tb371fc_create_dp_pll(TB371FCMachineState *s, DeviceState *mdss)
     }
 }
 
+static void tb371fc_create_bwmon(TB371FCMachineState *s)
+{
+    unsigned i;
+
+    /*
+     * Keep the disabled identity in migration even with no mapped aperture.
+     * Normal TCG has no CPU/LLCC accounting feed, so enabling it is refused.
+     */
+    for (i = 0; i < QCOM_SM8250_BWMON_COUNT; i++) {
+        const QcomSm8250BwmonRegion *region = &qcom_sm8250_bwmon_regions[i];
+        g_autofree char *name = g_strdup_printf("bwmon-%s", region->name);
+        DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_BWMON);
+
+        s->bwmon[i] = dev;
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        qdev_prop_set_uint32(dev, "instance-id", i);
+        qdev_prop_set_bit(dev, "enabled-reference", s->bwmon_reference);
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+                           qdev_get_gpio_in(s->gic, region->spi));
+        if (s->bwmon_reference) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, region->base);
+        }
+    }
+}
+
 static void tb371fc_create_llcc(TB371FCMachineState *s)
 {
     DeviceState *llcc = qdev_new(TYPE_QCOM_SM8250_LLCC);
@@ -1803,7 +1836,7 @@ static void tb371fc_create_llcc(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "llcc", OBJECT(llcc));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(llcc), &error_fatal);
     for (unsigned region = 0; region < LLCC_REGIONS; region++) {
-        /* Exact bank/broadcast leaves; the separate LLCC PMU stays unmapped. */
+        /* Exact bank/broadcast leaves; BWMON has its own opt-in mapping. */
         sysbus_mmio_map(SYS_BUS_DEVICE(llcc), region,
                        qcom_sm8250_llcc_bases[region]);
     }
@@ -2568,6 +2601,48 @@ static void tb371fc_prepare_pcie(TB371FCMachineState *s)
     }
 }
 
+/*
+ * QS01 has an independent migration identity even when disabled. The old
+ * qce-bam child/section stays unchanged; overlapping active profiles reject.
+ */
+static void tb371fc_create_qce_sha256(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+    Object *cold = object_resolve_path_component(OBJECT(s), "qce-bam");
+
+    if (s->qce_sha256_reference && s->qce_hmac_sha256_reference) {
+        error_report("qce-sha256-reference and qce-hmac-sha256-reference "
+                     "are mutually exclusive");
+        exit(EXIT_FAILURE);
+    }
+    if (s->qce_sha256_reference || s->qce_hmac_sha256_reference) {
+        if (!qtest_enabled()) {
+            error_report("%s is QTest-only", s->qce_hmac_sha256_reference ?
+                         "qce-hmac-sha256-reference" : "qce-sha256-reference");
+            exit(EXIT_FAILURE);
+        }
+        if (object_property_get_bool(cold, "enabled-reference", &error_fatal)) {
+            error_report("%s and cold qce-bam reference are mutually exclusive",
+                         s->qce_hmac_sha256_reference ?
+                         "qce-hmac-sha256-reference" : "qce-sha256-reference");
+            exit(EXIT_FAILURE);
+        }
+    }
+    dev = qdev_new(TYPE_QCOM_SM8250_QCE_BAM_SHA256);
+    object_property_add_child(OBJECT(s), "qce-bam-sha256", OBJECT(dev));
+    qdev_prop_set_bit(dev, "enabled-reference", s->qce_sha256_reference);
+    qdev_prop_set_bit(dev, "hmac-reference", s->qce_hmac_sha256_reference);
+    qdev_prop_set_uint32(dev, "reference-sid", s->qce_sha256_reference_sid);
+    object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->apps_smmu),
+                             &error_fatal);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    if (s->qce_sha256_reference || s->qce_hmac_sha256_reference) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_SM8250_QCE_BAM_BASE);
+        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+                           qdev_get_gpio_in(s->gic, 272));
+    }
+}
+
 static void tb371fc_create_gcc(TB371FCMachineState *s)
 {
     DeviceState *gcc;
@@ -3235,8 +3310,10 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "qce-bam", OBJECT(qce_bam));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(qce_bam), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(qce_bam), 0, QCOM_SM8250_QCE_BAM_BASE);
-    sysbus_connect_irq(SYS_BUS_DEVICE(qce_bam), 0,
-                       qdev_get_gpio_in(s->gic, 272));
+    if (!s->qce_sha256_reference && !s->qce_hmac_sha256_reference) {
+        sysbus_connect_irq(SYS_BUS_DEVICE(qce_bam), 0,
+                           qdev_get_gpio_in(s->gic, 272));
+    }
 
     /* Captured SMEM hardware-lock geometry; initial owners remain unknown. */
     object_property_add_child(OBJECT(s), "tcsr-mutex", OBJECT(mutex));
@@ -4080,6 +4157,11 @@ static void tb371fc_init(MachineState *ms)
                      "reference share the RSCC window");
         exit(EXIT_FAILURE);
     }
+    if (s->bwmon_reference && !qtest_enabled()) {
+        error_report("bwmon-reference requires QTest; CPU/LLCC traffic "
+                     "accounting is not implemented");
+        exit(EXIT_FAILURE);
+    }
     if (!tcg_enabled() && !qtest_enabled()) {
         error_report("tb371fc supports TCG execution or qtest device testing");
         exit(1);
@@ -4190,6 +4272,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_coresight_tpdms(s);
     tb371fc_create_coresight_etms(s);
     tb371fc_create_smmus(s);
+    tb371fc_create_qce_sha256(s);
     tb371fc_create_adreno(s);
     tb371fc_create_tbu(s);
     tb371fc_prepare_usb(s);
@@ -4243,6 +4326,7 @@ static void tb371fc_init(MachineState *ms)
 #endif
     tb371fc_connect_display_power(s, mdss);
     tb371fc_create_llcc(s);
+    tb371fc_create_bwmon(s);
     tb371fc_realize_usb(s);
     tb371fc_realize_pcie(s);
     tb371fc_create_sdcc2(s);
@@ -5399,6 +5483,86 @@ static void tb371fc_set_npu_smp2p_reference(Object *obj, bool value,
 }
 
 
+static bool tb371fc_get_bwmon_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->bwmon_reference;
+}
+
+static void tb371fc_set_bwmon_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "bwmon-reference is fixed after machine creation");
+        return;
+    }
+    s->bwmon_reference = value;
+}
+
+static bool tb371fc_get_qce_sha256_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->qce_sha256_reference;
+}
+
+static void tb371fc_set_qce_sha256_reference(Object *obj, bool value,
+                                            Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "qce-sha256-reference is fixed after creation");
+        return;
+    }
+    s->qce_sha256_reference = value;
+}
+
+static bool tb371fc_get_qce_hmac_sha256_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->qce_hmac_sha256_reference;
+}
+
+static void tb371fc_set_qce_hmac_sha256_reference(Object *obj, bool value,
+                                                 Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "qce-hmac-sha256-reference is fixed after creation");
+        return;
+    }
+    s->qce_hmac_sha256_reference = value;
+}
+
+static void tb371fc_get_qce_sha256_sid(Object *obj, Visitor *v,
+                                      const char *name, void *opaque,
+                                      Error **errp)
+{
+    uint64_t sid = TB371FC_MACHINE(obj)->qce_sha256_reference_sid;
+
+    visit_type_uint64(v, name, &sid, errp);
+}
+
+static void tb371fc_set_qce_sha256_sid(Object *obj, Visitor *v,
+                                      const char *name, void *opaque,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    uint64_t sid;
+
+    if (s->cpu[0]) {
+        error_setg(errp, "qce-sha256-reference-sid is fixed after creation");
+        return;
+    }
+    if (!visit_type_uint64(v, name, &sid, errp)) {
+        return;
+    }
+    if (sid > UINT32_MAX) {
+        error_setg(errp, "qce-sha256-reference-sid must fit in uint32");
+        return;
+    }
+    s->qce_sha256_reference_sid = sid;
+}
+
 static bool tb371fc_get_usb_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->usb_reference;
@@ -5840,6 +6004,7 @@ static void tb371fc_instance_init(Object *obj)
     s->ufs_embedded_ref_clock = false;
     s->ufs_smmu_handoff = false;
     s->enable_ufs = true;
+    s->qce_sha256_reference_sid = UINT32_MAX;
     s->bootstrap_fabric_hz = 100000000;
 }
 
@@ -6215,6 +6380,27 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "off (default), explicit reference command-db, or file");
     object_class_property_add_str(oc, "rpmh-cmd-db",
         tb371fc_get_rpmh_cmd_db, tb371fc_set_rpmh_cmd_db);
+    object_class_property_add_bool(oc, "bwmon-reference",
+        tb371fc_get_bwmon_reference, tb371fc_set_bwmon_reference);
+    object_class_property_set_description(oc, "bwmon-reference",
+        "Default-off QTest-only BWMON BR01 raw-counter reference; "
+        "no CPU/LLCC traffic accounting or normal Linux probe qualification");
+    object_class_property_add_bool(oc, "qce-sha256-reference",
+        tb371fc_get_qce_sha256_reference, tb371fc_set_qce_sha256_reference);
+    object_class_property_set_description(oc, "qce-sha256-reference",
+        "Default-off QTest-only QS01 single-shot SHA256 through real BAM/SMMU "
+        "DMA; explicit reference SID required; no normal QCE probe claim");
+    object_class_property_add_bool(oc, "qce-hmac-sha256-reference",
+        tb371fc_get_qce_hmac_sha256_reference,
+        tb371fc_set_qce_hmac_sha256_reference);
+    object_class_property_set_description(oc, "qce-hmac-sha256-reference",
+        "Default-off QTest-only QH01 first+last HMAC-SHA256 with a programmed "
+        "64-byte key; shares qce-sha256-reference-sid; no native QCE claim");
+    object_class_property_add(oc, "qce-sha256-reference-sid", "uint32",
+        tb371fc_get_qce_sha256_sid, tb371fc_set_qce_sha256_sid, NULL, NULL);
+    object_class_property_set_description(oc, "qce-sha256-reference-sid",
+        "Explicit DT-set SID for QS01 or QH01; 0xffffffff means unknown; "
+        "this reference identity is not a measured per-pipe SID");
     object_class_property_add_bool(oc, "usb-reference",
         tb371fc_get_usb_reference, tb371fc_set_usb_reference);
     object_class_property_set_description(oc, "usb-reference",

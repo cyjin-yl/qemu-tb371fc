@@ -518,6 +518,46 @@ static IOMMUTLBEntry smmuv2_translate(IOMMUMemoryRegion *mr, hwaddr addr,
     return entry;
 }
 
+/*
+ * Side-effect-free admission query for reference DMA clients that require
+ * translation. It does not walk tables, set fault/IRQ state or invalidate a
+ * TLB. A true result is not DMA success: the subsequent ordinary SID access
+ * still checks context format, table permissions, AF and stream blockers.
+ * Call immediately before synchronous DMA under the caller's existing BQL.
+ */
+bool arm_smmuv2_dma_translation_enabled(DeviceState *dev, uint16_t sid)
+{
+    ArmSMMUv2State *s = ARM_SMMUV2(dev);
+    unsigned selected = 0, matches = 0, cb;
+    uint32_t mapping;
+    bool enabled = false;
+
+    qemu_mutex_lock(&s->lock);
+    if (sid >= 0x8000 || (s->gr0[CR0 / 4] & CR0_CLIENTPD)) {
+        goto done;
+    }
+    for (unsigned i = 0; i < s->num_smrs; i++) {
+        uint32_t smr = s->gr0[SMR_BASE / 4 + i];
+        uint16_t mask = (smr >> 16) & 0x7fff;
+
+        if ((smr & BIT32(31)) &&
+            ((sid & ~mask) == ((smr & 0x7fff) & ~mask))) {
+            selected = i;
+            matches++;
+        }
+    }
+    if (matches != 1) {
+        goto done;
+    }
+    mapping = s->gr0[S2CR_BASE / 4 + selected];
+    cb = mapping & 0xff;
+    enabled = ((mapping >> 16) & 3) == 0 &&
+        cb < s->num_context_banks && (s->cb[cb][SCTLR / 4] & SCTLR_M);
+done:
+    qemu_mutex_unlock(&s->lock);
+    return enabled;
+}
+
 IOMMUTLBEntry arm_smmuv2_debug_translate_entry(DeviceState *dev, uint16_t sid,
                                               hwaddr addr, bool write)
 {

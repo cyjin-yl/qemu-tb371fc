@@ -37,8 +37,8 @@ from test_eud_reference import EudRig
 FIXTURE = Path(__file__).resolve().parent / 'native-adreno' / 'a6xx-cpinit-ring.json'
 RUST_FIXTURE = Path(__file__).resolve().parent / 'native-adreno' / 'a650-pm4-stream.json'
 CP_ME_INIT_WORDS = 9
+PUBLIC_SQE_VERSION = 0x016dd112
 CP_HW_ERROR, CP_CACHE_FLUSH_TS = 1 << 9, 1 << 20
-STARTUP_CONTROLS = (0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087, 0x08c)
 
 
 class NativeIrqBridge:
@@ -145,13 +145,13 @@ def run_case(qemu, sqe, out, case, irq_bridge=None):
     out.mkdir(parents=True, exist_ok=False)
     fixture = json.loads(FIXTURE.read_text())
     result = {'passed': False, 'checks': [], 'fixture': fixture['provenance'], 'case': case,
-              'scope': 'NativeAdreno A6XX CP init ring up to the first unmodeled A650 startup control write'}
+              'scope': 'NativeAdreno A6XX CP init ring up to the first unmodeled SQE access'}
     stream = None
     ring = fixture['ring']
     if case == 'rust':
         stream = json.loads(RUST_FIXTURE.read_text())
         result['rust_fixture'] = stream['provenance']
-        result['scope'] = 'the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unmodeled A650 startup control write'
+        result['scope'] = 'the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unmodeled SQE access'
         ring = ring[:CP_ME_INIT_WORDS] + stream['words']
     r = None
     irq = None
@@ -270,28 +270,25 @@ def run_case(qemu, sqe, out, case, irq_bridge=None):
         log = (d / 'tcg.log').read_text(errors='replace')
         result['firmware_steps'] = prop('firmware-steps')
         result['firmware_pc'] = hex(prop('firmware-pc'))
-        result['firmware_instruction'] = hex(prop('firmware-instruction'))
+        result['firmware_instruction'] = '0x%08x' % prop('firmware-instruction')
         result['rptr'] = regr(0x806)
         result['fault_log'] = [line for line in log.splitlines() if 'adreno-a650: CP fault' in line]
-        check('stops-at-first-unmodeled-A650-startup-control',
-              result['rptr'] == 0 and prop('firmware-steps') > 0,
-              result['firmware_pc'])
-        check('the-stop-names-the-unmodeled-startup-write',
-              result['fault_log'] and any(
-                  result['fault_log'][-1].endswith(
-                      'unimplemented hardware control write 0x%x' % reg)
-                  for reg in STARTUP_CONTROLS),
+        if fwdata[4:8] == struct.pack('<I', PUBLIC_SQE_VERSION):
+            check('stops-at-the-wait-loop-read-of-SQE-control-0x03b', prop('firmware-pc') == 0x161 and
+                  result['firmware_instruction'] == '0xb80a003b', result['firmware_pc'])
+        check('the-stop-names-the-unmodeled-control', result['fault_log'] and
+              result['fault_log'][-1].endswith('unimplemented hardware control read 0x3b'),
               result['fault_log'])
         check('the-stop-is-a-microcode-fault', regr(0x823) == 0x2, hex(regr(0x823)))
         if stream is None:
-            check('CP_ME_INIT-and-CP_SCRATCH-remain-unexecuted',
-                  regr(0x885) == 0 and regr(0x806) == 0,
-                  {'scratch2': regr(0x885), 'rptr': regr(0x806)})
+            check('CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence', regr(0x885) == 1 and
+                  len(ring) - 5 < regr(0x806) < len(ring), {'scratch2': regr(0x885), 'rptr': regr(0x806)})
         else:
+            marker = struct.pack('<%dI' % len(stream['marker']), *stream['marker'])
             page = r.read(P + OUTVA, 0x1000)
-            check('the-Rust-output-remains-initialized',
-                  page == bytes([0xa5]) * 0x1000, page[:16].hex())
-            check('the-Rust-timestamp-remains-unexecuted', regr(0x806) == 0,
+            check('the-Rust-CP_MEM_WRITE-wrote-the-marker-and-nothing-else', page[:len(marker)] == marker and
+                  page[len(marker):] == bytes([0xa5]) * (0x1000 - len(marker)), page[:16].hex())
+            check('the-SQE-stopped-inside-the-Rust-timestamp', len(ring) - 5 < regr(0x806) < len(ring),
                   {'rptr': regr(0x806)})
         check('no-fence-value-was-written', r.read(P + SHADOWVA, 0x1000) == bytes([0xa5]) * 0x1000)
         status = regr(0x201)
