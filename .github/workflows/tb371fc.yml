@@ -682,6 +682,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status.log"
+      - name: A650 registers the driver init only stores
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_adreno_a650_driver_init.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/adreno-driver-init" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-driver-init.log"
       - name: Check the driver ring boundary with pinned public A650 SQE
         timeout-minutes: 8
         env:

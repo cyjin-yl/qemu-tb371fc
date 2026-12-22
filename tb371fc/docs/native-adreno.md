@@ -137,6 +137,19 @@ value at record offset 0x3a4. It also finds later reads of 0x048, 0x059,
 of hardware effects or reset values. The current read/write refusals mark
 unimplemented model behavior; they do not define physical access direction.
 
+### Registers that driver init only stores
+
+`adreno_storage_only_register()` lists 67 registers of `a6xx_hw_init`: clock
+gating, address mode, the secure range and GBIF QoS. The model keeps the value
+and has no effect for it. `RBBM_GBIF_HALT` and `GBIF_HALT` accept only 0,
+because no halt acknowledge is modelled. `0x0e12` and `RBBM_NC_MODE_CNTL` can be
+read by the host and return 0, which is not a measured value. Before this,
+69 of the 141 init writes of the UniXNU driver ended in a bus error.
+`tb371fc/tests/test_adreno_a650_driver_init.py` checks the list; it is no
+evidence about the physical GPU.
+
+### CP_CP2GMU_STATUS test
+
 `tb371fc/tests/test_adreno_a650_sqe_secure_status.py` runs in CI and needs no
 firmware. An authored AFUC program issues SETSECURE mode 2, then writes 0x812
 in the first of the two instructions a performed switch would skip. The host

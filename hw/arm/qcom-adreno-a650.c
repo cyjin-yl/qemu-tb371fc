@@ -133,6 +133,10 @@ enum {
 #define CP_INT_HW_FAULT BIT(2)
 #define CP_INT_PROTECT_ERROR BIT(4)
 #define CP_INT_AHB_ERROR BIT(5)
+#define RBBM_GBIF_HALT 0x0016
+#define RBBM_NC_MODE_CNTL 0x0534
+#define UCHE_UNKNOWN_0E12 0x0e12
+#define GBIF_HALT 0x3c45
 #define RBBM_CP_HW_ERROR BIT(9)
 #define RBBM_CP_CACHE_FLUSH_TS BIT(20)
 #define CP_INTERRUPT_CMD_MASK 0xe100
@@ -509,10 +513,51 @@ static bool adreno_compute_state_mask(uint32_t reg, uint32_t *mask)
     }
 }
 
+/*
+ * Registers that Linux's a6xx_hw_init() writes once and that this model only
+ * stores: clock gating, 64-bit address mode, the secure range, GBIF QoS and
+ * the two halt requests. No effect of any of them is modelled. A halt request
+ * would need an acknowledge that does not exist here, so only its release (0)
+ * is accepted.
+ */
+static bool adreno_storage_only_register(uint32_t reg)
+{
+    switch (reg) {
+    case 0x0011: /* RBBM_GBIF_CLIENT_QOS_CNTL */
+    case RBBM_GBIF_HALT:
+    case 0x00ae: /* RBBM_CLOCK_CNTL */
+    case 0x0100: /* RBBM_CLOCK_HYST_RB_CCU0 */
+    case 0x0104 ... 0x010b: /* RBBM_CLOCK_* RAC, TSE_RAS_RBBM, CNTL_UCHE */
+    case 0x010f ... 0x011d: /* RBBM_CLOCK_* UCHE, VFD, GPC, HLSQ, GMU_GX */
+    case 0x0120 ... 0x0122: /* RBBM_CLOCK_* TEX_FCHE */
+    case 0x0533: /* RBBM_ISDB_CNT */
+    case 0x0e00: /* UCHE_ADDR_MODE_CNTL */
+    case 0x3c03 ... 0x3c06: /* GBIF_QSB_SIDE0..3 */
+    case GBIF_HALT:
+    case 0x8601: /* GRAS_ADDR_MODE_CNTL */
+    case 0x8e05: /* RB_ADDR_MODE_CNTL */
+    case 0x9601: /* VPC_ADDR_MODE_CNTL */
+    case 0x9e01: /* PC_ADDR_MODE_CNTL */
+    case 0xa601: /* VFD_ADDR_MODE_CNTL */
+    case 0xae01: /* SP_ADDR_MODE_CNTL */
+    case 0xb601: /* TPL1_ADDR_MODE_CNTL */
+    case 0xbe05: /* HLSQ_ADDR_MODE_CNTL */
+    case 0xf800 ... 0xf803: /* RBBM_SECVID_TSB_* */
+    case 0xf810: /* RBBM_SECVID_TSB_ADDR_MODE_CNTL */
+        return true;
+    default:
+        /* SP0, TP0 and RB0 clock gating: every fourth register */
+        return reg >= 0x00b0 && reg <= 0x00f8 && !(reg & 3);
+    }
+}
+
 static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
 {
     uint32_t mask;
 
+    if (adreno_storage_only_register(reg)) {
+        return true;
+    }
     if (adreno_compute_state_mask(reg, &mask)) {
         return true;
     }
@@ -629,6 +674,9 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
     case CP_HW_FAULT:
     case CP_INTERRUPT_STATUS:
     case CP_PROTECT_STATUS:
+    /* Read by the UniXNU driver's log; reset value 0 is not a measurement. */
+    case UCHE_UNKNOWN_0E12:
+    case RBBM_NC_MODE_CNTL:
         *value = s->regs[reg];
         return 0;
     case RBBM_STATUS:
@@ -757,6 +805,13 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case RBBM_INT_0_MASK:
         s->regs[reg] = value;
         adreno_update_irq(s);
+        return 0;
+    case RBBM_GBIF_HALT:
+    case GBIF_HALT:
+        if (value) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
         return 0;
     case RBBM_SW_RESET_CMD:
         if (value & ~1U) {
