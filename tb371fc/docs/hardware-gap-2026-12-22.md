@@ -67,7 +67,7 @@ DT 取自 tb371fc-mainline 的补丁 0001–0018，用 Linux 7.3.10 在 TCG 里�
 | 保留内存 | 用 `-dtb` 时，保留区完全由 DT 决定 | 模型不拦截对这些区域的访问。只有经 SCM 移交的页才拦（第 1 行） |
 | WCD938x、QCA6390 | **没有** | 音频编解码与 Wi-Fi/蓝牙芯片都没有模型 |
 
-GPU、显示、视频、PCIe、SD 和 UFS 不在这次对照内：测试内核没有编入或启用它们。
+GPU、显示引擎、视频、PCIe、SD 和 UFS 不在这次对照内：测试内核没有编入或启用它们。
 RTC 在这次测试里探测失败（`-95`），原因是测试内核关了 `CONFIG_NVMEM`，与模型无关。
 
 ### 7.3 需要而模型原先不应答的读取
@@ -105,7 +105,7 @@ tlmm-reserved-gpio-reference=on,ufs-enabled=off
 
 再加上表中的四个选项。内核命令行用了 `cpuidle.off=1`、`clk_ignore_unused`、`pd_ignore_unused` 和 `regulator_ignore_unused`。
 不关 cpuidle 时，TCG 里启动慢得多，有一次 DWC3 软复位因此超时；关掉后 DWC3 正常绑定。原因没有查。
-测试内核去掉了 GPUCC 和 DISPCC 驱动。模型有这两个时钟控制器，但默认关闭，要另加选项（见 [gpucc](gpucc-sm8250.md)、[dispcc](dispcc-sm8250.md)）；这次没有打开，GPUCC 探测读 `0x100` 时来宾就中止了。
+GPUCC 和 DISPCC 默认关闭。7.3.10 的这两个驱动要用 [gpucc](gpucc-sm8250.md) 里列的七个选项才能探测并启动 PLL。没有运行 GPU 或显示驱动。
 
 ## 第 3 项的计划：在 EL1 进入内核
 

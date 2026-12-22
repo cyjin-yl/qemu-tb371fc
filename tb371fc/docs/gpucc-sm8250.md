@@ -49,15 +49,57 @@ The board adds seven small MMIO windows relative to `0x03d90000`:
 | `0x5000` | `0x4` | HLOS GPU SMMU branch vote |
 
 Only 36 aligned 32-bit registers are accessible. Unlisted offsets inside the
-windows, including `0x130`, `0x134`, `0x13c` and `0x1060`, return transaction
-errors. The source names PLL STATUS at `0x130` but does not establish the status
-bit semantics implemented here; calibration status is MODE bit 27 instead.
+windows, including `0x134`, `0x13c` and `0x1060`, return transaction errors.
+So does PLL STATUS at `0x130`, unless `lucid-status-reference` is on (below).
 Subword, unaligned and reserved-bit writes fail without altering the target
 register. Writes containing read-only generated status bits ignore those bits.
 
 The windows never cover CX GDSCR `0x106c` / HW control `0x1540`, or GX reset
 `0x1008` / GDSCR `0x100c` / clamp `0x1508`. Those addresses retain their existing
 owners and profiles. GPUCC does not create a second GDSC or GX reset shadow.
+
+## Linux 7.3 and PLL STATUS
+
+The vendor driver reads PLL calibration (PCAL_DONE, bit 27) in MODE. Mainline
+Linux reads the same bit in STATUS at `0x130` when it prepares the PLL. Add:
+
+```text
+-global qcom-sm8250-gpucc.lucid-status-reference=on
+```
+
+STATUS is read-only and shows only that bit. The option is off by default and
+needs `enabled-reference=on`. A migration target must use the same setting. The
+offset and the bit come from Linux `clk-alpha-pll.c`; nothing was measured.
+
+Linux 7.3.10 with the current board device tree probes `sm8250-gpucc` and
+`disp_cc-sm8250` with these options:
+
+```text
+-global qcom-sm8250-gpucc.enabled-reference=on
+-global qcom-sm8250-gpucc.lucid-status-reference=on
+-global qcom-gpu-cx-gdsc.boot-collapsed-reference=on
+-global qcom-gdsc.enabled-reference=on
+-global qcom-mdss-gdsc.enabled-reference=on
+-global qcom-sm8250-dispcc.enabled-reference=on
+-global qcom-sm8250-dispcc.lucid-status-reference=on
+```
+
+Probe alone works without `lucid-status-reference`. Without it, the first
+request to start the GPU PLL aborts the kernel. With it, the kernel's own clock
+code started the PLLs and a test read back these rates:
+
+| Clock | Requested | Reported by Linux |
+| --- | --- | --- |
+| `gpu_cc_pll1` | 500 MHz | 500000097 Hz |
+| `gpu_cc_cx_gmu_clk` | 500 MHz | 500000097 Hz |
+| `disp_cc_pll0` | 920 MHz | 920000097 Hz |
+| `disp_cc_pll1` | 600 MHz | 600000000 Hz |
+
+That test used a kernel with writable clock files in debugfs, for the test only.
+No GPU or display driver ran.
+
+Both GPU power switches start collapsed, as an assumption. Their real state at
+kernel entry is not known.
 
 ## PLL1
 

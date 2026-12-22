@@ -21,11 +21,14 @@ MACHINE = ('tb371fc,ufs-enabled=off,rpmh-profile=reference,'
 OPTIONS = ('qcom-pdc.reference-irq-param=on',
            'qcom-sm8250-rpmh.reference-vote-read=on',
            'qcom-sm8250-geni-i2c.nack-length-reference=on',
-           'mm8013-reference.raw-samples=00=0101')
+           'mm8013-reference.raw-samples=00=0101',
+           'qcom-sm8250-gpucc.lucid-status-reference=on')
 PDC_IRQ_PARAM = 0x0b22100c
 NACK_LENGTH = 0x0098c910            # M_GP_LENGTH of SE3
 QUP_CLOCK_VOTES = 0x00152008        # wrapper 0 AHB clocks and SE3
 TCS = 0x18220000 + 0xd00            # DRV2, TCS0
+GPU_PLL = 0x03d90100                # its STATUS is at +0x30
+PCAL_DONE = 1 << 27
 LDOA12_ENABLE = 0x4e1a4
 
 
@@ -42,7 +45,8 @@ class Board:
                    '-qmp', f'unix:{base}/m,server=on,wait=off',
                    '-qtest', f'unix:{base}/t,server=on,wait=off',
                    '-qtest-log', '/dev/null',
-                   '-global', 'qcom-pdc.reference-version=0x20000']
+                   '-global', 'qcom-pdc.reference-version=0x20000',
+                   '-global', 'qcom-sm8250-gpucc.enabled-reference=on']
         for option in options:
             command += ['-global', option]
         if incoming:
@@ -107,6 +111,15 @@ class Board:
         self.qt(f'writel {TCS + 8:#x} 1')
         return done, response
 
+    def start_gpu_pll(self):
+        # The configuration in Linux gpucc-sm8250.c, then RUN and RESET_N.
+        for offset, value in ((0x04, 0x1a), (0x08, 0x44), (0x40, 0xaaa),
+                              (0x18, 0x20485699), (0x1c, 0x2261),
+                              (0x20, 0x029a699c), (0x10, 0x805),
+                              (0x38, 1), (0x00, 4)):
+            self.qt(f'writel {GPU_PLL + offset:#x} {value:#x}')
+        self.qt('clock_step 5000')
+
     def close(self):
         for peer in self.peers:
             peer.close()
@@ -123,7 +136,10 @@ class Linux73Reads(unittest.TestCase):
         self.assertEqual(board.rpmh(0x108, LDOA12_ENABLE)[0], 0)
         board.qt(f'readl {PDC_IRQ_PARAM:#x}')
         board.qt(f'readl {NACK_LENGTH:#x}')
+        board.start_gpu_pll()
+        board.qt(f'readl {GPU_PLL + 0x30:#x}')
         log = board.log.read_text()
+        self.assertIn('unmodeled read at 0x130', log)
         self.assertIn('no completion', log)
         self.assertIn('unsupported read offset 0x100c', log)
         self.assertIn('offset=0x910 size=4 reason=unknown-register', log)
@@ -136,6 +152,9 @@ class Linux73Reads(unittest.TestCase):
         self.assertEqual(board.rpmh(0x108, LDOA12_ENABLE), (1, 1))
         self.assertEqual(board.qt(f'readl {PDC_IRQ_PARAM:#x}'), 138)
         self.assertEqual(board.qt(f'readl {NACK_LENGTH:#x}'), 0)
+        self.assertEqual(board.qt(f'readl {GPU_PLL + 0x30:#x}'), 0)
+        board.start_gpu_pll()
+        self.assertEqual(board.qt(f'readl {GPU_PLL + 0x30:#x}'), PCAL_DONE)
         self.assertNotIn('offset=0x910', board.log.read_text())
 
         stream = Path(board.dir.name) / 'stream'
@@ -149,6 +168,7 @@ class Linux73Reads(unittest.TestCase):
         same = Board(OPTIONS, stream, same=True)
         self.addCleanup(same.close)
         self.assertEqual(same.rpmh(0x108, LDOA12_ENABLE), (1, 1))
+        self.assertEqual(same.qt(f'readl {GPU_PLL + 0x30:#x}'), PCAL_DONE)
         for missing in OPTIONS:
             with self.subTest(missing=missing):
                 target = Board([o for o in OPTIONS if o != missing], stream)
