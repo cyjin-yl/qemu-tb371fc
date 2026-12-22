@@ -58,7 +58,8 @@ does not manufacture that negotiation or copy an unrelated SoC's PIPE status.
 
 The low four FIFO-selector bits also select the port for GDBGLTSSM. Each
 controller has one modeled SS port, index zero; other port selections fail
-explicitly. Reads do not advance a timer, inject an event or execute DMA.
+explicitly. Reads of
+these debug registers do not advance a timer, inject an event or execute DMA.
 
 ## FIFO and queue capacity
 
