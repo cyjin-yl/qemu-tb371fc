@@ -12,7 +12,7 @@
 | # | 实机事实 | 出处 | 模型现状 | 抓 bug 的价值 |
 |---|---|---|---|---|
 | 1 | 用 SCM 把内存交给 ADSP 后，Linux 再碰这些页，CPU 就停住，没有任何报错。7.3.4–7.3.9 的死机由此而来：同一个坏内核，把堆改成 `no-map` 或禁用 fastrpc，各 4 次全部通过 | M `hang-testing.md:100-108`，`hang-handoff.md:180` | **本次补上**（可选）：[scm-mem-assign](scm-mem-assign.md)。之前该调用无人应答，bug 不可见 | **很高**。凡是调用 `qcom_scm_assign_mem()` 的驱动都受益 |
-| 2 | 不保留 GPIO 28–31 时，探测 TLMM 会让整机挂死；只保留这四个就够 | F `tlmm.reserved` | **部分**。生成的 DT 有保留声明，但寄存器照常读写，漏写保留的 DT 在 QEMU 里能启动 | **高**，改动小。建议下一步做：访问即外部中止 |
+| 2 | 不保留 GPIO 28–31 时，探测 TLMM 会让整机挂死；只保留这四个就够 | F `tlmm.reserved` | **已补上**（可选）：[`tlmm-reserved-gpio-reference=on`](tlmm.md)。访问这四个脚即报 guest error 并触发外部中止。中止是有意替代实机的无声挂死。默认仍可照常读写 | **高**。漏写保留的 DT 现在会当场报错 |
 | 3 | 从 ABL 和 kexec 进入内核都在 EL1 | F `boot.abl-entry`、`boot.kexec-entry` | **不一致**。模型在 EL2 进入，内核会走 VHE/KVM 路径，与实机不同 | **高**。影响每次启动的代码路径，但会牵动现有的 HYP timer 测试 |
 | 4 | GIC 开着安全态：`GICD_CTLR.DS=0`，`SCR_EL3.FIQ=1` | F `cpu.firmware-interfaces` | **不一致**。默认没有安全扩展（只有 `secure-el3` 才开） | **中高**。伪 NMI 的优先级处理与此有关，而死机调查正靠伪 NMI |
 | 5 | 看门狗 bark 中断能到 Linux，但 bite 没有复位整机。另一组观察：直接启动后约 35 秒不喂狗会复位。两者的差别没有解释 | M `debugging.md:560-564`；F `cpu.firmware-interfaces` | **不一致**。bite 一定执行 QEMU 的看门狗动作；进入内核时看门狗未启动 | **中**。依赖 bite 恢复的方案在 QEMU 里会误判为可行。先查清差别，再改模型 |
@@ -33,4 +33,84 @@
 - 价值不限于这个 bug：fastrpc、rmtfs、远端处理器（q6v5）和 ath10k 都用同一个调用。
 - 它用公开的驱动接口就能实现，不需要猜固件内部。
 
-第 2 项同样有实机证据，改动更小，适合接着做。第 3、4 项影响更广，但会改变每次启动，需要单独的 PR 和回归。
+第 2 项同样有实机证据，已接着做完。第 3、4 项影响更广，但会改变每次启动，需要单独的 PR 和回归。
+
+## 与当前主线板级 DT 的对照
+
+DT 取自 tb371fc-mainline 的补丁 0001–0018，用 Linux 7.3.10 在 TCG 里启动，再列出每个设备绑定的驱动。
+“已绑定”只说明驱动在**模型**上探测成功，不是实机结论。
+
+### I2C
+
+| 总线 / 地址 | DT 中的器件 | 模型 | 7.3.10 在模型上的结果 |
+|---|---|---|---|
+| SE3 `0x55` | MM8013 电量计 | 有 | 已绑定，但要给 `battery-id`（见下） |
+| SE5、SE11 `0x11` | KTZ8866 背光 | 有 | 已绑定 |
+| SE9 `0x28` | PS5169 Type-C 转接驱动 | 有，地址正确 | 已绑定，但要开 `ps5169-stock-seq=on`：补丁 0018 让驱动写软复位寄存器 `0x9d`，不开就 NACK |
+| SE13 `0x60` | 键盘（HID） | 有 | 已绑定 |
+| SE15 `0x34`–`0x37` | TFA9894 功放 | 有 | 没有测：测试内核里没有它的驱动 |
+| SE19 `0x42` | FSA4480 | 有，按 DIO4480 建模（ID `0xf1`） | fsa4480 驱动已绑定 |
+| CCI | 摄像头 `0x10`、`0x20` | **没有** | 测试内核未启用 CCI |
+
+- PS5169 的芯片 ID 是 `0x6987`，驱动和模型一致。`0x5169` 是型号，不是 ID。
+- NB7VPQ904M（SE15 `0x1c`）不在这块板的 DT 里。模型只为 6.12 的旧 DT 保留它，默认关闭，不要用于当前 DT。
+- SE19 上到底是 FSA4480 还是 DIO4480：DT 来自原厂，ID `0xf1` 来自早先移植时的观察，7.3 上没有在实机确认。
+- CTN730（SE1）、SMB1396（SE16）、RTC6226（SE15）只来自原厂 DT，当前 DT 没有，模型里默认关闭。
+
+### PMIC、DSP 与保留内存
+
+| 部分 | 模型 | 缺什么 |
+|---|---|---|
+| PM8150 / PM8150B / PM8150L | GPIO、温度报警、ADC、电源键、充电、Type-C、VBUS 都已绑定 | ADC 没有给定样本，读数无效，温度读取失败。闪光灯（PM8150L `0xd300`）没有模型，探测报 `-19` |
+| SPMI 从设备 `0xb` | **没有** | 身份寄存器不应答，pmic-spmi 不绑定 |
+| ADSP、CDSP、SLPI | **没有**执行模型 | 三个 remoteproc 一直处于延迟探测；PAS 调用无人应答 |
+| 保留内存 | 用 `-dtb` 时，保留区完全由 DT 决定 | 模型不拦截对这些区域的访问。只有经 SCM 移交的页才拦（第 1 行） |
+| WCD938x、QCA6390 | **没有** | 音频编解码与 Wi-Fi/蓝牙芯片都没有模型 |
+
+GPU、显示、视频、PCIe、SD 和 UFS 不在这次对照内：测试内核没有编入或启用它们。
+RTC 在这次测试里探测失败（`-95`），原因是测试内核关了 `CONFIG_NVMEM`，与模型无关。
+
+### 7.3 需要而模型原先不应答的读取
+
+这些读取以前会中止来宾，或让请求永远没有回应。现在都有选项，**默认关闭**。
+数值从驱动和 DT 推出，**没有一个在实机上量过**。
+
+| 选项（`-global`） | 作用 | 不开的后果 |
+|---|---|---|
+| `qcom-pdc.reference-irq-param=on` | PDC `0x100c` 返回引脚数 | PDC 探测时外部中止 |
+| `qcom-sm8250-rpmh.reference-vote-read=on` | 读回稳压器的投票值；没人投过票就是 0 | 第一个稳压器读请求没有回应，启动停住 |
+| `qcom-sm8250-geni-i2c.nack-length-reference=on` | I2C NACK 之后读 `0x910` | 任何一次 NACK 都让内核 panic |
+| `mm8013-reference.battery-id=0x101` | 电池 ID，由使用者给定 | 默认是 0（未知），电量计驱动拒绝它；充电和 Type-C 驱动随之等待 |
+
+电池 ID：上游驱动只接受 `0x101` 和 `0x102`。本机是哪一个没有核实。
+
+### 启动当前 DT 所需的选项
+
+```
+-machine tb371fc,hyp-timer-ppi=10,psci-cpuidle-reference=on,geni-i2c-enabled=on,\
+aop-profile=reference-qdss-vote,rpmh-profile=reference,\
+spmi-profile=reference,smem-profile=reference-empty,\
+usb-reference=on,pmic-io-reference=on,mm8013-reference=on,\
+ps5169-reference=on,ps5169-stock-seq=on,dio4480-reference=on,\
+ktz8866-reference=on,tfa9894-reference=on,kbd-hid-reference=on,\
+tlmm-reserved-gpio-reference=on,ufs-enabled=off
+-global qcom-pdc.reference-version=0x20000
+-global qcom-refgen.boot-disabled-reference=on
+-global qcom-sm8250-geni-hs.enabled-reference=on
+-global qcom-tcsr-mutex.boot-unlocked-reference=on
+-global ps5169-reference.handoff-file=<合成的交接文件>
+-global ps5169-reference.firmware-powered=on
+-global dio4480-reference.firmware-powered=on
+```
+
+再加上表中的四个选项。内核命令行用了 `cpuidle.off=1`、`clk_ignore_unused`、`pd_ignore_unused` 和 `regulator_ignore_unused`。
+不关 cpuidle 时，TCG 里启动慢得多，有一次 DWC3 软复位因此超时；关掉后 DWC3 正常绑定。原因没有查。
+测试内核去掉了 GPUCC 和 DISPCC 驱动：GPUCC 探测会读模型没有的寄存器 `0x100`，来宾会中止。这一处还没有补。
+
+## 第 3 项的计划：在 EL1 进入内核
+
+1. 加机器选项 `boot-el=1`，默认仍是 EL2。不要直接去掉 CPU 的 EL2：实机的 EL2 很可能由固件占着（推断，没有量过）。
+2. 进入内核前把 CPU 降到 EL1，并给 `HCR_EL2`、`CNTHCTL_EL2` 等设好固件交接值。实机的这些值读不到，只能标为假设。次级核经 PSCI 启动时也要同样处理。
+3. PSCI 仍走 SMC，核对降级后它照样由模型应答。
+4. 计时器随之改变。在 EL2 进入时，内核用 HYP timer：主线 DT 写的是 PPI 10，模型默认是 12（来自原厂 DT），不设 `hyp-timer-ppi=10` 定时器就不响。在 EL1 进入时，内核应改用虚拟或物理计时器，这个不一致就不再影响启动。
+5. 回归：现有 HYP timer 测试在默认配置下必须不变；再加一个用例，确认来宾在 EL1 进入、八个核都上线、定时器能响。

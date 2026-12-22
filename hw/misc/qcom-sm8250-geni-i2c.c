@@ -191,6 +191,8 @@ struct QcomGeniI2CState {
     Clock *m_ahb;
     Clock *s_ahb;
     bool data_reference, data_loaded;
+    bool nack_length_reference;
+    uint32_t nack_length;
     bool ktz8866_reference;
     bool dio4480_reference;
     bool ps5169_reference;
@@ -509,6 +511,7 @@ static void geni_i2c_data_tick(void *opaque)
             byte = s->tx_fifo[0] >> (d->tx_byte * 8);
         }
         if (i2c_send(s->bus, byte)) {
+            s->nack_length = d->tx_done + 1;
             geni_i2c_data_stop(s, M_FAILURE | M_NACK);
             return;
         }
@@ -616,6 +619,7 @@ static void geni_i2c_data_command(QcomGeniI2CState *s, uint32_t value)
         geni_i2c_update_irq(s);
         return;
     }
+    s->nack_length = 0;
     s->regs[I_M_CMD] = value;
     if (opcode < 1 || opcode > 4 ||
         (value & UINT32_C(0x07ff01fb)) || !address ||
@@ -781,6 +785,18 @@ static MemTxResult geni_i2c_read(void *opaque, hwaddr offset,
         return MEMTX_OK;
     case 0x800:
         *value = s->tx_count;
+        return MEMTX_OK;
+    case 0x910:
+        /*
+         * M_GP_LENGTH. Linux 7.3 reads it after a NACK: 0 means the address
+         * was refused, anything else a data byte. Counting the refused byte
+         * is inferred from that driver, not measured.
+         */
+        if (!s->nack_length_reference) {
+            return geni_i2c_reject(s, offset, size, false,
+                                   "unknown-register");
+        }
+        *value = s->nack_length;
         return MEMTX_OK;
     case 0x908:
         *value = QCOM_GENI_I2C_IOS_IDLE;
@@ -967,6 +983,7 @@ static void geni_i2c_clear_functional_state(QcomGeniI2CState *s)
 {
     geni_i2c_data_clear(s);
     memset(s->regs, 0, sizeof(s->regs));
+    s->nack_length = 0;
     geni_i2c_clear_fifo(s);
 }
 
@@ -1207,6 +1224,34 @@ static int geni_i2c_data_loaded(void *opaque, int version_id)
     return 0;
 }
 
+static bool geni_i2c_nack_length_needed(void *opaque)
+{
+    return QCOM_SM8250_GENI_I2C(opaque)->nack_length_reference;
+}
+
+/* Only a source with the option sends this; the target must have it too. */
+static int geni_i2c_nack_length_post_load(void *opaque, int version_id)
+{
+    if (!QCOM_SM8250_GENI_I2C(opaque)->nack_length_reference) {
+        error_report(TYPE_QCOM_SM8250_GENI_I2C
+                     ": migration source has nack-length-reference enabled");
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static const VMStateDescription vmstate_geni_i2c_nack_length = {
+    .name = TYPE_QCOM_SM8250_GENI_I2C "/nack-length",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = geni_i2c_nack_length_needed,
+    .post_load = geni_i2c_nack_length_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(nack_length, QcomGeniI2CState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_geni_i2c_data = {
     .name = TYPE_QCOM_SM8250_GENI_I2C "/data-v1",
     .version_id = 1, .minimum_version_id = 1,
@@ -1404,7 +1449,7 @@ static const VMStateDescription vmstate_geni_i2c = {
         VMSTATE_END_OF_LIST()
     },
     .subsections = (const VMStateDescription * const[]) {
-        &vmstate_geni_i2c_data, NULL
+        &vmstate_geni_i2c_data, &vmstate_geni_i2c_nack_length, NULL
     },
 };
 
@@ -1585,6 +1630,8 @@ static void geni_i2c_add_pure_properties(Object *obj)
 static const Property geni_i2c_properties[] = {
     DEFINE_PROP_BOOL("native-se4-topology", QcomGeniI2CState,
                      native_se4_topology, false),
+    DEFINE_PROP_BOOL("nack-length-reference", QcomGeniI2CState,
+                     nack_length_reference, false),
     DEFINE_PROP_BOOL("data-reference", QcomGeniI2CState, data_reference, false),
     DEFINE_PROP_BOOL("ktz8866-reference", QcomGeniI2CState,
                      ktz8866_reference, false),

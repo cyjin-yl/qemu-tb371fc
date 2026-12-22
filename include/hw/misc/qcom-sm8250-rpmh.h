@@ -99,6 +99,7 @@ struct QcomSm8250RpmhState {
     bool reference_cmd_db;
     bool boot_configured;
     bool reference_wait_mask_reserved;
+    bool reference_vote_read;
     /* Optional subsections preserve the original four-voter main payload. */
     bool gpu_incoming_seen;
     uint32_t bcm_alc_incoming_policy;

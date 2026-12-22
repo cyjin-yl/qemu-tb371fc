@@ -280,11 +280,28 @@ static bool rpmh_apply(QcomSm8250RpmhState *s, unsigned drv,
     unsigned field, i;
     int index;
 
-    /* Only the documented Linux 8-byte write opcode is implemented. */
+    index = rpmh_find_resource(s, cmd->address, &field);
+    if (s->reference_vote_read && index >= 0 &&
+        cmd->msgid == (MSG_RESPONSE | 8)) {
+        /*
+         * Linux 7.3 reads a regulator's enable, mode and voltage back
+         * before it registers it. Return the aggregated vote. A resource
+         * nobody voted for reads 0; what the boot firmware left on the
+         * tablet is not known.
+         */
+        RpmhResourceKind kind = rpmh_desc(index)->kind;
+
+        if (!(kind == RPMH_VRM_REGULATOR && field <= 2) &&
+            !(kind == RPMH_VRM_CLOCK && field == 1)) {
+            return false;
+        }
+        cmd->response = rpmh_aggregate(s, index, field);
+        return true;
+    }
+    /* Otherwise only the documented 8-byte write opcode is implemented. */
     if ((cmd->msgid & ~MSG_RESPONSE) != (MSG_WRITE | 8)) {
         return false;
     }
-    index = rpmh_find_resource(s, cmd->address, &field);
     if (index < 0 || !rpmh_value_valid(s, index, field, cmd->data)) {
         return false;
     }
@@ -1131,7 +1148,8 @@ static int rpmh_post_load(void *opaque, int version_id)
             for (i = 0; i < RPMH_COMMANDS; i++) {
                 uint32_t status = tcs->commands[i].status;
                 if ((status & ~(CMD_ISSUED | CMD_COMPLETE)) ||
-                    (status == CMD_COMPLETE) || tcs->commands[i].response) {
+                    (status == CMD_COMPLETE) ||
+                    (tcs->commands[i].response && !s->reference_vote_read)) {
                     return -EINVAL;
                 }
             }
@@ -1414,6 +1432,33 @@ static const VMStateDescription vmstate_rpmh_gpu = {
     },
 };
 
+static bool rpmh_vote_read_needed(void *opaque)
+{
+    return ((QcomSm8250RpmhState *)opaque)->reference_vote_read;
+}
+
+/* Only a source with the option sends this; the target must have it too. */
+static int rpmh_vote_read_post_load(void *opaque, int version_id)
+{
+    if (!((QcomSm8250RpmhState *)opaque)->reference_vote_read) {
+        error_report(TYPE_QCOM_SM8250_RPMH
+                     ": migration source has reference-vote-read enabled");
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static const VMStateDescription vmstate_rpmh_vote_read = {
+    .name = TYPE_QCOM_SM8250_RPMH "/vote-read",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = rpmh_vote_read_needed,
+    .post_load = rpmh_vote_read_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_rpmh = {
     .name = TYPE_QCOM_SM8250_RPMH,
     .version_id = 3,
@@ -1438,6 +1483,7 @@ static const VMStateDescription vmstate_rpmh = {
         &vmstate_rpmh_wait_reserved,
         &vmstate_rpmh_bcm_alc,
         &vmstate_rpmh_gpu,
+        &vmstate_rpmh_vote_read,
         NULL
     },
 };
@@ -1666,6 +1712,8 @@ static const Property rpmh_properties[] = {
                      boot_configured, false),
     DEFINE_PROP_BOOL("reference-wait-mask-reserved", QcomSm8250RpmhState,
                      reference_wait_mask_reserved, false),
+    DEFINE_PROP_BOOL("reference-vote-read", QcomSm8250RpmhState,
+                     reference_vote_read, false),
     DEFINE_PROP_UINT64("command-latency-ns", QcomSm8250RpmhState,
                        command_latency_ns, 1000),
 };

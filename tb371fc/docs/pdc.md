@@ -46,6 +46,7 @@ measurement of every physical PDC input.
 | Main `0x10 + 4 * bank` | Read/write enable bitmap, 32 pins per bank; last native bank retains only bits 0–9 |
 | Main `0x110 + 4 * pin` | Exact legacy encodings: 0 active-low, 2 falling edge, 4 active-high, 6 rising edge, 7 both edges |
 | Main `0x1000` | Read-only explicit reference VERSION when selected; otherwise a failed access |
+| Main `0x100c` | Read-only IRQ_PARAM with `reference-irq-param=on` (needs a reference VERSION): `num-pins` SPI pins, no GPIO pins; otherwise a failed access. Linux 7.3 reads it at probe. The value follows from the device tree ranges and is not measured |
 | SPI-type region `0x00..0x5c` | 24 read/write words used by the vendor driver to record per-SPI level/edge configuration for firmware |
 
 Enables are ordinary read/write fields, so a driver updates one bit using
