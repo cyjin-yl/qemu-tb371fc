@@ -18,7 +18,7 @@
 | Boot：完整原厂 DT | [验收](guest-acceptance.md) 覆盖 stock Linux Image + 生成子集 DT + 测试 initramfs，另有原生 DT 故障推进记录。 | **未验收**。先固化同一个原厂 kernel/DT/boot asset 的真实 PID1 与关机；不得删除节点或替换 kernel 换绿。 |
 | Android userspace | 可验证的早期 Linux/Android 入口和局部依赖不是 Android 完整运行。 | **未验收**。实际 fstab/LUN/first-stage mount、Android boot completed、显示输入和网络；Keymaster 等若缺依赖应明确记录。 |
 | Apple/XNU admission | Boot_Video 位置规则有候选 [#240](https://github.com/cyjin-yl/qemu-tb371fc/pull/240)；UniXNU #166 的服务观测主要是宿主 fixture。 | **未验收**。真实 XNU identity/hash、原始串口及真实 QMP 先达标，再独立验 launchd / WindowServer / 画面。测试 overlay 或 Linux login 不能替代。 |
-| 安全态启动和服务 | 真实非安全 PSCI 路径和可选 secure EL3 诊断入口存在；QSEE 有有限通道/中断寄存器。 | **部分**。不是 OEM SCM、Keymaster/QSEE、AOP/TrustZone、OEM firmware。不能发送伪造的成功或把诊断 ELF 算作原厂固件。 |
+| 安全态启动和服务 | 真实非安全 PSCI 路径和可选 secure EL3 诊断入口存在；QSEE 有有限通道/中断寄存器。 | **部分**。可选的 [SCM 内存移交](scm-mem-assign.md)只跟踪页的归属。不是 OEM SCM、Keymaster/QSEE、AOP/TrustZone、OEM firmware。不能发送伪造的成功或把诊断 ELF 算作原厂固件。 |
 
 ## 计算、互联、时钟、电源和生命周期
 

@@ -376,6 +376,9 @@ config QCOM_NOC_SBM
     bool
 
 
+config QCOM_SCM_MEM_ASSIGN
+    bool
+
 config QCOM_EUD
     bool
     default y if LENOVO_TB371FC
