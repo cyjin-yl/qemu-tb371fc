@@ -11,7 +11,7 @@ cargo run --example n2_job -- NEW_DIRECTORY
 ```
 
 The files must be byte-identical. They come from `src/compute.rs` with SHA-256
-`8450f62b167bac9f107511ca2b4dd8908a6e4f247c200a33ad78a824599215a0` and
+`9e4ddb5022eea3d386f5d5da35542c3267f4548000b80ca5648e81199742417c` and
 `examples/n2_job/job.rs` with
 `aacbc1db3470f41e59d58577bce6733ee61c52935ad5720c321a367d9b467ef6`. That
 repository compares them with Mesa `85fda3b36405bcaea8bffc64aa4f2651dc90770d`'s

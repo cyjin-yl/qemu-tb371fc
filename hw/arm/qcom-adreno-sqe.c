@@ -381,8 +381,8 @@ static bool ib_submit_read(const QcomAdrenoSqe *s, unsigned reg,
  * only the clear value is accepted.
  *
  * C_PREEMPT_TRIGGER = 1 makes the CP enter the image's preemption routine.
- * That routine returns without a switch when C_SWITCH_CNTL bit 0 is clear
- * and its reason word is not 2. The model has no preemption request (the CP
+ * That routine returns without a switch when C_SWITCH_CNTL bits 0 and 2 are
+ * clear and its reason word is not 2. The model has no preemption request (the CP
  * rejects CP_CONTEXT_SWITCH_CNTL), so exactly that no-switch case completes
  * here without running the routine. Every other trigger faults.
  */
@@ -397,7 +397,7 @@ static bool ib_submit_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
     }
     return reg == C_PREEMPT_TRIGGER && value == 1 &&
            (s->control[C_PREEMPT_ENABLE] & 1) &&
-           !(s->control[C_SWITCH_CNTL] & 1) &&
+           !(s->control[C_SWITCH_CNTL] & 5) &&
            s->control[C_PREEMPT_REASON] != 2;
 }
 

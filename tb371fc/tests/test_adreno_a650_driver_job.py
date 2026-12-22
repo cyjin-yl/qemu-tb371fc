@@ -10,8 +10,13 @@ through ring, indirect buffer, SMMU, SP and timestamp fence (fence 42).
 --job runs another directory of the same form, also the inline one.
 
 Each failure case changes one thing in the files, the page tables or the
-policies and must stop with exactly one cause. INT=6 for a store outside the
-descriptor is this model's policy, not a statement about the A650.
+policies and must stop with exactly one cause. Every interrupt value pinned
+here is this model's policy, not a statement about the A650; so is the refusal
+of ldib, which is a valid A6xx instruction that the model does not implement.
+
+The model finishes a dispatch inside the register write that starts it and has
+no GPU caches. The order cases show the order of the packets only, not that
+CACHE_FLUSH_TS waits for shaders or flushes a cache.
 
 QTest writes memory and the doorbell. This is no guest driver, no Metal and no
 physical GPU.
@@ -36,6 +41,7 @@ PRIVILEGED_RW = 0x703
 FENCE_DWORDS = 7                    # CP_SCRATCH(2), then CACHE_FLUSH_TS
 LAST = 127
 STIB_PC = 5
+CP_LOAD_STATE6_FRAG, OTHER_PROGRAM = 0x34, 0x200
 RESERVED = (1 << 64) - 1
 LDIB = 0xc026000300674100 & ~(0x3f << 14) | 6 << 14
 
@@ -88,21 +94,33 @@ class Job:
         struct.pack_into('<Q', code, index * 8, value)
         self.data['shader.bin'] = bytes(code)
 
-    def register(self, reg, value):
-        """Change the one write of a register in the command stream."""
+    def command(self, value, *, reg=None, packet=None):
+        """Change the one write of `reg`, or one payload dword of the one
+        type-7 packet: packet=(opcode, index)."""
         words, at, found = dwords(self.data[self.commands]), 0, []
         while at < len(words):
             header = words[at]
             if header >> 28 == 4:
                 first, count = header >> 8 & 0x3ffff, header & 0x7f
-                if first <= reg < first + count:
+                if reg is not None and first <= reg < first + count:
                     found.append(at + 1 + reg - first)
             else:
                 assert header >> 28 == 7
                 count = header & 0x3fff
+                if packet and packet[0] == header >> 16 & 0x7f:
+                    found.append(at + 1 + packet[1])
             at += 1 + count
         assert at == len(words) and len(found) == 1
         self.patch(self.commands, found[0], value)
+
+    def load_other_program(self):
+        """CP_LOAD_STATE6 names a valid program that stores 3*j+9 instead."""
+        code = self.data['shader.bin']
+        other = bytearray(code)
+        struct.pack_into('<I', other, 24, 0x20090003)
+        assert len(code) <= OTHER_PROGRAM
+        self.data['shader.bin'] = code.ljust(OTHER_PROGRAM, b'\0') + other
+        self.command(self.address['shader.bin'] + OTHER_PROGRAM, packet=(CP_LOAD_STATE6_FRAG, 1))
 
 
 class Run:
@@ -259,7 +277,7 @@ def cases(job):
         return lambda j: j.patch('descriptors.bin', index, value)
 
     def bases(value):
-        return lambda j: (j.register(0xa9e8, value), j.register(0xb9c0, value))
+        return lambda j: (j.command(value, reg=0xa9e8), j.command(value, reg=0xb9c0))
 
     table_cases = {
         'complete': (complete,),
@@ -288,13 +306,16 @@ def cases(job):
         'descriptor-r8': (fails(sp, shader_fault(table)), desc(0, 0x00c0a880)),
         'descriptor-size-0': (fails(sp, shader_fault(0)), bases(table)),
         'hlsq-base-missing': (fails(sp, shader_fault(0, reg=0xb9c0)),
-                              lambda j: j.register(0xb9c0, 0)),
-        'uav-disabled': (fails(sp, shader_fault(0)), lambda j: j.register(0xa9bb, 0x100)),
+                              lambda j: j.command(0, reg=0xb9c0)),
+        'uav-disabled': (fails(sp, shader_fault(0)), lambda j: j.command(0x100, reg=0xa9bb)),
+        'load-other-program': (
+            fails(sp, f'SP program load at {shader + OTHER_PROGRAM:#x} is not SP_CS_BASE {shader:#x}'),
+            Job.load_other_program),
         'opcode-ldib': (fails(sp, shader_fault(0, instruction=LDIB)),
                         lambda j: j.instruction(STIB_PC, LDIB)),
         'opcode-reserved': (fails(sp, shader_fault(0, 2, RESERVED)),
                             lambda j: j.instruction(2, RESERVED)),
-        'global-size-127': (fails(sp, 'SP bad-config'), lambda j: j.register(0xb991, 127)),
+        'global-size-127': (fails(sp, 'SP bad-config'), lambda j: j.command(127, reg=0xb991)),
         'endless-loop': (fails(sp, 'SP resource-limit'), lambda j: j.instruction(4, 1 << 56)),
         'fence-policy-off': (fails(UCODE_ERROR, 'control read 0x3b', None, 128, True), None, None,
                              POLICIES[1:]),

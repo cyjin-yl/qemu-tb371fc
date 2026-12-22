@@ -237,7 +237,7 @@ def three_jobs(start):
         rig.submit(frame(indirect(IB1_VA, [0] * 4), 42), 42)
         rig.completed(42, 9)
 
-        # SP_UPDATE_CNTL.CS_STATE dropped the old load: SP_CS_BASE is fetched.
+        # SP_UPDATE_CNTL.CS_STATE dropped the old load, so it is not compared.
         rig.clear_output()
         rig.r.write(MEMORY + SHADER_VA, shader(11))
         rig.words(IB1_VA, job(load=False))

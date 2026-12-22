@@ -117,6 +117,8 @@ int main(void)
     STOP(true, "write 0x72", set(&p, ENABLE, 1); set(&p, TRIGGER, 0));
     STOP(true, "write 0x72", set(&p, ENABLE, 1); set(&p, SWITCH, 1);
          set(&p, TRIGGER, 1));
+    STOP(true, "write 0x72", set(&p, ENABLE, 1); set(&p, SWITCH, 4);
+         set(&p, TRIGGER, 1));
     STOP(true, "write 0x72", set(&p, ENABLE, 1); set(&p, REASON, 2);
          set(&p, TRIGGER, 1));
     STOP(true, "read 0x72", get(&p, 3, TRIGGER));

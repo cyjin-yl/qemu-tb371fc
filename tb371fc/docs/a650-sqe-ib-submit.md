@@ -38,7 +38,7 @@ static reading of the instructions, not a measurement.
 | 0x1c9..0x1cb | raise IB_LEVEL |
 | 0x39a, 0x39b | `CP_SET_MARKER` RM6_COMPUTE: write 0 to the reason word 0x121, then 1 to 0x072 |
 | 0x02d, 0x02e, 0x05d | startup: set the preemption vector to 0xe04, write 1 to 0x071 |
-| 0xe04..0xe0f | preemption routine: with 0x070 bit 0 clear and a reason other than 2 it restores its registers and returns without a switch |
+| 0xe04..0xe4f | preemption routine: with 0x071 bit 0 set, 0x070 bits 0 and 2 clear and a reason other than 2 it goes 0xe08, 0xe1d, 0xe24, 0xe4b, 0xe4f, 0xe0d: it restores its registers and returns without a switch |
 
 ## Policy
 
@@ -47,7 +47,7 @@ static reading of the instructions, not a measurement.
 | 0x0ad write | 0; it also marks the current packet handler as announcing an IB | size bit 20 faults |
 | 0x023 read | bit 0: IB1 has nothing left to fetch; bit 1: the same for IB2 | faults outside such a handler |
 | 0x057 read | 0 | faults outside such a handler; every write faults |
-| 0x072 write | 1, with 0x071 bit 0 set, 0x070 bit 0 clear and the reason word not 2 | faults; every read faults |
+| 0x072 write | 1, with 0x071 bit 0 set, 0x070 bits 0 and 2 clear and the reason word not 2 | faults; every read faults |
 
 The model has one descriptor for each IB level and no queue behind it. When the
 handler reads 0x023 it has just loaded the size of its own level, so for a
@@ -58,8 +58,8 @@ an inference from this use and from the waits at 0x10fa and 0x1509.
 
 The trigger completes without running the routine at 0xe04. No preemption
 request can be pending, because the CP rejects `CP_CONTEXT_SWITCH_CNTL`. The
-skipped routine would also write controls 0x073, 0x078 and 0x09c, CP register
-0x9e60 and scratch words 0x11b..0x11e; IB01 does not reproduce those writes.
+skipped path would also write controls 0x073, 0x078 and 0x09c and scratch
+words 0x11b..0x11e; IB01 does not reproduce those writes.
 Preemption, context switch and yield are not implemented.
 
 ## Tests and limits
@@ -80,16 +80,33 @@ Preemption, context switch and yield are not implemented.
   It starts with the driver's own `CP_ME_INIT` submission (fence 1). Then the
   whole 4 KiB output page must equal the encoder's expected page, followed by
   fence 42 and the IRQ.
-  - Fence order: with the doorbell in front of the fence packets the page is
+  - Packet order: with the doorbell in front of the fence packets the page is
     complete while fence and IRQ are still absent. With one doorbell and the
     fence aimed at a stored element, the fence value survives; with the packets
     swapped the shader's value survives.
-  - 20 failure cases change one thing each and pin the interrupt status, SMMU
+  - 21 failure cases change one thing each and pin the interrupt status, SMMU
     fault registers, stored elements and the first CP fault line. A job without
     a fence packet must look unfinished.
 
-`INT=6` for a store outside the descriptor is this model's policy. The A650 is
-expected to discard such a store; a driver has to check the bounds itself.
+The order cases prove the order of packets in the stream and nothing more. The
+model runs the whole dispatch inside the `CP_EXEC_CS` register write and has no
+GPU caches, so every later packet sees finished data. A job with a plain
+`CP_MEM_WRITE` instead of `CACHE_FLUSH_TS`, or without the cache-invalidate
+events, also gives correct data here. On an A650 the dispatch is asynchronous
+and cached. That `CACHE_FLUSH_TS` waits for the shaders and flushes UCHE has to
+be shown on silicon.
+
+All pinned interrupt values are this model's policy; none was measured on an
+A650. The model reports a translation fault of the shader as CP `AHB_ERROR`
+(0x20). It reports an endless loop, a wrong global size, an unsupported
+descriptor or instruction and a store outside the descriptor at once as
+`HW_FAULT` with `UCODE_ERROR` (0x06). Hardware is expected to report the
+first through the SMMU, to hang on an endless loop until hang detection, and to
+discard an out-of-bounds store. Do not design a driver's error handling around
+these values; it also has to check buffer bounds itself.
+
+`ldib` is a valid A6xx instruction that this model does not implement, so a
+shader that reads a storage buffer faults. Only `stib` stores have run.
 
 QTest writes the buffers and the doorbell. No guest driver, Metal framework,
 GMU, zap shader or physical GPU takes part.

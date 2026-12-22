@@ -795,7 +795,8 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case SP_UPDATE_CNTL:
         /*
          * Drops queued CP_LOAD_STATE6 loads. The only load this model keeps
-         * is the compute program; without it a dispatch fetches SP_CS_BASE.
+         * is the compute program, which adreno_sp_dispatch() checks against
+         * SP_CS_BASE but does not execute.
          * Constants are not in Mesa's list of affected state, and bindless
          * descriptors are read from memory on every use. A load whose data
          * words are still arriving has no defined result.
@@ -1387,6 +1388,22 @@ static int adreno_sp_dispatch(QcomAdrenoA650State *s)
     g_autofree char *message = NULL;
 
     if (s->faulted || s->dma_faulted || adreno_constants_pending(s)) {
+        return -1;
+    }
+    /*
+     * A dispatch always fetches the program from SP_CS_BASE, with or without
+     * a load. The loaded copy is only compared: the bytes in
+     * adreno_sp_read_gpu(), the address here. Which program silicon runs if
+     * the addresses differ is not known, so that is refused.
+     */
+    if (s->sp_shader &&
+        s->sp_shader_va != adreno_pair(s, ADRENO_SP_CS_OBJ_START)) {
+        s->sp_faults++;
+        message = g_strdup_printf("SP program load at 0x%" PRIx64
+                                  " is not SP_CS_BASE 0x%" PRIx64,
+                                  s->sp_shader_va,
+                                  adreno_pair(s, ADRENO_SP_CS_OBJ_START));
+        adreno_fault(s, CP_INT_HW_FAULT, message);
         return -1;
     }
     AdrenoSPOps ops = adreno_sp_ops;

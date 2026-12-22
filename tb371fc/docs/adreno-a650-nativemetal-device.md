@@ -19,7 +19,14 @@ the `a6xx.xml` fields are refused as an unknown write.
 | `SP_CS_PVT_MEM_*` `0xa9b6..0xa9b9`, `0xa9bd` | stored; private-memory instructions are unsupported and fault |
 | `SP_CS_TSIZE` `0xa9ba`, `SP_CS_USIZE` `0xaa00` | stored; no accepted compute instruction consumes them |
 | `SP_CS_BOOLEAN_CF_MASK` `0xa9b2`, `HLSQ_SHARED_CONSTS` `0xbb11` | only 0: the features are not implemented |
-| `SP_UPDATE_CNTL` `0xbb08` | write-only. `CS_STATE` drops the program loaded by `CP_LOAD_STATE6`, so the next dispatch fetches `SP_CS_BASE`. The model holds no other queued load: descriptors are read on every access. A write while an inline load still expects data is refused |
+| `SP_UPDATE_CNTL` `0xbb08` | write-only. `CS_STATE` drops the program loaded by `CP_LOAD_STATE6`. The model holds no other queued load: descriptors are read on every access. A write while an inline load still expects data is refused |
+
+A dispatch always fetches its program from `SP_CS_BASE`. The copy that
+`CP_LOAD_STATE6` loaded is compared, never executed: a dispatch faults if that
+load came from another address, if the program in memory changed since, or if
+the load was shorter than `SP_CS_INSTR_SIZE`. A missing load is accepted. The
+model therefore checks that a driver's load agrees with `SP_CS_BASE`; it does
+not show that the load is needed or what silicon runs without it.
 
 The register array is defined in pinned Mesa
 [`a6xx.xml`](https://gitlab.freedesktop.org/mesa/mesa/-/blob/85fda3b36405bcaea8bffc64aa4f2651dc90770d/src/freedreno/registers/adreno/a6xx.xml).
