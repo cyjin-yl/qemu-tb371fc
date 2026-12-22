@@ -362,6 +362,7 @@ struct TB371FCMachineState {
     bool ufs_boot_handoff_reference;
     bool counter_exact;
     uint32_t hyp_timer_ppi;
+    uint32_t boot_el;
     bool stm_legacy_devarch_reference;
     bool ras_zero_records_compat;
     bool dsu_pmu_cycle_only;
@@ -1229,6 +1230,8 @@ static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
         object_property_set_bool(obj, "has_el3", s->secure.enabled,
                                  &error_abort);
         object_property_set_bool(obj, "has_el2", true, &error_abort);
+        object_property_set_bool(obj, "tb371fc-boot-el1", s->boot_el == 1,
+                                 &error_abort);
         object_property_set_bool(obj, "start-powered-off", i != 0,
                                  &error_abort);
         object_property_set_int(obj, "psci-conduit", s->secure.enabled ?
@@ -4293,6 +4296,10 @@ static void tb371fc_init(MachineState *ms)
         error_report("secure-el3 excludes the QEMU PSCI cpuidle reference");
         exit(1);
     }
+    if (s->boot_el == 1 && (s->secure.enabled || !ms->kernel_filename)) {
+        error_report("boot-el=1 needs -kernel and secure-el3=off");
+        exit(1);
+    }
     if (s->secure.enabled && s->scm_mem_assign_reference) {
         error_report("secure-el3 excludes the SCM memory assignment "
                      "reference: native EL3 firmware owns SCM");
@@ -4693,6 +4700,34 @@ static void tb371fc_set_hyp_timer_ppi(Object *obj, Visitor *v,
         return;
     }
     s->hyp_timer_ppi = ppi;
+}
+
+static void tb371fc_get_boot_el(Object *obj, Visitor *v, const char *name,
+                                void *opaque, Error **errp)
+{
+    uint32_t el = TB371FC_MACHINE(obj)->boot_el;
+
+    visit_type_uint32(v, name, &el, errp);
+}
+
+static void tb371fc_set_boot_el(Object *obj, Visitor *v, const char *name,
+                                void *opaque, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    uint32_t el;
+
+    if (s->xo) {
+        error_setg(errp, "boot-el is fixed after machine creation");
+        return;
+    }
+    if (!visit_type_uint32(v, name, &el, errp)) {
+        return;
+    }
+    if (el != 1 && el != 2) {
+        error_setg(errp, "boot-el must be 1 or 2");
+        return;
+    }
+    s->boot_el = el;
 }
 
 static bool tb371fc_get_stm_legacy_devarch_reference(Object *obj, Error **errp)
@@ -6124,6 +6159,7 @@ static void tb371fc_instance_init(Object *obj)
     s->aoss_stats_reference = false;
     s->counter_exact = true;
     s->hyp_timer_ppi = TB371FC_PPI_HYP_TIMER;
+    s->boot_el = 2;
     s->stm_legacy_devarch_reference = false;
     s->ras_zero_records_compat = false;
     s->dsu_pmu_cycle_only = false;
@@ -6591,6 +6627,10 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "counter-exact",
         "Exact 19.2 MHz rational counters (default on); off retains legacy "
         "integer-nanosecond timing for component compatibility tests");
+    object_class_property_add(oc, "boot-el", "uint32",
+        tb371fc_get_boot_el, tb371fc_set_boot_el, NULL, NULL);
+    object_class_property_set_description(oc, "boot-el",
+        "Exception level at kernel entry: 2 (default), or 1 as on the tablet");
     object_class_property_add(oc, "hyp-timer-ppi", "uint64",
         tb371fc_get_hyp_timer_ppi, tb371fc_set_hyp_timer_ppi, NULL, NULL);
     object_class_property_set_description(oc, "hyp-timer-ppi",

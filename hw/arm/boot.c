@@ -699,6 +699,9 @@ static void do_cpu_reset(void *opaque)
                 g_assert_not_reached();
             }
 
+            if (cpu->tb371fc_boot_el1) {
+                arm_emulate_firmware_reset(cs, 1);
+            }
             cpu_set_pc(cs, entry);
         } else {
             /*
@@ -710,7 +713,8 @@ static void do_cpu_reset(void *opaque)
              * Configure the CPU in the way boot firmware would do to
              * drop us down to the appropriate level.
              */
-            int target_el = arm_feature(env, ARM_FEATURE_EL2) ? 2 : 1;
+            int target_el = arm_feature(env, ARM_FEATURE_EL2) &&
+                            !cpu->tb371fc_boot_el1 ? 2 : 1;
 
             if (env->aarch64) {
                 /*

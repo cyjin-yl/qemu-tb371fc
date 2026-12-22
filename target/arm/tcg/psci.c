@@ -190,7 +190,8 @@ void arm_handle_psci_call(ARMCPU *cpu)
          * The CPU should be started with the context_id value
          * in x0 (if AArch64) or r0 (if AArch32).
          */
-        int target_el = arm_feature(env, ARM_FEATURE_EL2) ? 2 : 1;
+        int target_el = arm_feature(env, ARM_FEATURE_EL2) &&
+                        !cpu->tb371fc_boot_el1 ? 2 : 1;
         bool target_aarch64 = arm_el_is_aa64(env, target_el);
 
         mpidr = param[1];

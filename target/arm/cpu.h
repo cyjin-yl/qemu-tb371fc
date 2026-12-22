@@ -1033,6 +1033,8 @@ struct ArchCPU {
 
     /* Static TB371FC TCG policy; no independent CPU QOM toggle. */
     bool tb371fc_psci_cpuidle_reference;
+    bool tb371fc_boot_el1; /* Firmware owns EL2; software enters at EL1. */
+    bool tb371fc_boot_el1_received; /* Incoming subsection seen. */
     /* WakeRequest is a GIC-owned input, not an architectural IRQ. */
     bool tb371fc_psci_wake_request;
     bool tb371fc_psci_retained_wait;
