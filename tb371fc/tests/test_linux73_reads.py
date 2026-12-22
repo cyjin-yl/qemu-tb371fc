@@ -21,7 +21,7 @@ MACHINE = ('tb371fc,ufs-enabled=off,rpmh-profile=reference,'
 OPTIONS = ('qcom-pdc.reference-irq-param=on',
            'qcom-sm8250-rpmh.reference-vote-read=on',
            'qcom-sm8250-geni-i2c.nack-length-reference=on',
-           'mm8013-reference.battery-id=0x101')
+           'mm8013-reference.raw-samples=00=0101')
 PDC_IRQ_PARAM = 0x0b22100c
 NACK_LENGTH = 0x0098c910            # M_GP_LENGTH of SE3
 QUP_CLOCK_VOTES = 0x00152008        # wrapper 0 AHB clocks and SE3

@@ -51,8 +51,8 @@ which its read returns `0x0000` (UNKNOWN). It does not pretend to identify a
 SWD/FMT/LINDE battery. Other control subcommands and the disabled vendor block
 flash code are not modeled.
 
-`-global mm8013-reference.battery-id=0x101` replaces that `0x0000` with an ID
-you choose (`0x101` to `0x103`). Upstream Linux only accepts `0x101` and `0x102`.
+A raw sample `00=0101` (see below) replaces that `0x0000` with an ID you choose
+(`0101` to `0103`). Upstream Linux only accepts `0x101` and `0x102`.
 Which ID the tablet's battery has is not verified.
 
 Linux 7.3 reads `SE_GENI_M_GP_LENGTH` (`0x910`) after every NACK to tell a

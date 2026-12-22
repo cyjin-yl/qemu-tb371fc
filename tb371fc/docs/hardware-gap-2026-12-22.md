@@ -44,7 +44,7 @@ DT 取自 tb371fc-mainline 的补丁 0001–0018，用 Linux 7.3.10 在 TCG 里�
 
 | 总线 / 地址 | DT 中的器件 | 模型 | 7.3.10 在模型上的结果 |
 |---|---|---|---|
-| SE3 `0x55` | MM8013 电量计 | 有 | 已绑定，但要给 `battery-id`（见下） |
+| SE3 `0x55` | MM8013 电量计 | 有 | 已绑定，但要给电池 ID（见下） |
 | SE5、SE11 `0x11` | KTZ8866 背光 | 有 | 已绑定 |
 | SE9 `0x28` | PS5169 Type-C 转接驱动 | 有，地址正确 | 已绑定，但要开 `ps5169-stock-seq=on`：补丁 0018 让驱动写软复位寄存器 `0x9d`，不开就 NACK |
 | SE13 `0x60` | 键盘（HID） | 有 | 已绑定 |
@@ -80,7 +80,7 @@ RTC 在这次测试里探测失败（`-95`），原因是测试内核关了 `CON
 | `qcom-pdc.reference-irq-param=on` | PDC `0x100c` 返回引脚数 | PDC 探测时外部中止 |
 | `qcom-sm8250-rpmh.reference-vote-read=on` | 读回稳压器的投票值；没人投过票就是 0 | 第一个稳压器读请求没有回应，启动停住 |
 | `qcom-sm8250-geni-i2c.nack-length-reference=on` | I2C NACK 之后读 `0x910` | 任何一次 NACK 都让内核 panic |
-| `mm8013-reference.battery-id=0x101` | 电池 ID，由使用者给定 | 默认是 0（未知），电量计驱动拒绝它；充电和 Type-C 驱动随之等待 |
+| `mm8013-reference.raw-samples=00=0101` | 电池 ID，由使用者给定 | 默认是 0（未知），电量计驱动拒绝它；充电和 Type-C 驱动随之等待 |
 
 电池 ID：上游驱动只接受 `0x101` 和 `0x102`。本机是哪一个没有核实。
 
@@ -105,7 +105,7 @@ tlmm-reserved-gpio-reference=on,ufs-enabled=off
 
 再加上表中的四个选项。内核命令行用了 `cpuidle.off=1`、`clk_ignore_unused`、`pd_ignore_unused` 和 `regulator_ignore_unused`。
 不关 cpuidle 时，TCG 里启动慢得多，有一次 DWC3 软复位因此超时；关掉后 DWC3 正常绑定。原因没有查。
-测试内核去掉了 GPUCC 和 DISPCC 驱动：GPUCC 探测会读模型没有的寄存器 `0x100`，来宾会中止。这一处还没有补。
+测试内核去掉了 GPUCC 和 DISPCC 驱动。模型有这两个时钟控制器，但默认关闭，要另加选项（见 [gpucc](gpucc-sm8250.md)、[dispcc](dispcc-sm8250.md)）；这次没有打开，GPUCC 探测读 `0x100` 时来宾就中止了。
 
 ## 第 3 项的计划：在 EL1 进入内核
 

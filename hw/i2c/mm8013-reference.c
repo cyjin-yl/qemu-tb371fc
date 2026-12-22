@@ -241,7 +241,7 @@ static int mm8013_batid_post_load(void *opaque, int version_id)
     MM8013State *s = opaque;
 
     if (s->wire_battery_id != s->battery_id) {
-        error_report(TYPE_MM8013_REFERENCE ": battery-id differs from source");
+        error_report(TYPE_MM8013_REFERENCE ": battery ID in raw-samples differs from source");
         return -EINVAL;
     }
     return 0;
@@ -308,11 +308,6 @@ static void mm8013_realize(DeviceState *dev, Error **errp)
         error_setg(errp, TYPE_MM8013_REFERENCE ": address must be 0x55");
         return;
     }
-    if (s->battery_id && (s->battery_id < 0x101 || s->battery_id > 0x103)) {
-        error_setg(errp, TYPE_MM8013_REFERENCE
-                   ": battery-id must be 0 or 0x101..0x103");
-        return;
-    }
     if (s->raw_samples && *s->raw_samples) {
         entries = g_strsplit(s->raw_samples, ";", -1);
         for (unsigned i = 0; entries[i]; i++) {
@@ -321,12 +316,20 @@ static void mm8013_realize(DeviceState *dev, Error **errp)
             int index;
             if (g_strv_length(pair) != 2 ||
                 qemu_strtoui(pair[0], NULL, 16, &reg) || reg > 255 ||
-                qemu_strtoui(pair[1], NULL, 16, &value) || value > UINT16_MAX ||
-                (index = mm8013_index(reg)) < 0 ||
+                qemu_strtoui(pair[1], NULL, 16, &value) || value > UINT16_MAX) {
+                goto bad_sample;
+            }
+            if (reg == 0) {
+                /* What control 0x0008 returns: the battery ID. */
+                if (s->battery_id || value < 0x101 || value > 0x103) {
+                    goto bad_sample;
+                }
+                s->battery_id = value;
+                continue;
+            }
+            if ((index = mm8013_index(reg)) < 0 ||
                 (s->configured_mask & (1U << index))) {
-                error_setg(errp, TYPE_MM8013_REFERENCE
-                           ": raw-samples requires unique supported hex reg=word entries");
-                return;
+                goto bad_sample;
             }
             s->configured_mask |= 1U << index;
             s->configured[index] = value;
@@ -334,11 +337,15 @@ static void mm8013_realize(DeviceState *dev, Error **errp)
     }
     s->profile = MM8013_PROFILE;
     mm8013_reset(dev);
+    return;
+
+bad_sample:
+    error_setg(errp, TYPE_MM8013_REFERENCE
+               ": raw-samples requires unique supported hex reg=word entries");
 }
 
 static const Property mm8013_properties[] = {
     DEFINE_PROP_STRING("raw-samples", MM8013State, raw_samples),
-    DEFINE_PROP_UINT16("battery-id", MM8013State, battery_id, 0),
 };
 static void mm8013_class_init(ObjectClass *klass, const void *data)
 {

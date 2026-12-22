@@ -200,8 +200,7 @@ def validate_command(command):
                 if setting not in ("on", "off"):
                     raise ValueError("USB reference power must be explicit on/off")
                 continue
-            if key in ("arm-smmuv2.aarch64-granules", "mm8013-reference.raw-samples",
-                       "mm8013-reference.battery-id") and sep:
+            if key in ("arm-smmuv2.aarch64-granules", "mm8013-reference.raw-samples") and sep:
                 if any(x in setting for x in ("/", ":")):
                     raise ValueError("model samples must be literal values")
                 continue
