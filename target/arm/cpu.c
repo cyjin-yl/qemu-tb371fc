@@ -806,6 +806,12 @@ void arm_emulate_firmware_reset(CPUState *cpustate, int target_el)
         if (env->aarch64) {
             env->cp15.hcr_el2 |= HCR_RW;
         }
+#ifndef CONFIG_USER_ONLY
+        if (cpu->tb371fc_boot_el1) {
+            /* No hypervisor code is modelled, so HVC must not reach EL2. */
+            env->cp15.hcr_el2 |= HCR_HCD;
+        }
+#endif
     }
 
     /* Set the CPU to the desired state */
@@ -1346,6 +1352,9 @@ static const Property arm_cpu_gt_cntfrq_exact_property =
 
 #ifndef CONFIG_USER_ONLY
 
+static const Property arm_cpu_tb371fc_boot_el1_property =
+    DEFINE_PROP_BOOL("tb371fc-boot-el1", ARMCPU, tb371fc_boot_el1, false);
+
 static const Property arm_cpu_tb371fc_ras_zero_records_property =
     DEFINE_PROP_BOOL("tb371fc-ras-zero-records-compat", ARMCPU,
                      tb371fc_ras_zero_records_compat, false);
@@ -1618,6 +1627,8 @@ static void arm_cpu_post_init(Object *obj)
     }
 #ifndef CONFIG_USER_ONLY
     if (arm_feature(&cpu->env, ARM_FEATURE_AARCH64)) {
+        qdev_property_add_static(DEVICE(obj),
+                                 &arm_cpu_tb371fc_boot_el1_property);
         qdev_property_add_static(DEVICE(obj),
                                  &arm_cpu_tb371fc_ras_zero_records_property);
         object_property_add_uint32_ptr(obj,

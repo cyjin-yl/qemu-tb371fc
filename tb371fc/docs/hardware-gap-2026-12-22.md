@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | 1 | 用 SCM 把内存交给 ADSP 后，Linux 再碰这些页，CPU 就停住，没有任何报错。7.3.4–7.3.9 的死机由此而来：同一个坏内核，把堆改成 `no-map` 或禁用 fastrpc，各 4 次全部通过 | M `hang-testing.md:100-108`，`hang-handoff.md:180` | **本次补上**（可选）：[scm-mem-assign](scm-mem-assign.md)。之前该调用无人应答，bug 不可见 | **很高**。凡是调用 `qcom_scm_assign_mem()` 的驱动都受益 |
 | 2 | 不保留 GPIO 28–31 时，探测 TLMM 会让整机挂死；只保留这四个就够 | F `tlmm.reserved` | **已补上**（可选）：[`tlmm-reserved-gpio-reference=on`](tlmm.md)。访问这四个脚即报 guest error 并触发外部中止。中止是有意替代实机的无声挂死。默认仍可照常读写 | **高**。漏写保留的 DT 现在会当场报错 |
-| 3 | 从 ABL 和 kexec 进入内核都在 EL1 | F `boot.abl-entry`、`boot.kexec-entry` | **不一致**。模型在 EL2 进入，内核会走 VHE/KVM 路径，与实机不同 | **高**。影响每次启动的代码路径，但会牵动现有的 HYP timer 测试 |
+| 3 | 从 ABL 和 kexec 进入内核都在 EL1 | F `boot.abl-entry`、`boot.kexec-entry` | **默认不一致**，`boot-el=1` 可改成一致。模型默认在 EL2 进入，内核会走 VHE/KVM 路径，与实机不同 | **高**。影响每次启动的代码路径 |
 | 4 | GIC 开着安全态：`GICD_CTLR.DS=0`，`SCR_EL3.FIQ=1` | F `cpu.firmware-interfaces` | **不一致**。默认没有安全扩展（只有 `secure-el3` 才开） | **中高**。伪 NMI 的优先级处理与此有关，而死机调查正靠伪 NMI |
 | 5 | 看门狗 bark 中断能到 Linux，但 bite 没有复位整机。另一组观察：直接启动后约 35 秒不喂狗会复位。两者的差别没有解释 | M `debugging.md:560-564`；F `cpu.firmware-interfaces` | **不一致**。bite 一定执行 QEMU 的看门狗动作；进入内核时看门狗未启动 | **中**。依赖 bite 恢复的方案在 QEMU 里会误判为可行。先查清差别，再改模型 |
 | 6 | Linux 可见内存不连续：0x80000000–0x80600000 等多段不属于 System RAM | F `mem.ram-map` | **部分**。只排除 0xbbb00000–0xbfffffff | **中**。能抓出写死物理地址的代码，但各段归谁、访问后果如何没有测过 |
@@ -122,10 +122,11 @@ GPUCC 和 DISPCC 默认关闭。7.3.10 的这两个驱动要用 [gpucc](gpucc-sm
 
 **DWC3 超时是模型的问题，已修。** 复位在来宾时间里早已到期，但模型要等 QEMU 的定时器回调才清 `DCTL.CSFTRST`。来宾一直读寄存器时，这个回调会来晚。失败的那次，内核读了 1000 次就放弃（约 1.6 毫秒），回调晚了 3.0 毫秒。现在读完成位时，模型会先处理已经到期的命令。
 
-## 第 3 项的计划：在 EL1 进入内核
+## 第 3 项：在 EL1 进入内核
 
-1. 加机器选项 `boot-el=1`，默认仍是 EL2。不要直接去掉 CPU 的 EL2：实机的 EL2 很可能由固件占着（推断，没有量过）。
-2. 进入内核前把 CPU 降到 EL1，并给 `HCR_EL2`、`CNTHCTL_EL2` 等设好固件交接值。实机的这些值读不到，只能标为假设。次级核经 PSCI 启动时也要同样处理。
-3. PSCI 仍走 SMC，核对降级后它照样由模型应答。
-4. 计时器随之改变。在 EL2 进入时，内核用 HYP timer：主线 DT 写的是 PPI 10，模型默认是 12（来自原厂 DT），不设 `hyp-timer-ppi=10` 定时器就不响。在 EL1 进入时，内核应改用虚拟或物理计时器，这个不一致就不再影响启动。
-5. 回归：现有 HYP timer 测试在默认配置下必须不变；再加一个用例，确认来宾在 EL1 进入、八个核都上线、定时器能响。
+机器选项 `boot-el=1` 让八个核都在 EL1 进入内核。默认仍是 `boot-el=2`，行为不变。
+
+- 要配 `-kernel` 用，不能和 `secure-el3=on` 一起用。迁移两端的设置必须相同。
+- CPU 仍然有 EL2，只是来宾进不去。PSCI 仍走 SMC，由模型应答。
+- 模型里没有 hypervisor 代码，所以设了 `HCR_EL2.HCD`，来宾执行 `HVC` 会得到未定义指令异常。**这是假设**：实机的 hypervisor 可能会应答 `HVC`。`HCR_EL2`、`CNTHCTL_EL2` 等 EL2 寄存器在实机的 EL1 读不到。
+- 7.3.10 在 EL1 用虚拟定时器，所以不需要 `hyp-timer-ppi=10`；八个核都上线，绑定的设备和 EL2 进入时相同。

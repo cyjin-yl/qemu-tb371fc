@@ -451,6 +451,28 @@ static const VMStateDescription vmstate_tb371fc_ras_zero_records = {
     }
 };
 
+static bool tb371fc_boot_el1_needed(void *opaque)
+{
+    return ARM_CPU(opaque)->tb371fc_boot_el1;
+}
+
+static int tb371fc_boot_el1_loaded(void *opaque, int version_id)
+{
+    ARM_CPU(opaque)->tb371fc_boot_el1_received = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_tb371fc_boot_el1 = {
+    .name = "cpu/tb371fc-boot-el1",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = tb371fc_boot_el1_needed,
+    .post_load = tb371fc_boot_el1_loaded,
+    .fields = (const VMStateField[]) {
+        VMSTATE_END_OF_LIST()
+    }
+};
+
 static bool hyp_timer_needed(void *opaque)
 {
     ARMCPU *cpu = opaque;
@@ -1153,6 +1175,7 @@ static int cpu_pre_load(void *opaque)
 
     cpu->gt_cntfrq_exact_received = false;
     cpu->tb371fc_ras_zero_records_received = false;
+    cpu->tb371fc_boot_el1_received = false;
     cpu->tb371fc_psci_wakeup_received = false;
     qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
 
@@ -1255,6 +1278,11 @@ static int cpu_post_load(void *opaque, int version_id)
         cpu->tb371fc_ras_zero_records_received) {
         error_report("Incoming CPU RAS zero-records mode differs from "
                      "destination");
+        return -EINVAL;
+    }
+
+    if (cpu->tb371fc_boot_el1 != cpu->tb371fc_boot_el1_received) {
+        error_report("Incoming CPU boot-el differs from destination");
         return -EINVAL;
     }
 
@@ -1488,6 +1516,7 @@ const VMStateDescription vmstate_arm_cpu = {
         &vmstate_wfxt_timer,
         &vmstate_gt_exact_frequency,
         &vmstate_tb371fc_ras_zero_records,
+        &vmstate_tb371fc_boot_el1,
         &vmstate_tb371fc_psci_wakeup,
         &vmstate_hyp_timer,
         &vmstate_syndrome64,
