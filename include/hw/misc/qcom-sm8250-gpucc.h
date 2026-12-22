@@ -33,6 +33,8 @@ struct QcomSm8250GpuccState {
     QEMUTimer *timer;
 
     bool enabled_reference;
+    bool lucid_status_reference;
+    bool lucid_status_seen;
     uint32_t reference_profile;
     bool ready;
     bool updating;
