@@ -802,6 +802,25 @@ static MemTxResult usb_bad(USBWindow *w, hwaddr address,
     return MEMTX_ERROR;
 }
 
+/*
+ * Registers that software polls until a command or reset completes. The
+ * timer callback needs the BQL and can run late while a guest polls, so a
+ * read of these first finishes what is already due in guest time.
+ */
+static bool usb_completion_reg(USBWindow *w, unsigned reg)
+{
+    switch (w->index) {
+    case QCOM_USB_HS_PHY:
+    case QCOM_USB_EUD:
+        return false;
+    case QCOM_USB_SS_PHY:
+        return reg == ss_status(w->s);
+    default:
+        return reg == DCTL || reg == DGCMD ||
+               (reg >= 0xc800 && reg < 0xca00 && (reg & 15) == 12);
+    }
+}
+
 static MemTxResult usb_read(void *opaque, hwaddr address, uint64_t *value,
                             unsigned size, MemTxAttrs attrs)
 {
@@ -811,6 +830,10 @@ static MemTxResult usb_read(void *opaque, hwaddr address, uint64_t *value,
     *value = 0;
     if (size != 4 || (address & 3)) {
         return usb_bad(w, address, size, false);
+    }
+    if (usb_completion_reg(w, reg) && timer_pending(s->timer) &&
+        timer_expired(s->timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL))) {
+        usb_timer(s);
     }
     switch (w->index) {
     case QCOM_USB_HS_PHY:

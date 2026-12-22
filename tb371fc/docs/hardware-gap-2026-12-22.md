@@ -103,9 +103,24 @@ tlmm-reserved-gpio-reference=on,ufs-enabled=off
 -global dio4480-reference.firmware-powered=on
 ```
 
-再加上表中的四个选项。内核命令行用了 `cpuidle.off=1`、`clk_ignore_unused`、`pd_ignore_unused` 和 `regulator_ignore_unused`。
-不关 cpuidle 时，TCG 里启动慢得多，有一次 DWC3 软复位因此超时；关掉后 DWC3 正常绑定。原因没有查。
+再加上表中的四个选项。内核命令行用了 `cpuidle.off=1`（现在不再需要，见下）、`clk_ignore_unused`、`pd_ignore_unused` 和 `regulator_ignore_unused`。
 GPUCC 和 DISPCC 默认关闭。7.3.10 的这两个驱动要用 [gpucc](gpucc-sm8250.md) 里列的七个选项才能探测并启动 PLL。没有运行 GPU 或显示驱动。
+
+### cpuidle 变慢和 DWC3 复位超时的原因
+
+**变慢来自测试内核的配置，不是模型少了什么。** 测试内核是 `HZ=250`、周期时钟（没开 `NO_HZ_IDLE`）。板级 DT 的 idle 状态带 `local-timer-stop`，每次进出 idle 都要拿 tick broadcast 和 CPU PM 的全局锁。八个 vCPU 每个 tick 都醒，就在这两把锁上空转。采样时大多数 vCPU 停在 `queued_spin_lock_slowpath`。
+
+下表是运行 `/init` 前的内核时间，主机有 4 个核。
+
+| 内核 | cpuidle | 主机空闲 | 主机另有两个满载进程 |
+| --- | --- | --- | --- |
+| 周期时钟 | 开 | 7.9–8.2 秒 | 12.9–15.6 秒 |
+| 周期时钟 | 关 | 5.7 秒 | 5.8 秒 |
+| `NO_HZ_IDLE` | 开 | 5.2–5.3 秒 | 5.6–6.1 秒 |
+
+所以测试内核应该打开 `NO_HZ_IDLE`，不需要 `cpuidle.off=1`。
+
+**DWC3 超时是模型的问题，已修。** 复位在来宾时间里早已到期，但模型要等 QEMU 的定时器回调才清 `DCTL.CSFTRST`。来宾一直读寄存器时，这个回调会来晚。失败的那次，内核读了 1000 次就放弃（约 1.6 毫秒），回调晚了 3.0 毫秒。现在读完成位时，模型会先处理已经到期的命令。
 
 ## 第 3 项的计划：在 EL1 进入内核
 
