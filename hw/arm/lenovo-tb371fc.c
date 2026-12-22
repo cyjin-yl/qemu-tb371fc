@@ -83,6 +83,7 @@
 #include "hw/misc/qcom-pshold.h"
 #include "hw/misc/qcom-dcc.h"
 #include "hw/misc/qcom-eud.h"
+#include "hw/misc/qcom-scm-mem-assign.h"
 #include "hw/misc/qcom-aoss-stats.h"
 #include "hw/pci-host/qcom-sm8250-pcie.h"
 #include "hw/sd/qcom-sm8250-sdhci.h"
@@ -317,6 +318,8 @@ struct TB371FCMachineState {
     DeviceState *pdc;
     DeviceState *eud;
     bool eud_reference;
+    DeviceState *scm_mem_assign;
+    bool scm_mem_assign_reference;
     bool aoss_stats_reference;
     uint32_t eud_profile;
     MemoryRegion imem;
@@ -992,6 +995,15 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
         qemu_fdt_add_subnode(fdt, "/psci");
         qemu_fdt_setprop_string(fdt, "/psci", "compatible", "arm,psci-1.0");
         qemu_fdt_setprop_string(fdt, "/psci", "method", "smc");
+    }
+    if (s->scm_mem_assign_reference) {
+        static const char scm_compat[] = "qcom,scm-sm8250\0qcom,scm";
+
+        qemu_fdt_add_subnode(fdt, "/firmware");
+        qemu_fdt_add_subnode(fdt, "/firmware/scm");
+        qemu_fdt_setprop(fdt, "/firmware/scm", "compatible", scm_compat,
+                         sizeof(scm_compat));
+        qemu_fdt_setprop_cell(fdt, "/firmware/scm", "#reset-cells", 1);
     }
 
     xo_clock = tb371fc_add_fixed_clock(fdt, "/gcc-bi-tcxo",
@@ -3470,9 +3482,24 @@ static void tb371fc_create_eud(TB371FCMachineState *s)
                        qdev_get_gpio_in_named(s->pdc, "irq-in", 11));
 }
 
+static void tb371fc_create_scm_mem_assign(TB371FCMachineState *s)
+{
+    if (!s->scm_mem_assign_reference) {
+        return;
+    }
+    s->scm_mem_assign = qdev_new(TYPE_QCOM_SCM_MEM_ASSIGN);
+    object_property_add_child(OBJECT(s), "scm-mem-assign",
+                              OBJECT(s->scm_mem_assign));
+    object_property_set_link(OBJECT(s->scm_mem_assign), "ram",
+                             OBJECT(MACHINE(s)->ram), &error_abort);
+    qdev_prop_set_uint64(s->scm_mem_assign, "ram-base", TB371FC_RAM_BASE);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(s->scm_mem_assign), &error_fatal);
+}
+
 /*
- * Each provider owns only its declared calls. EUD must precede UFS because
- * UFS answers unsupported INFO queries with the service's normal zero result.
+ * Each provider owns only its declared calls. EUD and memory
+ * assignment must precede UFS because UFS answers unsupported INFO queries
+ * with the service's normal zero result.
  * No secure address-space passthrough or implicit firmware service is added.
  */
 static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
@@ -3495,6 +3522,12 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
             return true;
         }
     }
+    if (s->scm_mem_assign) {
+        klass = SMCCC_PROVIDER_GET_CLASS(s->scm_mem_assign);
+        if (klass->call(OBJECT(s->scm_mem_assign), args, aarch64)) {
+            return true;
+        }
+    }
     if (s->ufs && s->ufs_crypto_reference) {
         klass = SMCCC_PROVIDER_GET_CLASS(s->ufs);
         if (klass->call && klass->call(OBJECT(s->ufs), args, aarch64)) {
@@ -3507,7 +3540,8 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
 static void tb371fc_connect_smccc(TB371FCMachineState *s)
 {
     if (s->secure.enabled ||
-        (!s->adreno_smmu && !s->eud && !(s->ufs && s->ufs_crypto_reference))) {
+        (!s->adreno_smmu && !s->eud && !s->scm_mem_assign &&
+         !(s->ufs && s->ufs_crypto_reference))) {
         return;
     }
     for (unsigned i = 0; i < TB371FC_CPUS; i++) {
@@ -4255,6 +4289,11 @@ static void tb371fc_init(MachineState *ms)
         error_report("secure-el3 excludes the QEMU PSCI cpuidle reference");
         exit(1);
     }
+    if (s->secure.enabled && s->scm_mem_assign_reference) {
+        error_report("secure-el3 excludes the SCM memory assignment "
+                     "reference: native EL3 firmware owns SCM");
+        exit(EXIT_FAILURE);
+    }
     if (!tb371fc_secure_prepare(&s->secure, OBJECT(s), sysmem, ms,
                                 &error_fatal)) {
         return;
@@ -4307,6 +4346,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_prepare_geni_spi(s);
     tb371fc_create_gcc(s);
     tb371fc_create_eud(s);
+    tb371fc_create_scm_mem_assign(s);
     tb371fc_create_prng(s);
     tb371fc_create_cpufreq(s);
     tb371fc_create_devfreq(s);
@@ -5733,6 +5773,23 @@ static void tb371fc_set_spss_glink_reference(Object *obj, bool value,
     s->spss_glink_reference = value;
 }
 
+static bool tb371fc_get_scm_mem_assign_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->scm_mem_assign_reference;
+}
+
+static void tb371fc_set_scm_mem_assign_reference(Object *obj, bool value,
+                                                 Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "scm-mem-assign-reference is fixed after creation");
+        return;
+    }
+    s->scm_mem_assign_reference = value;
+}
+
 static bool tb371fc_get_eud_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->eud_reference;
@@ -6033,6 +6090,7 @@ static void tb371fc_instance_init(Object *obj)
     s->gpu_smmuv500_reference = false;
     s->psci_cpuidle_reference = false;
     s->eud_reference = false;
+    s->scm_mem_assign_reference = false;
     s->pcie_reference = false;
     s->sdcc2_reference = false;
     s->geni_spi_reference = false;
@@ -6196,6 +6254,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "eud-reference",
         "Opt-in EUD digital control, PDC IRQ and narrow secure-mode service; "
         "no external USB host, debug transport or analog PHY behavior");
+    object_class_property_add_bool(oc, "scm-mem-assign-reference",
+        tb371fc_get_scm_mem_assign_reference,
+        tb371fc_set_scm_mem_assign_reference);
+    object_class_property_set_description(oc, "scm-mem-assign-reference",
+        "Opt-in SCM memory assignment: track page owners and abort accesses "
+        "to memory the guest gave away; not secure firmware (default off)");
     object_class_property_add_bool(oc, "psci-cpuidle-reference",
         tb371fc_get_psci_cpuidle_reference, tb371fc_set_psci_cpuidle_reference);
     object_class_property_set_description(oc, "psci-cpuidle-reference",
