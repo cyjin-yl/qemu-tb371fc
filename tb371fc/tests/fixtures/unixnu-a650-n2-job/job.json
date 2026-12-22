@@ -1,0 +1,11 @@
+{
+  "objects": [
+    {"file": "ib.bin", "gpu_address": 147456, "bytes": 240, "access": "user-read"},
+    {"file": "shader.bin", "gpu_address": 139264, "bytes": 128, "access": "user-read"},
+    {"file": "descriptors.bin", "gpu_address": 143360, "bytes": 64, "access": "user-read"},
+    {"file": "output-before.bin", "gpu_address": 135168, "bytes": 4096, "access": "user-read-write"}
+  ],
+  "ring": {"file": "ring.bin", "dwords": 17, "inline": false, "needs_cp_me_init_before": true},
+  "fence": {"gpu_address": 131076, "value": 42, "access": "cp-privileged-write"},
+  "expected": {"file": "output-expected.bin", "gpu_address": 135168}
+}

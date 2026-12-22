@@ -74,5 +74,22 @@ Preemption, context switch and yield are not implemented.
   bindless copy missing, and a policy mismatch on migration. None of them may
   produce a fence or output.
 
+- `tests/test_adreno_a650_driver_job.py`: the job that UniXNU's `a650-pm4`
+  encoder wrote, unchanged, from
+  [`fixtures/unixnu-a650-n2-job`](../tests/fixtures/unixnu-a650-n2-job/README.md).
+  It starts with the driver's own `CP_ME_INIT` submission (fence 1). Then the
+  whole 4 KiB output page must equal the encoder's expected page, followed by
+  fence 42 and the IRQ.
+  - Fence order: with the doorbell in front of the fence packets the page is
+    complete while fence and IRQ are still absent. With one doorbell and the
+    fence aimed at a stored element, the fence value survives; with the packets
+    swapped the shader's value survives.
+  - 20 failure cases change one thing each and pin the interrupt status, SMMU
+    fault registers, stored elements and the first CP fault line. A job without
+    a fence packet must look unfinished.
+
+`INT=6` for a store outside the descriptor is this model's policy. The A650 is
+expected to discard such a store; a driver has to check the bounds itself.
+
 QTest writes the buffers and the doorbell. No guest driver, Metal framework,
 GMU, zap shader or physical GPU takes part.
