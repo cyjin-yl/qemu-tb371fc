@@ -19,6 +19,7 @@
 #include "hw/core/qdev-properties.h"
 #include "hw/core/resettable.h"
 #include "migration/vmstate.h"
+#include "qemu/error-report.h"
 #include "qemu/log.h"
 #include "qemu/bitops.h"
 #include "qemu/module.h"
@@ -59,6 +60,7 @@ struct QcomTB371FCTLMMState {
     uint32_t sdc2_control;
     uint8_t ufs_out;
     bool boot_ufs_reset_high;
+    bool reserved_gpio_abort;
 };
 
 static bool tlmm_output_enabled(QcomTB371FCTLMMState *s, unsigned pin)
@@ -149,6 +151,28 @@ static int tlmm_pin(hwaddr addr)
     return -1;
 }
 
+/*
+ * On the tablet, probing TLMM hangs the machine unless GPIO 28-31 are
+ * reserved. With reserved-gpio-abort=on a non-secure access to their pages
+ * is refused and becomes a synchronous external abort. The abort stands in
+ * for the silent hang on purpose, because it names the culprit.
+ */
+static bool tlmm_reserved_denied(QcomTB371FCTLMMState *s, int pin,
+                                 hwaddr addr, bool write, MemTxAttrs attrs)
+{
+    if (!s->reserved_gpio_abort || attrs.secure ||
+        pin < QCOM_TB371FC_TLMM_RESERVED_FIRST ||
+        pin >= QCOM_TB371FC_TLMM_RESERVED_FIRST +
+               QCOM_TB371FC_TLMM_RESERVED_COUNT) {
+        return false;
+    }
+    qemu_log_mask(LOG_GUEST_ERROR, "%s: non-secure %s of reserved GPIO %d "
+                  "at offset 0x%" HWADDR_PRIx " denied (probing it hangs "
+                  "the tablet)\n", TYPE_QCOM_TB371FC_TLMM,
+                  write ? "write" : "read", pin, addr);
+    return true;
+}
+
 static MemTxResult tlmm_read(void *opaque, hwaddr addr, uint64_t *data,
                               unsigned size, MemTxAttrs attrs)
 {
@@ -156,6 +180,9 @@ static MemTxResult tlmm_read(void *opaque, hwaddr addr, uint64_t *data,
     int pin = tlmm_pin(addr);
 
     *data = 0;
+    if (tlmm_reserved_denied(s, pin, addr, false, attrs)) {
+        return MEMTX_ERROR;
+    }
     if (addr == UFS_CTL) {
         *data = s->ufs_control;
         return MEMTX_OK;
@@ -196,6 +223,9 @@ static MemTxResult tlmm_write(void *opaque, hwaddr addr, uint64_t value,
     int pin = tlmm_pin(addr);
     bool old_level;
 
+    if (tlmm_reserved_denied(s, pin, addr, true, attrs)) {
+        return MEMTX_ERROR;
+    }
     if (addr == UFS_CTL) {
         s->ufs_control = value & UFS_CTL_MASK;
         return MEMTX_OK;
@@ -310,6 +340,33 @@ static int tlmm_post_load(void *opaque, int version_id)
     return 0;
 }
 
+static bool tlmm_reserved_needed(void *opaque)
+{
+    return ((QcomTB371FCTLMMState *)opaque)->reserved_gpio_abort;
+}
+
+/* A destination without the option must not silently drop the aborts. */
+static int tlmm_reserved_post_load(void *opaque, int version_id)
+{
+    if (!tlmm_reserved_needed(opaque)) {
+        error_report("%s: the source had reserved-gpio-abort=on",
+                     TYPE_QCOM_TB371FC_TLMM);
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static const VMStateDescription vmstate_tlmm_reserved = {
+    .name = TYPE_QCOM_TB371FC_TLMM "/reserved-gpio-abort",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = tlmm_reserved_needed,
+    .post_load = tlmm_reserved_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_tlmm = {
     .name = TYPE_QCOM_TB371FC_TLMM,
     .version_id = 1,
@@ -330,6 +387,10 @@ static const VMStateDescription vmstate_tlmm = {
         VMSTATE_UINT32(sdc2_control, QcomTB371FCTLMMState),
         VMSTATE_UINT8(ufs_out, QcomTB371FCTLMMState),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_tlmm_reserved,
+        NULL
     },
 };
 
@@ -355,6 +416,8 @@ static void tlmm_init(Object *obj)
 static const Property tlmm_properties[] = {
     DEFINE_PROP_BOOL("boot-ufs-reset-high", QcomTB371FCTLMMState,
                      boot_ufs_reset_high, false),
+    DEFINE_PROP_BOOL("reserved-gpio-abort", QcomTB371FCTLMMState,
+                     reserved_gpio_abort, false),
 };
 
 static void tlmm_class_init(ObjectClass *klass, const void *data)

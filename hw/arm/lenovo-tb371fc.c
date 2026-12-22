@@ -320,6 +320,7 @@ struct TB371FCMachineState {
     bool eud_reference;
     DeviceState *scm_mem_assign;
     bool scm_mem_assign_reference;
+    bool tlmm_reserved_gpio_reference;
     bool aoss_stats_reference;
     uint32_t eud_profile;
     MemoryRegion imem;
@@ -882,7 +883,8 @@ static uint32_t tb371fc_add_tlmm_fdt(void *fdt)
     qemu_fdt_setprop_cells(fdt, path, "gpio-ranges", phandle, 0, 0, 181);
     /*
      * The retail TB371FC cannot safely expose these pads to Linux pinctrl.
-     * Advertise the consumer reservation without modeling a hardware fault.
+     * Advertise the consumer reservation. tlmm-reserved-gpio-reference=on
+     * also makes the accesses fail for a tree that forgot it.
      */
     qemu_fdt_setprop_cells(fdt, path, "gpio-reserved-ranges", 28, 4);
     qemu_fdt_setprop_string(fdt, path, "qemu,model-note",
@@ -3395,6 +3397,8 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
     if (s->enable_ufs) {
         qdev_prop_set_bit(s->tlmm, "boot-ufs-reset-high", true);
     }
+    qdev_prop_set_bit(s->tlmm, "reserved-gpio-abort",
+                      s->tlmm_reserved_gpio_reference);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(s->tlmm), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(s->tlmm), 0, 0x0f000000);
     sysbus_connect_irq(SYS_BUS_DEVICE(s->tlmm), 0,
@@ -5790,6 +5794,24 @@ static void tb371fc_set_scm_mem_assign_reference(Object *obj, bool value,
     s->scm_mem_assign_reference = value;
 }
 
+static bool tb371fc_get_tlmm_reserved_gpio_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->tlmm_reserved_gpio_reference;
+}
+
+static void tb371fc_set_tlmm_reserved_gpio_reference(Object *obj, bool value,
+                                                     Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp,
+                   "tlmm-reserved-gpio-reference is fixed after creation");
+        return;
+    }
+    s->tlmm_reserved_gpio_reference = value;
+}
+
 static bool tb371fc_get_eud_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->eud_reference;
@@ -6091,6 +6113,7 @@ static void tb371fc_instance_init(Object *obj)
     s->psci_cpuidle_reference = false;
     s->eud_reference = false;
     s->scm_mem_assign_reference = false;
+    s->tlmm_reserved_gpio_reference = false;
     s->pcie_reference = false;
     s->sdcc2_reference = false;
     s->geni_spi_reference = false;
@@ -6260,6 +6283,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "scm-mem-assign-reference",
         "Opt-in SCM memory assignment: track page owners and abort accesses "
         "to memory the guest gave away; not secure firmware (default off)");
+    object_class_property_add_bool(oc, "tlmm-reserved-gpio-reference",
+        tb371fc_get_tlmm_reserved_gpio_reference,
+        tb371fc_set_tlmm_reserved_gpio_reference);
+    object_class_property_set_description(oc, "tlmm-reserved-gpio-reference",
+        "Abort non-secure accesses to TLMM GPIO 28-31, which hang the tablet "
+        "(default off)");
     object_class_property_add_bool(oc, "psci-cpuidle-reference",
         tb371fc_get_psci_cpuidle_reference, tb371fc_set_psci_cpuidle_reference);
     object_class_property_set_description(oc, "psci-cpuidle-reference",

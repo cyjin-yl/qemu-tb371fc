@@ -11,7 +11,7 @@
 
 | 范畴 | 已有与缺失 | 状态和具体门槛 |
 |---|---|---|
-| TLMM 受保护 GPIO | 板级 GPIO/IRQ、UFS_RESET 已有。真机 GPIO 28–31 由原生 DT 保留；生成 DT 未带此保留信息。 | **部分**。生成 DT 补 gpio-reserved-ranges，检查范围和相邻 GPIO。不要伪造真机挂起或安全态过滤。代码在 Draft [#246](https://github.com/cyjin-yl/qemu-tb371fc/pull/246)，b9d70b2，固定 hosted FDT/QMP 验收运行中；不改传入的原厂 DT。 |
+| TLMM 受保护 GPIO | 板级 GPIO/IRQ、UFS_RESET 已有。真机 GPIO 28–31 由原生 DT 保留；生成 DT 未带此保留信息。 | **部分**。生成 DT 补 gpio-reserved-ranges，检查范围和相邻 GPIO。不要伪造真机挂起或安全态过滤。代码在 Draft [#246](https://github.com/cyjin-yl/qemu-tb371fc/pull/246)，b9d70b2，固定 hosted FDT/QMP 验收运行中；不改传入的原厂 DT。2026-12-22 起可用 [`tlmm-reserved-gpio-reference=on`](tlmm.md) 让访问这四个脚触发外部中止。 |
 | 原生 PCIe0/1 | [控制器](pcie-sm8250.md) 和[空总线 reference](pcie-empty-reference.md) 已有时钟、PHY/复位、窗口、部分 IRQ。现有 reference 已覆盖 PERST 时禁止训练、断电清状态、恢复电源不伪造 link-up；缺真实原生端点路由和它的重训练/IRQ。 | **部分**。用受控真实总线端点验电源、PERST、链路状态、BAR、MSI 和恢复，设备断电/复位时不得枚举或产生假 IRQ。Apple 虚拟 ECAM lane 不能代替 Qualcomm RC0。 |
 | QCA6390 WLAN | 真板已识别 17cb:1101、MHI/QMI/固件、phy0/wlan0 和被动扫描；[板级原生 RC 文档](../../docs/system/arm/lenovo-tb371fc.rst) 当前没有无线 endpoint。 | **未实现**。缺供电协同、QCA PCIe/BAR、MHI channel/event rings、QMI/校准、数据面、IRQ/DMA。先证实 link→DMA→MSI→MHI/QMI，最后用确定性 RF 环境验 scan/data，不要用假 PCI ID 报 WLAN 完成。 |
 | WLAN DMA / SMMU | UFS 等已进入 SMMU，当前没有无线 requester 到 Stream ID 的实证。 | **未实现/未验收**（按具体连接）。需要源或抓取确认 RID→SID，测试允许/禁止区和 fault IRQ，不能以 bypass 获得正例。 |

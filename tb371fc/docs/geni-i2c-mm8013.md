@@ -51,6 +51,15 @@ which its read returns `0x0000` (UNKNOWN). It does not pretend to identify a
 SWD/FMT/LINDE battery. Other control subcommands and the disabled vendor block
 flash code are not modeled.
 
+A raw sample `00=0101` (see below) replaces that `0x0000` with an ID you choose
+(`0101` to `0103`). Upstream Linux only accepts `0x101` and `0x102`.
+Which ID the tablet's battery has is not verified.
+
+Linux 7.3 reads `SE_GENI_M_GP_LENGTH` (`0x910`) after every NACK to tell a
+refused address (0) from a refused data byte. The read is rejected unless
+`-global qcom-sm8250-geni-i2c.nack-length-reference=on` is given. The value is
+inferred from the driver, not measured.
+
 Optional frozen raw words are supplied with the device property, for example:
 
 ```text

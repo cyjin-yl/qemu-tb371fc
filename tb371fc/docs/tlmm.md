@@ -114,6 +114,39 @@ registers retain their documented read-only and reserved-bit behavior.
 The device does not supply success-valued generic storage for unimplemented
 blocks or fabricate hardware identity registers.
 
+## Reserved GPIO 28-31
+
+`-M tb371fc,tlmm-reserved-gpio-reference=on` makes every non-secure access to
+the register pages of GPIO 28, 29, 30 and 31 end in a synchronous external
+abort, and `-d guest_errors` logs a line such as:
+
+```
+qcom-tb371fc-tlmm: non-secure read of reserved GPIO 28 at offset 0x91c000 denied (probing it hangs the tablet)
+```
+
+It is off by default: these pins then behave like all others.
+
+- **Measured on the tablet:** probing TLMM hangs the machine unless GPIO 28-31
+  are reserved, and `gpio-reserved-ranges = <28 4>` alone is enough
+  ([fact `tlmm.reserved`](https://github.com/cyjin-yl/TB371FC-6.12/blob/a45ed63f0772f17c51e3e78f7909137f8260cadf/docs/evidence/2026-12-16-direct-abl-hardware-facts.json)).
+- **Different on purpose:** the tablet hangs without a message. The model
+  aborts instead, because an Oops names the access.
+- **Assumed, not measured:** that each of the four pins hangs on its own, that
+  every register in their pages does, that writes behave like reads, and that
+  the secure world may use them. Who owns the pins is unknown.
+
+A state saved with the option on is refused by a board that has it off.
+
+`tb371fc/tests/test_tlmm_reserved_gpio.py` runs a small bare-metal guest (two
+cases, in the workflow). By hand, on 2026-12-22, with the unmodified pinctrl
+driver of Linux v7.3.9 and the generated device tree:
+
+| Option | `gpio-reserved-ranges` | Runs | Outcome |
+|---|---|---|---|
+| on | removed | 4 | 4 Oopses: external abort in `msm_gpio_get_direction()` |
+| on | `<28 4>` | 3 | 3 clean runs to power-off |
+| off | removed | 1 | clean run: the mistake is invisible |
+
 ## Reset, migration and acceptance
 
 Virtual reset clears control, ordinary output and pending state. The explicit

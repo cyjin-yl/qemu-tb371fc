@@ -24,6 +24,7 @@
 #include "migration/vmstate.h"
 #include "qapi/error.h"
 #include "qemu/bitops.h"
+#include "qemu/error-report.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
 
@@ -32,6 +33,7 @@
 #define PDC_ENABLE 0x10
 #define PDC_CONFIG 0x110
 #define PDC_VERSION 0x1000
+#define PDC_IRQ_PARAM 0x100c /* [7:0] SPI pins, [15:8] GPIO pins */
 #define PDC_VERSION_3_2 0x30200
 
 enum {
@@ -51,6 +53,7 @@ struct QcomPDCState {
 
     uint32_t num_pins;
     uint32_t reference_version;
+    bool reference_irq_param;
     uint32_t saved_num_pins;
     uint32_t saved_reference_version;
 
@@ -149,6 +152,11 @@ static MemTxResult pdc_read(void *opaque, hwaddr addr, uint64_t *value,
     }
     if (addr == PDC_VERSION && s->reference_version) {
         *value = s->reference_version;
+        return MEMTX_OK;
+    }
+    if (addr == PDC_IRQ_PARAM && s->reference_irq_param) {
+        /* Derived from num-pins, not measured. No GPIO pins are modeled. */
+        *value = s->num_pins;
         return MEMTX_OK;
     }
 
@@ -304,6 +312,33 @@ static int pdc_post_load(void *opaque, int version_id)
     return 0;
 }
 
+static bool pdc_irq_param_needed(void *opaque)
+{
+    return ((QcomPDCState *)opaque)->reference_irq_param;
+}
+
+/* Only a source with the option sends this; the target must have it too. */
+static int pdc_irq_param_post_load(void *opaque, int version_id)
+{
+    if (!((QcomPDCState *)opaque)->reference_irq_param) {
+        error_report(TYPE_QCOM_PDC
+                     ": migration source has reference-irq-param enabled");
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static const VMStateDescription vmstate_pdc_irq_param = {
+    .name = TYPE_QCOM_PDC "/irq-param",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = pdc_irq_param_needed,
+    .post_load = pdc_irq_param_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_pdc = {
     .name = TYPE_QCOM_PDC,
     .version_id = 1,
@@ -319,6 +354,10 @@ static const VMStateDescription vmstate_pdc = {
         VMSTATE_UINT8_ARRAY(input, QcomPDCState, QCOM_PDC_MAX_PINS),
         VMSTATE_END_OF_LIST()
     },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_pdc_irq_param,
+        NULL
+    },
 };
 
 static void pdc_realize(DeviceState *dev, Error **errp)
@@ -329,6 +368,12 @@ static void pdc_realize(DeviceState *dev, Error **errp)
 
     if (!s->num_pins || s->num_pins > QCOM_PDC_MAX_PINS) {
         error_setg(errp, "PDC num-pins must be in 1..%u", QCOM_PDC_MAX_PINS);
+        return;
+    }
+    if (s->reference_irq_param &&
+        (!s->reference_version || s->num_pins > UINT8_MAX)) {
+        error_setg(errp, "PDC reference-irq-param requires reference-version "
+                   "and num-pins up to %u", UINT8_MAX);
         return;
     }
     if (s->reference_version >= PDC_VERSION_3_2) {
@@ -350,6 +395,8 @@ static void pdc_realize(DeviceState *dev, Error **errp)
 static const Property pdc_properties[] = {
     DEFINE_PROP_UINT32("num-pins", QcomPDCState, num_pins, QCOM_PDC_NATIVE_PINS),
     DEFINE_PROP_UINT32("reference-version", QcomPDCState, reference_version, 0),
+    DEFINE_PROP_BOOL("reference-irq-param", QcomPDCState, reference_irq_param,
+                     false),
 };
 
 static void pdc_class_init(ObjectClass *klass, const void *data)

@@ -95,6 +95,7 @@ then restores the explicitly chosen firmware handoff state.
 | ARC | Validates the hardware-level index against that resource's auxiliary map; aggregates maximum requests across the three DRVs. XO drives the divide-by-two clock output. Other levels are exposed as requests, without voltage or frequency calibration claims. |
 | VRM clock | Accepts only enable offset `+4`, values 0 or 1. LN clocks divide the oscillator by two; RF outputs use the oscillator rate. |
 | VRM regulator | Keeps separate requested millivolts, enable and PMIC5 mode fields. Enforces the catalogued voltage ceiling and allowed mode encoding. This is a digital request model, not an analogue PMIC, settling-time or voltage-accuracy simulation. |
+| Read request | Only with `reference-vote-read=on` (off by default). A VRM read returns the largest vote of all DRVs for that field; a field nobody voted for reads 0. Linux 7.3 reads enable, mode and voltage before it registers a regulator. What the tablet's boot firmware leaves there is not known. ARC and BCM reads stay unsupported. |
 | BCM | Decodes valid/commit and 14-bit X/Y votes. An uncommitted write stages a request. Commit applies all staged resources in the same DRV and VCD; independent DRV requests aggregate by maximum. `IP0` supplies the IPA clock according to its auxiliary unit. Other BCMs expose requested votes rather than claiming actual interconnect throughput. |
 
 Sleep and wake banks execute only after the corresponding explicit input

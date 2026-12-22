@@ -25,6 +25,7 @@ struct MM8013State {
     I2CSlave parent_obj;
     char *raw_samples;
     uint32_t profile, configured_mask, wire_mask;
+    uint16_t battery_id, wire_battery_id;
     uint16_t configured[MM8013_WORDS], wire_samples[MM8013_WORDS];
     bool charge_present, pointer_valid, batid_selected, failed;
     uint16_t charge_voltage, read_word;
@@ -45,7 +46,8 @@ static bool mm8013_word(MM8013State *s, uint8_t reg, uint16_t *value)
 {
     int index = mm8013_index(reg);
     if (reg == 0 && s->batid_selected) {
-        *value = 0; /* UNKNOWN: no physical battery identity is claimed. */
+        /* 0 is UNKNOWN; another value is the user's, not a measured ID. */
+        *value = s->battery_id;
         return true;
     }
     if (reg == 0x30 && s->charge_present) {
@@ -229,6 +231,43 @@ bad:
     return -EINVAL;
 }
 
+static bool mm8013_batid_needed(void *opaque)
+{
+    return ((MM8013State *)opaque)->battery_id != 0;
+}
+
+static int mm8013_batid_post_load(void *opaque, int version_id)
+{
+    MM8013State *s = opaque;
+
+    if (s->wire_battery_id != s->battery_id) {
+        error_report(TYPE_MM8013_REFERENCE ": battery ID in raw-samples differs from source");
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static int mm8013_batid_pre_save(void *opaque)
+{
+    MM8013State *s = opaque;
+
+    s->wire_battery_id = s->battery_id;
+    return 0;
+}
+
+static const VMStateDescription mm8013_batid_vmstate = {
+    .name = TYPE_MM8013_REFERENCE "/battery-id",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = mm8013_batid_needed,
+    .pre_save = mm8013_batid_pre_save,
+    .post_load = mm8013_batid_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT16(wire_battery_id, MM8013State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription mm8013_vmstate = {
     .name = TYPE_MM8013_REFERENCE,
     .version_id = 1, .minimum_version_id = 1,
@@ -249,6 +288,10 @@ static const VMStateDescription mm8013_vmstate = {
         VMSTATE_UINT8(write_count, MM8013State),
         VMSTATE_UINT8(phase, MM8013State),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &mm8013_batid_vmstate,
+        NULL
     },
 };
 
@@ -273,12 +316,20 @@ static void mm8013_realize(DeviceState *dev, Error **errp)
             int index;
             if (g_strv_length(pair) != 2 ||
                 qemu_strtoui(pair[0], NULL, 16, &reg) || reg > 255 ||
-                qemu_strtoui(pair[1], NULL, 16, &value) || value > UINT16_MAX ||
-                (index = mm8013_index(reg)) < 0 ||
+                qemu_strtoui(pair[1], NULL, 16, &value) || value > UINT16_MAX) {
+                goto bad_sample;
+            }
+            if (reg == 0) {
+                /* What control 0x0008 returns: the battery ID. */
+                if (s->battery_id || value < 0x101 || value > 0x103) {
+                    goto bad_sample;
+                }
+                s->battery_id = value;
+                continue;
+            }
+            if ((index = mm8013_index(reg)) < 0 ||
                 (s->configured_mask & (1U << index))) {
-                error_setg(errp, TYPE_MM8013_REFERENCE
-                           ": raw-samples requires unique supported hex reg=word entries");
-                return;
+                goto bad_sample;
             }
             s->configured_mask |= 1U << index;
             s->configured[index] = value;
@@ -286,6 +337,11 @@ static void mm8013_realize(DeviceState *dev, Error **errp)
     }
     s->profile = MM8013_PROFILE;
     mm8013_reset(dev);
+    return;
+
+bad_sample:
+    error_setg(errp, TYPE_MM8013_REFERENCE
+               ": raw-samples requires unique supported hex reg=word entries");
 }
 
 static const Property mm8013_properties[] = {
