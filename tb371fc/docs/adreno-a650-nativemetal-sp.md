@@ -68,6 +68,11 @@ supported descriptor forms have independent output checks. The resolver
 validates the entire descriptor and the store range before calling the owner's
 GPU-VA write callback.
 
+Before the descriptor read, the slot's `HLSQ_CS_BINDLESS_BASE` copy must equal
+the SP value in both words. Drivers always write both. What the hardware does
+when they differ is not known, so a mismatch stops as unsupported and reports
+the HLSQ register.
+
 The U32 instruction coordinate has a four-byte stride in both descriptor
 formats. Descriptor element size determines `NUM_ELEMENTS` and
 `STARTOFFSETTEXELS` in bytes; it does not change the instruction's U32 store

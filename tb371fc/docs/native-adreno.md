@@ -305,6 +305,8 @@ receipts belong outside this source document.
 The separate [NativeMetal device consumer](adreno-a650-nativemetal-device.md)
 uses the fixed IR3 fixture through the real SQE, register, SMMU and SP paths.
 It does not turn either public-firmware timestamp boundary into a fence pass.
+A compute job submitted through the public firmware's own PM4 handlers is
+covered by the default-off [IB01 reference](a650-sqe-ib-submit.md).
 
 ### Structured public-firmware boundary diagnostics
 

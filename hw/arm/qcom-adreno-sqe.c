@@ -24,6 +24,7 @@ enum {
     C_IB1_BASE = 0x010, C_IB1_SIZE = 0x012,
     C_IB2_BASE = 0x014, C_IB2_SIZE = 0x016,
     C_MEM_BASE = 0x018, C_MEM_SIZE = 0x01a,
+    C_FETCH_STATUS = 0x023, /* IB01 only; Mesa has no name for it. */
     C_REG_WRITE_ADDR = 0x024, C_REG_WRITE = 0x025,
     C_REG_READ_SIZE = 0x026, C_REG_READ_ADDR = 0x027,
     REG_ADDRESS_MASK = 0x3ffff, REG_FIXED = 0x100000,
@@ -36,9 +37,13 @@ enum {
     C_DS_BASE = 0x045, C_DS_HEADER = 0x047,
     C_DS_ACTIVE = 0x049, C_DS_SET_HEADER = 0x04a,
     C_IB_LEVEL = 0x054, C_LOAD_STORE_HI = 0x058,
+    C_INPUT_PEEK = 0x057, /* IB01 only; Mesa has no name for it. */
     C_DRAW_CONTROL = 0x05c,
     C_PACKET_ADDR = 0x060, C_PACKET_DATA = 0x061,
+    C_SWITCH_CNTL = 0x070, C_PREEMPT_ENABLE = 0x071, C_PREEMPT_TRIGGER = 0x072,
     C_CTRL_0AA = 0x0aa,
+    C_IB_FLAG = 0x0ad, /* IB01 only; Mesa has no name for it. */
+    C_PREEMPT_REASON = 0x121, /* Scratch word of the fixed public image. */
     P_NRT_ADDR = 0xa0, P_NRT_DATA = 0xa2,
 };
 
@@ -74,6 +79,7 @@ struct QcomAdrenoSqe {
     InputFifo input[35];
     unsigned data_address;
     bool branch_pending, waitin, halted, faulted;
+    bool ib_announced; /* IB01: this packet handler wrote C_IB_FLAG. */
     char fault[192];
 };
 
@@ -341,11 +347,70 @@ static bool control_write_only_latch(unsigned reg)
     }
 }
 
+/*
+ * IB01 is an explicit policy inferred from the fixed public A650 image, not
+ * a measured register contract. Default-off keeps these controls unknown.
+ * See tb371fc/docs/a650-sqe-ib-submit.md for the instruction evidence.
+ *
+ * The CP_INDIRECT_BUFFER handler writes C_IB_FLAG, loads IBn_BASE/DWORDS and
+ * then reads C_FETCH_STATUS. Only if both low bits are set does it look for a
+ * further CP_INDIRECT_BUFFER to queue behind the first one. This front end
+ * has one IB1 and one IB2 descriptor and no queue: a bit is set only if that
+ * level has nothing left to fetch, so the handler takes its unqueued path.
+ * C_INPUT_PEEK is read in the delay slot of that decision and reads as zero
+ * because no write of it is accepted. Both reads are limited to a handler
+ * that announced an IB; other users of these controls still fault.
+ */
+static bool ib_submit_read(const QcomAdrenoSqe *s, unsigned reg,
+                           uint32_t *value)
+{
+    if (!s->ops.ib_submit_reference || !s->ib_announced ||
+        (reg != C_FETCH_STATUS && reg != C_INPUT_PEEK)) {
+        return false;
+    }
+    *value = 0;
+    if (reg == C_FETCH_STATUS) {
+        *value = (s->control[C_IB1_SIZE] ? 0 : 1) |
+                 (s->control[C_IB2_SIZE] ? 0 : 2);
+    }
+    return true;
+}
+
+/*
+ * C_IB_FLAG carries bit 20 of the IB size dword; its effect is unknown, so
+ * only the clear value is accepted.
+ *
+ * C_PREEMPT_TRIGGER = 1 makes the CP enter the image's preemption routine.
+ * That routine returns without a switch when C_SWITCH_CNTL bit 0 is clear
+ * and its reason word is not 2. The model has no preemption request (the CP
+ * rejects CP_CONTEXT_SWITCH_CNTL), so exactly that no-switch case completes
+ * here without running the routine. Every other trigger faults.
+ */
+static bool ib_submit_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
+{
+    if (!s->ops.ib_submit_reference) {
+        return false;
+    }
+    if (reg == C_IB_FLAG && !value) {
+        s->ib_announced = true;
+        return true;
+    }
+    return reg == C_PREEMPT_TRIGGER && value == 1 &&
+           (s->control[C_PREEMPT_ENABLE] & 1) &&
+           !(s->control[C_SWITCH_CNTL] & 1) &&
+           s->control[C_PREEMPT_REASON] != 2;
+}
+
 static uint32_t control_read(QcomAdrenoSqe *s, unsigned reg)
 {
+    uint32_t value;
+
     if (reg >= 4096) {
         fault(s, "control register read out of range: 0x%x", reg);
         return 0;
+    }
+    if (ib_submit_read(s, reg, &value)) {
+        return value;
     }
     if (!control_supported(s, reg) || reg == C_DRAW_CONTROL) {
         fault(s, "unimplemented hardware control read 0x%x", reg);
@@ -365,6 +430,9 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
     }
     if (control_write_only_latch(reg)) {
         s->control[reg] = value;
+        return;
+    }
+    if (ib_submit_write(s, reg, value)) {
         return;
     }
     if (!control_supported(s, reg) || reg == C_CTRL_0AA) {
@@ -894,6 +962,7 @@ static unsigned odd_parity(uint32_t value)
 static void dispatch(QcomAdrenoSqe *s)
 {
     uint32_t header = s->gpr[1], count, opcode;
+    s->ib_announced = false;
     if ((header >> 28) == 7) {
         count = header & 0x3fff;
         opcode = (header >> 16) & 0x7f;
@@ -948,6 +1017,7 @@ QcomAdrenoSqeResult qcom_adreno_sqe_run(QcomAdrenoSqe *s, uint32_t budget)
                     break;
                 }
                 /* Internal IN_IB_END dispatch; no invented PM4 header. */
+                s->ib_announced = false;
                 s->pc = s->packet[0x0a];
                 s->waitin = false;
             }

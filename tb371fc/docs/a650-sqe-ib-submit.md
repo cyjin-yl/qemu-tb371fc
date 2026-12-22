@@ -1,0 +1,78 @@
+# A650 IB01 indirect-buffer submission reference
+
+IB01 is an explicit, default-off functional policy for the fixed public A650
+SQE image. It lets `CP_INDIRECT_BUFFER` and `CP_SET_MARKER` finish, which every
+driver submission uses. It does not define what the controls below do in
+silicon.
+
+## Admission and identity
+
+```text
+-global qcom-adreno-a650.ib-submit-reference=on
+```
+
+The immutable property defaults to false. Read-only QOM `ib-submit-policy`
+reports 0 when disabled and `0x49423031` ("IB01") when enabled. Disabled, the
+four controls keep their unknown-control fault. IB01 is independent of
+[ET01](a650-sqe-event-ts-throttle.md); a job that ends in a timestamp fence
+needs both. The optional VMState subsection
+`qcom-adreno-a650/ib-submit-reference` carries the equal-checked identity, so a
+migration between different policies fails in either direction. Migration after
+the SQE has started is still refused.
+
+## Source evidence
+
+Input: linux-firmware `qcom/a650_sqe.fw`, SHA-256
+`c863ceac3a823af215205d7803776bfdc68098c2c2a5d2fd05b4aa77cd336b4b`, not in this
+repository. PCs are dword indices after its first dword. Mesa names control
+0x070 `CONTEXT_SWITCH_CNTL`, 0x071 `PREEMPT_ENABLE` and 0x072
+`PREEMPT_TRIGGER`; it has no name for 0x023, 0x057 and 0x0ad. The table is a
+static reading of the instructions, not a measurement.
+
+| PC | Instruction role |
+| --- | --- |
+| 0x1a1..0x1a5 | take bit 20 of the IB size dword, shift it by the IB level, write it to 0x0ad |
+| 0x1a8..0x1aa | write IBn_BASE and IBn_DWORDS |
+| 0x1ae..0x1b2 | read 0x023; unless both low bits are set go to 0x1c7; 0x057 is read in the delay slot either way |
+| 0x1b3..0x1c6 | only with both bits set: write 0x057, look for a following `CP_INDIRECT_BUFFER` header and queue that IB too |
+| 0x1c9..0x1cb | raise IB_LEVEL |
+| 0x39a, 0x39b | `CP_SET_MARKER` RM6_COMPUTE: write 0 to the reason word 0x121, then 1 to 0x072 |
+| 0x02d, 0x02e, 0x05d | startup: set the preemption vector to 0xe04, write 1 to 0x071 |
+| 0xe04..0xe0f | preemption routine: with 0x070 bit 0 clear and a reason other than 2 it restores its registers and returns without a switch |
+
+## Policy
+
+| Control | Accepted | Everything else |
+| --- | --- | --- |
+| 0x0ad write | 0; it also marks the current packet handler as announcing an IB | size bit 20 faults |
+| 0x023 read | bit 0: IB1 has nothing left to fetch; bit 1: the same for IB2 | faults outside such a handler |
+| 0x057 read | 0 | faults outside such a handler; every write faults |
+| 0x072 write | 1, with 0x071 bit 0 set, 0x070 bit 0 clear and the reason word not 2 | faults; every read faults |
+
+The model has one descriptor for each IB level and no queue behind it. When the
+handler reads 0x023 it has just loaded the size of its own level, so for a
+non-empty IB the bits are never both set and the firmware takes its own
+unqueued path; an empty IB faults on the refused 0x057 write. Back-to-back
+IBs then run one after the other. That the bits mean "nothing left to fetch" is
+an inference from this use and from the waits at 0x10fa and 0x1509.
+
+The trigger completes without running the routine at 0xe04. No preemption
+request can be pending, because the CP rejects `CP_CONTEXT_SWITCH_CNTL`. The
+skipped routine would also write controls 0x073, 0x078 and 0x09c, CP register
+0x9e60 and scratch words 0x11b..0x11e; IB01 does not reproduce those writes.
+Preemption, context switch and yield are not implemented.
+
+## Tests and limits
+
+- `tests/test_adreno_sqe_ib_submit.c`: authored SQE programs for each accepted
+  and refused use, without firmware.
+- `tests/test_adreno_a650_ib_submit.py`: the public SQE runs `CP_ME_INIT` and a
+  compute job with the complete Mesa compute state on the TCG board. Three jobs
+  in one boot cover IB1, IB1 to IB2, a changed program and a job without
+  `CP_LOAD_STATE6`. Each must write exactly 128 words, then its fence and IRQ.
+  Failures: policy off, size bit 20, unmapped IB, read-only output, HLSQ
+  bindless copy missing, and a policy mismatch on migration. None of them may
+  produce a fence or output.
+
+QTest writes the buffers and the doorbell. No guest driver, Metal framework,
+GMU, zap shader or physical GPU takes part.

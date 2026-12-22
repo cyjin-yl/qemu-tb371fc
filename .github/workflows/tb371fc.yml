@@ -712,6 +712,20 @@ jobs:
           python3 -B tb371fc/scripts/ci_adreno_event_ts_reference.py \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             | tee "$RUNNER_TEMP/tb371fc-results/adreno-event-ts-reference.json"
+      - name: Check explicit IB01 compute submission with pinned public A650 SQE
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -fno-sanitize-recover=all -DQCOM_ADRENO_SQE_STANDALONE -Iinclude \
+            hw/arm/qcom-adreno-sqe.c tb371fc/tests/test_adreno_sqe_ib_submit.c \
+            -o "$RUNNER_TEMP/adreno-sqe-ib-submit"
+          "$RUNNER_TEMP/adreno-sqe-ib-submit" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-ib-submit.log"
+          python3 -B tb371fc/tests/test_adreno_a650_ib_submit.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/adreno-a650-ib-submit" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-a650-ib-submit.log"
       - name: Execute fixed NativeMetal compute through the A650 device and SMMU
         timeout-minutes: 10
         run: |
