@@ -919,6 +919,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/scm-mem-assign" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/scm-mem-assign.log"
+      - name: Check that reserved GPIO accesses abort the guest
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_tlmm_reserved_gpio.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/tlmm-reserved-gpio" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/tlmm-reserved-gpio.log"
       - name: Check EUD control, secure IO, PDC interrupts and checkpoints
         run: |
           set -euo pipefail

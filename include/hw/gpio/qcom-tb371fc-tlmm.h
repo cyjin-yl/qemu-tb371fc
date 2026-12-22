@@ -12,6 +12,9 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomTB371FCTLMMState, QCOM_TB371FC_TLMM)
 
 #define QCOM_TB371FC_TLMM_GPIOS 180
 #define QCOM_TB371FC_TLMM_SIZE 0x01000000
+/* Linux: gpio-reserved-ranges = <28 4>. The owner of these pads is unknown. */
+#define QCOM_TB371FC_TLMM_RESERVED_FIRST 28
+#define QCOM_TB371FC_TLMM_RESERVED_COUNT 4
 
 /*
  * MMIO 0: native 16MiB window, board maps at 0x0f000000.
@@ -25,6 +28,8 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomTB371FCTLMMState, QCOM_TB371FC_TLMM)
  * separate registers are implemented, but it has no input/IRQ/OE register.
  * Property boot-ufs-reset-high (default false) explicitly releases the pad
  * on virtual reset for a direct-kernel handoff. It is not a measured POR value.
+ * Property reserved-gpio-abort (default false) refuses non-secure accesses to
+ * the pages of GPIO 28-31.
  * No alternate-function fabric, PDC wakeup, or analog timing.
  */
 #endif

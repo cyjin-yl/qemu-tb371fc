@@ -39,13 +39,14 @@ def build(mode):
 
 
 class Guest:
-    def __init__(self, name, elf, *, reference=True, incoming=False):
+    def __init__(self, name, elf, *, reference=True, incoming=False,
+                 options=''):
         self.dump = OUT / f'{name}.bin'
         self.log = OUT / f'{name}.log'
         path = OUT / f'{name}.sock'
         command = [
             str(QEMU), '-machine', 'tb371fc,ufs-enabled=off' +
-            (',scm-mem-assign-reference=on' if reference else ''),
+            (',scm-mem-assign-reference=on' if reference else '') + options,
             '-accel', 'tcg', '-m', '128M', '-smp', '8', '-display', 'none',
             '-monitor', 'none', '-serial', 'none', '-no-shutdown',
             '-qmp', f'unix:{path},server=on,wait=off',
