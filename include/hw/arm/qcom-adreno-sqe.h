@@ -41,6 +41,8 @@ typedef struct QcomAdrenoSqeOps {
     int (*secure_mode)(void *opaque, uint32_t mode);
     /* Explicit ET01 model policy; false preserves unknown-control faults. */
     bool event_ts_reference;
+    /* Explicit IB01 model policy for CP_INDIRECT_BUFFER and CP_SET_MARKER. */
+    bool ib_submit_reference;
 } QcomAdrenoSqeOps;
 
 QcomAdrenoSqe *qcom_adreno_sqe_new(const QcomAdrenoSqeOps *ops, void *opaque);

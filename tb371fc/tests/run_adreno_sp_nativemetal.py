@@ -34,6 +34,7 @@ EXPECTED_CASES = {
     "descriptor_read_fault", "descriptor_unchecked_read_fault",
     "descriptor_bad_format_unsupported",
     "descriptor_shrunk_elements_bad_memory",
+    "hlsq_base_mismatch_unsupported",
     "readonly_output_fault", "unmapped_output_fault",
     "partial_output_fault", "partial_word_output_fault",
 }

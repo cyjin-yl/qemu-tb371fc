@@ -42,6 +42,7 @@ IR3_SHA256 = "dafa26fa0ef52004950b17c41312c60cfdb77bb15a34de4817d330fa29f05707"
 GPU, SMMU, TABLES, MEMORY = 0x03d00000, 0x03da0000, 0x81000000, 0x82000000
 CODEVA, RINGVA = 0x1000, 0x2000
 SHADERVA, DESCRIPTORVA, OUTPUTVA = 0x123450000, 0x234560000, 0x345670000
+HLSQ_BASE0 = 0xb9c0  # The A6xx HLSQ copy of BASE0; both must match.
 BASE0, SLOTS, PAGE, GUARD, ELEMENTS = 0xa9e8, 5, 4096, 32, 128
 POISON = bytes([0xa5]) * PAGE
 CASES = ("registers", "r32-two-workgroups", "r16-two-workgroups",
@@ -75,8 +76,9 @@ def configuration():
     for slot in range(SLOTS):
         # Only slot 0 is dereferenced; other slots test independent storage.
         address = DESCRIPTORVA + slot * PAGE
-        regs[BASE0 + 2 * slot] = (address & 0xffffffff) | 3
-        regs[BASE0 + 2 * slot + 1] = address >> 32
+        for base in (BASE0, HLSQ_BASE0):
+            regs[base + 2 * slot] = (address & 0xffffffff) | 3
+            regs[base + 2 * slot + 1] = address >> 32
     return regs
 
 
@@ -205,12 +207,27 @@ def run_case(launcher, shader, name, out):
         if name == "registers":
             expected = {BASE0 + i: 0x10203040 + i * 0x01010101
                         for i in range(2 * SLOTS)}
+            expected |= {HLSQ_BASE0 + i: 0x50607080 + i * 0x01010101
+                         for i in range(2 * SLOTS)}
+            # Every bit of the a6xx.xml fields of the per-job compute state.
+            expected |= {0xa9b2: 0, 0xa9b6: 0xff0000ff, 0xa9b7: 0xffffffe0,
+                         0xa9b8: 0x1ffff, 0xa9b9: 0x8003ffff, 0xa9ba: 0xff,
+                         0xa9bd: 0x7ffff, 0xaa00: 0x7f, 0xbb11: 0}
             for reg, value in expected.items():
                 regw(reg, value)
             check("all-five-pairs-have-independent-readback",
                   {reg: regr(reg) for reg in expected} == expected)
             check("all-five-pairs-are-known", prop("unknown-reads") == 0 and
                   prop("unknown-writes") == 0)
+            # A bit outside those fields is refused and changes nothing.
+            refused = {0xa9b2: 1, 0xa9b6: 0x100, 0xa9b7: 0x10,
+                       0xa9b9: 0x40000, 0xa9ba: 0x100, 0xa9bd: 0x80000,
+                       0xaa00: 0x80, 0xbb11: 1, 0xbb08: 0x100000}
+            before = prop("unknown-writes")
+            for reg, value in refused.items():
+                regw(reg, value)
+            check("bits-outside-the-fields-are-refused",
+                  prop("unknown-writes") == before + len(refused))
             for reg in (BASE0 - 1, BASE0 + 2 * SLOTS):
                 before = [prop("unknown-reads"), prop("unknown-writes")]
                 regw(reg, 0xdecafbad)

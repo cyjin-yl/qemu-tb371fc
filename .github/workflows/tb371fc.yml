@@ -712,6 +712,25 @@ jobs:
           python3 -B tb371fc/scripts/ci_adreno_event_ts_reference.py \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             | tee "$RUNNER_TEMP/tb371fc-results/adreno-event-ts-reference.json"
+      - name: Check explicit IB01 compute submission with pinned public A650 SQE
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -fno-sanitize-recover=all -DQCOM_ADRENO_SQE_STANDALONE -Iinclude \
+            hw/arm/qcom-adreno-sqe.c tb371fc/tests/test_adreno_sqe_ib_submit.c \
+            -o "$RUNNER_TEMP/adreno-sqe-ib-submit"
+          "$RUNNER_TEMP/adreno-sqe-ib-submit" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-ib-submit.log"
+          # One download for both tests; each checks the pinned SHA-256.
+          python3 -B -c 'import sys; sys.path.insert(0, "tb371fc/scripts"); import ci_adreno_native_ring as p; open(sys.argv[1], "wb").write(p.read_source(p.FIRMWARE_URL, max_bytes=p.FIRMWARE_SIZE, timeout=20))' \
+            "$RUNNER_TEMP/a650_sqe.fw"
+          for name in ib-submit driver-job; do
+            python3 -B "tb371fc/tests/test_adreno_a650_${name//-/_}.py" \
+              --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+              --sqe "$RUNNER_TEMP/a650_sqe.fw" --out "$RUNNER_TEMP/adreno-a650-$name" \
+              2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-a650-$name.log"
+          done
       - name: Execute fixed NativeMetal compute through the A650 device and SMMU
         timeout-minutes: 10
         run: |

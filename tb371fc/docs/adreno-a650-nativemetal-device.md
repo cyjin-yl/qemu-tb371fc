@@ -7,6 +7,27 @@ storage through `adreno_sp_read_reg`; descriptor and output accesses use its
 existing GPU-VA callbacks and the board's SID0 SMMU address space. No new host
 graphics path, ready flag, completion shortcut, or descriptor encoder is added.
 
+A6xx programs the same bases a second time in `HLSQ_CS_BINDLESS_BASE`, DWORD
+indices `0xb9c0..0xb9c9`. The device stores both arrays and the resolver
+requires them to agree; see [SP](adreno-a650-nativemetal-sp.md#stib-and-descriptor-access).
+
+A driver also writes the following state for every compute job. Bits outside
+the `a6xx.xml` fields are refused as an unknown write.
+
+| Register | Behaviour |
+| --- | --- |
+| `SP_CS_PVT_MEM_*` `0xa9b6..0xa9b9`, `0xa9bd` | stored; private-memory instructions are unsupported and fault |
+| `SP_CS_TSIZE` `0xa9ba`, `SP_CS_USIZE` `0xaa00` | stored; no accepted compute instruction consumes them |
+| `SP_CS_BOOLEAN_CF_MASK` `0xa9b2`, `HLSQ_SHARED_CONSTS` `0xbb11` | only 0: the features are not implemented |
+| `SP_UPDATE_CNTL` `0xbb08` | write-only. `CS_STATE` drops the program loaded by `CP_LOAD_STATE6`. The model holds no other queued load: descriptors are read on every access. A write while an inline load still expects data is refused |
+
+A dispatch always fetches its program from `SP_CS_BASE`. The copy that
+`CP_LOAD_STATE6` loaded is compared, never executed: a dispatch faults if that
+load came from another address, if the program in memory changed since, or if
+the load was shorter than `SP_CS_INSTR_SIZE`. A missing load is accepted. The
+model therefore checks that a driver's load agrees with `SP_CS_BASE`; it does
+not show that the load is needed or what silicon runs without it.
+
 The register array is defined in pinned Mesa
 [`a6xx.xml`](https://gitlab.freedesktop.org/mesa/mesa/-/blob/85fda3b36405bcaea8bffc64aa4f2651dc90770d/src/freedreno/registers/adreno/a6xx.xml).
 The [fixed fixture documentation](../tests/fixtures/nativemetal-a650-compute/README.md)
@@ -37,7 +58,7 @@ respectively; an unrelated DMA failure cannot satisfy either negative case.
 
 | Case | Required result |
 | --- | --- |
-| Register contract | Ten independent DWORD values round-trip; immediate neighbours `0xa9e7` and `0xa9f2` increment unknown read/write counters and cannot change accepted slots; model reset clears the array |
+| Register contract | Ten SP and ten HLSQ DWORD values and the compute state above round-trip; a bit outside each field is refused; immediate neighbours `0xa9e7` and `0xa9f2` increment unknown read/write counters and cannot change accepted slots; model reset clears the array |
 | R32_UINT XYZ1 | Two 64-thread workgroups write all 128 words as `3*i+7`; every other byte in the output page remains poisoned |
 | R16_UINT XYZ1 | Same unmodified U32 shader and byte output through the independently encoded R16 buffer view |
 | Descriptor unmapped | SMMU read fault, no output bytes, no completed compute |
@@ -85,6 +106,8 @@ result as execution of the QEMU ELF.
 This is a bounded device-level regression specification, not an execution
 receipt. A source change or successful standalone test does not establish that
 the device consumer ran. Actual CI results must remain outside the source repo.
+The original PM4 handlers are covered by the
+[IB01 test](a650-sqe-ib-submit.md), not by this consumer.
 Authored AFUC is not original SQE/GMU/ZAP startup or a PM4 `CP_EXEC_CS` handler;
 the consumer does not establish firmware boot, NativeAdreno/Metal submission,
 fences, display, physical GPU behavior or full macOS graphics support. Existing

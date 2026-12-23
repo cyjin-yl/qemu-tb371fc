@@ -34,7 +34,7 @@ enum {
 enum {
     CS_CTRL0 = 0xa9b0, CS_CTRL1 = 0xa9b1, CS_FIRST_EXEC = 0xa9b3,
     CS_OBJ_START = 0xa9b4, CS_CONFIG = 0xa9bb, CS_INSTRLEN = 0xa9bc,
-    CS_BINDLESS_BASE0 = 0xa9e8,
+    CS_BINDLESS_BASE0 = 0xa9e8, HLSQ_CS_BINDLESS_BASE0 = 0xb9c0,
     HLSQ_CS_CONST_CONFIG = 0xb987, HLSQ_NDRANGE0 = 0xb990,
     HLSQ_CS_IDS = 0xb997, HLSQ_CS_WGE = 0xb998,
     HLSQ_GROUP_X = 0xb999,
@@ -133,6 +133,8 @@ static Fixture *fixture(unsigned element_bytes)
     reg(f, HLSQ_GROUP_X + 2, 1);
     reg(f, CS_BINDLESS_BASE0, (uint32_t)DESCRIPTOR_VA | 3);
     reg(f, CS_BINDLESS_BASE0 + 1, DESCRIPTOR_VA >> 32);
+    reg(f, HLSQ_CS_BINDLESS_BASE0, (uint32_t)DESCRIPTOR_VA | 3);
+    reg(f, HLSQ_CS_BINDLESS_BASE0 + 1, DESCRIPTOR_VA >> 32);
 
     /*
      * A6XX_TEX_MEMOBJ buffer, independently encoded from a6xx_descriptors.xml
@@ -398,6 +400,24 @@ static void descriptor_shrunk_elements(void)
     puts("PASS descriptor_shrunk_elements_bad_memory");
 }
 
+/* The A6xx HLSQ copy of the base must match the SP copy, in both words. */
+static void hlsq_base_mismatch(void)
+{
+    for (unsigned word = 0; word < 2; word++) {
+        Fixture *f = fixture(4);
+        AdrenoSPResult r;
+
+        f->registers[HLSQ_CS_BINDLESS_BASE0 + word] ^= 0x40;
+        CHECK(dispatch(f, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 5);
+        CHECK(r.fault_register == HLSQ_CS_BINDLESS_BASE0 + word);
+        CHECK(!f->descriptor_reads && !f->write_calls && !r.groups_completed);
+        check_output(f, 0);
+        free(f);
+    }
+    puts("PASS hlsq_base_mismatch_unsupported");
+}
+
 static void output_fault(bool mapped, bool writable, unsigned prefix,
                          const char *name)
 {
@@ -464,6 +484,7 @@ int main(int argc, char **argv)
     descriptor_unchecked_read();
     descriptor_bad_format();
     descriptor_shrunk_elements();
+    hlsq_base_mismatch();
     output_fault(true, false, 0, "readonly_output_fault");
     output_fault(false, true, 0, "unmapped_output_fault");
     output_fault(true, true, 96, "partial_output_fault");

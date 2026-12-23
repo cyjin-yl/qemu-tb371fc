@@ -12,6 +12,7 @@ enum AdrenoSPRegister {
     ADRENO_SP_CS_CONFIG = 0xa9bb,
     ADRENO_SP_CS_INSTRLEN = 0xa9bc,
     ADRENO_SP_CS_BINDLESS_BASE = 0xa9e8,
+    ADRENO_SP_HLSQ_CS_BINDLESS_BASE = 0xb9c0, /* A6xx mirror of the above. */
     ADRENO_SP_HLSQ_CS_CNTL = 0xb987,
     ADRENO_SP_HLSQ_NDRANGE0 = 0xb990,
     ADRENO_SP_HLSQ_CS_CNTL0 = 0xb997,

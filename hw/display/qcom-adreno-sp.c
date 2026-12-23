@@ -66,7 +66,7 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
     uint64_t *address, bool *write)
 {
     AdrenoSPGlobalMemory *memory = opaque;
-    uint32_t low, high, checked = 0;
+    uint32_t low, high, hlsq_low, hlsq_high, checked = 0;
     uint8_t raw[64];
     uint32_t d[16];
     *write = false;
@@ -79,6 +79,21 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
     if (!read_reg(memory->ops, memory->opaque, memory->result, reg, &low) ||
         !read_reg(memory->ops, memory->opaque, memory->result, reg + 1, &high)) {
         return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    /*
+     * The A6xx HLSQ has its own copy (Mesa a6xx.xml, fd6_image.cc writes both).
+     * What silicon does with differing copies is not known: do not guess which
+     * one wins, and do not hide a driver that forgot the second one.
+     */
+    reg = ADRENO_SP_HLSQ_CS_BINDLESS_BASE + base_slot * 2;
+    if (!read_reg(memory->ops, memory->opaque, memory->result, reg, &hlsq_low) ||
+        !read_reg(memory->ops, memory->opaque, memory->result, reg + 1,
+                  &hlsq_high)) {
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    if (hlsq_low != low || hlsq_high != high) {
+        memory->result->fault_register = hlsq_low != low ? reg : reg + 1;
+        return ADRENO_IR3_UNSUPPORTED;
     }
     /* DESC_SIZE=3 is 64 bytes. A 16-byte descriptor is not an IBO here. */
     if ((low & 3) != 3) {

@@ -111,7 +111,20 @@ enum {
     HLSQ_EVENT_CMD = 0xbb02,
     CP_EVENT_START = 0xd600,
     CP_EVENT_END = 0xd601,
+    SP_CS_BOOLEAN_CF_MASK = 0xa9b2,
+    SP_CS_PVT_MEM_PARAM = 0xa9b6,
+    SP_CS_PVT_MEM_BASE = 0xa9b7,
+    SP_CS_PVT_MEM_SIZE = 0xa9b9,
+    SP_CS_TSIZE = 0xa9ba,
+    SP_CS_PVT_MEM_STACK_OFFSET = 0xa9bd,
+    SP_CS_USIZE = 0xaa00,
+    SP_UPDATE_CNTL = 0xbb08,
+    HLSQ_SHARED_CONSTS = 0xbb11,
 };
+
+/* Mesa a6xx.xml: one bit per kind of queued CP_LOAD_STATE6 load. */
+#define SP_UPDATE_CNTL_MASK 0xfffff
+#define SP_UPDATE_CNTL_CS_STATE BIT(5)
 
 #define CP_SQE_ENABLE BIT(0)
 #define CP_SQE_HALT BIT(1)
@@ -140,6 +153,7 @@ enum {
 #define PIPE_EVENT_TS_DECR BIT(4)
 #define CP_SQE_STAT_EVENT_TS 0x2a
 #define EVENT_TS_PROFILE_ET01 0x45543031u
+#define IB_SUBMIT_PROFILE_IB01 0x49423031u
 #define PIPE_EVENT_TS_INTERRUPT BIT(2)
 #define PIPE_EVENT_TS_CACHE_FLUSH (1 << 8)
 #define PIPE_EVENT_TS_ALL_FIELDS 0xf
@@ -173,6 +187,9 @@ struct QcomAdrenoA650State {
     bool event_ts_reference;
     uint32_t event_ts_profile;
     bool event_ts_subsection_loaded;
+    bool ib_submit_reference;
+    uint32_t ib_submit_profile;
+    bool ib_submit_subsection_loaded;
     AdrenoIR3State *sp_fibers;
     uint8_t *sp_local;
     uint32_t sp_shared[ADRENO_IR3_SHARED_DWORDS];
@@ -452,8 +469,53 @@ static uint32_t adreno_raster_caps(const QcomAdrenoA650State *s)
     return s->extended_3d_g1 ? ADRENO_RASTER_CAP_G1_ALL : 0;
 }
 
+/*
+ * Compute state that a driver programs for every job and that only a shader
+ * using the feature consumes: the interpreter has no private-memory, sampler
+ * or non-bindless UAV instructions and faults on them. Bits outside Mesa's
+ * a6xx.xml fields, and the features with no such instruction to fault on
+ * (boolean branch mask, shared constants), are refused when written.
+ */
+static bool adreno_compute_state_mask(uint32_t reg, uint32_t *mask)
+{
+    switch (reg) {
+    case SP_CS_BOOLEAN_CF_MASK:
+    case HLSQ_SHARED_CONSTS:
+        *mask = 0;
+        return true;
+    case SP_CS_PVT_MEM_PARAM: /* MEMSIZEPERITEM, HWSTACKSIZEPERTHREAD */
+        *mask = 0xff0000ff;
+        return true;
+    case SP_CS_PVT_MEM_BASE: /* 32-byte aligned */
+        *mask = 0xffffffe0;
+        return true;
+    case SP_CS_PVT_MEM_BASE + 1:
+        *mask = 0xffffffff;
+        return true;
+    case SP_CS_PVT_MEM_SIZE: /* TOTALPVTMEMSIZE, PERWAVEMEMLAYOUT */
+        *mask = 0x8003ffff;
+        return true;
+    case SP_CS_TSIZE:
+        *mask = 0xff;
+        return true;
+    case SP_CS_PVT_MEM_STACK_OFFSET:
+        *mask = 0x7ffff;
+        return true;
+    case SP_CS_USIZE:
+        *mask = 0x7f;
+        return true;
+    default:
+        return false;
+    }
+}
+
 static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
 {
+    uint32_t mask;
+
+    if (adreno_compute_state_mask(reg, &mask)) {
+        return true;
+    }
     if ((reg >= CP_PROTECT_REG && reg < CP_PROTECT_REG + A650_PROTECT_COUNT) ||
         (reg >= CP_SCRATCH_REG && reg < CP_SCRATCH_REG + 8) ||
         (reg >= 0x08a1 && reg <= 0x08a8) ||
@@ -462,6 +524,8 @@ static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
         (reg >= 0xb608 && reg <= 0xb60c) ||
         (reg >= ADRENO_SP_CS_BINDLESS_BASE &&
          reg < ADRENO_SP_CS_BINDLESS_BASE + 2 * 5) ||
+        (reg >= ADRENO_SP_HLSQ_CS_BINDLESS_BASE &&
+         reg < ADRENO_SP_HLSQ_CS_BINDLESS_BASE + 2 * 5) ||
         (reg >= ADRENO_SP_HLSQ_NDRANGE0 && reg <= ADRENO_SP_HLSQ_GROUP_X + 2)) {
         return true;
     }
@@ -728,6 +792,23 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
         s->regs[reg] = value;
         s->base_changed = true;
         return 0;
+    case SP_UPDATE_CNTL:
+        /*
+         * Drops queued CP_LOAD_STATE6 loads. The only load this model keeps
+         * is the compute program, which adreno_sp_dispatch() checks against
+         * SP_CS_BASE but does not execute.
+         * Constants are not in Mesa's list of affected state, and bindless
+         * descriptors are read from memory on every use. A load whose data
+         * words are still arriving has no defined result.
+         */
+        if ((value & ~SP_UPDATE_CNTL_MASK) || adreno_constants_pending(s)) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        if (value & SP_UPDATE_CNTL_CS_STATE) {
+            g_clear_pointer(&s->sp_shader, g_free);
+            s->sp_shader_bytes = 0;
+        }
+        return 0;
     case HLSQ_LOAD_STATE_GEOM_CMD:
     case HLSQ_LOAD_STATE_FRAG_CMD:
         return adreno_load_state(s, reg, value);
@@ -872,6 +953,9 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
         s->regs[reg] = value;
         return 0;
     default:
+        if (adreno_compute_state_mask(reg, &mask) && (value & ~mask)) {
+            return adreno_unknown(s, reg, true, value);
+        }
         if (adreno_config_register(s, reg)) {
             s->regs[reg] = value;
             return 0;
@@ -1306,6 +1390,22 @@ static int adreno_sp_dispatch(QcomAdrenoA650State *s)
     if (s->faulted || s->dma_faulted || adreno_constants_pending(s)) {
         return -1;
     }
+    /*
+     * A dispatch always fetches the program from SP_CS_BASE, with or without
+     * a load. The loaded copy is only compared: the bytes in
+     * adreno_sp_read_gpu(), the address here. Which program silicon runs if
+     * the addresses differ is not known, so that is refused.
+     */
+    if (s->sp_shader &&
+        s->sp_shader_va != adreno_pair(s, ADRENO_SP_CS_OBJ_START)) {
+        s->sp_faults++;
+        message = g_strdup_printf("SP program load at 0x%" PRIx64
+                                  " is not SP_CS_BASE 0x%" PRIx64,
+                                  s->sp_shader_va,
+                                  adreno_pair(s, ADRENO_SP_CS_OBJ_START));
+        adreno_fault(s, CP_INT_HW_FAULT, message);
+        return -1;
+    }
     AdrenoSPOps ops = adreno_sp_ops;
     if (s->use_vulkan) {
         ops.execute_workgroup = adreno_vulkan_group;
@@ -1586,6 +1686,7 @@ static int adreno_pre_load(void *opaque)
     s->g4_subsection_loaded = false;
     s->g5_subsection_loaded = false;
     s->event_ts_subsection_loaded = false;
+    s->ib_submit_subsection_loaded = false;
     return 0;
 }
 
@@ -1619,6 +1720,10 @@ static int adreno_post_load(void *opaque, int version)
     }
     if (s->event_ts_reference != s->event_ts_subsection_loaded) {
         error_report("adreno-a650: event-ts-reference profile mismatch on migration");
+        return -EINVAL;
+    }
+    if (s->ib_submit_reference != s->ib_submit_subsection_loaded) {
+        error_report("adreno-a650: ib-submit-reference profile mismatch on migration");
         return -EINVAL;
     }
     qcom_adreno_sqe_reset(s->sqe);
@@ -1809,6 +1914,29 @@ static const VMStateDescription vmstate_adreno_event_ts = {
     },
 };
 
+static bool adreno_ib_submit_needed(void *opaque)
+{
+    return ((QcomAdrenoA650State *)opaque)->ib_submit_reference;
+}
+
+static int adreno_ib_submit_post_load(void *opaque, int version_id)
+{
+    ((QcomAdrenoA650State *)opaque)->ib_submit_subsection_loaded = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_adreno_ib_submit = {
+    .name = TYPE_QCOM_ADRENO_A650 "/ib-submit-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = adreno_ib_submit_needed,
+    .post_load = adreno_ib_submit_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(ib_submit_profile, QcomAdrenoA650State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_adreno = {
     .name = TYPE_QCOM_ADRENO_A650,
     .version_id = 1,
@@ -1837,6 +1965,7 @@ static const VMStateDescription vmstate_adreno = {
         &vmstate_adreno_3d_g4,
         &vmstate_adreno_3d_g5,
         &vmstate_adreno_event_ts,
+        &vmstate_adreno_ib_submit,
         NULL
     },
 };
@@ -1868,6 +1997,8 @@ static void adreno_realize(DeviceState *dev, Error **errp)
     s->dma_as = arm_smmuv2_get_dma_as(s->smmu, 0);
     s->event_ts_profile = s->event_ts_reference ? EVENT_TS_PROFILE_ET01 : 0;
     ops.event_ts_reference = s->event_ts_reference;
+    s->ib_submit_profile = s->ib_submit_reference ? IB_SUBMIT_PROFILE_IB01 : 0;
+    ops.ib_submit_reference = s->ib_submit_reference;
     s->sqe = qcom_adreno_sqe_new(&ops, s);
     if (!s->sqe) {
         error_setg(errp, "cannot allocate A650 SQE state");
@@ -1903,6 +2034,8 @@ static void adreno_init(Object *obj)
                                    &s->event_ts_pending, OBJ_PROP_FLAG_READ);
     object_property_add_uint32_ptr(obj, "event-ts-policy",
                                    &s->event_ts_profile, OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "ib-submit-policy",
+                                   &s->ib_submit_profile, OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "unknown-reads", &s->unknown_reads,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "unknown-writes", &s->unknown_writes,
@@ -2028,6 +2161,8 @@ static void adreno_finalize(Object *obj)
 static const Property adreno_props[] = {
     DEFINE_PROP_BOOL("event-ts-reference", QcomAdrenoA650State,
                      event_ts_reference, false),
+    DEFINE_PROP_BOOL("ib-submit-reference", QcomAdrenoA650State,
+                     ib_submit_reference, false),
     DEFINE_PROP_STRING("sp-backend", QcomAdrenoA650State, sp_backend),
     DEFINE_PROP_STRING("vulkan-socket", QcomAdrenoA650State, vulkan_socket),
     DEFINE_PROP_BOOL("extended-3d-g1", QcomAdrenoA650State,
