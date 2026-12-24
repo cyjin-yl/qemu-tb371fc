@@ -105,6 +105,8 @@ enum {
     HLSQ_LOAD_STATE_GEOM_CMD = 0xb820,
     HLSQ_LOAD_STATE_GEOM_ADDR = 0xb821,
     HLSQ_LOAD_STATE_GEOM_DATA = 0xb823,
+    SP_PS_CONFIG = 0xab04,
+    SP_PS_TEXMEMOBJ_BASE = 0xa9e4,
     HLSQ_LOAD_STATE_FRAG_CMD = 0xb9a0,
     HLSQ_LOAD_STATE_FRAG_ADDR = 0xb9a1,
     HLSQ_LOAD_STATE_FRAG_DATA = 0xb9a3,
@@ -208,6 +210,7 @@ struct QcomAdrenoA650State {
     uint8_t *sp_shader;
     size_t sp_shader_bytes;
     uint64_t sp_shader_va;
+    uint64_t fs_tex_va; /* bound texture descriptors of the last load, or 0 */
     bool sp_state_used;
     AdrenoStageConstants stage_constants[3]; /* VS, FS, CS */
     uint8_t pipeline_phase;
@@ -1423,6 +1426,25 @@ static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
     if (stage && type == 0) {
         return adreno_sp_load_shader(s, command);
     }
+    /*
+     * SB6_FS_TEX, ST6_CONSTANTS, SS6_INDIRECT: texture descriptors that are not
+     * bindless. The raster model reads them from SP_PS_TEXMEMOBJ_BASE, so the
+     * load is a fill of the cache; a draw checks that both are one table.
+     */
+    if (s->extended_3d_g6 && stage && block == 4 && type == 1 && source == 2 &&
+        !first && count && !(address & 63) && address &&
+        address <= UINT64_MAX - (uint64_t)count * 16) {
+        for (unsigned i = 0; i < count / 4; i++) {
+            uint32_t word;
+            if (adreno_dma_read(s, address + i * 64, false, &word)) {
+                return -1;
+            }
+        }
+        s->fs_tex_va = address;
+        s->sp_state_used = true;
+        s->regs[reg] = command;
+        return 0;
+    }
     /* Mesa adreno_pm4.xml: ST6_CONSTANTS, direct/indirect VS, FS or CS vec4s. */
     if (type != 1 || (block != (stage ? 12 : 8) && !compute) ||
         (source != 0 && source != 2) || !count ||
@@ -1565,6 +1587,10 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
 
     if (s->faulted || s->dma_faulted || adreno_constants_pending(s)) {
         return -1;
+    }
+    if (s->fs_tex_va && (s->regs[SP_PS_CONFIG] >> 9 & 0xff) &&
+        s->fs_tex_va != adreno_pair(s, SP_PS_TEXMEMOBJ_BASE)) {
+        return adreno_unknown(s, SP_PS_TEXMEMOBJ_BASE, false, s->fs_tex_va);
     }
     adreno_busy(s, true);
     status = adreno_raster_draw_caps(&adreno_sp_ops, s, &limits,

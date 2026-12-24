@@ -828,6 +828,16 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/adreno-3d-g5-qemu" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-3d-g5-qemu.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-adreno-a650-3d-g5-v1" and r["passed"] and r["check_count"] == 12 and len(r["checks"]) == 12 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and not r["oem_firmware_used"] and not r["host_gpu_acceleration_claimed"]' "$RUNNER_TEMP/tb371fc-results/adreno-3d-g5-qemu/result.json"
+      - name: Check what a compositor's shaders and clears need (preambles, FTZ, bindless a1.x, 2D UBWC)
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined \
+            -fno-sanitize-recover=all -Iinclude \
+            hw/display/qcom-adreno-{ir3,raster,a2d}.c \
+            tb371fc/tests/test_adreno_3d_g6.c -lm \
+            -o "$RUNNER_TEMP/adreno-3d-g6-core"
+          "$RUNNER_TEMP/adreno-3d-g6-core" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-3d-g6-core.log"
       - name: Check MDSS RSC power requests, feedback and original profile isolation
         run: |
           set -euo pipefail

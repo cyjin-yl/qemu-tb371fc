@@ -13,6 +13,7 @@
 #define RB_DEST_INFO 0x8c17
 #define RB_DEST_BASE 0x8c18
 #define RB_DEST_PITCH 0x8c1a
+#define RB_DEST_FLAG_BASE 0x8c20
 #define RB_CLEAR_COLOR 0x8c2c
 #define GRAS_BLT_CNTL 0x8400
 #define GRAS_SRC_XMIN 0x8401
@@ -24,8 +25,9 @@
 #define TP_SRC_SIZE 0xb4c1
 #define TP_SRC_BASE 0xb4c2
 #define TP_SRC_PITCH 0xb4c4
+#define TP_SRC_FLAG_BASE 0xb4ca
 
-enum { SOLID = 1 << 7, SCISSOR = 1 << 16 };
+enum { SOLID = 1 << 7, SCISSOR = 1 << 16, FLAGS = 1 << 12 };
 
 /* a6xx_2d_ifmt */
 enum { IFMT_UNORM8, IFMT_UNORM8_SRGB, IFMT_SNORM8, IFMT_FLOAT16, IFMT_FLOAT32,
@@ -143,13 +145,72 @@ typedef struct Surface {
     uint64_t base, array_pitch;
     uint32_t pitch;
     unsigned tile;
+    /* UBWC: one flag byte for each block of 256 bytes, 0 when it has data. */
+    bool flags, block_valid;
+    uint64_t flag_base, flag_array_pitch;
+    uint32_t flag_pitch, block_x, block_y;
+    uint8_t flag, clear[16];
 } Surface;
+
+/*
+ * The flag of the block around a pixel. A block that will be written gets its
+ * data first if it was only a flag. False: *address could not be accessed.
+ */
+static bool ubwc_block(const AdrenoSPOps *ops, void *opaque, Surface *s,
+                       const Format *f, unsigned cpp, uint32_t x, uint32_t y,
+                       bool write, uint64_t *address)
+{
+    uint32_t bx = x / (cpp == 16 ? 4 : 16), by = y / 4, checked = 0;
+    uint64_t at = (uint64_t)by * s->flag_pitch + bx, off, block;
+    uint8_t data[256], zero = 0;
+    size_t done = 0;
+
+    if (s->block_valid && bx == s->block_x && by == s->block_y) {
+        return true;
+    }
+    *address = s->flag_base + at;
+    if (bx >= s->flag_pitch || (s->flag_array_pitch && at >= s->flag_array_pitch) ||
+        !ops->read_gpu(opaque, s->flag_base + at, &s->flag, 1,
+                       ADRENO_SP_DATA_READ, &checked) ||
+        !(checked & ADRENO_SP_CHECKED_READ)) {
+        return false;
+    }
+    /* Real compression is not modelled: nothing here writes such a flag. */
+    if (s->flag && !adreno_ubwc_fast_clear(s->clear, f->id, s->flag)) {
+        return false;
+    }
+    if (write && s->flag) {
+        for (unsigned i = 0; i < sizeof(data); i += cpp) {
+            memcpy(data + i, s->clear, cpp);
+        }
+        if (!adreno_surface_pixel_offset(s->tile, s->pitch, s->array_pitch,
+                                         cpp, x, y, &off, &block)) {
+            return false;
+        }
+        *address = s->base + block;
+        if (!ops->write_gpu(opaque, s->base + block, data, sizeof(data),
+                            ADRENO_SP_DATA_WRITE, &checked, &done) ||
+            !(checked & ADRENO_SP_CHECKED_WRITE)) {
+            return false;
+        }
+        *address = s->flag_base + at;
+        if (!ops->write_gpu(opaque, s->flag_base + at, &zero, 1,
+                            ADRENO_SP_DATA_WRITE, &checked, &done)) {
+            return false;
+        }
+        s->flag = 0;
+    }
+    s->block_valid = true;
+    s->block_x = bx;
+    s->block_y = by;
+    return true;
+}
 
 AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
                                 AdrenoA2DResult *r)
 {
     uint32_t blt, v, lo, hi, dinfo, sinfo = 0, tl, br, color[4], src[4], size = 0;
-    Surface d, s = { 0 };
+    Surface d = { 0 }, s = { 0 };
     uint8_t texel[16], row[4096];
 
     memset(r, 0, sizeof(*r));
@@ -181,8 +242,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
     const Format *f = find_format(dinfo & 0xff);
     d.tile = dinfo >> 8 & 3;
     unsigned dswap = dinfo >> 10 & 3;
-    /* FLAGS, SAMPLES and unknown bits are refused; SRGB (13) follows ifmt. */
-    if (!f || (dinfo & ~UINT32_C(0x2fff)) || (d.tile && d.tile != 3) ||
+    /* SAMPLES and unknown bits are refused; SRGB (13) follows ifmt. */
+    if (!f || (dinfo & ~UINT32_C(0x3fff)) || (d.tile && d.tile != 3) ||
         (dswap && f->components != 4) || (blt >> 8 & 0xff) != f->id) {
         REFUSE(RB_DEST_INFO, dinfo);
     }
@@ -199,6 +260,23 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
     d.base = lo | (uint64_t)hi << 32;
     READ(RB_DEST_PITCH, v);
     d.pitch = (v & 0xffff) << 6;
+#define READ_FLAGS(surface, info_reg, info, first) do { \
+        if ((info) & FLAGS) { \
+            /* Fast-clear texels are known for these formats without swap. */ \
+            if ((surface).tile != 3 || ((info) >> 10 & 3) || \
+                (f->id != 48 && f->id != 130 && f->id != 131)) { \
+                REFUSE((info_reg), (info)); \
+            } \
+            READ((first), lo); \
+            READ((first) + 1, hi); \
+            (surface).flag_base = lo | (uint64_t)hi << 32; \
+            READ((first) + 2, v); \
+            (surface).flag_pitch = (v & 0x7ff) << 6; \
+            (surface).flag_array_pitch = (uint64_t)(v >> 11 & 0x3ffff) << 9; \
+            (surface).flags = true; \
+        } \
+    } while (0)
+    READ_FLAGS(d, RB_DEST_INFO, dinfo, RB_DEST_FLAG_BASE);
     READ(GRAS_DEST_TL, tl);
     READ(GRAS_DEST_TL + 1, br);
     if (blt & SCISSOR) {
@@ -222,7 +300,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         READ(TP_SRC_INFO, sinfo);
         s.tile = sinfo >> 8 & 3;
         /* Mesa sets UNK20 and UNK22 on every copy. */
-        if ((sinfo & ~UINT32_C(0x2fff)) != 0x00500000 ||
+        if ((sinfo & ~UINT32_C(0x3fff)) != 0x00500000 ||
             (s.tile && s.tile != 3) || !same_texel(sinfo & 0xff, f->id) ||
             (sinfo & 0x2000) != (dinfo & 0x2000)) {
             REFUSE(TP_SRC_INFO, sinfo);
@@ -240,6 +318,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         s.array_pitch = UINT64_MAX - s.base;
         READ(TP_SRC_PITCH, v);
         s.pitch = (v >> 9 & 0x7fff) << 6;
+        READ_FLAGS(s, TP_SRC_INFO, sinfo, TP_SRC_FLAG_BASE);
         for (unsigned i = 0; i < 4; i++) {
             READ(GRAS_SRC_XMIN + i, src[i]);
             if (src[i] & 0xfe0000ff) { /* whole, non-negative texels */
@@ -278,9 +357,16 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
                         cpp, x - x0 + src[0], y - y0 + src[2], &off, NULL)) {
                     REFUSE(TP_SRC_PITCH, s.pitch);
                 }
-                if (!ops->read_gpu(opaque, s.base + off, row, n * cpp,
-                                   ADRENO_SP_DATA_READ, &checked) ||
-                    !(checked & ADRENO_SP_CHECKED_READ)) {
+                if (s.flags && !ubwc_block(ops, opaque, &s, f, cpp, x - x0 + src[0],
+                                           y - y0 + src[2], false,
+                                           &r->fault_address)) {
+                    return ADRENO_A2D_MEMORY_FAULT;
+                }
+                if (s.flags && s.flag) {
+                    memcpy(row, s.clear, cpp);
+                } else if (!ops->read_gpu(opaque, s.base + off, row, n * cpp,
+                                          ADRENO_SP_DATA_READ, &checked) ||
+                           !(checked & ADRENO_SP_CHECKED_READ)) {
                     r->fault_address = s.base + off;
                     return ADRENO_A2D_MEMORY_FAULT;
                 }
@@ -298,6 +384,10 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
                                              cpp, x, y, &off, NULL)) {
                 REFUSE(RB_DEST_PITCH, d.pitch >> 6);
             }
+            if (d.flags && !ubwc_block(ops, opaque, &d, f, cpp, x, y, true,
+                                       &r->fault_address)) {
+                return ADRENO_A2D_MEMORY_FAULT;
+            }
             checked = 0;
             bool ok = ops->write_gpu(opaque, d.base + off, row, n * cpp,
                                      ADRENO_SP_DATA_WRITE, &checked, &done) &&
@@ -312,6 +402,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         }
     }
     return ADRENO_A2D_COMPLETE;
+#undef READ_FLAGS
 #undef READ
 #undef REFUSE
 }
