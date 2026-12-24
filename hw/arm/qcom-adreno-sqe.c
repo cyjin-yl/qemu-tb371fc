@@ -207,6 +207,9 @@ static bool pipe_is_void(unsigned reg)
     return reg == 0x80 || reg == 0x81 || reg == 0x82 || reg == 0x84;
 }
 
+/* CP_SET_DRAW_STATE__0_DISABLE_ALL_GROUPS */
+#define DS_DISABLE_ALL_GROUPS 0x00040000u
+
 static bool draw_state_register(unsigned reg)
 {
     return (reg >= C_DS_SELECT && reg <= C_DS_HEADER) ||
@@ -242,6 +245,19 @@ static void draw_state_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
         draw_state_select(s, value);
     } else if (reg == C_DS_SET_HEADER) {
         /* No unimplemented flags can silently become an ordinary update. */
+        if (value & DS_DISABLE_ALL_GROUPS && !(value & 0xffff)) {
+            /* Every group is empty from here on, whatever group is named. */
+            for (group = 0; group < 32; group++) {
+                s->draw_state[group].header = 0;
+            }
+            s->control[C_DS_ACTIVE] = 0;
+            s->control[C_DS_HEADER] = 0;
+            value &= ~DS_DISABLE_ALL_GROUPS;
+            if (!(value & 0xe08f0000u)) {
+                s->control[reg] = value;
+                return;
+            }
+        }
         if (value & 0xe08f0000u) {
             fault(s, "unsupported draw-state header flags 0x%08x", value);
             return;
