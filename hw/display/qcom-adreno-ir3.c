@@ -57,14 +57,25 @@ static float bits_float(uint32_t bits)
     return value;
 }
 
-static bool supported_float(uint32_t bits, bool half)
+/* With FTZ a denormal is a zero, as an operand and as a result. */
+static uint32_t flush_float(const AdrenoIR3State *s, uint32_t bits, bool half)
+{
+    uint32_t exponent = half ? 0x7c00 : 0x7f800000;
+
+    return s->float_ftz && !(bits & exponent) ?
+           bits & (half ? 0x8000 : 0x80000000U) : bits;
+}
+
+static bool supported_float(const AdrenoIR3State *s, uint32_t bits, bool half)
 {
     unsigned fraction_bits = half ? 10 : 23;
     unsigned exponent_mask = half ? 31 : 255;
     unsigned exponent = (bits >> fraction_bits) & exponent_mask;
     unsigned fraction = bits & ((1U << fraction_bits) - 1);
 
-    return exponent != exponent_mask && (exponent || !fraction);
+    /* FTZ comes with infinities and NaNs; without it they are not modelled. */
+    return s->float_ftz ||
+           (exponent != exponent_mask && (exponent || !fraction));
 }
 
 static bool round_increment(bool sign, unsigned round, uint32_t quotient,
@@ -115,15 +126,19 @@ static uint32_t integer_float(uint32_t magnitude, bool sign, unsigned round)
            (fraction & 0x7fffff);
 }
 
-static bool float_widen(uint32_t bits, bool half, uint32_t *result)
+static bool float_widen(const AdrenoIR3State *s, uint32_t bits, bool half,
+                        uint32_t *result)
 {
-    if (!supported_float(bits, half)) {
+    if (!supported_float(s, bits, half)) {
         return false;
     }
+    bits = flush_float(s, bits, half);
     if (!half) {
         *result = bits;
     } else if (!(bits & 0x7fff)) {
         *result = (bits & 0x8000) << 16;
+    } else if ((bits & 0x7c00) == 0x7c00) {
+        *result = (bits & 0x8000) << 16 | 0x7f800000 | (bits & 0x3ff) << 13;
     } else {
         *result = ((bits & 0x8000) << 16) |
                   ((((bits >> 10) & 31) + 112) << 23) |
@@ -132,20 +147,32 @@ static bool float_widen(uint32_t bits, bool half, uint32_t *result)
     return true;
 }
 
-static bool float_narrow(uint32_t bits, unsigned round, uint32_t *result)
+static bool float_narrow(const AdrenoIR3State *s, uint32_t bits, unsigned round,
+                         uint32_t *result)
 {
     bool sign = bits >> 31;
     int exponent = (int)((bits >> 23) & 255) - 112;
     uint32_t fraction = (bits & 0x7fffff) >> 13;
 
-    if (!supported_float(bits, false)) {
+    if (!supported_float(s, bits, false)) {
         return false;
     }
-    if (!(bits & 0x7fffffff)) {
+    if (s->float_ftz && (bits & 0x7fffffff) > 0x7f800000) {
+        *result = 0x7e00;
+        return true;
+    }
+    /*
+     * Flushed before the rounding: not measured on silicon for a value that
+     * would round up to the smallest normal number.
+     */
+    if (!(bits & 0x7fffffff) || (s->float_ftz && exponent <= 0)) {
         *result = (uint32_t)sign << 15;
         return true;
     }
-    /* Denormal/overflow behavior needs the real SP float-control mode. */
+    if (s->float_ftz && round == ROUND_EVEN && exponent >= 31) {
+        *result = (uint32_t)sign << 15 | 0x7c00;
+        return true;
+    }
     if (exponent <= 0 || exponent >= 31) {
         return false;
     }
@@ -156,7 +183,7 @@ static bool float_narrow(uint32_t bits, unsigned round, uint32_t *result)
             exponent++;
         }
     }
-    if (exponent >= 31) {
+    if (exponent >= 31 && (!s->float_ftz || round != ROUND_EVEN)) {
         return false;
     }
     *result = ((uint32_t)sign << 15) | ((uint32_t)exponent << 10) | fraction;
@@ -316,11 +343,19 @@ bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
         }
         return true;
     }
-    if (!half && reg >= ADRENO_IR3_SHARED_BASE &&
-        reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS &&
-        s->shared_registers &&
-        reg - ADRENO_IR3_SHARED_BASE < s->shared_register_dwords) {
-        *value = s->shared_registers[reg - ADRENO_IR3_SHARED_BASE];
+    if (reg >= ADRENO_IR3_SHARED_BASE &&
+        reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS) {
+        /* hr48.x is the lower half of r48.x, hr48.y the upper (ir3_ra.h). */
+        unsigned index = reg - ADRENO_IR3_SHARED_BASE;
+        unsigned word = half ? index / 2 : index;
+        const uint32_t *bank = s->shared_registers;
+
+        if (s->preamble.mode == ADRENO_IR3_PREAMBLE_RUN) {
+            bank = s->preamble.shared;
+        } else if (!bank || word >= s->shared_register_dwords) {
+            return false;
+        }
+        *value = half ? bank[word] >> (16 * (index & 1)) & 0xffff : bank[word];
         return true;
     }
     if (reg >= 248 && reg < 252) {
@@ -350,6 +385,17 @@ bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
         } else {
             s->h[reg] = value;
         }
+        return true;
+    }
+    if (reg >= ADRENO_IR3_SHARED_BASE &&
+        reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS &&
+        s->preamble.mode == ADRENO_IR3_PREAMBLE_RUN) {
+        unsigned index = reg - ADRENO_IR3_SHARED_BASE;
+        unsigned shift = 16 * (index & 1);
+        uint32_t *word = &s->preamble.shared[half ? index / 2 : index];
+
+        *word = half ? (*word & ~(0xffffU << shift)) |
+                       (value & 0xffff) << shift : value;
         return true;
     }
     if (reg >= 248 && reg < 252 && value <= 1) {
@@ -387,7 +433,7 @@ static AdrenoIR3Status read_source(const AdrenoIR3State *s, int64_t index,
         *value = s->constants[index] >> shift;
         if (half && s->half_constants == ADRENO_IR3_HALF_CONST_DEMOTED &&
             is_float) {
-            return float_narrow(*value, ROUND_EVEN, value) ?
+            return float_narrow(s, *value, ROUND_EVEN, value) ?
                    ADRENO_IR3_RUNNING : ADRENO_IR3_NUMERIC_RANGE;
         }
         *value &= width_mask(half);
@@ -399,7 +445,8 @@ static AdrenoIR3Status read_source(const AdrenoIR3State *s, int64_t index,
     return ADRENO_IR3_RUNNING;
 }
 
-static AdrenoIR3Status convert(uint32_t value, unsigned from, unsigned to,
+static AdrenoIR3Status convert(const AdrenoIR3State *s, uint32_t value,
+                               unsigned from, unsigned to,
                                unsigned round, uint32_t *result)
 {
     unsigned from_bits = type_half(from) ? 16 : 32;
@@ -426,12 +473,12 @@ static AdrenoIR3Status convert(uint32_t value, unsigned from, unsigned to,
             *result = bits;
             return ADRENO_IR3_RUNNING;
         }
-        return float_narrow(bits, round, result) ? ADRENO_IR3_RUNNING :
+        return float_narrow(s, bits, round, result) ? ADRENO_IR3_RUNNING :
                ADRENO_IR3_NUMERIC_RANGE;
     }
 
     uint32_t bits;
-    if (!float_widen(raw, from == F16, &bits)) {
+    if (!float_widen(s, raw, from == F16, &bits)) {
         return ADRENO_IR3_NUMERIC_RANGE;
     }
     if (to == F32) {
@@ -439,11 +486,14 @@ static AdrenoIR3Status convert(uint32_t value, unsigned from, unsigned to,
         return ADRENO_IR3_RUNNING;
     }
     if (to == F16) {
-        return float_narrow(bits, round, result) ? ADRENO_IR3_RUNNING :
+        return float_narrow(s, bits, round, result) ? ADRENO_IR3_RUNNING :
                ADRENO_IR3_NUMERIC_RANGE;
     }
 
     double v = bits_float(bits);
+    if (!isfinite(v)) {
+        return ADRENO_IR3_NUMERIC_RANGE;
+    }
     double rounded = round == ROUND_EVEN ? nearbyint(v) :
                      round == ROUND_POS ? ceil(v) :
                      round == ROUND_NEG ? floor(v) : trunc(v);
@@ -525,7 +575,7 @@ static AdrenoIR3Status multisrc(const AdrenoIR3State *s, uint16_t encoded,
             return ADRENO_IR3_UNSUPPORTED;
         }
         *value = index == 11 ? 0x40800000 : exact[index];
-        if (half && !float_narrow(*value, ROUND_EVEN, value)) {
+        if (half && !float_narrow(s, *value, ROUND_EVEN, value)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
         status = ADRENO_IR3_RUNNING;
@@ -596,7 +646,7 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
         if (status != ADRENO_IR3_RUNNING) {
             return status;
         }
-        status = convert(value, from, to, round, &result);
+        status = convert(s, value, from, to, round, &result);
         if (status != ADRENO_IR3_RUNNING) {
             return status;
         }
@@ -641,8 +691,9 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
     unsigned input = field(word, 0, 16);
     unsigned coord = field(word, 16, 16);
     uint32_t ibits, jbits;
+    bool half = field(word, 46, 1); /* DST_CONV of a full operation */
 
-    if (!field(word, 52, 1) || field(word, 46, 1) ||
+    if (!field(word, 52, 1) ||
         field(word, 48, 3) || (input & ~0x3ffU) != 0x2000U ||
         coord > 254 || (repeat && field(word, 51, 1))) {
         return ADRENO_IR3_UNSUPPORTED;
@@ -654,7 +705,7 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
         !adreno_ir3_reg_read(s, coord + 1, false, &jbits)) {
         return ADRENO_IR3_BAD_REGISTER;
     }
-    if (!supported_float(ibits, false) || !supported_float(jbits, false)) {
+    if (!supported_float(s, ibits, false) || !supported_float(s, jbits, false)) {
         return ADRENO_IR3_NUMERIC_RANGE;
     }
     double iweight = bits_float(ibits), jweight = bits_float(jbits);
@@ -665,8 +716,8 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
             return ADRENO_IR3_BAD_MEMORY;
         }
         const uint32_t *v = s->varyings[slot].vertex;
-        if (!supported_float(v[0], false) || !supported_float(v[1], false) ||
-            !supported_float(v[2], false)) {
+        if (!supported_float(s, v[0], false) || !supported_float(s, v[1], false) ||
+            !supported_float(s, v[2], false)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
         /*
@@ -675,17 +726,22 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
          * corpus; it is not a claim about the silicon's internal accumulator.
          * SAT is ineffective on A6xx BARY.F (Mesa instr-a3xx.h).
          */
-        double a = bits_float(v[0]), b = bits_float(v[1]), c = bits_float(v[2]);
+        double a = bits_float(flush_float(s, v[0], false));
+        double b = bits_float(flush_float(s, v[1], false));
+        double c = bits_float(flush_float(s, v[2], false));
         double interpolated = a + iweight * (b - a) + jweight * (c - a);
         if (!isfinite(interpolated) ||
             interpolated < -FLT_MAX || interpolated > FLT_MAX) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
-        uint32_t result = float_bits((float)interpolated);
-        if (!supported_float(result, false)) {
+        uint32_t result = flush_float(s, float_bits((float)interpolated), false);
+        if (!supported_float(s, result, false)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
-        if (!adreno_ir3_reg_write(s, field(word, 32, 8) + i, false, result)) {
+        if (half && !float_narrow(s, result, ROUND_EVEN, &result)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        if (!adreno_ir3_reg_write(s, field(word, 32, 8) + i, half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         s->varying_components_read++;
@@ -710,13 +766,15 @@ static bool cat2_supported(unsigned op)
            (op >= 48 && op <= 51) || (op >= 53 && op <= 56) || op == 61;
 }
 
-static AdrenoIR3Status float_result(float result, bool half, uint32_t *bits)
+static AdrenoIR3Status float_result(const AdrenoIR3State *s, float result,
+                                    bool half, uint32_t *bits)
 {
-    *bits = float_bits(result);
-    if (!supported_float(*bits, false)) {
+    *bits = flush_float(s, isnan(result) ? 0x7fc00000 : float_bits(result),
+                        false);
+    if (!supported_float(s, *bits, false)) {
         return ADRENO_IR3_NUMERIC_RANGE;
     }
-    if (half && !float_narrow(*bits, ROUND_EVEN, bits)) {
+    if (half && !float_narrow(s, *bits, ROUND_EVEN, bits)) {
         return ADRENO_IR3_NUMERIC_RANGE;
     }
     return ADRENO_IR3_RUNNING;
@@ -760,7 +818,7 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
         }
         if (is_float) {
             uint32_t fa, fb;
-            if (!float_widen(a, half, &fa) || !float_widen(b, half, &fb)) {
+            if (!float_widen(s, a, half, &fa) || !float_widen(s, b, half, &fb)) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
             float x = bits_float(fa), y = bits_float(fb), z;
@@ -789,11 +847,11 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
                  * before widening, as required by Mesa ir3_cf.c and
                  * ir3_output_conv_{src,dst}_type().
                  */
-                status = float_result(z, half || dst_half, &result);
+                status = float_result(s, z, half || dst_half, &result);
                 if (status != ADRENO_IR3_RUNNING) {
                     return status;
                 }
-                if (half && !dst_half && !float_widen(result, true, &result)) {
+                if (half && !dst_half && !float_widen(s, result, true, &result)) {
                     return ADRENO_IR3_NUMERIC_RANGE;
                 }
             } else if (sat) {
@@ -1108,38 +1166,42 @@ static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
         if (op == 6) {
             /* Unfused like the full form; the product rounds to 16 bits. */
             uint32_t wide[3], product;
-            if (!float_widen(a, true, &wide[0]) ||
-                !float_widen(b, true, &wide[1]) ||
-                !float_widen(c, true, &wide[2]) ||
-                !float_narrow(float_bits(bits_float(wide[0]) *
+            if (!float_widen(s, a, true, &wide[0]) ||
+                !float_widen(s, b, true, &wide[1]) ||
+                !float_widen(s, c, true, &wide[2]) ||
+                !float_narrow(s, float_bits(bits_float(wide[0]) *
                                          bits_float(wide[1])),
                               ROUND_EVEN, &product) ||
-                !float_widen(product, true, &product)) {
+                !float_widen(s, product, true, &product)) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
             float sum = bits_float(product) + bits_float(wide[2]);
             if (sat) {
                 sum = fminf(1, fmaxf(0, sum));
             }
-            status = float_result(sum, dst_half, &result);
+            status = float_result(s, sum, dst_half, &result);
             if (status != ADRENO_IR3_RUNNING) {
                 return status;
             }
         } else if (op == 7) {
-            if (!supported_float(a, false) || !supported_float(b, false) ||
-                !supported_float(c, false)) {
+            if (!supported_float(s, a, false) || !supported_float(s, b, false) ||
+                !supported_float(s, c, false)) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
             /* Mesa documents a6xx+ MAD as unfused. Force the first rounding. */
+            a = flush_float(s, a, false);
+            b = flush_float(s, b, false);
+            c = flush_float(s, c, false);
             volatile float product = bits_float(a) * bits_float(b);
-            if (!supported_float(float_bits(product), false)) {
+            if (!supported_float(s, float_bits(product), false)) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
-            float sum = product + bits_float(c);
+            float sum = bits_float(flush_float(s, float_bits(product), false)) +
+                        bits_float(c);
             if (sat) {
                 sum = fminf(1, fmaxf(0, sum));
             }
-            status = float_result(sum, dst_half, &result);
+            status = float_result(s, sum, dst_half, &result);
             if (status != ADRENO_IR3_RUNNING) {
                 return status;
             }
@@ -1164,7 +1226,8 @@ static AdrenoIR3Status cat0(AdrenoIR3State *s, uint64_t word, size_t count)
     unsigned op = field(word, 55, 4) | (field(word, 49, 1) << 4);
     bool branch = false;
 
-    if (field(word, 48, 1)) {
+    /* (eq) on a nop lets helper invocations go. There are none here. */
+    if (field(word, 48, 1) && op != 0) {
         return ADRENO_IR3_UNSUPPORTED;
     }
     switch (op) {
@@ -1203,6 +1266,22 @@ static AdrenoIR3Status cat0(AdrenoIR3State *s, uint64_t word, size_t count)
         }
         s->pc++;
         return ADRENO_IR3_RUNNING;
+    case 21: /* getone: one fiber goes on, the others jump. */
+    case 23: /* shps: the preamble starts, or was done before. */
+    case 24: /* shpe */
+        if (field(word, 32, 11) || field(word, 45, 3) || field(word, 52, 3)) {
+            return ADRENO_IR3_BAD_ENCODING;
+        }
+        if (s->preamble.mode == ADRENO_IR3_PREAMBLE_RUN) {
+            if (op == 24) {
+                return ADRENO_IR3_END;
+            }
+        } else if (s->preamble.mode == ADRENO_IR3_PREAMBLE_SKIP && op == 23) {
+            branch = true;
+        } else {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        break;
     default:
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -1468,6 +1547,127 @@ static AdrenoIR3Status cat6_ibo(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+static uint32_t le32(const void *data)
+{
+    const uint8_t *b = data;
+
+    return b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 |
+           (uint32_t)b[3] << 24;
+}
+
+/* ldc.offsetD.N.imm.baseB DST, SRC1, UBO: up to a vec4 of a bindless UBO. */
+static AdrenoIR3Status cat6_ldc(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned count = field(word, 12, 2) + 1, dst = field(word, 32, 8);
+    uint32_t vec4 = field(word, 24, 8), values[4];
+    uint64_t offset, va, bytes;
+
+    if (field(word, 49, 3) != U32 || field(word, 40, 1) ||
+        field(word, 4, 2) || !field(word, 22, 1)) {
+        return ADRENO_IR3_BAD_ENCODING;
+    }
+    if (!s->preamble.resolve_ubo || !s->global_ops || !field(word, 8, 1) ||
+        field(word, 6, 2) || field(word, 21, 1)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (!field(word, 23, 1) && !adreno_ir3_reg_read(s, vec4, false, &vec4)) {
+        return ADRENO_IR3_BAD_REGISTER;
+    }
+    offset = (uint64_t)vec4 * 16 + field(word, 9, 2) * 4;
+    AdrenoIR3Status status = s->preamble.resolve_ubo(s->preamble.opaque,
+        field(word, 1, 3), field(word, 41, 8), &va, &bytes);
+    if (status != ADRENO_IR3_RUNNING) {
+        return status;
+    }
+    if (offset > bytes || count * 4 > bytes - offset) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    if (!s->global_ops->read(s->global_opaque, va + offset, values, count * 4)) {
+        s->global_fault_address = va + offset;
+        s->global_fault_write = false;
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    s->global_load_instructions++;
+    s->global_bytes_read += count * 4;
+    for (unsigned i = 0; i < count; i++) {
+        if (!adreno_ir3_reg_write(s, dst + i, false, le32(&values[i]))) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
+/* stc.TYPE c[DST], SRC, SIZE: full registers to the constant file. */
+static AdrenoIR3Status cat6_stc(AdrenoIR3State *s, uint64_t word)
+{
+    const AdrenoIR3Preamble *p = &s->preamble;
+    unsigned type = field(word, 49, 3), count = field(word, 24, 3);
+    unsigned source = field(word, 1, 8), dst = field(word, 32, 8);
+
+    if (field(word, 14, 9) || !field(word, 23, 1)) {
+        return ADRENO_IR3_BAD_ENCODING;
+    }
+    if (p->mode != ADRENO_IR3_PREAMBLE_RUN || !count ||
+        (type != F32 && type != U32 && type != S32)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    dst += field(word, 40, 1) ? s->address[1] : 0;
+    if (dst > p->constant_dwords || count > p->constant_dwords - dst) {
+        return ADRENO_IR3_BAD_CONSTANT;
+    }
+    for (unsigned i = 0; i < count; i++) {
+        if (!adreno_ir3_reg_read(s, source + i, false, &p->constants[dst + i])) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+        p->constant_valid[dst + i] = 1;
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
+/* ldc.N.k.imm.baseB c[a1.x], OFFSET, UBO: N vec4 to the constant file. */
+static AdrenoIR3Status cat6_ldc_k(AdrenoIR3State *s, uint64_t word)
+{
+    const AdrenoIR3Preamble *p = &s->preamble;
+    unsigned dwords = (field(word, 32, 8) + 1) * 4;
+    uint64_t offset = (uint64_t)field(word, 24, 8) * 16, va, bytes;
+    unsigned first = s->address[1];
+    uint32_t values[1024];
+
+    if (field(word, 49, 2) != 3 || field(word, 40, 1) ||
+        field(word, 4, 2) || !field(word, 22, 1)) {
+        return ADRENO_IR3_BAD_ENCODING;
+    }
+    if (p->mode != ADRENO_IR3_PREAMBLE_RUN || !p->resolve_ubo ||
+        !s->global_ops || !field(word, 8, 1) || field(word, 6, 2) ||
+        !field(word, 23, 1) || field(word, 21, 1)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (first % 16 || first > p->constant_dwords ||
+        dwords > p->constant_dwords - first) {
+        return ADRENO_IR3_BAD_CONSTANT;
+    }
+    AdrenoIR3Status status = p->resolve_ubo(p->opaque, field(word, 1, 3),
+                                            field(word, 41, 8), &va, &bytes);
+    if (status != ADRENO_IR3_RUNNING) {
+        return status;
+    }
+    if (offset > bytes || dwords * 4 > bytes - offset) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    if (!s->global_ops->read(s->global_opaque, va + offset, values, dwords * 4)) {
+        s->global_fault_address = va + offset;
+        s->global_fault_write = false;
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    s->global_load_instructions++;
+    s->global_bytes_read += dwords * 4;
+    for (unsigned i = 0; i < dwords; i++) {
+        p->constants[first + i] = le32(&values[i]);
+        p->constant_valid[first + i] = 1;
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
 {
     unsigned op = field(word, 54, 5), type = field(word, 49, 3);
@@ -1479,6 +1679,15 @@ static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
     if (field(word, 53, 1) &&
         (field(word, 14, 6) == 0x1d || field(word, 14, 6) == 0x06)) {
         return cat6_ibo(s, word);
+    }
+    if (field(word, 52, 7) == 3 && field(word, 14, 6) == 0x1e) {
+        return cat6_ldc_k(s, word);
+    }
+    if (field(word, 52, 7) == 2 && field(word, 14, 6) == 0x1e) {
+        return cat6_ldc(s, word);
+    }
+    if (op == 28) {
+        return cat6_stc(s, word);
     }
     if (op == 0 || op == 3) {
         return cat6_global(s, word);
@@ -1572,28 +1781,28 @@ static AdrenoIR3Status cat4(AdrenoIR3State *s, uint64_t word)
         if (status != ADRENO_IR3_RUNNING) {
             return status;
         }
-        if (!float_widen(raw, half, &wide)) {
+        if (!float_widen(s, raw, half, &wide)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
         double v = bits_float(wide);
         double res;
         switch (op) {
         case 0: /* rcp */
-            if (v == 0.0) {
+            if (v == 0.0 && !s->float_ftz) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
             res = 1.0 / v;
             break;
         case 1: /* rsq */
         case 9: /* hrsq */
-            if (v <= 0.0) {
+            if (v <= 0.0 && !s->float_ftz) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
             res = 1.0 / sqrt(v);
             break;
         case 2: /* log2 */
         case 10: /* hlog2 */
-            if (v <= 0.0) {
+            if (v <= 0.0 && !s->float_ftz) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
             res = log2(v);
@@ -1609,7 +1818,7 @@ static AdrenoIR3Status cat4(AdrenoIR3State *s, uint64_t word)
             res = cos(v);
             break;
         case 6: /* sqrt */
-            if (v < 0.0) {
+            if (v < 0.0 && !s->float_ftz) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
             res = sqrt(v);
@@ -1618,20 +1827,21 @@ static AdrenoIR3Status cat4(AdrenoIR3State *s, uint64_t word)
             return ADRENO_IR3_UNSUPPORTED;
         }
         if (sat) {
-            if (res < 0.0) {
+            if (!(res >= 0.0)) { /* and a NaN */
                 res = 0.0;
             } else if (res > 1.0) {
                 res = 1.0;
             }
         }
-        if (!isfinite(res) || res < -FLT_MAX || res > FLT_MAX) {
+        if (!s->float_ftz &&
+            (!isfinite(res) || res < -FLT_MAX || res > FLT_MAX)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
-        status = float_result((float)res, half || dst_half, &out_bits);
+        status = float_result(s, (float)res, half || dst_half, &out_bits);
         if (status != ADRENO_IR3_RUNNING) {
             return status;
         }
-        if (half && !dst_half && !float_widen(out_bits, true, &out_bits)) {
+        if (half && !dst_half && !float_widen(s, out_bits, true, &out_bits)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
         if (dst + i >= ADRENO_IR3_GPRS ||
@@ -1693,6 +1903,16 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
             }
             samp = pair & 0xffffu;
             tex = (pair >> 16) & 0xffffu;
+        } else if (desc_mode == 7 &&
+                   (field(s->address[1], 0, 3) == base_slot ||
+                    op == ADRENO_IR3_TEX_ISAM || op == ADRENO_IR3_TEX_GETSIZE)) {
+            /*
+             * CAT5_BINDLESS_A1_IMM: base of the sampler and the texture are in
+             * a1.x. isam and getsize use no sampler. One callback takes one
+             * base, so a sampler from another set is refused.
+             */
+            samp = src3;
+            tex = s->address[1] >> 3 & 0xff;
         } else {
             return ADRENO_IR3_UNSUPPORTED;
         }
@@ -1706,7 +1926,8 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         }
     }
     if (op != ADRENO_IR3_TEX_ISAM && op != ADRENO_IR3_TEX_SAM &&
-        op != ADRENO_IR3_TEX_SAML && op != ADRENO_IR3_TEX_GETSIZE) {
+        op != ADRENO_IR3_TEX_SAMB && op != ADRENO_IR3_TEX_SAML &&
+        op != ADRENO_IR3_TEX_GETSIZE) {
         return ADRENO_IR3_UNSUPPORTED;
     }
 
@@ -1729,22 +1950,22 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
             c1 = (uint32_t)signed_value(c1, 16);
         }
     } else {
-        /* sam / saml: normalized float (u, v) in src1, src1+1; optional lod in src2 */
+        /* normalized float (u, v) in src1, src1+1; samb bias or saml lod in src2 */
         uint32_t r0, r1;
         if (src1 + 1 >= ADRENO_IR3_GPRS ||
             !adreno_ir3_reg_read(s, src1, src_half, &r0) ||
             !adreno_ir3_reg_read(s, src1 + 1, src_half, &r1)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
-        if (!float_widen(r0, src_half, &c0) || !float_widen(r1, src_half, &c1)) {
+        if (!float_widen(s, r0, src_half, &c0) || !float_widen(s, r1, src_half, &c1)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
-        if (op == ADRENO_IR3_TEX_SAML) {
+        if (op == ADRENO_IR3_TEX_SAML || op == ADRENO_IR3_TEX_SAMB) {
             uint32_t r2;
             if (!adreno_ir3_reg_read(s, src2, src_half, &r2)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
-            if (!float_widen(r2, src_half, &c2)) {
+            if (!float_widen(s, r2, src_half, &c2)) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
         }
@@ -1770,7 +1991,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         }
         uint32_t val = rgba[ch];
         if (type == F16) {
-            if (!float_narrow(val, ROUND_EVEN, &val)) {
+            if (!float_narrow(s, val, ROUND_EVEN, &val)) {
                 return ADRENO_IR3_NUMERIC_RANGE;
             }
         } else if (type == U16 || type == S16) {
@@ -1823,7 +2044,8 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         case 0: status = cat0(&next, instruction, instruction_count); break;
         case 1: status = cat1(&next, instruction); break;
         case 2:
-            if (shared_destination(instruction)) {
+            if (shared_destination(instruction) &&
+                s->preamble.mode != ADRENO_IR3_PREAMBLE_RUN) {
                 if (!s->enable_scalar_alu) {
                     status = ADRENO_IR3_UNSUPPORTED;
                 } else {

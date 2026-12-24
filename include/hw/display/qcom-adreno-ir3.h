@@ -56,6 +56,27 @@ typedef struct AdrenoIR3IboOps {
         uint64_t *address, bool *data_access);
 } AdrenoIR3IboOps;
 
+/* What SHPS, GETONE and SHPE do. The hardware runs a preamble once, before the waves. */
+typedef enum AdrenoIR3PreambleMode {
+    ADRENO_IR3_PREAMBLE_NONE,   /* No owner said: refuse. */
+    ADRENO_IR3_PREAMBLE_RUN,    /* One fiber runs it; SHPE ends the program. */
+    ADRENO_IR3_PREAMBLE_SKIP,   /* It has run: SHPS jumps to its target. */
+} AdrenoIR3PreambleMode;
+
+typedef struct AdrenoIR3Preamble {
+    AdrenoIR3PreambleMode mode;
+    /* The constant file of this stage, which LDC.K writes (mode RUN only). */
+    uint32_t *constants;
+    uint8_t *constant_valid;
+    size_t constant_dwords;
+    /* r48.x to r55.w. The one fiber of a preamble may write them. */
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS];
+    /* GPU VA of a bindless UBO and its bytes, for LDC and LDC.K in any mode. */
+    AdrenoIR3Status (*resolve_ubo)(void *opaque, unsigned base_slot,
+                                   unsigned index, uint64_t *va, uint64_t *bytes);
+    void *opaque;
+} AdrenoIR3Preamble;
+
 /* One linked scalar varying at the three vertices of the current triangle. */
 typedef struct AdrenoIR3Varying {
     uint32_t vertex[3]; /* IEEE binary32 VS outputs, before interpolation. */
@@ -64,6 +85,7 @@ typedef struct AdrenoIR3Varying {
 typedef enum AdrenoIR3TexOp {
     ADRENO_IR3_TEX_ISAM = 0,
     ADRENO_IR3_TEX_SAM = 3,
+    ADRENO_IR3_TEX_SAMB = 4, /* lod_or_layer is the bias */
     ADRENO_IR3_TEX_SAML = 5,
     ADRENO_IR3_TEX_GETSIZE = 10,
 } AdrenoIR3TexOp;
@@ -107,6 +129,13 @@ typedef struct AdrenoIR3State {
     /* NULL: all supplied DWORDs are valid; otherwise one validity byte each. */
     const uint8_t *constant_valid;
     AdrenoIR3HalfConstants half_constants;
+    /*
+     * Denormals are zeros, infinities and NaNs exist: what Mesa states for a
+     * driver's A6xx (tu_device.cc, shaderDenormFlushToZeroFloat16 and 32,
+     * shaderSignedZeroInfNanPreserve). False refuses all of them.
+     */
+    bool float_ftz;
+    AdrenoIR3Preamble preamble;
     const AdrenoIR3Varying *varyings;
     const uint8_t *varying_valid;
     size_t varying_count;
@@ -171,13 +200,14 @@ void adreno_ir3_set_scalar_alu(AdrenoIR3State *s, bool enabled);
 bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
                                    unsigned half_vec4);
 /*
- * Bind linked VS outputs for full-precision BARY.F. The caller owns the arrays.
+ * Bind linked VS outputs for BARY.F (computed in binary32, then narrowed for
+ * a half destination). The caller owns the arrays.
  * BARY.F source 2 selects a full-register I/J pair: weights of vertices 1/2;
  * vertex 0 has weight 1-I-J. For smooth interpolation the rasterizer supplies
  * normalized perspective-correct weights, so this core does not divide by W.
  * NULL validity means every bound slot is initialized. This binding supplies
  * values, never precomputed fragment colors. Bind before executing the fiber.
- * Current scope excludes half BARY.F, FLAT.B, dynamic input-slot addressing,
+ * Current scope excludes FLAT.B, dynamic input-slot addressing,
  * source-pair repeat, and dummy release reads without linked varying storage.
  */
 bool adreno_ir3_bind_varyings(AdrenoIR3State *s,
@@ -219,7 +249,8 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status);
  * encodings, plus A6xx LDG/STG and LDG.A/STG.A through global_ops (1..4
  * components; 16/32-bit loads and 8/16/32-bit stores). Bindless immediate-index
  * STIB.B untyped 1D U32 stores resolve through ibo_ops and use the same real
- * global write callback. Typed/image, indirect-index and immediate-offset
+ * global write callback. LDC.K with immediates copies a bindless UBO to the
+ * constant file, only in a preamble. Typed/image, indirect-index and immediate-offset
  * STIB forms remain unsupported. U8/U8_32 load extension
  * remains unsupported. BAR.G yields
  * until all explicitly bound workgroup fibers arrive; the caller drives this
