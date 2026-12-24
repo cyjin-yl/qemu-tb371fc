@@ -358,8 +358,43 @@ static void cache_flush_retirement(void)
     puts("cache flush retirement, underflow, reset and fault retention passed");
 }
 
+static int bunch_input(void *opaque, bool peek, uint32_t *value)
+{
+    Fixture *f = opaque;
+    if (f->read_attempts == 10) {
+        return 0;
+    }
+    /* Pairs of a register and its value. */
+    *value = f->read_attempts & 1 ? 0xb0000000u | f->read_attempts :
+                                    0x8890u + f->read_attempts * 0x11;
+    f->read_attempts += !peek;
+    return 1;
+}
+
+/* CP_CONTEXT_REG_BUNCH: "(rep)(xmov3)or $usraddr, $data, $02". */
+static void register_bunch(void)
+{
+    QcomAdrenoSqeOps callbacks = ops;
+    Fixture f;
+    initialize(&f);
+    callbacks.fifo_read32 = bunch_input;
+    callbacks.gpu_user_write32 = direct_write;
+    f.code[f.words++] = 0x881c000a; /* mov $rem, 10 */
+    f.code[f.words++] = 0x8a420001; /* mov $02, 1 << 18: keep the address */
+    f.code[f.words++] = 0x9fe2f606;
+    QcomAdrenoSqe *s = execute(&f, &callbacks, QCOM_ADRENO_SQE_WAIT_INPUT);
+    assert(f.direct == 5);
+    for (unsigned n = 0; n < 5; n++) {
+        assert(f.addresses[n] == 0x8890 + n * 0x22);
+        assert(f.values[n] == (0xb0000001u | n * 2));
+    }
+    qcom_adreno_sqe_free(s);
+    puts("register bunch: five pairs, two in each full step");
+}
+
 int main(void)
 {
+    register_bunch();
     direct_and_fixed_ports();
     fixed_reads();
     frontend_and_failure();

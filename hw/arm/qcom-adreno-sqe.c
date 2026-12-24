@@ -750,6 +750,17 @@ static Instruction decode(uint32_t word)
     return i;
 }
 
+/*
+ * The extra moves copy the second source. CP_CONTEXT_REG_BUNCH of the A650
+ * firmware is "(rep)(xmov3)or $usraddr, $data, $02" with $02 = 0x40000 (keep
+ * the address), though: there the packet words come from the first source.
+ */
+static unsigned xmov_source(const Instruction *i)
+{
+    return !i->has_immediate && i->op != 8 && i->op != 20 &&
+           i->a == G_DATA ? G_DATA : i->b;
+}
+
 static unsigned input_words(QcomAdrenoSqe *s, const Instruction *i)
 {
     unsigned consumed = 0, needed = 0, rem = s->gpr[G_REM];
@@ -764,7 +775,7 @@ static unsigned input_words(QcomAdrenoSqe *s, const Instruction *i)
             }
         }
         rem = rem > consumed ? rem - consumed : 0;
-        if (!i->has_immediate && i->b == G_DATA) {
+        if (xmov_source(i) == G_DATA) {
             consumed += i->xmov < rem ? i->xmov : rem;
         }
     } else if (i->kind == I_CONTROL) {
@@ -845,7 +856,7 @@ static void execute(QcomAdrenoSqe *s, const Instruction *i)
         m = i->xmov < s->gpr[G_REM] ? i->xmov : s->gpr[G_REM];
         for (unsigned n = 0; n < m && !s->faulted; n++) {
             uint32_t before = s->gpr[G_REM];
-            value = gpr_read(s, i->b, false);
+            value = gpr_read(s, xmov_source(i), false);
             target = i->dst >= G_ADDR ? G_DATA : 0;
             if (m == 3 && n == 1) {
                 target = i->dst;

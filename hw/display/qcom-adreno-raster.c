@@ -172,14 +172,17 @@ static const RegisterRule driver_rules[] = {
     { 0x980a, UINT32_MAX, 0 }, { 0xa99e, 7, 0 },          /* prefetched samples */
     { 0xa9a8, UINT32_MAX, 0 }, { 0xab20, UINT32_MAX, 0 },
     { 0xb182, UINT32_MAX, 0 }, { 0xb183, UINT32_MAX, 0 },
+    { 0xb304, UINT32_MAX, 0 },                            /* sample positions */
     { 0xbb11, UINT32_MAX, 0 },
 };
 
 static const struct { uint32_t first, last; } driver_storage[] = {
     { 0x0e12, 0x0e12 }, { 0x8006, 0x8006 }, { 0x8016, 0x808f },
-    { 0x8091, 0x8092 }, { 0x8094, 0x8097 }, { 0x80b2, 0x80cf },
-    { 0x80d2, 0x80ef }, { 0x8600, 0x8600 }, { 0x8811, 0x8811 },
-    { 0x8878, 0x8879 }, { 0x88c0, 0x88c1 }, { 0x8e01, 0x8e01 },
+    { 0x8091, 0x8092 }, { 0x8094, 0x8098 }, { 0x80b2, 0x80cf },
+    { 0x80d2, 0x80ef }, { 0x8102, 0x8102 },
+    { 0x8600, 0x8600 }, { 0x8811, 0x8811 },
+    { 0x8878, 0x8879 }, { 0x88c0, 0x88c1 }, { 0x88d3, 0x88d4 },
+    { 0x8900, 0x8902 }, { 0x8e01, 0x8e01 },
     { 0x8e04, 0x8e04 }, { 0x8e07, 0x8e07 }, { 0x9216, 0x9216 },
     { 0x9600, 0x9600 }, { 0x9602, 0x9602 }, { 0x9804, 0x9805 },
     { 0x9b07, 0x9b07 }, { 0x9e72, 0x9e72 }, { 0xa002, 0xa005 },
@@ -192,6 +195,9 @@ static const struct { uint32_t first, last; } driver_storage[] = {
 
 static bool driver_register_known(uint32_t reg)
 {
+    if (reg >= 0x8827 && reg <= 0x885f && (reg & 7) == 7) {
+        return true; /* RB_MRT[n].BASE_GMEM: no GMEM in a sysmem pass */
+    }
     for (size_t i = 0; i < sizeof(driver_rules) / sizeof(driver_rules[0]); i++) {
         if (driver_rules[i].reg == reg) {
             return true;
