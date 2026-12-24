@@ -1982,8 +1982,8 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         return status;
     }
 
-    /* IR3 cat5 packs enabled wrmask components sequentially starting at dst. */
-    unsigned slot = 0;
+    /* Component n goes to dst + n; a component that is off leaves its register
+     * alone. Mesa ir3_legalize.c and ir3_dce.c count on that. */
     bool dst_half = type_half(type);
     for (unsigned ch = 0; ch < 4; ch++) {
         if (!(wrmask & (1u << ch))) {
@@ -1997,11 +1997,10 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         } else if (type == U16 || type == S16) {
             val &= 0xffffu;
         }
-        if (dst + slot >= ADRENO_IR3_GPRS ||
-            !adreno_ir3_reg_write(s, dst + slot, dst_half, val)) {
+        if (dst + ch >= ADRENO_IR3_GPRS ||
+            !adreno_ir3_reg_write(s, dst + ch, dst_half, val)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
-        slot++;
     }
     s->tex_instructions++;
     return ADRENO_IR3_RUNNING;

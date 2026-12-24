@@ -823,8 +823,65 @@ static void test_g6_rgba16f(void)
     printf("PASS test_g6_rgba16f\n");
 }
 
+/* ---------- G6: a sample that is ready when the fragment shader starts ---------- */
+static void test_g6_prefetch(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    uint8_t shown[2][512];
+
+    for (unsigned prefetch = 0; prefetch < 2; prefetch++) {
+        Fixture *f = make_fixture(0.5f);
+        uint8_t *tc = f->bindless + 64;
+        const uint64_t in_shader[] = {
+            BARY_UV, enc_cat5_bindless(ADRENO_IR3_TEX_SAM, 1, 0xf, 8, 6, 2,
+                                       1u << 4, 4, 0, true), END,
+        };
+        const uint64_t before[] = { END };
+
+        for (unsigned i = 0; i < 256; i++) {
+            f->mip_data[i] = i * 7;
+        }
+        f->reg[0xab04] = 0x103;
+        set_va(f, 0xab14, BINDLESS_VA | 3u);
+        u32_le(f->bindless, (1u << 5) | (1u << 8)); /* nearest, clamp */
+        u32_le(tc, (0x688u << 4) | (0x30u << 22));
+        u32_le(tc + 4, 4u | (4u << 15));
+        u32_le(tc + 8, (64u << 7) | (1u << 29));
+        u32_le(tc + 16, (uint32_t)(MIP_DATA_VA & ~UINT64_C(0x1f)));
+        u32_le(tc + 20, (uint32_t)((MIP_DATA_VA >> 32) & 0x1ffffu) | (1u << 17));
+        if (prefetch) {
+            pack_words(f->fs, before, 1);
+            f->reg[0xa99e] = 1;
+            /* SAM, bindless base 2, all components to r2.x, input 0 */
+            f->reg[0xa99f] = 1u << 29 | 1u << 28 | 15u << 22 | 8u << 16 |
+                             2u << 11 | 2u << 7;
+            f->reg[0xa9a3] = 1u << 16; /* texture 1, sampler 0 */
+        } else {
+            pack_words(f->fs, in_shader, 3);
+        }
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G6_ALL, &r) ==
+              ADRENO_RASTER_COMPLETE);
+        CHECK(r.bindless_samples == 16);
+        memcpy(shown[prefetch], f->color, 512);
+        if (prefetch) {
+            f->reg[0xa99f] |= 1u << 27;
+            CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                          ADRENO_RASTER_CAP_G6_ALL, &r) ==
+                  ADRENO_RASTER_UNSUPPORTED_STATE);
+            CHECK(r.fault_register == 0xa99f);
+        }
+        free(f);
+    }
+    CHECK(!memcmp(shown[0], shown[1], 512));
+    CHECK(memcmp(shown[0], shown[0] + 4, 4)); /* not one flat color */
+    printf("PASS test_g6_prefetch\n");
+}
+
 int main(void)
 {
+    test_g6_prefetch();
     test_g6_rgba16f();
     test_g6_bgra8_swap();
     test_g5_guards();

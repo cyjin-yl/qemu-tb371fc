@@ -8,7 +8,7 @@ Opt-in machine flag `-machine tb371fc,adreno-3d-g3=on` (default `off`, device pr
 
 | Component | Mesa 25.1.9 Source | Scope |
 | --- | --- | --- |
-| `IR3 cat5` | `freedreno/isa/ir3-cat5.xml` | Direct `ISAM` (`0`), `SAM` (`3`), `SAML` (`5`), `GETSIZE` (`10`); full & half coordinates; `F16/F32/U16/U32/S16/S32` destination types; dense IR3 `WRMASK` register packing |
+| `IR3 cat5` | `freedreno/isa/ir3-cat5.xml` | Direct `ISAM` (`0`), `SAM` (`3`), `SAML` (`5`), `GETSIZE` (`10`); full & half coordinates; `F16/F32/U16/U32/S16/S32` destination types; `WRMASK`: component n goes to `dst + n` (`ir3_legalize.c`, `ir3_dce.c`; until 2026-12-25 the model packed them) |
 | Stage descriptor regs | `a6xx.xml` `SP_{VS,FS}_CONFIG` (`0xa823`/`0xab04`), `SP_{VS,FS}_TEX_COUNT` (`0xa822`/`0xa9a7`), `SP_{VS,FS}_TEX_SAMP` (`0xa8a0`/`0xa9e0`), `SP_{VS,FS}_TEX_CONST` (`0xa8a8`/`0xa9e4`) | Per-stage `NTEX` & `NSAMP` bounds and 64-bit GPU-VA descriptor tables translated through GPU SMMU CB2 |
 | `A6XX_TEX_CONST` / `A6XX_TEX_SAMP` | `a6xx.xml`, `fdl/fd6_view.c` | Linear 2D `RGBA8_UNORM` (`0x30`), `RGBA32_FLOAT` (`0x82`), `RGBA32_UINT` (`0x83`), `R8_UNORM` (`0x03`), `R8G8_UNORM` (`0x0f`); `sRGB -> linear` decode; 6-way channel swizzles (`X/Y/Z/W/ZERO/ONE`); `NEAREST` and 2x2 `LINEAR` bilinear filters; `REPEAT`, `CLAMP_TO_EDGE`, `MIRROR_REPEAT`, and `CLAMP_TO_BORDER` wrap modes |
 

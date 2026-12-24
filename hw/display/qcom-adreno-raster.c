@@ -169,7 +169,7 @@ static const RegisterRule driver_rules[] = {
     { 0x9211, UINT32_MAX, 0 }, { 0x9236, UINT32_MAX, 0 }, /* point coordinates */
     { 0x9300, UINT32_MAX, 0 }, { 0x9802, UINT32_MAX, 0 },
     { 0x9806, UINT32_MAX, 0 }, { 0x9808, UINT32_MAX, 0 },
-    { 0x980a, UINT32_MAX, 0 }, { 0xa99e, 7, 0 },          /* prefetched samples */
+    { 0x980a, UINT32_MAX, 0 },
     { 0xa9a8, UINT32_MAX, 0 }, { 0xab20, UINT32_MAX, 0 },
     { 0xb182, UINT32_MAX, 0 }, { 0xb183, UINT32_MAX, 0 },
     { 0xb304, UINT32_MAX, 0 },                            /* sample positions */
@@ -187,7 +187,7 @@ static const struct { uint32_t first, last; } driver_storage[] = {
     { 0x9600, 0x9600 }, { 0x9602, 0x9602 }, { 0x9804, 0x9805 },
     { 0x9b07, 0x9b07 }, { 0x9e72, 0x9e72 }, { 0xa002, 0xa005 },
     { 0xa0f8, 0xa0f8 }, { 0xa81e, 0xa821 }, { 0xa825, 0xa825 },
-    { 0xa985, 0xa988 }, { 0xa9a9, 0xa9a9 }, { 0xab00, 0xab00 },
+    { 0xa985, 0xa988 }, { 0xa99e, 0xa9a6 }, { 0xa9a9, 0xa9a9 }, { 0xab00, 0xab00 },
     { 0xae00, 0xae00 }, { 0xae03, 0xae04 }, { 0xae0f, 0xae0f },
     { 0xb309, 0xb309 }, { 0xb600, 0xb600 }, { 0xb605, 0xb605 },
     { 0xb982, 0xb982 }, { 0xbe00, 0xbe01 }, { 0xbe04, 0xbe04 },
@@ -314,6 +314,8 @@ typedef struct RasterConfig {
     uint32_t color_count;
     uint32_t index_offset, instance_offset;
     unsigned fetch_count, attribute_count, varying_count, bary_reg, linear_reg, xy_reg;
+    unsigned prefetch_count;
+    uint32_t prefetch[4], prefetch_index[4];
     VertexFetch fetch[32];
     VertexAttribute attribute[32];
     unsigned varying_source[RASTER_VARYINGS];
@@ -889,6 +891,38 @@ static bool configure(RasterRun *run)
                            c->linear_reg != 252)) {
         return state_fault(run, 0xb984, value);
     }
+    if (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+        /*
+         * SP_PS_INITIAL_TEX_LOAD: samples that are ready when the fragment
+         * shader starts. ENDOFQUAD ends helper invocations, which the model
+         * does not have. IJ_WRITE_DISABLE is for a shader without an I/J
+         * input; the coordinates are then the perspective ones.
+         */
+        READ(0xa99e, value);
+        c->prefetch_count = value & 7;
+        if (c->prefetch_count &&
+            (c->prefetch_count > 4 || (value & 0x20) || !c->varying_count ||
+             !!(value & 8) != (c->bary_reg == 252) ||
+             (c->bary_reg && c->bary_reg != 252))) {
+            return state_fault(run, 0xa99e, value);
+        }
+        for (unsigned i = 0; i < c->prefetch_count; i++) {
+            READ(0xa99f + i, value);
+            unsigned mask = (value >> 22) & 15, src = value & 0x7f;
+            /* TEX_PREFETCH_SAM */
+            if (value >> 29 != 1 || (value & (1u << 27)) || !mask ||
+                src + 1 >= c->varying_count) {
+                return state_fault(run, 0xa99f + i, value);
+            }
+            c->prefetch[i] = value;
+            READ(0xa9a3 + i, c->prefetch_index[i]);
+            /* Bindless: the two IDs are the bases, and must be the same. */
+            if ((value & (1u << 28)) &&
+                ((value >> 7) & 15) != ((value >> 11) & 31)) {
+                return state_fault(run, 0xa99f + i, value);
+            }
+        }
+    }
     /* The linked output slots, not input register order, address BARY.F.
      * Only enabled smooth varyings without point-coordinate replacement. */
     for (unsigned i = 0; i < c->varying_count; i++) {
@@ -1322,6 +1356,29 @@ static float half_float(uint32_t h)
                          ldexpf(fraction, -24);
 
     return h & 0x8000 ? -f : f;
+}
+
+/* Round to even, as the shader's own narrowing does; the rounding of the
+ * blender itself is not measured. */
+static uint32_t half_narrow(double value)
+{
+    uint32_t sign = signbit(value) ? 0x8000 : 0;
+    int exponent;
+
+    if (isnan(value)) {
+        return sign | 0x7e00;
+    }
+    value = fabs(value);
+    if (value >= 65520.0) {
+        return sign | 0x7c00;
+    }
+    if (value < 0x1p-14) {
+        return sign | (uint32_t)nearbyint(value * 0x1p24);
+    }
+    frexp(value, &exponent);
+    /* A carry out of the mantissa goes to the exponent, as it should. */
+    return sign | (((uint32_t)(exponent + 13) << 10) +
+                   (uint32_t)nearbyint(ldexp(value, 11 - exponent)));
 }
 
 typedef struct TexSurface {
@@ -1881,6 +1938,66 @@ static bool shader_init(RasterRun *run, AdrenoIR3State *s,
     return true;
 }
 
+/*
+ * Samples at the interpolated input SRC and SRC + 1 and puts the texels into
+ * the registers of the shader that is about to start.
+ */
+static bool prefetch_samples(RasterRun *run, AdrenoIR3State *s,
+                             const AdrenoIR3Varying *varying, const double ij[2])
+{
+    const RasterConfig *c = &run->config;
+    RasterTexCtx ctx = { run, &run->config.shader[ADRENO_RASTER_FRAGMENT] };
+
+    for (unsigned n = 0; n < c->prefetch_count; n++) {
+        uint32_t cmd = c->prefetch[n], index = c->prefetch_index[n];
+        uint32_t coord[2], texel[4];
+        unsigned src = cmd & 0x7f;
+        bool half = cmd & (1u << 26);
+        AdrenoIR3Status status = ADRENO_IR3_RUNNING;
+
+        for (unsigned i = 0; i < 2 && status == ADRENO_IR3_RUNNING; i++) {
+            const uint32_t *v = varying[src + i].vertex;
+            double v0 = bits_float(v[0]), v1 = bits_float(v[1]);
+            double v2 = bits_float(v[2]);
+            float f = v0 + ij[0] * (v1 - v0) + ij[1] * (v2 - v0);
+
+            if (!c->varying_valid[src + i] || !isfinite(f)) {
+                status = ADRENO_IR3_NUMERIC_RANGE;
+            }
+            memcpy(&coord[i], &f, 4);
+        }
+        if (status == ADRENO_IR3_RUNNING) {
+            status = cmd & (1u << 28) ?
+                raster_tex_sample_bindless(&ctx, ADRENO_IR3_TEX_SAM,
+                                           (cmd >> 11) & 31, index >> 16,
+                                           index & 0xffff, half ? 0 : 1,
+                                           coord[0], coord[1], 0, texel) :
+                raster_tex_sample(&ctx, ADRENO_IR3_TEX_SAM, (cmd >> 11) & 31,
+                                  (cmd >> 7) & 15, half ? 0 : 1,
+                                  coord[0], coord[1], 0, texel);
+        }
+        if (status != ADRENO_IR3_RUNNING) {
+            run->r->ir3_status = status;
+            run->r->fault_register = 0xa99f + n;
+            return fail(run, ADRENO_RASTER_IR3_FAULT);
+        }
+        for (unsigned i = 0; i < 4; i++) {
+            uint32_t bits = texel[i];
+            if (!(cmd >> 22 & 1u << i)) {
+                continue;
+            }
+            if (half) {
+                bits = half_narrow(bits_float(bits));
+                bits = bits & 0x7c00 ? bits : bits & 0x8000; /* flushed */
+            }
+            if (!adreno_ir3_reg_write(s, ((cmd >> 16) & 63) + i, half, bits)) {
+                return register_fault(run);
+            }
+        }
+    }
+    return true;
+}
+
 static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stage)
 {
     Shader *shader = &run->config.shader[stage];
@@ -1952,29 +2069,6 @@ static bool shader_preamble(RasterRun *run, AdrenoRasterStage stage)
     }
     shader->preamble = ADRENO_IR3_PREAMBLE_SKIP;
     return true;
-}
-
-/* Round to even, as the shader's own narrowing does; the rounding of the
- * blender itself is not measured. */
-static uint32_t half_narrow(double value)
-{
-    uint32_t sign = signbit(value) ? 0x8000 : 0;
-    int exponent;
-
-    if (isnan(value)) {
-        return sign | 0x7e00;
-    }
-    value = fabs(value);
-    if (value >= 65520.0) {
-        return sign | 0x7c00;
-    }
-    if (value < 0x1p-14) {
-        return sign | (uint32_t)nearbyint(value * 0x1p24);
-    }
-    frexp(value, &exponent);
-    /* A carry out of the mantissa goes to the exponent, as it should. */
-    return sign | (((uint32_t)(exponent + 13) << 10) +
-                   (uint32_t)nearbyint(ldexp(value, 11 - exponent)));
 }
 
 static uint32_t half_widen(uint32_t h)
@@ -2457,7 +2551,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         const struct { unsigned reg; bool perspective; } ij[] = {
             { c->bary_reg, true }, { c->linear_reg, false },
         };
-        double cover[3];
+        double cover[3], fetch_ij[2] = { 0 };
         for (unsigned i = 0; i < 3; i++) {
             cover[i] = (double)edge(&vertices[(i + 1) % 3],
                                     &vertices[(i + 2) % 3],
@@ -2471,7 +2565,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         }
         for (unsigned m = 0; m < 2; m++) {
             double weight[3], norm = 0;
-            if (ij[m].reg == 252) {
+            if (ij[m].reg == 252 && (m || !c->prefetch_count)) {
                 continue;
             }
             for (unsigned i = 0; i < 3; i++) {
@@ -2487,10 +2581,14 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 if (!isfinite(normalized) || normalized < 0 || normalized > 1) {
                     return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
                 }
+                if (!m) {
+                    fetch_ij[i] = normalized;
+                }
                 float f = normalized;
                 uint32_t bits;
                 memcpy(&bits, &f, sizeof(bits));
-                if (!adreno_ir3_reg_write(&s, ij[m].reg + i, false, bits)) {
+                if (ij[m].reg != 252 &&
+                    !adreno_ir3_reg_write(&s, ij[m].reg + i, false, bits)) {
                     return register_fault(run);
                 }
             }
@@ -2498,6 +2596,9 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         if (!adreno_ir3_bind_varyings(&s, varying, c->varying_valid,
                                      c->varying_count)) {
             return register_fault(run);
+        }
+        if (c->prefetch_count && !prefetch_samples(run, &s, varying, fetch_ij)) {
+            return false;
         }
     }
     if (c->xy_reg != 252 &&
