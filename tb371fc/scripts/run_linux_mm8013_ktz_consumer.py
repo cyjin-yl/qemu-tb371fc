@@ -40,6 +40,14 @@ PAYLOADS = {
     "round17-initramfs.cpio.gz": "5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270",
     "round17-modules.tsv": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96",
 }
+# The pinned consumer passes earlycon=qcom_geni. That console writes to SE4 of
+# QUP wrapper 1 without holding the wrapper's AHB clocks. I2C on the same
+# wrapper turns those clocks off when it goes idle, until the real console
+# takes its own reference. A message printed in between is an access to a
+# gated bus: the model aborts it and the kernel panics without any output.
+# The real console prints the whole kernel log when it registers.
+EARLY_CONSOLE = '"console=ttyMSM0,115200 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init '
+REAL_CONSOLE = '"console=ttyMSM0,115200 keep_bootcon rdinit=/init '
 SPARSE_PATHS = [
     f"/{CONSUMER_DIR}/mm8013_ktz_consumer.py",
     f"/{CONSUMER_DIR}/mm8013_ktz_consumer_init.c",
@@ -474,7 +482,16 @@ def fetch_linux(work):
     command(["git", "-C", repo, "checkout", "--detach", "FETCH_HEAD"],
             work / "git-checkout.log")
     require(git_head(repo) == LINUX_COMMIT, "Linux checkout is not the pinned commit")
+    drop_early_console(repo / CONSUMER_DIR / "mm8013_ktz_consumer.py")
     return repo
+
+
+def drop_early_console(consumer):
+    """Remove only the clock-unsafe early console from the pinned launcher."""
+    text = consumer.read_text()
+    require(text.count("earlycon=") == 1 and text.count(EARLY_CONSOLE) == 1,
+            "pinned consumer early console argument differs")
+    consumer.write_text(text.replace(EARLY_CONSOLE, REAL_CONSOLE))
 
 
 def upstream_source(clean_linux):
@@ -799,6 +816,8 @@ def accept_launch(launch, run, build):
         require(isinstance(launch[name], list) and launch[name]
                 and all(isinstance(value, str) and value for value in launch[name]),
                 "launch command must be a nonempty array of strings")
+        require(not any("earlycon" in value for value in launch[name]),
+                "the early console must not run on clocks that another driver gates")
     require(launch["host_hardware_forwarding"] is False
             and type(launch["qemu_fd"]) is int and launch["qemu_fd"] >= 0
             and type(launch["pdc_trace_file_limit_bytes"]) is int and launch["pdc_trace_file_limit_bytes"] > 0,
@@ -977,6 +996,7 @@ def main():
         source, record["upstream_tar"] = upstream_source(args.clean_linux.resolve())
         phase = "fetch-pinned-linux-consumer"
         repo = fetch_linux(work)
+        record["removed_kernel_argument"] = "earlycon=qcom_geni,0xa90000"
         phase = "build-consumer-inputs"
         consumer, artifacts, build, record["sealed_inputs"] = build_consumer(repo, source, work)
         build_raw, build_receipt = observation(artifacts / "build.json")
