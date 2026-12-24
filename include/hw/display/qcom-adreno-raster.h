@@ -50,6 +50,8 @@ typedef struct AdrenoRasterLimits {
 #define ADRENO_RASTER_CAP_G4_ALL       UINT32_C(0x3ff)
 #define ADRENO_RASTER_CAP_G5_EXT       (UINT32_C(1) << 10)
 #define ADRENO_RASTER_CAP_G5_ALL       UINT32_C(0x7ff)
+#define ADRENO_RASTER_CAP_DRIVER_STATE (UINT32_C(1) << 11)
+#define ADRENO_RASTER_CAP_G6_ALL       UINT32_C(0xfff)
 
 typedef struct AdrenoRasterResult {
     AdrenoRasterStatus status;

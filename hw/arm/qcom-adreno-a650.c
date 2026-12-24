@@ -26,6 +26,7 @@
 #include "hw/arm/qcom-adreno-sqe.h"
 #include "hw/display/qcom-adreno-sp.h"
 #include "hw/display/qcom-adreno-raster.h"
+#include "hw/display/qcom-adreno-a2d.h"
 #include "hw/display/qcom-adreno-vulkan.h"
 #include "system/address-spaces.h"
 
@@ -111,6 +112,10 @@ enum {
     HLSQ_EVENT_CMD = 0xbb02,
     CP_EVENT_START = 0xd600,
     CP_EVENT_END = 0xd601,
+    CP_2D_EVENT_START = 0xd700,
+    CP_2D_EVENT_END = 0xd701,
+    HLSQ_2D_EVENT_CMD = 0xbd80,
+    PC_2D_EVENT_CMD = 0x9c00,
     SP_CS_BOOLEAN_CF_MASK = 0xa9b2,
     SP_CS_PVT_MEM_PARAM = 0xa9b6,
     SP_CS_PVT_MEM_BASE = 0xa9b7,
@@ -239,6 +244,10 @@ struct QcomAdrenoA650State {
     bool extended_3d_g3;
     bool extended_3d_g4;
     bool extended_3d_g5;
+    bool extended_3d_g6;
+    /* CP_BLIT: 0 idle, then START, HLSQ, PC (done), HLSQ and PC context done */
+    uint8_t blit_phase, blit_state_id;
+    uint64_t a2d_blits, a2d_pixels, a2d_faults;
     uint32_t g1_profile;
     bool g1_subsection_loaded;
     uint32_t g2_profile;
@@ -248,6 +257,8 @@ struct QcomAdrenoA650State {
     uint32_t g4_profile;
     bool g4_subsection_loaded;
     uint32_t g5_profile;
+    uint32_t g6_profile;
+    bool g6_subsection_loaded;
     bool g5_subsection_loaded;
     uint64_t raster_draws;
     uint64_t raster_fragments;
@@ -458,6 +469,9 @@ static int adreno_fifo_read(void *opaque, bool peek, uint32_t *value)
  */
 static uint32_t adreno_raster_caps(const QcomAdrenoA650State *s)
 {
+    if (s->extended_3d_g6) {
+        return ADRENO_RASTER_CAP_G6_ALL;
+    }
     if (s->extended_3d_g5) {
         return ADRENO_RASTER_CAP_G5_ALL;
     }
@@ -617,8 +631,13 @@ static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
     case HLSQ_LOAD_STATE_FRAG_ADDR + 1:
     case PC_MARKER:
         return true;
-    default:
-        return adreno_raster_register_known_caps(reg, adreno_raster_caps(s));
+    default: {
+        uint32_t caps = adreno_raster_caps(s);
+
+        return adreno_raster_register_known_caps(reg, caps) ||
+               ((caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
+                adreno_a2d_register_known(reg));
+    }
     }
 }
 
@@ -723,6 +742,7 @@ static int adreno_load_constant_word(QcomAdrenoA650State *s, uint32_t reg,
                                      uint32_t value);
 static int adreno_sp_dispatch(QcomAdrenoA650State *s);
 static int adreno_raster_dispatch(QcomAdrenoA650State *s);
+static int adreno_blit_event(QcomAdrenoA650State *s, uint32_t reg, uint32_t value);
 
 static bool adreno_cache_event(uint32_t event)
 {
@@ -870,6 +890,11 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case HLSQ_LOAD_STATE_GEOM_DATA:
     case HLSQ_LOAD_STATE_FRAG_DATA:
         return adreno_load_constant_word(s, reg, value);
+    case CP_2D_EVENT_START:
+    case CP_2D_EVENT_END:
+    case HLSQ_2D_EVENT_CMD:
+    case PC_2D_EVENT_CMD:
+        return adreno_blit_event(s, reg, value);
     case CP_EVENT_START:
         if (s->pipeline_phase != PIPELINE_ARMED || (value & ~0xffU) ||
             ((s->event_cmd & PIPE_EVENT_TS_WRITE) &&
@@ -1545,6 +1570,66 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
     return 0;
 }
 
+static int adreno_a2d_dispatch(QcomAdrenoA650State *s)
+{
+    static const char *const names[] = {
+        "complete", "register-fault", "unsupported-state", "memory-fault"
+    };
+    g_autofree char *message = NULL;
+    AdrenoA2DResult r;
+    AdrenoA2DStatus status;
+
+    if (s->faulted || s->dma_faulted) {
+        return -1;
+    }
+    status = adreno_a2d_blit(&adreno_sp_ops, s, &r);
+    s->a2d_pixels += r.pixels;
+    if (status != ADRENO_A2D_COMPLETE) {
+        s->a2d_faults++;
+        message = g_strdup_printf("2D blit %s: reg=0x%x value=0x%x va=0x%" PRIx64,
+                                  names[status], r.fault_register,
+                                  r.fault_register_value, r.fault_address);
+        adreno_fault(s, s->dma_faulted ? CP_INT_AHB_ERROR : CP_INT_HW_FAULT,
+                      message);
+        return -1;
+    }
+    s->a2d_blits++;
+    return 0;
+}
+
+/*
+ * The unchanged SQE runs CP_BLIT as CP_2D_EVENT_START, then BLIT_OP_SCALE_2D
+ * and CONTEXT_DONE_2D to HLSQ and PC each, then CP_2D_EVENT_END. Accept that
+ * order only; the blit executes at the PC event and is complete there.
+ */
+static int adreno_blit_event(QcomAdrenoA650State *s, uint32_t reg, uint32_t value)
+{
+    static const struct { uint32_t reg, event; } order[] = {
+        { CP_2D_EVENT_START, 0 }, { HLSQ_2D_EVENT_CMD, 0x2a },
+        { PC_2D_EVENT_CMD, 0x2a }, { HLSQ_2D_EVENT_CMD, 0x2b },
+        { PC_2D_EVENT_CMD, 0x2b }, { CP_2D_EVENT_END, 0 },
+    };
+
+    uint32_t state = reg == CP_2D_EVENT_START || reg == CP_2D_EVENT_END ?
+                     value : value >> 8;
+
+    if (reg == CP_2D_EVENT_START) {
+        s->blit_state_id = value;
+    }
+    if (!s->extended_3d_g6 || s->pipeline_phase != PIPELINE_IDLE ||
+        s->faulted || s->dma_faulted || order[s->blit_phase].reg != reg ||
+        value & ~UINT32_C(0xffff) || state != s->blit_state_id ||
+        (reg != CP_2D_EVENT_START && reg != CP_2D_EVENT_END &&
+         (value & 0xff) != order[s->blit_phase].event)) {
+        return adreno_unknown(s, reg, true, value);
+    }
+    if (s->blit_phase == 2 && adreno_a2d_dispatch(s)) {
+        return -1;
+    }
+    s->blit_phase = (s->blit_phase + 1) % ARRAY_SIZE(order);
+    return 0;
+}
+
 static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
 {
     QcomAdrenoA650State *s = opaque;
@@ -1690,6 +1775,7 @@ static void adreno_reset(DeviceState *dev)
     s->regs[CP_SQE_CNTL] = CP_SQE_ENABLE | CP_SQE_HALT;
     s->started = s->faulted = s->base_changed = s->dma_faulted = false;
     s->pipeline_phase = PIPELINE_IDLE;
+    s->blit_phase = s->blit_state_id = 0;
     s->event_state_id = 0;
     s->event_type = s->event_code = 0;
     s->event_cmd = s->event_ts_valid = 0;
@@ -1740,6 +1826,7 @@ static int adreno_pre_load(void *opaque)
     s->g3_subsection_loaded = false;
     s->g4_subsection_loaded = false;
     s->g5_subsection_loaded = false;
+    s->g6_subsection_loaded = false;
     s->event_ts_subsection_loaded = false;
     s->ib_submit_subsection_loaded = false;
     return 0;
@@ -1771,6 +1858,10 @@ static int adreno_post_load(void *opaque, int version)
     }
     if (s->extended_3d_g5 != s->g5_subsection_loaded) {
         error_report("adreno-a650: extended-3d-g5 profile mismatch on migration");
+        return -EINVAL;
+    }
+    if (s->extended_3d_g6 != s->g6_subsection_loaded) {
+        error_report("adreno-a650: extended-3d-g6 profile mismatch on migration");
         return -EINVAL;
     }
     if (s->event_ts_reference != s->event_ts_subsection_loaded) {
@@ -1939,6 +2030,38 @@ static const VMStateDescription vmstate_adreno_3d_g5 = {
     },
 };
 
+static bool adreno_3d_g6_needed(void *opaque)
+{
+    return ((QcomAdrenoA650State *)opaque)->extended_3d_g6;
+}
+
+static int adreno_3d_g6_post_load(void *opaque, int version_id)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    (void)version_id;
+    if (!s->extended_3d_g6 || s->g6_profile != 0x41364736u) {
+        error_report("adreno-a650: extended-3d-g6 profile mismatch on migration");
+        return -EINVAL;
+    }
+    s->g6_subsection_loaded = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_adreno_3d_g6 = {
+    .name = TYPE_QCOM_ADRENO_A650 "/3d-g6",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = adreno_3d_g6_needed,
+    .post_load = adreno_3d_g6_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(g6_profile, QcomAdrenoA650State),
+        VMSTATE_UINT8(blit_phase, QcomAdrenoA650State),
+        VMSTATE_UINT8(blit_state_id, QcomAdrenoA650State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static bool adreno_event_ts_needed(void *opaque)
 {
     return ((QcomAdrenoA650State *)opaque)->event_ts_reference;
@@ -2019,6 +2142,7 @@ static const VMStateDescription vmstate_adreno = {
         &vmstate_adreno_3d_g3,
         &vmstate_adreno_3d_g4,
         &vmstate_adreno_3d_g5,
+        &vmstate_adreno_3d_g6,
         &vmstate_adreno_event_ts,
         &vmstate_adreno_ib_submit,
         NULL
@@ -2047,6 +2171,7 @@ static void adreno_realize(DeviceState *dev, Error **errp)
     s->g3_profile = s->extended_3d_g3 ? 0x41364733u : 0u; /* "A6G3" */
     s->g4_profile = s->extended_3d_g4 ? 0x41364734u : 0u; /* "A6G4" */
     s->g5_profile = s->extended_3d_g5 ? 0x41364735u : 0u; /* "A6G5" */
+    s->g6_profile = s->extended_3d_g6 ? 0x41364736u : 0u; /* "A6G6" */
     s->sp_fibers = g_new0(AdrenoIR3State, A650_SP_MAX_FIBERS);
     s->sp_local = g_malloc0(A650_SP_LOCAL_BYTES);
     s->dma_as = arm_smmuv2_get_dma_as(s->smmu, 0);
@@ -2199,6 +2324,15 @@ static void adreno_init(Object *obj)
     object_property_add_uint64_ptr(obj, "raster-depth-exports",
                                    &s->raster_depth_exports,
                                    OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "a2d-blits",
+                                   &s->a2d_blits,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "a2d-pixels",
+                                   &s->a2d_pixels,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "a2d-faults",
+                                   &s->a2d_faults,
+                                   OBJ_PROP_FLAG_READ);
 }
 
 static void adreno_finalize(Object *obj)
@@ -2230,6 +2364,8 @@ static const Property adreno_props[] = {
                      extended_3d_g4, false),
     DEFINE_PROP_BOOL("extended-3d-g5", QcomAdrenoA650State,
                      extended_3d_g5, false),
+    DEFINE_PROP_BOOL("extended-3d-g6", QcomAdrenoA650State,
+                     extended_3d_g6, false),
     DEFINE_PROP_LINK("smmu", QcomAdrenoA650State, smmu,
                      TYPE_ARM_SMMUV2, DeviceState *),
     DEFINE_PROP_LINK("cp-aperture", QcomAdrenoA650State, aperture,

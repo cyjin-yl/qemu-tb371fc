@@ -738,6 +738,10 @@ jobs:
               --sqe "$RUNNER_TEMP/a650_sqe.fw" --out "$RUNNER_TEMP/adreno-a650-$name" \
               2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-a650-$name.log"
           done
+          python3 -B tb371fc/tests/test_adreno_a650_2d_blit.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --sqe "$RUNNER_TEMP/a650_sqe.fw" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-a650-2d-blit.log"
       - name: Execute fixed NativeMetal compute through the A650 device and SMMU
         timeout-minutes: 10
         run: |
