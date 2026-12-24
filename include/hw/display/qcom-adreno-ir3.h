@@ -199,6 +199,8 @@ bool adreno_ir3_release_barrier(AdrenoIR3State *fiber);
  * Failure changes no bank, register, PC or execution counter. The owner must
  * reject partial/divergent rendezvous (not all bound active fibers arrived)
  * and account for count logical instructions. A wave may contain 1..64 fibers.
+ * SHFL.XOR with an immediate waits here too; it moves vector registers between
+ * the fibers and needs an active partner for each.
  */
 AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
     uint32_t *shared_registers, size_t shared_dwords);

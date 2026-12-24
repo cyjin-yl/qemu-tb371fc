@@ -36,6 +36,8 @@ enum {
     C_DS_SELECT = 0x041, C_SDS_BASE = 0x042, C_SDS_SIZE = 0x044,
     C_DS_BASE = 0x045, C_DS_HEADER = 0x047,
     C_DS_ACTIVE = 0x049, C_DS_SET_HEADER = 0x04a,
+    /* Mesa names these for A7xx only, and differently. See draw_queue_*(). */
+    C_DS_QUEUE = 0x050, C_DS_QUEUED = 0x051, C_DS_READY = 0x052,
     C_IB_LEVEL = 0x054, C_LOAD_STORE_HI = 0x058,
     C_INPUT_PEEK = 0x057, /* IB01 only; Mesa has no name for it. */
     C_DRAW_CONTROL = 0x05c,
@@ -81,6 +83,8 @@ struct QcomAdrenoSqe {
     bool branch_pending, waitin, halted, faulted;
     bool ib_announced; /* IB01: this packet handler wrote C_IB_FLAG. */
     char fault[192];
+    uint8_t draw_queue[32]; /* Groups that wait for execution, in order. */
+    unsigned draw_queued;
 };
 
 static InputFifo *input_fifo(QcomAdrenoSqe *s)
@@ -232,6 +236,54 @@ static void draw_state_select(QcomAdrenoSqe *s, unsigned group)
     s->control[C_DS_HEADER] = ds->header;
 }
 
+/*
+ * Execution of draw-state groups before a draw. The firmware goes through the
+ * active groups, writes the number of each one that fits the render mode to
+ * C_DS_QUEUE, sets IB_LEVEL=3 and waits for packets. It never writes SDS_BASE
+ * here: the hardware fetches the groups by itself, one after the other. After
+ * each end of a group (IN_IB_END) the firmware reads C_DS_READY and waits for
+ * more packets until it is zero, and it starts over while C_DS_READY is not
+ * zero at the end. It polls while groups are queued (C_DS_QUEUED) but none is
+ * ready; this front end fetches in time, so both are the same number.
+ */
+static void draw_queue_load(QcomAdrenoSqe *s)
+{
+    DrawStateGroup *ds;
+
+    if (!s->draw_queued) {
+        return;
+    }
+    ds = &s->draw_state[s->draw_queue[0]];
+    ds->sds_base[0] = ds->base[0];
+    ds->sds_base[1] = ds->base[1];
+    ds->sds_size = ds->header & 0xffff;
+}
+
+static void draw_queue_push(QcomAdrenoSqe *s, uint32_t group)
+{
+    if (group >= 32 || s->draw_queued == 32) {
+        fault(s, "draw-state queue: group %u behind %u others", group,
+              s->draw_queued);
+        return;
+    }
+    s->draw_queue[s->draw_queued++] = group;
+    if (s->draw_queued == 1) {
+        draw_queue_load(s);
+    }
+}
+
+static void draw_queue_next(QcomAdrenoSqe *s)
+{
+    if (s->draw_queued) {
+        s->draw_queued--;
+        memmove(s->draw_queue, s->draw_queue + 1, s->draw_queued);
+        draw_queue_load(s);
+    }
+    if (s->draw_queued) {
+        draw_state_select(s, s->draw_queue[0]);
+    }
+}
+
 static void draw_state_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
 {
     unsigned group = s->control[C_DS_SELECT];
@@ -253,12 +305,16 @@ static void draw_state_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
             s->control[C_DS_ACTIVE] = 0;
             s->control[C_DS_HEADER] = 0;
             value &= ~DS_DISABLE_ALL_GROUPS;
-            if (!(value & 0xe08f0000u)) {
+            if (!(value & 0xe08e0000u)) {
                 s->control[reg] = value;
                 return;
             }
         }
-        if (value & 0xe08f0000u) {
+        /*
+         * DIRTY forbids to skip a group that is set to the same value again.
+         * The model never skips one: every update makes the group active.
+         */
+        if (value & 0xe08e0000u) {
             fault(s, "unsupported draw-state header flags 0x%08x", value);
             return;
         }
@@ -428,6 +484,9 @@ static uint32_t control_read(QcomAdrenoSqe *s, unsigned reg)
     if (ib_submit_read(s, reg, &value)) {
         return value;
     }
+    if (reg == C_DS_QUEUED || reg == C_DS_READY) {
+        return s->draw_queued;
+    }
     if (!control_supported(s, reg) || reg == C_DRAW_CONTROL) {
         fault(s, "unimplemented hardware control read 0x%x", reg);
         return 0;
@@ -449,6 +508,10 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
         return;
     }
     if (ib_submit_write(s, reg, value)) {
+        return;
+    }
+    if (reg == C_DS_QUEUE) {
+        draw_queue_push(s, value);
         return;
     }
     if (!control_supported(s, reg) || reg == C_CTRL_0AA) {
@@ -520,6 +583,8 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
     } else if (reg == C_IB_LEVEL && value > 3) {
         fault(s, "invalid indirect-buffer level %u", value);
         return;
+    } else if (reg == C_IB_LEVEL && value == 3 && s->draw_queued) {
+        draw_state_select(s, s->draw_queue[0]);
     }
     s->control[reg] = value;
 }
@@ -1047,6 +1112,9 @@ QcomAdrenoSqeResult qcom_adreno_sqe_run(QcomAdrenoSqe *s, uint32_t budget)
                 s->ib_announced = false;
                 s->pc = s->packet[0x0a];
                 s->waitin = false;
+                if (level == 3) {
+                    draw_queue_next(s);
+                }
             }
         }
         if (s->base > UINT64_MAX - (uint64_t)s->pc * 4) {

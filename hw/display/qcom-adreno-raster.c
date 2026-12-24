@@ -193,6 +193,23 @@ static const struct { uint32_t first, last; } driver_storage[] = {
     { 0xb982, 0xb982 }, { 0xbe00, 0xbe01 }, { 0xbe04, 0xbe04 },
 };
 
+/* Fields that a complete driver fills in although they do nothing here. */
+static uint32_t driver_unused_bits(uint32_t reg, uint32_t value)
+{
+    switch (reg) {
+    case 0x80a1: case 0x8800:
+        return 0x07000000; /* LRZ feedback: GRAS_LRZ_CNTL turns LRZ off. */
+    case 0x9104: case 0x9314: /* No shading rate output, as for the others. */
+        return ((value >> 16) & 0xff) == 0xff ? 0x00ff0000 : 0;
+    case 0xa008:
+        return ~UINT32_C(1); /* Views matter only with ENABLE. */
+    case 0xa823: case 0xab04:
+        return 0xc; /* Bindless IBO and UBO: no shader can use them yet. */
+    default:
+        return 0;
+    }
+}
+
 static bool driver_register_known(uint32_t reg)
 {
     if (reg >= 0x8827 && reg <= 0x885f && (reg & 7) == 7) {
@@ -507,6 +524,9 @@ static bool configure(RasterRun *run)
             c->shader[st].ntex = (value >> 9) & 0xffu;
             c->shader[st].nsamp = (value >> 17) & 0x1fu;
         }
+        if (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+            mask &= ~driver_unused_bits(rule->reg, value);
+        }
         if ((value & mask) != expected) {
             return state_fault(run, rule->reg, value);
         }
@@ -673,14 +693,21 @@ static bool configure(RasterRun *run)
     c->shader[0].full_vec4 = (value >> 7) & 63;
     c->shader[0].half_vec4 = (value >> 1) & 63;
     READ(0xa980, value);
-    if (value & ~UINT32_C(0x811fffff)) {
+    /* VARYING tells the hardware what the shader shows: it reads varyings. */
+    if (value & ~(c->caps & ADRENO_RASTER_CAP_DRIVER_STATE ?
+                  UINT32_C(0x815fffff) : UINT32_C(0x811fffff))) {
         return state_fault(run, 0xa980, value);
     }
     c->shader[1].merged = value & 0x80000000;
     c->shader[1].full_vec4 = (value >> 7) & 63;
     c->shader[1].half_vec4 = (value >> 1) & 63;
     READ(0xb980, ids);
-    if (ids != ((value >> 20) & 1)) {
+    if (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+        /* THREADSIZE and VARYINGS must match SP_PS_CNTL_0. */
+        if (ids != (((value >> 20) & 1) | ((value >> 21) & 2))) {
+            return state_fault(run, 0xb980, ids);
+        }
+    } else if (ids != ((value >> 20) & 1)) {
         return state_fault(run, 0xb980, ids);
     }
     READ(0xa000, value);

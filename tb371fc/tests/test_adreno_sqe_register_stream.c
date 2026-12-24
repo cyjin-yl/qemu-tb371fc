@@ -392,8 +392,58 @@ static void register_bunch(void)
     puts("register bunch: five pairs, two in each full step");
 }
 
+static int group_memory(void *opaque, uint64_t address, uint32_t *value)
+{
+    (void)opaque;
+    *value = address;
+    return address & 3 ? -1 : 0;
+}
+
+/* The hardware fetches queued draw-state groups one after the other. */
+static void draw_state_queue(void)
+{
+    QcomAdrenoSqeOps callbacks = ops;
+    Fixture f;
+    initialize(&f);
+    callbacks.mem_read32 = group_memory;
+    control(&f, 0x60, 0x0a); /* the entry for the end of an IB or a group */
+    unsigned entry = f.words;
+    control(&f, 0x61, 0);
+    for (unsigned group = 3; group <= 5; group += 2) {
+        control(&f, 0x4a, group << 24 | 0x710000 | 1); /* SET_HDR: DIRTY */
+        control(&f, 0x41, group);
+        control(&f, 0x45, group << 12);
+    }
+    control(&f, 0x50, 5);
+    control(&f, 0x50, 3);
+    control(&f, 0x54, 3);
+    f.code[f.words++] = 0xb8050052; /* cread $05, @0x52 */
+    f.code[f.words++] = 0x981f1806; /* mov $03, $data */
+    f.code[f.words++] = 0xd8000000; /* waitin */
+    f.code[f.words++] = 0x981f0806;
+    f.code[entry + 1] |= f.words; /* first end: one more group */
+    f.code[f.words++] = 0xb8060052; /* cread $06, @0x52 */
+    f.code[f.words++] = 0x981f2006; /* mov $04, $data */
+    control(&f, 0x60, 0x0a);
+    entry = f.words;
+    control(&f, 0x61, 0);
+    f.code[f.words++] = 0xd8000000;
+    f.code[f.words++] = 0x981f0806;
+    f.code[entry + 1] |= f.words; /* second end: none */
+    f.code[f.words++] = 0xb8070052; /* cread $07, @0x52 */
+    f.code[f.words++] = 0xb8080051; /* cread $08, @0x51 */
+    control(&f, 0x54, 0);
+    QcomAdrenoSqe *s = execute(&f, &callbacks, QCOM_ADRENO_SQE_WAIT_INPUT);
+    assert(qcom_adreno_sqe_gpr(s, 5) == 2 && qcom_adreno_sqe_gpr(s, 3) == 0x5000);
+    assert(qcom_adreno_sqe_gpr(s, 6) == 1 && qcom_adreno_sqe_gpr(s, 4) == 0x3000);
+    assert(!qcom_adreno_sqe_gpr(s, 7) && !qcom_adreno_sqe_gpr(s, 8));
+    qcom_adreno_sqe_free(s);
+    puts("draw-state queue: two groups in the order of the queue");
+}
+
 int main(void)
 {
+    draw_state_queue();
     register_bunch();
     direct_and_fixed_ports();
     fixed_reads();

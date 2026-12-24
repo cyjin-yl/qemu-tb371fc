@@ -544,6 +544,37 @@ static void scalar_wave_rendezvous(void)
     passed++;
 }
 
+/* The unchanged instruction of a Metal kernel: shfl.xor.u32 r0.w, r0.x, 1. */
+static void wave_shuffle_xor(void)
+{
+    const uint64_t shuffle = UINT64_C(0xc6e6200301800000);
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS] = { 0 };
+    AdrenoIR3State s[4];
+
+    for (unsigned count = 4; count >= 3; count--) {
+        for (unsigned i = 0; i < count; i++) {
+            init(&s[i]);
+            s[i].r[0] = 100 + i;
+            s[i].shared_registers = shared;
+            s[i].shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+            adreno_ir3_set_scalar_alu(&s[i], true);
+        }
+        CHECK(adreno_ir3_bind_workgroup(s, count, NULL, 0));
+        for (unsigned i = 0; i < count; i++) {
+            CHECK(adreno_ir3_step(&s[i], shuffle, 1) == ADRENO_IR3_WAIT_SCALAR);
+        }
+        /* The third fiber of three has no active partner. */
+        CHECK(adreno_ir3_release_scalar(s, count, shared,
+                                        ADRENO_IR3_SHARED_DWORDS) ==
+              (count == 4 ? ADRENO_IR3_RUNNING : ADRENO_IR3_UNSUPPORTED));
+        for (unsigned i = 0; count == 4 && i < 4; i++) {
+            CHECK(s[i].r[3] == 100 + (i ^ 1) && s[i].r[0] == 100 + i);
+            CHECK(s[i].pc == 1 && s[i].status == ADRENO_IR3_RUNNING);
+        }
+    }
+    passed++;
+}
+
 static void scalar_fault_atomicity(void)
 {
     AdrenoIR3State s;
@@ -1027,6 +1058,7 @@ int main(void)
     workgroup_barrier();
     a6xx_shared_limit();
     scalar_wave_rendezvous();
+    wave_shuffle_xor();
     scalar_fault_atomicity();
     global_native_vectors();
     global_64bit_and_signed_offsets();

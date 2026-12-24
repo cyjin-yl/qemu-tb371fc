@@ -918,29 +918,16 @@ static bool scalar_source(uint16_t encoded, unsigned increment)
     }
 }
 
-AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
-    uint32_t *shared_registers, size_t shared_dwords)
+static bool memory_source(const AdrenoIR3State *s, unsigned reg,
+                          bool half, uint32_t *value);
+
+/* Every fiber of the wave waits at the same instruction, in the same state. */
+static bool wave_waits(const AdrenoIR3State *fibers, size_t count,
+                       const uint32_t *shared_registers, size_t shared_dwords)
 {
-    if (!fibers || !count || count > 64 || !shared_registers ||
-        shared_dwords > ADRENO_IR3_SHARED_DWORDS) {
-        return ADRENO_IR3_UNSUPPORTED;
-    }
     const AdrenoIR3State *first = &fibers[0];
     uint64_t word = first->scalar_instruction;
-    unsigned op = field(word, 53, 6), repeat = field(word, 40, 2);
-    unsigned dst = field(word, 32, 8);
-    if (!shared_destination(word) || !field(word, 52, 1) ||
-        field(word, 46, 1) || op < 16 || op == 57 ||
-        dst - ADRENO_IR3_SHARED_BASE + repeat >= shared_dwords) {
-        return ADRENO_IR3_UNSUPPORTED;
-    }
-    for (unsigned i = 0; i <= repeat; i++) {
-        if (!scalar_source(word, field(word, 43, 1) ? i : 0) ||
-            (!cat2_unary(op) &&
-             !scalar_source(word >> 16, field(word, 51, 1) ? i : 0))) {
-            return ADRENO_IR3_UNSUPPORTED;
-        }
-    }
+
     for (size_t i = 0; i < count; i++) {
         const AdrenoIR3State *s = &fibers[i];
         if (!s->enable_scalar_alu || s->status != ADRENO_IR3_WAIT_SCALAR ||
@@ -953,8 +940,90 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
             s->constant_valid != first->constant_valid ||
             s->barrier_generation != first->barrier_generation ||
             s->pc == UINT64_MAX || s->executed == UINT64_MAX) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* SHFL.XOR.{u16,u32} with an immediate; the other modes are not modelled. */
+static bool wave_shuffle(uint64_t word)
+{
+    unsigned type = field(word, 49, 3);
+    return word >> 61 == 6 && field(word, 54, 5) == 0x1b &&
+           field(word, 52, 2) == 2 && field(word, 45, 3) == 1 &&
+           !field(word, 0, 1) && !field(word, 9, 14) && field(word, 23, 1) &&
+           (type == U16 || type == U32);
+}
+
+static AdrenoIR3Status release_shuffle(AdrenoIR3State *fibers, size_t count,
+                                       uint64_t word)
+{
+    bool half = field(word, 49, 3) == U16;
+    unsigned source = field(word, 1, 8), dst = field(word, 32, 8);
+    unsigned mask = field(word, 24, 8);
+    uint32_t staged[64];
+
+    for (size_t i = 0; i < count; i++) {
+        /* What an inactive fiber delivers is not known. */
+        if ((i ^ mask) >= count) {
             return ADRENO_IR3_UNSUPPORTED;
         }
+        if (!memory_source(&fibers[i ^ mask], source, half, &staged[i]) ||
+            !gpr_available(&fibers[i], dst, half)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+    }
+    for (size_t i = 0; i < count; i++) {
+        adreno_ir3_reg_write(&fibers[i], dst, half, staged[i]);
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
+static void wave_advance(AdrenoIR3State *fibers, size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        fibers[i].pc++;
+        fibers[i].executed++;
+        fibers[i].status = ADRENO_IR3_RUNNING;
+        fibers[i].scalar_instruction = 0;
+    }
+}
+
+AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
+    uint32_t *shared_registers, size_t shared_dwords)
+{
+    if (!fibers || !count || count > 64 || !shared_registers ||
+        shared_dwords > ADRENO_IR3_SHARED_DWORDS) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    const AdrenoIR3State *first = &fibers[0];
+    uint64_t word = first->scalar_instruction;
+    unsigned op = field(word, 53, 6), repeat = field(word, 40, 2);
+    unsigned dst = field(word, 32, 8);
+    if (wave_shuffle(word)) {
+        AdrenoIR3Status status = !wave_waits(fibers, count, shared_registers,
+                                             shared_dwords) ?
+            ADRENO_IR3_UNSUPPORTED : release_shuffle(fibers, count, word);
+        if (status == ADRENO_IR3_RUNNING) {
+            wave_advance(fibers, count);
+        }
+        return status;
+    }
+    if (!shared_destination(word) || !field(word, 52, 1) ||
+        field(word, 46, 1) || op < 16 || op == 57 ||
+        dst - ADRENO_IR3_SHARED_BASE + repeat >= shared_dwords) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    for (unsigned i = 0; i <= repeat; i++) {
+        if (!scalar_source(word, field(word, 43, 1) ? i : 0) ||
+            (!cat2_unary(op) &&
+             !scalar_source(word >> 16, field(word, 51, 1) ? i : 0))) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+    }
+    if (!wave_waits(fibers, count, shared_registers, shared_dwords)) {
+        return ADRENO_IR3_UNSUPPORTED;
     }
     if (fegetround() != FE_TONEAREST) {
         return ADRENO_IR3_NUMERIC_RANGE;
@@ -974,12 +1043,7 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         return status;
     }
     memcpy(shared_registers, staged, shared_dwords * sizeof(*staged));
-    for (size_t i = 0; i < count; i++) {
-        fibers[i].pc++;
-        fibers[i].executed++;
-        fibers[i].status = ADRENO_IR3_RUNNING;
-        fibers[i].scalar_instruction = 0;
-    }
+    wave_advance(fibers, count);
     return ADRENO_IR3_RUNNING;
 }
 
@@ -1775,7 +1839,14 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         case 3: status = cat3(&next, instruction); break;
         case 4: status = cat4(&next, instruction); break;
         case 5: status = cat5(&next, instruction); break;
-        case 6: status = cat6(&next, instruction); break;
+        case 6:
+            if (wave_shuffle(instruction) && s->enable_scalar_alu) {
+                s->scalar_instruction = instruction;
+                s->status = ADRENO_IR3_WAIT_SCALAR;
+                return s->status;
+            }
+            status = cat6(&next, instruction);
+            break;
         case 7: status = cat7(&next, instruction); break;
         default: status = ADRENO_IR3_UNSUPPORTED; break;
         }
