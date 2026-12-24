@@ -144,7 +144,7 @@ bool adreno_raster_register_known_caps(uint32_t reg, uint32_t caps)
         return true;
     }
     if ((caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
-        (driver_register_known(reg) || adreno_a2d_register_known(reg))) {
+        driver_register_known(reg)) {
         return true;
     }
     return false;

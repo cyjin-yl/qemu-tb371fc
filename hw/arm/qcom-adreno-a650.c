@@ -631,8 +631,13 @@ static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
     case HLSQ_LOAD_STATE_FRAG_ADDR + 1:
     case PC_MARKER:
         return true;
-    default:
-        return adreno_raster_register_known_caps(reg, adreno_raster_caps(s));
+    default: {
+        uint32_t caps = adreno_raster_caps(s);
+
+        return adreno_raster_register_known_caps(reg, caps) ||
+               ((caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
+                adreno_a2d_register_known(reg));
+    }
     }
 }
 
