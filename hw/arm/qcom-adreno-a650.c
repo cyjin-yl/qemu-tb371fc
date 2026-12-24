@@ -165,6 +165,8 @@ enum {
 #define IB_SUBMIT_PROFILE_IB01 0x49423031u
 #define PIPE_EVENT_TS_INTERRUPT BIT(2)
 #define PIPE_EVENT_TS_CACHE_FLUSH (1 << 8)
+#define PIPE_EVENT_TS_CCU_FLUSH_DEPTH (4 << 8)
+#define PIPE_EVENT_TS_CCU_FLUSH_COLOR (5 << 8)
 #define PIPE_EVENT_TS_ALL_FIELDS 0xf
 
 struct QcomAdrenoA650State {
@@ -759,12 +761,30 @@ static bool adreno_cache_event(uint32_t event)
     }
 }
 
+/*
+ * The event that a timestamp source belongs to, or 0. Only CACHE_FLUSH_TS has
+ * its interrupt here; the CCU flushes write their value and nothing more.
+ */
+static uint32_t adreno_event_ts_code(uint32_t ctrl)
+{
+    switch (ctrl) {
+    case PIPE_EVENT_TS_CACHE_FLUSH:
+    case PIPE_EVENT_TS_CACHE_FLUSH | PIPE_EVENT_TS_INTERRUPT:
+        return 0x04;
+    case PIPE_EVENT_TS_CCU_FLUSH_DEPTH:
+        return 0x1c;
+    case PIPE_EVENT_TS_CCU_FLUSH_COLOR:
+        return 0x1d;
+    default:
+        return 0;
+    }
+}
+
 static bool adreno_event_ts_ready(QcomAdrenoA650State *s)
 {
     return s->event_ts_valid == PIPE_EVENT_TS_ALL_FIELDS &&
            (s->event_ts[0] & 3) == 0 &&
-           (s->event_ts[2] & ~PIPE_EVENT_TS_INTERRUPT) ==
-           PIPE_EVENT_TS_CACHE_FLUSH &&
+           adreno_event_ts_code(s->event_ts[2]) &&
            !s->frontend_draw_words && !adreno_constants_pending(s) &&
            !s->faulted && !s->dma_faulted;
 }
@@ -776,7 +796,8 @@ static int adreno_event_ts_complete(QcomAdrenoA650State *s)
     uint64_t address = s->event_ts[0] | ((uint64_t)s->event_ts[1] << 32);
 
     /* Validate before any externally visible write or counter retirement. */
-    if (s->event_code != 0x04 || !adreno_event_ts_ready(s) ||
+    if (!adreno_event_ts_ready(s) ||
+        s->event_code != adreno_event_ts_code(s->event_ts[2]) ||
         (decrement && !qcom_adreno_sqe_cache_flush_pending(s->sqe)) ||
         (retire && (!s->event_ts_reference ||
                     !qcom_adreno_sqe_control(s->sqe, 0x03b)))) {
@@ -944,7 +965,8 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case HLSQ_EVENT_CMD:
         if (s->event_type == 1 && s->pipeline_phase == PIPELINE_STARTED &&
             value == ((uint32_t)s->event_state_id << 16 | (value & 0x7f)) &&
-            (!(s->event_cmd & PIPE_EVENT_TS_WRITE) || (value & 0x7f) == 4) &&
+            (!(s->event_cmd & PIPE_EVENT_TS_WRITE) ||
+             (value & 0x7f) == adreno_event_ts_code(s->event_ts[2])) &&
             (adreno_cache_event(value & 0x7f) || (value & 0x7f) == 0x3f)) {
             s->event_code = value & 0x7f;
             s->pipeline_phase = PIPELINE_HLSQ;
@@ -1655,8 +1677,7 @@ static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
         (s->event_cmd & PIPE_EVENT_TS_WRITE) &&
         !s->faulted && !s->dma_faulted) {
         /* TIMESTAMP (bit 1) and other event sources remain unsupported. */
-        if (reg == PIPE_EVENT_TS_CTRL &&
-            (value & ~PIPE_EVENT_TS_INTERRUPT) != PIPE_EVENT_TS_CACHE_FLUSH) {
+        if (reg == PIPE_EVENT_TS_CTRL && !adreno_event_ts_code(value)) {
             return adreno_unknown(s, reg, true, value);
         }
         s->event_ts[reg - PIPE_EVENT_TS_ADDR] = value;
