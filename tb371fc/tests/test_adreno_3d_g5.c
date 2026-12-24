@@ -739,8 +739,48 @@ static void test_fragment_attempt_budget(void)
     printf("PASS test_fragment_attempt_budget\n");
 }
 
+/* ---------- G6: linear BGRA8 is RGBA8 with the WXYZ colour swap ---------- */
+static void test_g6_bgra8_swap(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    const uint32_t bgra8 = 0x30 | (UINT32_C(1) << 13);
+
+    for (unsigned masked = 0; masked < 2; masked++) {
+        Fixture *f = make_fixture(0.5f);
+        /* mov r2.x..w = 1.0, 0.0, 0.0, 1.0: red */
+        const uint64_t fs[] = {
+            mov_f32_imm(8, 1.0f), mov_f32_imm(9, 0.0f),
+            mov_f32_imm(10, 0.0f), mov_f32_imm(11, 1.0f), END,
+        };
+        pack_words(f->fs, fs, 5);
+        memset(f->color, 0x22, sizeof(f->color));
+        f->reg[0x8822] = bgra8;
+        if (masked) {
+            f->reg[0x8820] = 1u << 7; /* red only */
+        }
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G5_ALL, &r) ==
+              ADRENO_RASTER_UNSUPPORTED_STATE);
+        CHECK(r.fault_register == 0x8822);
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G6_ALL, &r) ==
+              ADRENO_RASTER_COMPLETE);
+        const uint8_t want[2][4] = { { 0, 0, 0xff, 0xff },
+                                     { 0x22, 0x22, 0xff, 0x22 } };
+        CHECK(!memcmp(f->color, want[masked], 4));
+        f->reg[0x8822] = bgra8 | 0x300; /* tiled surfaces have no swap */
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G6_ALL, &r) ==
+              ADRENO_RASTER_UNSUPPORTED_STATE);
+        free(f);
+    }
+    printf("PASS test_g6_bgra8_swap\n");
+}
+
 int main(void)
 {
+    test_g6_bgra8_swap();
     test_g5_guards();
     test_cat0_kill_discard_and_late_z();
     test_fs_depth_export_gl_fragdepth();

@@ -235,6 +235,7 @@ typedef struct ColorTarget {
     uint64_t base, array_pitch;
     uint32_t pitch;
     unsigned reg, pixel_bytes, format, tile_mode;
+    bool swap_rb; /* color swap WXYZ: blue is the first byte in memory */
     bool enabled;
     bool blend_enable;
     bool ubwc_enabled;
@@ -358,6 +359,14 @@ static void ubwc_block_dims(unsigned cpp, unsigned *bw, unsigned *bh)
 {
     *bw = cpp == 16 ? 4u : 16u;
     *bh = 4u;
+}
+
+static void swap_bytes(uint8_t *a, uint8_t *b)
+{
+    uint8_t byte = *a;
+
+    *a = *b;
+    *b = byte;
 }
 
 static bool blend_control_valid(uint32_t bc);
@@ -885,12 +894,18 @@ static bool configure(RasterRun *run)
         }
         READ(rb + 2, value);
         /* Native linear RGBA8, RGBA32F and RGBA32UI, with WZYX swap; opt-in
-         * G4 adds TILE6_3 (3) macrotiling and UBWC v3 flag-buffer surfaces. */
+         * G6 adds linear BGRA8, which is RGBA8 with WXYZ swap; opt-in G4 adds TILE6_3 (3) macrotiling and UBWC v3 flag-buffer surfaces. */
         unsigned color_fmt = value & 0xffu;
         unsigned color_tile = (value >> 8) & 3u;
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
+        target->swap_rb = (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
+                          color_fmt == 0x30 && !color_tile &&
+                          ((value >> 13) & 3u) == 1;
+        if (target->swap_rb) {
+            value &= ~(UINT32_C(3) << 13);
+        }
         if ((value & ~UINT32_C(0x3ff)) || !fmt_ok || !tile_ok) {
             return state_fault(run, rb + 2, value);
         }
@@ -2343,6 +2358,9 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 run->r->fault_write = false;
                 return fail(run, ADRENO_RASTER_MEMORY_FAULT);
             }
+            if (target->swap_rb) {
+                swap_bytes(&dst_raw[0], &dst_raw[2]);
+            }
         }
         if (target->blend_enable) {
             double dst_f[4], sf[4], df[4], out_f[4];
@@ -2396,6 +2414,9 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     memcpy(pixel + i * ch_bytes, dst_raw + i * ch_bytes, ch_bytes);
                 }
             }
+        }
+        if (target->swap_rb) {
+            swap_bytes(&pixel[0], &pixel[2]);
         }
         size_t completed = 0;
         bool ok = data_write(run, va, pixel, target->pixel_bytes, &completed);
