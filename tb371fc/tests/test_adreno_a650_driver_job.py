@@ -12,7 +12,7 @@ through ring, indirect buffer, SMMU, SP and timestamp fence (fence 42).
 Each failure case changes one thing in the files, the page tables or the
 policies and must stop with exactly one cause. Every interrupt value pinned
 here is this model's policy, not a statement about the A650; so is the refusal
-of ldib, which is a valid A6xx instruction that the model does not implement.
+of resinfo, which is a valid A6xx instruction that the model does not implement.
 
 The model finishes a dispatch inside the register write that starts it and has
 no GPU caches. The order cases show the order of the packets only, not that
@@ -43,7 +43,7 @@ LAST = 127
 STIB_PC = 5
 CP_LOAD_STATE6_FRAG, OTHER_PROGRAM = 0x34, 0x200
 RESERVED = (1 << 64) - 1
-LDIB = 0xc026000300674100 & ~(0x3f << 14) | 6 << 14
+RESINFO = 0xc026000300674100 & ~(0x3f << 14) | 0xf << 14
 
 
 def dwords(data):
@@ -311,8 +311,8 @@ def cases(job):
         'load-other-program': (
             fails(sp, f'SP program load at {shader + OTHER_PROGRAM:#x} is not SP_CS_BASE {shader:#x}'),
             Job.load_other_program),
-        'opcode-ldib': (fails(sp, shader_fault(0, instruction=LDIB)),
-                        lambda j: j.instruction(STIB_PC, LDIB)),
+        'opcode-resinfo': (fails(sp, shader_fault(0, instruction=RESINFO)),
+                           lambda j: j.instruction(STIB_PC, RESINFO)),
         'opcode-reserved': (fails(sp, shader_fault(0, 2, RESERVED)),
                             lambda j: j.instruction(2, RESERVED)),
         'global-size-127': (fails(sp, 'SP bad-config'), lambda j: j.command(127, reg=0xb991)),

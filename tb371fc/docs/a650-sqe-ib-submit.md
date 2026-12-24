@@ -105,8 +105,9 @@ first through the SMMU, to hang on an endless loop until hang detection, and to
 discard an out-of-bounds store. Do not design a driver's error handling around
 these values; it also has to check buffer bounds itself.
 
-`ldib` is a valid A6xx instruction that this model does not implement, so a
-shader that reads a storage buffer faults. Only `stib` stores have run.
+`resinfo` is a valid A6xx instruction that this model does not implement, so a
+shader that asks for the size of a storage buffer faults. `ldib` loads and
+`stib` stores run.
 
 QTest writes the buffers and the doorbell. No guest driver, Metal framework,
 GMU, zap shader or physical GPU takes part.
