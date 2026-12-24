@@ -12,6 +12,16 @@
 **完整 Android 启动和整台平板等价仍是未通过的目标。**
 生产内核加测试 initramfs 的成功不等于原厂 Android 系统启动。小核仍用 A55 代替 Qualcomm Kryo；显示、Adreno 650、触控、无线、音频、摄像头以及完整电源/固件契约仍有大量实现工作。缓存容量、功耗、射频、电气行为和真实芯片时序不由这些功能测试证明。
 
+## 现状（2026-12-24）
+
+- **7.3.10 主线内核加真实板级设备树可以启动到用户态**（[#254](https://github.com/cyjin-yl/qemu-tb371fc/pull/254)，选项默认关闭）。
+- **能重现 7.3.4–7.3.9 的内存死机**：`scm-mem-assign-reference=on`（[#253](https://github.com/cyjin-yl/qemu-tb371fc/pull/253)）。该问题在 7.3.10 已经修复。
+- **GPU：** 公开固件和来宾自己的驱动都能提交计算任务（[#258](https://github.com/cyjin-yl/qemu-tb371fc/pull/258)、[#260](https://github.com/cyjin-yl/qemu-tb371fc/pull/260)）。
+- **UniXNU：** Apple 的 dyld 和 launchd 在这个模型上作为 PID 1 运行（[UniXNU #171](https://github.com/cyjin-yl/UniXNU-tb371fc/pull/171)）。
+- 所有仓库的总览在 [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index)。
+
+下面各节是按时间积累的记录，与本节不一致时以本节为准。
+
 ## 当前整合：原厂 Android 启动开发基线
 
 本组合并 `42144e8` 的 wholeboard/相机门禁修正与默认分支 `95e5ced` 的存储、电源和 HYP timer 修复。精确 LLCC 源码 `c02f3d7` 已通过自己的 93+5 CI、五个独立产物审计和一次原始输入诊断，并合入 `7372681f`。随后 SPSS 源码 `54ec744` 实际通过 push/PR 两套 95+5 gate、A77/PCI UFS 和六个产物审计；同一产物的一次原始输入运行越过 `0x01881028` 写异常，停在 RPM statistics 的 `0x0c3f0004` 读异常，原始 kernel／ramdisk／完整 DT／bootargs 保持不变。该修复已合入 `8d0bc64`；[完整编译与有界原生证据](https://github.com/cyjin-yl/qemu-tb371fc/tree/310fa06c7031bdbda063b3fe4e4f8689e37dde98/tb371fc/evidence/spss-54ec744-ci-20261125-6a5)保留了实际 kernel-failure、0 LUN 和 Android 未通过的结论。
