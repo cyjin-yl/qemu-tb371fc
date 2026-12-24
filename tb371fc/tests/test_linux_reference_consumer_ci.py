@@ -1006,6 +1006,22 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertNotEqual(self.launch["argv"], self.launch["guard_validated_argv"])
         self.accept()
 
+    def test_only_the_early_console_argument_is_removed(self):
+        consumer = self.work / "consumer.py"
+        text = "a\nappend = (" + CI.EARLY_CONSOLE + 'loglevel=7 "\nb\n'
+        consumer.write_text(text)
+        CI.drop_early_console(consumer)
+        self.assertEqual(consumer.read_text(), text.replace("earlycon=qcom_geni,0xa90000 ", ""))
+        with self.assertRaises(ValueError):
+            CI.drop_early_console(consumer)
+
+    def test_launch_with_an_early_console_is_rejected(self):
+        for name in ("argv", "guard_validated_argv"):
+            run = copy.deepcopy(self.run)
+            run[name] = [*run[name], "console=ttyMSM0 earlycon=qcom_geni,0xa90000"]
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "early console"):
+                CI.accept_launch(fixture_launch(run), run, self.build)
+
     def test_every_launch_shared_field_is_bound_to_the_run(self):
         for name in FIXTURE_LAUNCH_FIELDS:
             with self.subTest(field=name):
