@@ -349,6 +349,15 @@ static void check_draw_state_ram(const uint32_t *fw)
         assert(qcom_adreno_sqe_gpr(s, 6) == (n == 2 ? 3u : 0u));
         assert(qcom_adreno_sqe_gpr(s, 7) == (n == 2 ? 3u : 0u));
     }
+    /* DISABLE_ALL_GROUPS empties every group, not only the named one. */
+    f.queue[f.queue_len] = packet7(0x43, 3);
+    f.queue[f.queue_len + 1] = 1u << 18;
+    f.queue[f.queue_len + 2] = 0;
+    f.queue[f.queue_len + 3] = 0;
+    f.queue_len += 4;
+    check_result(s, QCOM_ADRENO_SQE_WAIT_INPUT);
+    assert(qcom_adreno_sqe_control(s, 0x49) == 0);
+    assert(qcom_adreno_sqe_control(s, 0x47) == 0);
     /* Group scheduling is separate from explicitly selected SDS DMA fetches. */
     f.code[0] = 0xb8020048;
     qcom_adreno_sqe_start(s, 0x1000);

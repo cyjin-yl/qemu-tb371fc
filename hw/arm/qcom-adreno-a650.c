@@ -101,6 +101,7 @@ enum {
     PC_DISPATCH_CMD = 0x9841,
     PC_EVENT_CMD = 0x9842,
     PC_MARKER = 0x9880,
+    SP_MODE_CNTL = 0xab00,
     HLSQ_LOAD_STATE_GEOM_CMD = 0xb820,
     HLSQ_LOAD_STATE_GEOM_ADDR = 0xb821,
     HLSQ_LOAD_STATE_GEOM_DATA = 0xb823,
@@ -165,6 +166,8 @@ enum {
 #define IB_SUBMIT_PROFILE_IB01 0x49423031u
 #define PIPE_EVENT_TS_INTERRUPT BIT(2)
 #define PIPE_EVENT_TS_CACHE_FLUSH (1 << 8)
+#define PIPE_EVENT_TS_CCU_FLUSH_DEPTH (4 << 8)
+#define PIPE_EVENT_TS_CCU_FLUSH_COLOR (5 << 8)
 #define PIPE_EVENT_TS_ALL_FIELDS 0xf
 
 struct QcomAdrenoA650State {
@@ -206,7 +209,7 @@ struct QcomAdrenoA650State {
     size_t sp_shader_bytes;
     uint64_t sp_shader_va;
     bool sp_state_used;
-    AdrenoStageConstants stage_constants[2];
+    AdrenoStageConstants stage_constants[3]; /* VS, FS, CS */
     uint8_t pipeline_phase;
     uint8_t event_state_id;
     uint8_t event_type;
@@ -296,7 +299,8 @@ static bool adreno_enabled(QcomAdrenoA650State *s)
 
 static bool adreno_constants_pending(QcomAdrenoA650State *s)
 {
-    return s->stage_constants[0].remaining || s->stage_constants[1].remaining;
+    return s->stage_constants[0].remaining || s->stage_constants[1].remaining ||
+           s->stage_constants[2].remaining;
 }
 
 static void adreno_sync_cache_flush_pending(QcomAdrenoA650State *s)
@@ -759,12 +763,30 @@ static bool adreno_cache_event(uint32_t event)
     }
 }
 
+/*
+ * The event that a timestamp source belongs to, or 0. Only CACHE_FLUSH_TS has
+ * its interrupt here; the CCU flushes write their value and nothing more.
+ */
+static uint32_t adreno_event_ts_code(uint32_t ctrl)
+{
+    switch (ctrl) {
+    case PIPE_EVENT_TS_CACHE_FLUSH:
+    case PIPE_EVENT_TS_CACHE_FLUSH | PIPE_EVENT_TS_INTERRUPT:
+        return 0x04;
+    case PIPE_EVENT_TS_CCU_FLUSH_DEPTH:
+        return 0x1c;
+    case PIPE_EVENT_TS_CCU_FLUSH_COLOR:
+        return 0x1d;
+    default:
+        return 0;
+    }
+}
+
 static bool adreno_event_ts_ready(QcomAdrenoA650State *s)
 {
     return s->event_ts_valid == PIPE_EVENT_TS_ALL_FIELDS &&
            (s->event_ts[0] & 3) == 0 &&
-           (s->event_ts[2] & ~PIPE_EVENT_TS_INTERRUPT) ==
-           PIPE_EVENT_TS_CACHE_FLUSH &&
+           adreno_event_ts_code(s->event_ts[2]) &&
            !s->frontend_draw_words && !adreno_constants_pending(s) &&
            !s->faulted && !s->dma_faulted;
 }
@@ -776,7 +798,8 @@ static int adreno_event_ts_complete(QcomAdrenoA650State *s)
     uint64_t address = s->event_ts[0] | ((uint64_t)s->event_ts[1] << 32);
 
     /* Validate before any externally visible write or counter retirement. */
-    if (s->event_code != 0x04 || !adreno_event_ts_ready(s) ||
+    if (!adreno_event_ts_ready(s) ||
+        s->event_code != adreno_event_ts_code(s->event_ts[2]) ||
         (decrement && !qcom_adreno_sqe_cache_flush_pending(s->sqe)) ||
         (retire && (!s->event_ts_reference ||
                     !qcom_adreno_sqe_control(s->sqe, 0x03b)))) {
@@ -944,7 +967,8 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case HLSQ_EVENT_CMD:
         if (s->event_type == 1 && s->pipeline_phase == PIPELINE_STARTED &&
             value == ((uint32_t)s->event_state_id << 16 | (value & 0x7f)) &&
-            (!(s->event_cmd & PIPE_EVENT_TS_WRITE) || (value & 0x7f) == 4) &&
+            (!(s->event_cmd & PIPE_EVENT_TS_WRITE) ||
+             (value & 0x7f) == adreno_event_ts_code(s->event_ts[2])) &&
             (adreno_cache_event(value & 0x7f) || (value & 0x7f) == 0x3f)) {
             s->event_code = value & 0x7f;
             s->pipeline_phase = PIPELINE_HLSQ;
@@ -1311,10 +1335,19 @@ static bool adreno_sp_acquire(void *opaque, const AdrenoSPConfig *config,
         .local_capacity = A650_SP_LOCAL_BYTES,
         .shared_registers = s->sp_shared,
         .shared_register_capacity = ADRENO_IR3_SHARED_DWORDS,
-        /* Constant loads remain unsupported and cannot read invented zeros. */
-        .constants = NULL,
-        .constant_dwords = 0,
     };
+    /* The Vulkan executor knows no validity map: it gets no constants. */
+    if (!s->use_vulkan) {
+        const AdrenoStageConstants *c = &s->stage_constants[2];
+
+        storage->constants = c->value;
+        storage->constant_dwords = A650_STAGE_CONSTANT_DWORDS;
+        storage->constant_valid = c->valid;
+    }
+    if (s->extended_3d_g6) {
+        storage->half_constants = s->regs[SP_MODE_CNTL] & 1 ?
+            ADRENO_IR3_HALF_CONST_DEMOTED : ADRENO_IR3_HALF_CONST_PACKED;
+    }
     return true;
 }
 
@@ -1330,10 +1363,10 @@ static bool adreno_shader_constants(void *opaque, unsigned state_block,
     QcomAdrenoA650State *s = opaque;
     unsigned stage;
 
-    if (state_block != 8 && state_block != 12) {
+    if (state_block != 8 && state_block != 12 && state_block != 13) {
         return false;
     }
-    stage = state_block == 12;
+    stage = state_block == 8 ? 0 : state_block - 11;
     if (s->stage_constants[stage].remaining) {
         return false;
     }
@@ -1355,8 +1388,10 @@ static const AdrenoSPOps adreno_sp_ops = {
 static int adreno_load_constant_word(QcomAdrenoA650State *s, uint32_t reg,
                                      uint32_t value)
 {
+    /* FS and CS loads share the port; only one of them can be open. */
     AdrenoStageConstants *c = &s->stage_constants[
-        reg == HLSQ_LOAD_STATE_FRAG_DATA];
+        reg != HLSQ_LOAD_STATE_FRAG_DATA ? 0 :
+        s->stage_constants[2].remaining ? 2 : 1];
 
     if (!c->remaining || s->faulted || s->dma_faulted) {
         return adreno_unknown(s, reg, true, value);
@@ -1376,17 +1411,20 @@ static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
     unsigned stage = reg == HLSQ_LOAD_STATE_FRAG_CMD;
     uint32_t first = (command & 0x3fff) * 4;
     uint32_t count = (command >> 22) * 4;
-    AdrenoStageConstants *c = &s->stage_constants[stage];
+    bool compute = stage && block == 13;
+    AdrenoStageConstants *c = &s->stage_constants[compute ? 2 : stage];
     uint64_t address = adreno_pair(s, reg + 1);
 
-    if (s->faulted || s->dma_faulted || c->remaining) {
+    if (s->faulted || s->dma_faulted || (stage ?
+        s->stage_constants[1].remaining || s->stage_constants[2].remaining :
+        s->stage_constants[0].remaining)) {
         return adreno_unknown(s, reg, true, command);
     }
     if (stage && type == 0) {
         return adreno_sp_load_shader(s, command);
     }
-    /* Mesa adreno_pm4.xml: ST6_CONSTANTS, direct/indirect VS or FS vec4s. */
-    if (type != 1 || block != (stage ? 12 : 8) ||
+    /* Mesa adreno_pm4.xml: ST6_CONSTANTS, direct/indirect VS, FS or CS vec4s. */
+    if (type != 1 || (block != (stage ? 12 : 8) && !compute) ||
         (source != 0 && source != 2) || !count ||
         first >= A650_STAGE_CONSTANT_DWORDS ||
         count > A650_STAGE_CONSTANT_DWORDS - first ||
@@ -1655,8 +1693,7 @@ static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
         (s->event_cmd & PIPE_EVENT_TS_WRITE) &&
         !s->faulted && !s->dma_faulted) {
         /* TIMESTAMP (bit 1) and other event sources remain unsupported. */
-        if (reg == PIPE_EVENT_TS_CTRL &&
-            (value & ~PIPE_EVENT_TS_INTERRUPT) != PIPE_EVENT_TS_CACHE_FLUSH) {
+        if (reg == PIPE_EVENT_TS_CTRL && !adreno_event_ts_code(value)) {
             return adreno_unknown(s, reg, true, value);
         }
         s->event_ts[reg - PIPE_EVENT_TS_ADDR] = value;
@@ -1786,7 +1823,7 @@ static void adreno_reset(DeviceState *dev)
     memset(s->frontend_draw, 0, sizeof(s->frontend_draw));
     g_clear_pointer(&s->sp_shader, g_free);
     s->sp_shader_bytes = 0;
-    for (unsigned i = 0; i < 2; i++) {
+    for (unsigned i = 0; i < ARRAY_SIZE(s->stage_constants); i++) {
         s->stage_constants[i].next = s->stage_constants[i].remaining = 0;
         /* Reset retention is unproven: require explicit loads again. This
          * invalidates our knowledge, without inventing a zero-filled SRAM. */

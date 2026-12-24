@@ -172,14 +172,17 @@ static const RegisterRule driver_rules[] = {
     { 0x980a, UINT32_MAX, 0 }, { 0xa99e, 7, 0 },          /* prefetched samples */
     { 0xa9a8, UINT32_MAX, 0 }, { 0xab20, UINT32_MAX, 0 },
     { 0xb182, UINT32_MAX, 0 }, { 0xb183, UINT32_MAX, 0 },
+    { 0xb304, UINT32_MAX, 0 },                            /* sample positions */
     { 0xbb11, UINT32_MAX, 0 },
 };
 
 static const struct { uint32_t first, last; } driver_storage[] = {
     { 0x0e12, 0x0e12 }, { 0x8006, 0x8006 }, { 0x8016, 0x808f },
-    { 0x8091, 0x8092 }, { 0x8094, 0x8097 }, { 0x80b2, 0x80cf },
-    { 0x80d2, 0x80ef }, { 0x8600, 0x8600 }, { 0x8811, 0x8811 },
-    { 0x8878, 0x8879 }, { 0x88c0, 0x88c1 }, { 0x8e01, 0x8e01 },
+    { 0x8091, 0x8092 }, { 0x8094, 0x8098 }, { 0x80b2, 0x80cf },
+    { 0x80d2, 0x80ef }, { 0x8102, 0x8102 },
+    { 0x8600, 0x8600 }, { 0x8811, 0x8811 },
+    { 0x8878, 0x8879 }, { 0x88c0, 0x88c1 }, { 0x88d3, 0x88d4 },
+    { 0x8900, 0x8902 }, { 0x8e01, 0x8e01 },
     { 0x8e04, 0x8e04 }, { 0x8e07, 0x8e07 }, { 0x9216, 0x9216 },
     { 0x9600, 0x9600 }, { 0x9602, 0x9602 }, { 0x9804, 0x9805 },
     { 0x9b07, 0x9b07 }, { 0x9e72, 0x9e72 }, { 0xa002, 0xa005 },
@@ -190,8 +193,28 @@ static const struct { uint32_t first, last; } driver_storage[] = {
     { 0xb982, 0xb982 }, { 0xbe00, 0xbe01 }, { 0xbe04, 0xbe04 },
 };
 
+/* Fields that a complete driver fills in although they do nothing here. */
+static uint32_t driver_unused_bits(uint32_t reg, uint32_t value)
+{
+    switch (reg) {
+    case 0x80a1: case 0x8800:
+        return 0x07000000; /* LRZ feedback: GRAS_LRZ_CNTL turns LRZ off. */
+    case 0x9104: case 0x9314: /* No shading rate output, as for the others. */
+        return ((value >> 16) & 0xff) == 0xff ? 0x00ff0000 : 0;
+    case 0xa008:
+        return ~UINT32_C(1); /* Views matter only with ENABLE. */
+    case 0xa823: case 0xab04:
+        return 0xc; /* Bindless IBO and UBO: no shader can use them yet. */
+    default:
+        return 0;
+    }
+}
+
 static bool driver_register_known(uint32_t reg)
 {
+    if (reg >= 0x8827 && reg <= 0x885f && (reg & 7) == 7) {
+        return true; /* RB_MRT[n].BASE_GMEM: no GMEM in a sysmem pass */
+    }
     for (size_t i = 0; i < sizeof(driver_rules) / sizeof(driver_rules[0]); i++) {
         if (driver_rules[i].reg == reg) {
             return true;
@@ -235,6 +258,7 @@ typedef struct ColorTarget {
     uint64_t base, array_pitch;
     uint32_t pitch;
     unsigned reg, pixel_bytes, format, tile_mode;
+    bool swap_rb; /* color swap WXYZ: blue is the first byte in memory */
     bool enabled;
     bool blend_enable;
     bool ubwc_enabled;
@@ -268,6 +292,7 @@ typedef struct BindlessBase {
 
 typedef struct RasterConfig {
     uint32_t caps;
+    AdrenoIR3HalfConstants half_constants;
     Shader shader[2];
     ColorTarget color[8];
     DepthConfig depth;
@@ -358,6 +383,14 @@ static void ubwc_block_dims(unsigned cpp, unsigned *bw, unsigned *bh)
 {
     *bw = cpp == 16 ? 4u : 16u;
     *bh = 4u;
+}
+
+static void swap_bytes(uint8_t *a, uint8_t *b)
+{
+    uint8_t byte = *a;
+
+    *a = *b;
+    *b = byte;
 }
 
 static bool blend_control_valid(uint32_t bc);
@@ -491,6 +524,9 @@ static bool configure(RasterRun *run)
             c->shader[st].ntex = (value >> 9) & 0xffu;
             c->shader[st].nsamp = (value >> 17) & 0x1fu;
         }
+        if (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+            mask &= ~driver_unused_bits(rule->reg, value);
+        }
         if ((value & mask) != expected) {
             return state_fault(run, rule->reg, value);
         }
@@ -502,6 +538,9 @@ static bool configure(RasterRun *run)
                 return state_fault(run, driver_rules[i].reg, value);
             }
         }
+        READ(0xab00, value);
+        c->half_constants = value & 1 ? ADRENO_IR3_HALF_CONST_DEMOTED :
+                                        ADRENO_IR3_HALF_CONST_PACKED;
     }
     if (c->caps & ADRENO_RASTER_CAP_G5_EXT) {
         for (unsigned b = 0; b < 5; b++) {
@@ -654,14 +693,21 @@ static bool configure(RasterRun *run)
     c->shader[0].full_vec4 = (value >> 7) & 63;
     c->shader[0].half_vec4 = (value >> 1) & 63;
     READ(0xa980, value);
-    if (value & ~UINT32_C(0x811fffff)) {
+    /* VARYING tells the hardware what the shader shows: it reads varyings. */
+    if (value & ~(c->caps & ADRENO_RASTER_CAP_DRIVER_STATE ?
+                  UINT32_C(0x815fffff) : UINT32_C(0x811fffff))) {
         return state_fault(run, 0xa980, value);
     }
     c->shader[1].merged = value & 0x80000000;
     c->shader[1].full_vec4 = (value >> 7) & 63;
     c->shader[1].half_vec4 = (value >> 1) & 63;
     READ(0xb980, ids);
-    if (ids != ((value >> 20) & 1)) {
+    if (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+        /* THREADSIZE and VARYINGS must match SP_PS_CNTL_0. */
+        if (ids != (((value >> 20) & 1) | ((value >> 21) & 2))) {
+            return state_fault(run, 0xb980, ids);
+        }
+    } else if (ids != ((value >> 20) & 1)) {
         return state_fault(run, 0xb980, ids);
     }
     READ(0xa000, value);
@@ -885,12 +931,18 @@ static bool configure(RasterRun *run)
         }
         READ(rb + 2, value);
         /* Native linear RGBA8, RGBA32F and RGBA32UI, with WZYX swap; opt-in
-         * G4 adds TILE6_3 (3) macrotiling and UBWC v3 flag-buffer surfaces. */
+         * G6 adds linear BGRA8, which is RGBA8 with WXYZ swap; opt-in G4 adds TILE6_3 (3) macrotiling and UBWC v3 flag-buffer surfaces. */
         unsigned color_fmt = value & 0xffu;
         unsigned color_tile = (value >> 8) & 3u;
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
+        target->swap_rb = (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
+                          color_fmt == 0x30 && !color_tile &&
+                          ((value >> 13) & 3u) == 1;
+        if (target->swap_rb) {
+            value &= ~(UINT32_C(3) << 13);
+        }
         if ((value & ~UINT32_C(0x3ff)) || !fmt_ok || !tile_ok) {
             return state_fault(run, rb + 2, value);
         }
@@ -1691,6 +1743,7 @@ static bool shader_init(RasterRun *run, AdrenoIR3State *s,
                                 (run->config.caps & ADRENO_RASTER_CAP_G5_EXT) != 0);
     adreno_ir3_set_cat5_bindless(s, (run->config.caps & ADRENO_RASTER_CAP_G5_EXT) != 0);
     s->constant_valid = shader->constant_valid;
+    s->half_constants = run->config.half_constants;
     if (!adreno_ir3_configure_registers(s, shader->full_vec4, shader->half_vec4)) {
         return register_fault(run);
     }
@@ -2343,6 +2396,9 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 run->r->fault_write = false;
                 return fail(run, ADRENO_RASTER_MEMORY_FAULT);
             }
+            if (target->swap_rb) {
+                swap_bytes(&dst_raw[0], &dst_raw[2]);
+            }
         }
         if (target->blend_enable) {
             double dst_f[4], sf[4], df[4], out_f[4];
@@ -2396,6 +2452,9 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     memcpy(pixel + i * ch_bytes, dst_raw + i * ch_bytes, ch_bytes);
                 }
             }
+        }
+        if (target->swap_rb) {
+            swap_bytes(&pixel[0], &pixel[2]);
         }
         size_t completed = 0;
         bool ok = data_write(run, va, pixel, target->pixel_bytes, &completed);
