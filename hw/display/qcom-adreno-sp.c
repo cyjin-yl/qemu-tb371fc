@@ -61,15 +61,15 @@ static bool read_reg(const AdrenoSPOps *ops, void *opaque, AdrenoSPResult *r,
     return false;
 }
 
-static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
-    unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
-    uint64_t *address, bool *write)
+static AdrenoIR3Status ibo_resolve(void *opaque, unsigned base_slot,
+    unsigned descriptor_index, uint64_t byte_offset, size_t component_bytes,
+    size_t bytes, uint64_t *address, bool *data_access)
 {
     AdrenoSPGlobalMemory *memory = opaque;
     uint32_t low, high, hlsq_low, hlsq_high, checked = 0;
     uint8_t raw[64];
     uint32_t d[16];
-    *write = false;
+    *data_access = false;
     *address = 0;
     /* A6xx SP_CS_CONFIG.BINDLESS_UAV and SP_CS_BINDLESS_BASE[0..4]. */
     if (!(memory->config->sp_config & 4) || base_slot >= 5) {
@@ -138,10 +138,14 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
         d[3] || (d[4] & 63) || (d[5] & ~UINT32_C(0x1ffff))) {
         return ADRENO_IR3_UNSUPPORTED;
     }
-    for (unsigned i = 6; i < 16; i++) {
-        if (d[i]) {
-            return ADRENO_IR3_UNSUPPORTED;
-        }
+    /*
+     * Words 7 to 12 are the flag buffer of an image. Without FLAG in word 3
+     * no buffer access uses them (only RESBASE returns words 7 and 8), and
+     * drivers keep the size and address of the buffer there.
+     */
+    if (d[6] || d[13] || d[14] || d[15] || component_bytes > 2 * element_bytes ||
+        (component_bytes == 2 && element_bytes != 2)) {
+        return ADRENO_IR3_UNSUPPORTED;
     }
     uint64_t start = ((d[2] >> 16) & 63) * element_bytes;
     uint64_t size = (uint64_t)d[1] * element_bytes;
@@ -150,7 +154,7 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
         return ADRENO_IR3_UNSUPPORTED;
     }
     *address = base + start;
-    *write = true;
+    *data_access = true;
     if (byte_offset > UINT64_MAX - *address) {
         return ADRENO_IR3_BAD_MEMORY;
     }
@@ -164,7 +168,7 @@ static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
 }
 
 static const AdrenoIR3IboOps ibo_ops = {
-    .resolve_store = ibo_resolve_store,
+    .resolve = ibo_resolve,
 };
 
 static bool shared_id(unsigned reg)
@@ -317,6 +321,8 @@ static AdrenoSPStatus prepare_group(const AdrenoSPConfig *c,
         memcpy(full, s->r, sizeof(full));
         memcpy(half, s->h, sizeof(half));
         adreno_ir3_init(s, storage->constants, constants, c->merged_regs);
+        s->constant_valid = storage->constant_valid;
+        s->half_constants = storage->half_constants;
         if (!adreno_ir3_configure_registers(s, (c->sp_ctrl0 >> 7) & 63,
                                             (c->sp_ctrl0 >> 1) & 63)) {
             return ADRENO_SP_UNSUPPORTED_CONFIG;

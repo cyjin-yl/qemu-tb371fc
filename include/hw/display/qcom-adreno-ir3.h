@@ -42,16 +42,18 @@ typedef struct AdrenoIR3GlobalOps {
 
 typedef struct AdrenoIR3IboOps {
     /*
-     * Resolve a bindless, untyped buffer store through a real descriptor.
-     * byte_offset and bytes are instruction-sized, not descriptor texels.
-     * On success address is the GPU VA to pass to global_ops.write. On
-     * failure it identifies the failed descriptor/data access, with write
-     * distinguishing descriptor reads from output writes. No data is written
-     * by this callback; descriptor translation/permissions belong to its owner.
+     * Resolve a bindless, untyped buffer access through a real descriptor.
+     * byte_offset and bytes are instruction-sized, not descriptor texels;
+     * component_bytes is the size of one loaded or stored component.
+     * On success address is the GPU VA to pass to global_ops. On failure it
+     * identifies the failed descriptor/data access, with data_access
+     * distinguishing descriptor reads from the buffer itself. No data moves
+     * in this callback; descriptor translation/permissions belong to its owner.
      */
-    AdrenoIR3Status (*resolve_store)(void *opaque, unsigned base_slot,
-        unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
-        uint64_t *address, bool *write);
+    AdrenoIR3Status (*resolve)(void *opaque, unsigned base_slot,
+        unsigned descriptor_index, uint64_t byte_offset,
+        size_t component_bytes, size_t bytes,
+        uint64_t *address, bool *data_access);
 } AdrenoIR3IboOps;
 
 /* One linked scalar varying at the three vertices of the current triangle. */
@@ -88,6 +90,13 @@ typedef struct AdrenoIR3TexOps {
                                        uint32_t out_rgba[4]);
 } AdrenoIR3TexOps;
 
+/* SP_MODE_CNTL.CONSTANT_DEMOTION_ENABLE: what a half constant source reads. */
+typedef enum AdrenoIR3HalfConstants {
+    ADRENO_IR3_HALF_CONST_UNKNOWN,  /* No owner said: refuse. */
+    ADRENO_IR3_HALF_CONST_PACKED,   /* hc0.y is the upper half of c0.x. */
+    ADRENO_IR3_HALF_CONST_DEMOTED,  /* hc0.y is c0.y, converted to 16 bits. */
+} AdrenoIR3HalfConstants;
+
 typedef struct AdrenoIR3State {
     uint32_t r[ADRENO_IR3_GPRS];
     uint16_t h[ADRENO_IR3_GPRS]; /* Used only with merged_regs == false. */
@@ -97,6 +106,7 @@ typedef struct AdrenoIR3State {
     size_t constant_dwords;
     /* NULL: all supplied DWORDs are valid; otherwise one validity byte each. */
     const uint8_t *constant_valid;
+    AdrenoIR3HalfConstants half_constants;
     const AdrenoIR3Varying *varyings;
     const uint8_t *varying_valid;
     size_t varying_count;

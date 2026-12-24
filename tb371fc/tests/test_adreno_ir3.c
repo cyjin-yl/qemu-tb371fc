@@ -833,22 +833,24 @@ typedef struct IboFixture {
 } IboFixture;
 
 static AdrenoIR3Status resolve_ibo(void *opaque, unsigned slot, unsigned descriptor,
-    uint64_t offset, size_t bytes, uint64_t *address, bool *write)
+    uint64_t offset, size_t component_bytes, size_t bytes, uint64_t *address,
+    bool *data_access)
 {
     IboFixture *f = opaque;
+    CHECK(component_bytes == 2 || component_bytes == 4);
     f->calls++;
     f->slot = slot;
     f->descriptor = descriptor;
     f->offset = offset;
     f->bytes = bytes;
     *address = f->base + offset;
-    *write = true;
+    *data_access = true;
     return f->status;
 }
 
 static void bindless_stib_decode(void)
 {
-    const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    const AdrenoIR3IboOps ibo = { .resolve = resolve_ibo };
     /* Native A650 word, followed by independently varied ISA fields. */
     const uint64_t stib = UINT64_C(0xc026000300674100);
     const uint64_t base = UINT64_C(0x123456000);
@@ -858,7 +860,7 @@ static void bindless_stib_decode(void)
         stib | (UINT64_C(1) << 9),  /* 2D access. */
         stib | (UINT64_C(1) << 23), /* A660 immediate-offset form. */
         stib | (UINT64_C(5) << 1),  /* A650 has only five bindless base slots. */
-        stib ^ (UINT64_C(1) << 49), /* U16 is not this U32 subset. */
+        stib ^ (UINT64_C(2) << 49), /* F32 is not an untyped type. */
         stib & ~(UINT64_C(1) << 8), /* Non-bindless descriptor path. */
     };
     AdrenoIR3State s;
@@ -900,6 +902,54 @@ static void bindless_stib_decode(void)
     passed++;
 }
 
+/* The loop body of a Metal kernel, out[i] = in[i] * 2 + 1 in half floats. */
+static void bindless_half_buffers(void)
+{
+    const AdrenoIR3IboOps ibo = { .resolve = resolve_ibo };
+    const uint64_t code[] = {
+        UINT64_C(0xc024020600618100), /* ldib.b.untyped.1d.u16.1.imm.base0 hr1.z, r0.x, 1 */
+        UINT64_C(0x7303080610009001), /* (sy)(nop3)mad.f16 hr1.z, hc0.y, hr1.z, hc0.x */
+        UINT64_C(0xc024000600674100), /* stib.b.untyped.1d.u16.1.imm.base0 hr1.z, r0.x, 0 */
+    };
+    const uint32_t demoted[] = { 0x3f800000, 0x40000000 };
+    const uint32_t packed[] = { 0x40003c00 };
+    const uint64_t base = UINT64_C(0x123456000);
+    AdrenoIR3State s;
+    GlobalMemory memory;
+
+    for (unsigned mode = 0; mode < 3; mode++) {
+        IboFixture f = { .base = base };
+        global_init(&s, &memory, base);
+        s.merged_regs = true;
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        s.half_constants = mode;
+        s.constants = mode == ADRENO_IR3_HALF_CONST_PACKED ? packed : demoted;
+        s.constant_dwords = mode == ADRENO_IR3_HALF_CONST_PACKED ? 1 : 2;
+        s.r[0] = 5;
+        s.r[3] = 0x77770000;
+        memory.data[10] = 0x00;
+        memory.data[11] = 0x42; /* 3.0 */
+        single(&s, code[0]);
+        CHECK(f.descriptor == 1 && f.offset == 10 && f.bytes == 2);
+        CHECK(s.r[3] == 0x77774200 && s.global_bytes_read == 2);
+        s.status = ADRENO_IR3_RUNNING;
+        s.pc = s.executed = 0;
+        if (mode == ADRENO_IR3_HALF_CONST_UNKNOWN) {
+            CHECK(adreno_ir3_step(&s, code[1], 1) == ADRENO_IR3_UNSUPPORTED);
+            continue;
+        }
+        single(&s, code[1]);
+        CHECK(s.r[3] == 0x77774700); /* 7.0 */
+        s.status = ADRENO_IR3_RUNNING;
+        s.pc = s.executed = 0;
+        single(&s, code[2]);
+        CHECK(!f.descriptor && memory.writes == 1);
+        CHECK(!memcmp(memory.data + 9, "\xa5\x00\x47\xa5", 4));
+    }
+    passed++;
+}
+
 /*
  * Positive coverage for the whole promised STIB.B form space: every 1..4
  * component count, every A650 base slot 0..4 and nonzero descriptor indices.
@@ -910,7 +960,7 @@ static void bindless_stib_decode(void)
  */
 static void bindless_stib_form_matrix(void)
 {
-    const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    const AdrenoIR3IboOps ibo = { .resolve = resolve_ibo };
     /* Native A650 word; count, base slot and descriptor are varied below. */
     const uint64_t stib = UINT64_C(0xc026000300674100);
     const uint64_t base = UINT64_C(0x123456000);
@@ -983,6 +1033,7 @@ int main(void)
     global_half_and_byte_storage();
     global_faults_and_partial_writes();
     bindless_stib_decode();
+    bindless_half_buffers();
     bindless_stib_form_matrix();
     printf("IR3 native execution: %u groups passed; original A6xx words, "
            "register results, bounded faults, no renderer claim\n", passed);

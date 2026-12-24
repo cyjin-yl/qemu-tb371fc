@@ -275,6 +275,7 @@ typedef struct BindlessBase {
 
 typedef struct RasterConfig {
     uint32_t caps;
+    AdrenoIR3HalfConstants half_constants;
     Shader shader[2];
     ColorTarget color[8];
     DepthConfig depth;
@@ -517,6 +518,9 @@ static bool configure(RasterRun *run)
                 return state_fault(run, driver_rules[i].reg, value);
             }
         }
+        READ(0xab00, value);
+        c->half_constants = value & 1 ? ADRENO_IR3_HALF_CONST_DEMOTED :
+                                        ADRENO_IR3_HALF_CONST_PACKED;
     }
     if (c->caps & ADRENO_RASTER_CAP_G5_EXT) {
         for (unsigned b = 0; b < 5; b++) {
@@ -1712,6 +1716,7 @@ static bool shader_init(RasterRun *run, AdrenoIR3State *s,
                                 (run->config.caps & ADRENO_RASTER_CAP_G5_EXT) != 0);
     adreno_ir3_set_cat5_bindless(s, (run->config.caps & ADRENO_RASTER_CAP_G5_EXT) != 0);
     s->constant_valid = shader->constant_valid;
+    s->half_constants = run->config.half_constants;
     if (!adreno_ir3_configure_registers(s, shader->full_vec4, shader->half_vec4)) {
         return register_fault(run);
     }

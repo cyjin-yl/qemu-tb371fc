@@ -70,6 +70,9 @@ typedef struct AdrenoSPGroupStorage {
     size_t shared_register_capacity;
     const uint32_t *constants;
     size_t constant_dwords;
+    /* NULL: every constant above was loaded; otherwise one byte for each. */
+    const uint8_t *constant_valid;
+    AdrenoIR3HalfConstants half_constants;
 } AdrenoSPGroupStorage;
 
 struct AdrenoSPResult;
@@ -115,7 +118,7 @@ typedef struct AdrenoSPOps {
         const uint8_t *shader, uint64_t *budget, struct AdrenoSPResult *result);
     /*
      * Native HLSQ constant storage, indexed by CP_LOAD_STATE6 state block
-     * (8 = VS, 12 = FS). Each validity byte describes one initialized DWORD;
+     * (8 = VS, 12 = FS, 13 = CS). Each validity byte describes one initialized DWORD;
      * uninitialized holes must never become implicit zero constants. Storage
      * remains owned by the device and stable for the synchronous draw.
      */
@@ -160,7 +163,7 @@ typedef struct AdrenoSPResult {
  * Writable shared registers currently require THREAD64, no scalar-thread
  * mode, <=64 invocations and converged full32 integer cat2 instructions.
  * Other shared writes fail explicitly; this is not a general SIMT scheduler.
- * STIB supports immediate bindless 1D U32 stores through plain R16/R32_UINT
+ * LDIB and STIB support immediate bindless 1D U16/U32 access through plain R16/R32_UINT
  * BUFFER descriptors; descriptor/data reads and writes use the owner's DMA.
  * CTRL0 full/half vec4 footprints constrain every fiber and its system inputs;
  * merged half-register capacity derives from the full footprint.
