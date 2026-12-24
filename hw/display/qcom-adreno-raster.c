@@ -973,6 +973,11 @@ static bool configure(RasterRun *run)
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
+        /* FMT6_16_16_16_16_FLOAT, linear only */
+        if (color_fmt == 0x62 && !color_tile &&
+            (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
+            fmt_ok = true;
+        }
         target->swap_rb = (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
                           color_fmt == 0x30 && !color_tile &&
                           ((value >> 13) & 3u) == 1;
@@ -991,7 +996,7 @@ static bool configure(RasterRun *run)
         if (target->blend_enable && color_fmt == 0x83) {
             return state_fault(run, rb, value); /* Integer RT cannot blend. */
         }
-        target->pixel_bytes = color_fmt == 0x30 ? 4 : 16;
+        target->pixel_bytes = color_fmt == 0x30 ? 4 : color_fmt == 0x62 ? 8 : 16;
         READ(0xa996 + i, value);
         uint32_t export_format = target->format |
                                  (target->format == 0x83 ? 0x200 : 0);
@@ -1949,6 +1954,29 @@ static bool shader_preamble(RasterRun *run, AdrenoRasterStage stage)
     return true;
 }
 
+/* Round to even, as the shader's own narrowing does; the rounding of the
+ * blender itself is not measured. */
+static uint32_t half_narrow(double value)
+{
+    uint32_t sign = signbit(value) ? 0x8000 : 0;
+    int exponent;
+
+    if (isnan(value)) {
+        return sign | 0x7e00;
+    }
+    value = fabs(value);
+    if (value >= 65520.0) {
+        return sign | 0x7c00;
+    }
+    if (value < 0x1p-14) {
+        return sign | (uint32_t)nearbyint(value * 0x1p24);
+    }
+    frexp(value, &exponent);
+    /* A carry out of the mantissa goes to the exponent, as it should. */
+    return sign | (((uint32_t)(exponent + 13) << 10) +
+                   (uint32_t)nearbyint(ldexp(value, 11 - exponent)));
+}
+
 static uint32_t half_widen(uint32_t h)
 {
     float f = half_float(h);
@@ -2524,7 +2552,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             if (target->half) {
                 raw_bits[i] = half_widen(raw_bits[i]);
             }
-            if (target->format == 0x30 || target->format == 0x82) {
+            if (target->format != 0x83) {
                 src_f[i] = bits_float(raw_bits[i]);
                 if (!isfinite(src_f[i]) &&
                     (target->format == 0x30 || target->blend_enable)) {
@@ -2611,6 +2639,10 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     src_f[i] = clamp01(src_f[i]);
                     dst_f[i] = dst_raw[i] / 255.0;
                 }
+            } else if (target->format == 0x62) {
+                for (unsigned i = 0; i < 4; i++) {
+                    dst_f[i] = half_float(dst_raw[i * 2] | dst_raw[i * 2 + 1] << 8);
+                }
             } else {
                 for (unsigned i = 0; i < 4; i++) {
                     dst_f[i] = bits_float(little_u32(dst_raw + i * 4));
@@ -2629,6 +2661,10 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             for (unsigned i = 0; i < 4; i++) {
                 if (target->format == 0x30) {
                     pixel[i] = f32_to_unorm8(out_f[i]);
+                } else if (target->format == 0x62) {
+                    uint32_t h = half_narrow(out_f[i]);
+                    pixel[i * 2] = h;
+                    pixel[i * 2 + 1] = h >> 8;
                 } else {
                     float f = (float)out_f[i];
                     uint32_t fb;
@@ -2642,6 +2678,12 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             for (unsigned i = 0; i < 4; i++) {
                 pixel[i] = f32_to_unorm8(src_f[i]);
             }
+        } else if (target->format == 0x62) {
+            for (unsigned i = 0; i < 4; i++) {
+                uint32_t h = half_narrow(src_f[i]);
+                pixel[i * 2] = h;
+                pixel[i * 2 + 1] = h >> 8;
+            }
         } else {
             for (unsigned i = 0; i < 4; i++) {
                 for (unsigned b = 0; b < 4; b++) {
@@ -2650,7 +2692,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             }
         }
         if (target->write_mask != 0xfu) {
-            unsigned ch_bytes = target->format == 0x30 ? 1 : 4;
+            unsigned ch_bytes = target->pixel_bytes / 4;
             for (unsigned i = 0; i < 4; i++) {
                 if (!(target->write_mask & (1u << i))) {
                     memcpy(pixel + i * ch_bytes, dst_raw + i * ch_bytes, ch_bytes);

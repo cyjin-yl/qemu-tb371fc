@@ -778,8 +778,54 @@ static void test_g6_bgra8_swap(void)
     printf("PASS test_g6_bgra8_swap\n");
 }
 
+/* ---------- G6: linear RGBA16F, stored and added to what is there ---------- */
+static void test_g6_rgba16f(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+
+    for (unsigned blend = 0; blend < 2; blend++) {
+        Fixture *f = make_fixture(0.5f);
+        const uint64_t fs[] = {
+            mov_f32_imm(8, 1.0f), mov_f32_imm(9, 0.5f),
+            mov_f32_imm(10, -2.0f), mov_f32_imm(11, 0x1.002p0f), END,
+        };
+        /* 1, 0.5, -2 and a tie, which goes to the even 1 */
+        const uint16_t want[2][4] = { { 0x3c00, 0x3800, 0xc000, 0x3c00 },
+                                      { 0x4000, 0x3e00, 0xbc00, 0x4000 } };
+
+        pack_words(f->fs, fs, 5);
+        for (unsigned i = 0; i + 1 < sizeof(f->color); i += 2) {
+            f->color[i] = 0;
+            f->color[i + 1] = 0x3c; /* 1.0 */
+        }
+        f->reg[0x8822] = f->reg[0xa996] = 0x62;
+        f->reg[0x8823] = 2;
+        f->reg[0x8824] = 16;
+        if (blend) {
+            f->reg[0x8820] = 0x783;
+            f->reg[0x8821] = 0x01010101; /* ONE, ONE, ADD */
+            f->reg[0x8865] |= 1;
+            f->reg[0xa989] |= 1;
+        }
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G5_ALL, &r) ==
+              ADRENO_RASTER_UNSUPPORTED_STATE);
+        AdrenoRasterStatus st = adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G6_ALL, &r);
+        if (st != ADRENO_RASTER_COMPLETE) {
+            printf("reg %x\n", r.fault_register);
+        }
+        CHECK(st == ADRENO_RASTER_COMPLETE);
+        CHECK(!memcmp(f->color, want[blend], 8));
+        free(f);
+    }
+    printf("PASS test_g6_rgba16f\n");
+}
+
 int main(void)
 {
+    test_g6_rgba16f();
     test_g6_bgra8_swap();
     test_g5_guards();
     test_cat0_kill_discard_and_late_z();
