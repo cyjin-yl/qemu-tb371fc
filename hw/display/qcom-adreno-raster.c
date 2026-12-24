@@ -7,6 +7,7 @@
  * No host graphics API, replacement renderer or precomputed primitive is used.
  */
 #include "hw/display/qcom-adreno-raster.h"
+#include "hw/display/qcom-adreno-a2d.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -102,6 +103,8 @@ bool adreno_raster_register_known(uint32_t reg)
     return false;
 }
 
+static bool driver_register_known(uint32_t reg);
+
 bool adreno_raster_register_known_caps(uint32_t reg, uint32_t caps)
 {
     if (adreno_raster_register_known(reg)) {
@@ -139,6 +142,65 @@ bool adreno_raster_register_known_caps(uint32_t reg, uint32_t caps)
     if ((caps & ADRENO_RASTER_CAP_G5_EXT) &&
         ((reg >= 0xab10 && reg <= 0xab19) || (reg >= 0xbb20 && reg <= 0xbb29))) {
         return true;
+    }
+    if ((caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
+        (driver_register_known(reg) || adreno_a2d_register_known(reg))) {
+        return true;
+    }
+    return false;
+}
+
+/*
+ * State that a complete driver writes on every pass. A draw needs the listed
+ * value: any other one selects a feature that this pipeline does not have.
+ * Registers in driver_storage have no effect on what a supported draw writes
+ * (caches, power, debug, points, state behind a feature bit checked above).
+ */
+static const RegisterRule driver_rules[] = {
+    { 0x8099, UINT32_MAX, 0 }, { 0x809b, UINT32_MAX, 0 }, /* conservative, SIV */
+    { 0x80af, UINT32_MAX, 0 }, { 0x8101, UINT32_MAX, 0 },
+    { 0x8109, UINT32_MAX, 0 }, { 0x8110, UINT32_MAX, 0 }, /* sample frequency */
+    { 0x8818, UINT32_MAX, 0 }, { 0x8819, UINT32_MAX, 0 },
+    { 0x881a, UINT32_MAX, 0 }, { 0x881b, UINT32_MAX, 0 },
+    { 0x881c, UINT32_MAX, 0 }, { 0x881d, UINT32_MAX, 0 },
+    { 0x881e, UINT32_MAX, 0 }, { 0x88f0, UINT32_MAX, 0 },
+    { 0x88f4, UINT32_MAX, 0 },                            /* shading rate */
+    { 0x9107, UINT32_MAX, 0 }, { 0x9210, UINT32_MAX, 0 },
+    { 0x9211, UINT32_MAX, 0 }, { 0x9236, UINT32_MAX, 0 }, /* point coordinates */
+    { 0x9300, UINT32_MAX, 0 }, { 0x9802, UINT32_MAX, 0 },
+    { 0x9806, UINT32_MAX, 0 }, { 0x9808, UINT32_MAX, 0 },
+    { 0x980a, UINT32_MAX, 0 }, { 0xa99e, 7, 0 },          /* prefetched samples */
+    { 0xa9a8, UINT32_MAX, 0 }, { 0xab20, UINT32_MAX, 0 },
+    { 0xb182, UINT32_MAX, 0 }, { 0xb183, UINT32_MAX, 0 },
+    { 0xbb11, UINT32_MAX, 0 },
+};
+
+static const struct { uint32_t first, last; } driver_storage[] = {
+    { 0x0e12, 0x0e12 }, { 0x8006, 0x8006 }, { 0x8016, 0x808f },
+    { 0x8091, 0x8092 }, { 0x8094, 0x8097 }, { 0x80b2, 0x80cf },
+    { 0x80d2, 0x80ef }, { 0x8600, 0x8600 }, { 0x8811, 0x8811 },
+    { 0x8878, 0x8879 }, { 0x88c0, 0x88c1 }, { 0x8e01, 0x8e01 },
+    { 0x8e04, 0x8e04 }, { 0x8e07, 0x8e07 }, { 0x9216, 0x9216 },
+    { 0x9600, 0x9600 }, { 0x9602, 0x9602 }, { 0x9804, 0x9805 },
+    { 0x9b07, 0x9b07 }, { 0x9e72, 0x9e72 }, { 0xa002, 0xa005 },
+    { 0xa0f8, 0xa0f8 }, { 0xa81e, 0xa821 }, { 0xa825, 0xa825 },
+    { 0xa985, 0xa988 }, { 0xa9a9, 0xa9a9 }, { 0xab00, 0xab00 },
+    { 0xae00, 0xae00 }, { 0xae03, 0xae04 }, { 0xae0f, 0xae0f },
+    { 0xb309, 0xb309 }, { 0xb600, 0xb600 }, { 0xb605, 0xb605 },
+    { 0xb982, 0xb982 }, { 0xbe00, 0xbe01 }, { 0xbe04, 0xbe04 },
+};
+
+static bool driver_register_known(uint32_t reg)
+{
+    for (size_t i = 0; i < sizeof(driver_rules) / sizeof(driver_rules[0]); i++) {
+        if (driver_rules[i].reg == reg) {
+            return true;
+        }
+    }
+    for (size_t i = 0; i < sizeof(driver_storage) / sizeof(driver_storage[0]); i++) {
+        if (reg >= driver_storage[i].first && reg <= driver_storage[i].last) {
+            return true;
+        }
     }
     return false;
 }
@@ -431,6 +493,14 @@ static bool configure(RasterRun *run)
         }
         if ((value & mask) != expected) {
             return state_fault(run, rule->reg, value);
+        }
+    }
+    if (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+        for (size_t i = 0; i < sizeof(driver_rules) / sizeof(driver_rules[0]); i++) {
+            READ(driver_rules[i].reg, value);
+            if ((value & driver_rules[i].mask) != driver_rules[i].value) {
+                return state_fault(run, driver_rules[i].reg, value);
+            }
         }
     }
     if (c->caps & ADRENO_RASTER_CAP_G5_EXT) {
@@ -1039,7 +1109,7 @@ static unsigned tile6_block_index(unsigned x, unsigned y, unsigned cpp)
     return index;
 }
 
-static bool surface_pixel_offset(unsigned tile_mode, uint32_t pitch,
+bool adreno_surface_pixel_offset(unsigned tile_mode, uint32_t pitch,
                                  uint64_t array_pitch, unsigned cpp,
                                  uint32_t x, uint32_t y,
                                  uint64_t *pixel_off_out,
@@ -1187,7 +1257,7 @@ static AdrenoIR3Status tex_fetch_texel(RasterRun *run, const TexSurface *ts,
     }
     uint64_t off = 0;
     uint64_t max_bytes = UINT64_MAX - ts->base;
-    if (!surface_pixel_offset(ts->tile_mode, ts->pitch, max_bytes, bpp,
+    if (!adreno_surface_pixel_offset(ts->tile_mode, ts->pitch, max_bytes, bpp,
                               x, y, &off, NULL) ||
         off > UINT64_MAX - ts->base || bpp - 1 > UINT64_MAX - (ts->base + off)) {
         return ADRENO_IR3_BAD_MEMORY;
@@ -2210,7 +2280,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         }
         uint64_t offset = 0, block_off = 0;
         run->r->stage = ADRENO_RASTER_COLOR_WRITE;
-        if (!surface_pixel_offset(target->tile_mode, target->pitch,
+        if (!adreno_surface_pixel_offset(target->tile_mode, target->pitch,
                                   target->array_pitch, target->pixel_bytes,
                                   x, y, &offset, &block_off)) {
             run->r->fault_address = target->base;
