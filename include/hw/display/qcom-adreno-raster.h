@@ -30,8 +30,9 @@ typedef struct AdrenoRasterLimits {
     uint64_t max_samples, max_fragments, instruction_budget;
 } AdrenoRasterLimits;
 
+/* Instructions of one draw: 2560x1600 pixels with a shader of 1000. */
 #define ADRENO_RASTER_DEFAULT_LIMITS \
-    { 1024 * 1024, 65536, 64 * 1024 * 1024, 16 * 1024 * 1024, 100000000 }
+    { 1024 * 1024, 65536, 64 * 1024 * 1024, 16 * 1024 * 1024, UINT64_C(4096000000) }
 
 /* Opt-in Adreno A650 3D pipeline capabilities (default 0 preserves strict subset). */
 #define ADRENO_RASTER_CAP_CAT4_SFU     (UINT32_C(1) << 0)
