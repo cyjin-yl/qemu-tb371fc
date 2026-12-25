@@ -510,6 +510,32 @@ static void test_bindless_and_mipmaps_trilinear(void)
     CHECK(f->color[0] == 0 && abs((int)f->color[1] - 128) <= 1 &&
           abs((int)f->color[2] - 128) <= 1 && f->color[3] == 255);
 
+    /* Case C: sam.3d, 4x4x2, red then blue, a third of the way between them */
+    memset(f->mip_data, 0, sizeof(f->mip_data));
+    for (unsigned i = 0; i < 4 * 64; i += 4) {
+        f->mip_data[i] = 255;
+        f->mip_data[4096 + i + 2] = 255;
+    }
+    u32_le(tc + 0, (0x688u << 4) | (0x30u << 22));
+    u32_le(tc + 8, (64u << 7) | (3u << 29)); /* TEX_3D */
+    u32_le(tc + 12, 1); /* ARRAY_PITCH: 4096 bytes */
+    u32_le(tc + 20, (uint32_t)((MIP_DATA_VA >> 32) & 0x1ffffu) | (2u << 17));
+    const uint64_t fs_3d[] = {
+        BARY_UV,
+        mov_f32_imm(6, 0.25f + 1 / 6.0f),
+        enc_cat5_bindless(ADRENO_IR3_TEX_SAM, 1, 0xf, 8, 6 /* IMM */, 2,
+                          (1u << 4) | 2u, 4, 0, true) | UINT64_C(1) << 48,
+        END,
+    };
+    pack_words(f->fs, fs_3d, 4);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(f->color[0] == 170 && f->color[1] == 0 && f->color[2] == 85 &&
+          f->color[3] == 0);
+    u32_le(tc + 8, (64u << 7) | (1u << 29)); /* not a 3D texture */
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_IR3_FAULT);
+
     free(f);
     printf("PASS test_bindless_and_mipmaps_trilinear\n");
 }

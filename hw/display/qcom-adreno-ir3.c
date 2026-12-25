@@ -327,6 +327,17 @@ bool adreno_ir3_configure_shared(AdrenoIR3State *fiber, uint32_t sp_cs_ctrl_reg1
     return true;
 }
 
+/*
+ * One fiber of a preamble, or a wave that uses the registers as Mesa and the
+ * other compilers do: for values that are equal in all fibers. Then a copy for
+ * each fiber gives the same results. GETONE, which can make a difference, is
+ * refused outside a preamble.
+ */
+static bool owns_shared(const AdrenoIR3State *s)
+{
+    return s->preamble.mode == ADRENO_IR3_PREAMBLE_RUN || s->uniform_shared;
+}
+
 bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
                          bool half, uint32_t *value)
 {
@@ -350,7 +361,7 @@ bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
         unsigned word = half ? index / 2 : index;
         const uint32_t *bank = s->shared_registers;
 
-        if (s->preamble.mode == ADRENO_IR3_PREAMBLE_RUN) {
+        if (owns_shared(s)) {
             bank = s->preamble.shared;
         } else if (!bank || word >= s->shared_register_dwords) {
             return false;
@@ -388,8 +399,7 @@ bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
         return true;
     }
     if (reg >= ADRENO_IR3_SHARED_BASE &&
-        reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS &&
-        s->preamble.mode == ADRENO_IR3_PREAMBLE_RUN) {
+        reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS && owns_shared(s)) {
         unsigned index = reg - ADRENO_IR3_SHARED_BASE;
         unsigned shift = 16 * (index & 1);
         uint32_t *word = &s->preamble.shared[half ? index / 2 : index];
@@ -2078,6 +2088,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
     unsigned base_slot = 0;
     bool offsets = field(word, 52, 1);
     int32_t offset[2] = { 0, 0 };
+    bool is_3d = field(word, 48, 1);
 
     if (op == 24 || op == 25) { /* dsxpp.1 and dsypp.1 */
         if (!s->enable_quad || type != F32 || wrmask != 1 || src_half ||
@@ -2097,9 +2108,9 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         if (!s->enable_cat5_bindless || !s->tex_ops->sample_bindless) {
             return ADRENO_IR3_UNSUPPORTED;
         }
-        /* Reject 3D(48), A(49), SV(50), P(53); O(52) only for sam. */
-        if (field(word, 48, 3) || field(word, 53, 1) ||
-            (offsets && op != ADRENO_IR3_TEX_SAM)) {
+        /* Reject A(49), SV(50), P(53); O(52) and 3D(48) only for sam. */
+        if (field(word, 49, 2) || field(word, 53, 1) || (offsets && is_3d) ||
+            ((offsets || is_3d) && op != ADRENO_IR3_TEX_SAM)) {
             return ADRENO_IR3_UNSUPPORTED;
         }
         unsigned desc_mode = field(word, 29, 3);
@@ -2185,9 +2196,9 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         if (!float_widen(s, r0, src_half, &c0) || !float_widen(s, r1, src_half, &c1)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
-        if (op == ADRENO_IR3_TEX_SAML || op == ADRENO_IR3_TEX_SAMB) {
+        if (op == ADRENO_IR3_TEX_SAML || op == ADRENO_IR3_TEX_SAMB || is_3d) {
             uint32_t r2;
-            if (!adreno_ir3_reg_read(s, src2, src_half, &r2)) {
+            if (!adreno_ir3_reg_read(s, is_3d ? src1 + 2 : src2, src_half, &r2)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
             if (!float_widen(s, r2, src_half, &c2)) {
@@ -2210,6 +2221,9 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         }
     }
 
+    if (is_3d) {
+        op = ADRENO_IR3_TEX_SAM_3D;
+    }
     uint32_t rgba[4] = { 0, 0, 0, 0 };
     AdrenoIR3Status status = s2en_bindless ?
         s->tex_ops->sample_bindless(s->tex_opaque, (AdrenoIR3TexOp)op,
@@ -2330,7 +2344,8 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
     } else if (fegetround() != FE_TONEAREST) {
         status = ADRENO_IR3_NUMERIC_RANGE;
     } else if (predicated_off(s) && category) {
-        status = category == 7 || shared_destination(instruction) ?
+        status = category == 7 ||
+                 (shared_destination(instruction) && !owns_shared(s)) ?
             ADRENO_IR3_UNSUPPORTED : ADRENO_IR3_RUNNING;
     } else if (s->predication && !category &&
                (field(instruction, 49, 1) ? field(instruction, 55, 4) < 13 :
@@ -2342,7 +2357,7 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         case 1: status = cat1(&next, instruction); break;
         case 2:
             if (shared_destination(instruction) &&
-                s->preamble.mode != ADRENO_IR3_PREAMBLE_RUN) {
+                !owns_shared(s)) {
                 if (!s->enable_scalar_alu) {
                     status = ADRENO_IR3_UNSUPPORTED;
                 } else {

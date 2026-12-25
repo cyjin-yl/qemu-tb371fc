@@ -1715,7 +1715,10 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
     /* SWAP=WXYZ is BGRA. A tiled surface has no component order of its own. */
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode &&
                 (run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE);
-    if (!tile_ok || samples != 0 || (swap != 0 && !bgra) || tex_type != 1 ||
+    if (!tile_ok || samples != 0 || (swap != 0 && !bgra) ||
+        /* A6XX_TEX_3D of one level, or A6XX_TEX_2D */
+        (op == ADRENO_IR3_TEX_SAM_3D ? tex_type != 3 || miplvls || ubwc || !depth :
+         tex_type != 1) ||
         !width || !height || !pitch ||
         (ubwc && (!(run->config.caps & ADRENO_RASTER_CAP_UBWC) ||
                   tile_mode != 3 || !flag_pitch ||
@@ -1874,6 +1877,36 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
                 result[c] = (1.0 - frac) * r0[c] + frac * r1[c];
             }
         }
+    } else if (op == ADRENO_IR3_TEX_SAM_3D) {
+        /* The layers of the one level are ARRAY_PITCH apart (fd6_layout.c). */
+        uint64_t layer_bytes = (uint64_t)(dw[3] & 0x7fffffu) << 12;
+        double w = bits_float(lod_or_layer) * depth - (filter ? 0.5 : 0.0);
+        double w0 = floor(w), part = filter ? w - w0 : 0.0;
+
+        if ((sdw0 >> 11 & 7) > 3) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (!isfinite(w) || fabs(w0) > 1e9) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        for (unsigned i = 0; i < 1 + filter; i++) {
+            double layer[4], weight = i ? part : 1.0 - part;
+            TexSurface slice = ts;
+            int32_t z;
+
+            if (!tex_wrap_coord(sdw0 >> 11 & 7, (int32_t)w0 + i, depth, &z)) {
+                continue; /* a border of zeros, as in the plane */
+            }
+            slice.base += layer_bytes * z;
+            AdrenoIR3Status st = tex_sample_2d_level(run, &slice, filter, wrap_s,
+                                                     wrap_t, u, v, layer);
+            if (st != ADRENO_IR3_RUNNING) {
+                return st;
+            }
+            for (unsigned c = 0; c < 4; c++) {
+                result[c] += weight * layer[c];
+            }
+        }
     } else {
         AdrenoIR3Status st = tex_sample_2d_level(run, &ts, filter,
                                                  wrap_s, wrap_t, u, v, result);
@@ -2019,6 +2052,7 @@ static bool shader_init(RasterRun *run, AdrenoIR3State *s,
     s->preamble.resolve_ubo = raster_resolve_ubo;
     s->preamble.opaque = run;
     if (run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+        s->uniform_shared = true;
         s->ibo_ops = &raster_ibo_ops;
         s->ibo_opaque = run;
     }

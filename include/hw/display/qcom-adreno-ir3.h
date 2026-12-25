@@ -70,7 +70,7 @@ typedef struct AdrenoIR3Preamble {
     uint32_t *constants;
     uint8_t *constant_valid;
     size_t constant_dwords;
-    /* r48.x to r55.w. The one fiber of a preamble may write them. */
+    /* r48.x to r55.w, in a preamble or with uniform_shared. */
     uint32_t shared[ADRENO_IR3_SHARED_DWORDS];
     /* GPU VA of a bindless UBO and its bytes, for LDC and LDC.K in any mode. */
     AdrenoIR3Status (*resolve_ubo)(void *opaque, unsigned base_slot,
@@ -91,6 +91,8 @@ typedef enum AdrenoIR3TexOp {
     ADRENO_IR3_TEX_SAML = 5,
     ADRENO_IR3_TEX_GETSIZE = 10,
     ADRENO_IR3_TEX_GETINFO = 13, /* only .z: the last level's number */
+    /* Not an opcode: SAM with .3d, the third coordinate instead of the LOD. */
+    ADRENO_IR3_TEX_SAM_3D = 32,
 } AdrenoIR3TexOp;
 
 typedef struct AdrenoIR3TexOps {
@@ -152,6 +154,8 @@ typedef struct AdrenoIR3State {
     /* Per-wave bank; per-fiber steps may read it but cannot write it directly. */
     const uint32_t *shared_registers;
     size_t shared_register_dwords;
+    /* Instead: preamble.shared is this fiber's copy of wave-uniform values. */
+    bool uniform_shared;
     uint8_t *local_memory;      /* Caller-owned workgroup storage, byte addressed. */
     size_t local_bytes;
     uint32_t local_access_limit; /* From SP_CS_CTRL_REG1; zero means strict bounds. */
