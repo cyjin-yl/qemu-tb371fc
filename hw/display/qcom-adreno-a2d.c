@@ -160,7 +160,7 @@ static bool ubwc_block(const AdrenoSPOps *ops, void *opaque, Surface *s,
                        const Format *f, unsigned cpp, uint32_t x, uint32_t y,
                        bool write, uint64_t *address)
 {
-    uint32_t bx = x / (cpp == 16 ? 4 : 16), by = y / 4, checked = 0;
+    uint32_t bx = x / (cpp == 16 ? 4 : cpp == 8 ? 8 : 16), by = y / 4, checked = 0;
     uint64_t at = (uint64_t)by * s->flag_pitch + bx, off, block;
     uint8_t data[256], zero = 0;
     size_t done = 0;
@@ -264,7 +264,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         if ((info) & FLAGS) { \
             /* Fast-clear texels are known for these formats without swap. */ \
             if ((surface).tile != 3 || ((info) >> 10 & 3) || \
-                (f->id != 48 && f->id != 130 && f->id != 131)) { \
+                (f->id != 48 && f->id != 98 && f->id != 130 && f->id != 131)) { \
                 REFUSE((info_reg), (info)); \
             } \
             READ((first), lo); \

@@ -373,6 +373,19 @@ static void ubwc_fill(void)
     regs[0x840a] = 4;
     regs[0x840b] = 5 | 99 << 16;
     CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
+
+    /* RGBA16F: blocks of 8x4. The second one of the second row is written. */
+    memset(color, 0xaa, sizeof(color));
+    memset(flags, 0xfe, sizeof(flags)); /* every block is 1.0 */
+    regs[0x8c00] = regs[0x8400] = 0x03f00080 | 98 << 8;
+    regs[0xacc0] = 98 << 3 | 15 << 12;
+    regs[0x8c17] = 98 | 3 << 8 | 1 << 12;
+    regs[0x8405] = 8 | 4 << 16;
+    regs[0x8406] = 9 | 4 << 16;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
+    CHECK(flags[0] == 0xfe && flags[65] == 0 && flags[64] == 0xfe);
+    CHECK(!memcmp(color + 256, "\1\0\2\0\3\0\4\0\1\0\2\0\3\0\4\0\0\x3c", 18));
+    CHECK(color[255] == 0xaa && color[512] == 0xaa);
 }
 
 int main(void)
@@ -385,6 +398,6 @@ int main(void)
     float_controls();
     bindless_a1();
     ubwc_fill();
-    puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC");
+    puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC, also RGBA16F");
     return 0;
 }
