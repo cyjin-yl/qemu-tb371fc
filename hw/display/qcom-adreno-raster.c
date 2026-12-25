@@ -394,7 +394,7 @@ static uint32_t little_u32(const uint8_t *p)
 
 static void ubwc_block_dims(unsigned cpp, unsigned *bw, unsigned *bh)
 {
-    *bw = cpp == 16 ? 4u : 16u;
+    *bw = cpp == 16 ? 4u : cpp == 8 ? 8u : 16u;
     *bh = 4u;
 }
 
@@ -1037,9 +1037,8 @@ static bool configure(RasterRun *run)
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
-        /* FMT6_16_16_16_16_FLOAT, linear only */
-        /* and FMT6_8_UNORM */
-        if ((color_fmt == 0x62 || color_fmt == 0x03) && !color_tile &&
+        /* FMT6_16_16_16_16_FLOAT, and FMT6_8_UNORM, this one linear only */
+        if ((color_fmt == 0x62 || (color_fmt == 0x03 && !color_tile)) &&
             (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
             fmt_ok = true;
         }
@@ -1291,8 +1290,8 @@ bool adreno_surface_pixel_offset(unsigned tile_mode, uint32_t pitch,
         if (block_off_out) { *block_off_out = off; }
         return true;
     }
-    /* TILE6_3: 4 KiB macrotiles (4x4 UBWC blocks of 256B each; 64x16 RGBA8 or 16x16 RGBA32). */
-    if (tile_mode != 3 || (cpp != 4 && cpp != 16) || !pitch || (pitch & 255u)) {
+    /* TILE6_3: 4 KiB macrotiles (4x4 UBWC blocks of 256B each; 64x16 RGBA8, 32x16 RGBA16 or 16x16 RGBA32). */
+    if (tile_mode != 3 || (cpp != 4 && cpp != 8 && cpp != 16) || !pitch || (pitch & 255u)) {
         return false;
     }
     unsigned bw, bh;
@@ -1325,6 +1324,11 @@ bool adreno_ubwc_fast_clear(uint8_t out[16], unsigned fmt, uint8_t flag)
     if (flag == 0xfeu) {
         if (fmt == 0x30) {
             memset(out, 0xff, 4);
+        } else if (fmt == 0x62) {
+            for (unsigned c = 0; c < 4; c++) { /* 1.0 */
+                out[c * 2] = 0;
+                out[c * 2 + 1] = 0x3c;
+            }
         } else if (fmt == 0x82) {
             uint32_t one = 0x3f800000u;
             for (unsigned c = 0; c < 4; c++) {
@@ -1677,7 +1681,7 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
     uint32_t flag_pitch = (dw[10] & 0x7fu) << 6;
     unsigned ubwc_bw = 0, ubwc_bh = 0;
     if (ubwc) {
-        ubwc_block_dims(fmt == 0x30 ? 4u : 16u, &ubwc_bw, &ubwc_bh);
+        ubwc_block_dims(fmt == 0x30 ? 4u : fmt == 0x62 ? 8u : 16u, &ubwc_bw, &ubwc_bh);
     }
 
     /* A buffer: WIDTH and HEIGHT are one element count, the layout is linear. */
@@ -1711,7 +1715,7 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
 
     bool tile_ok = (tile_mode == 0) ||
                    ((run->config.caps & ADRENO_RASTER_CAP_UBWC) && tile_mode == 3 &&
-                    (fmt == 0x30 || fmt == 0x82 || fmt == 0x83));
+                    (fmt == 0x30 || fmt == 0x62 || fmt == 0x82 || fmt == 0x83));
     /* SWAP=WXYZ is BGRA. A tiled surface has no component order of its own. */
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode &&
                 (run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE);
