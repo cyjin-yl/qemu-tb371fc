@@ -399,14 +399,14 @@ static void test_isam_getsize_and_wrmask(void)
     u32_le(t + 8, 0x3333u);
     u32_le(t + 12, 0x4444u);
 
-    /* FS: r1.x = 2, r1.y = 1 -> isam (u32)(yw=0xa) r2.xy, r1.x, s#0, t#0 (packs 0x2222->r2.x, 0x4444->r2.y)
-     *     r1.z = 0 -> getsize (u32)(xy=0x3) r2.zw, r1.z, t#0 (packs w=4->r2.z, h=3->r2.w) */
+    /* FS: r1.x = 2, r1.y = 1 -> isam (u32)(yw=0xa) r2.x, r1.x, s#0, t#0 (0x2222->r2.y, 0x4444->r2.w)
+     *     r1.z = 0 -> getsize (u32)(xz=0x5) r2.x, r1.z, t#0 (width 4->r2.x, depth 1->r2.z) */
     const uint64_t fs_int[] = {
         UINT64_C(0x204cc00400000002), /* mov.u32 r1.x, 2 */
         UINT64_C(0x204cc00500000001), /* mov.u32 r1.y, 1 */
         UINT64_C(0x204cc00600000000), /* mov.u32 r1.z, 0 */
         enc_cat5(ADRENO_IR3_TEX_ISAM, 3 /* U32 */, 0xa /* y,w */, 8 /* r2.x */, 0, 0, 4, 0, true),
-        enc_cat5(ADRENO_IR3_TEX_GETSIZE, 3 /* U32 */, 0x3 /* x,y */, 10 /* r2.z */, 0, 0, 6, 0, true),
+        enc_cat5(ADRENO_IR3_TEX_GETSIZE, 3 /* U32 */, 0x5 /* x,z */, 8 /* r2.x */, 0, 0, 6, 0, true),
         END,
     };
     pack_words(f->fs, fs_int, 6);
@@ -415,12 +415,12 @@ static void test_isam_getsize_and_wrmask(void)
           == ADRENO_RASTER_COMPLETE);
     CHECK(r.texture_samples == 128); /* 2 ops * 64 fragments */
     const uint8_t *out = f->colors;
-    CHECK(rd_u32(out + 0) == 0x2222u);
-    CHECK(rd_u32(out + 4) == 0x4444u);
-    CHECK(rd_u32(out + 8) == 4u);
-    CHECK(rd_u32(out + 12) == 3u);
+    CHECK(rd_u32(out + 0) == 4u);
+    CHECK(rd_u32(out + 4) == 0x2222u);
+    CHECK(rd_u32(out + 8) == 1u);
+    CHECK(rd_u32(out + 12) == 0x4444u);
     free(f);
-    printf("PASS cat5-isam-getsize-and-wrmask-packing\n");
+    printf("PASS cat5-isam-getsize-and-wrmask\n");
 }
 
 int main(void)

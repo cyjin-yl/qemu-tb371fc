@@ -68,7 +68,6 @@ static AdrenoIR3Status ibo_resolve(void *opaque, unsigned base_slot,
     AdrenoSPGlobalMemory *memory = opaque;
     uint32_t low, high, hlsq_low, hlsq_high, checked = 0;
     uint8_t raw[64];
-    uint32_t d[16];
     *data_access = false;
     *address = 0;
     /* A6xx SP_CS_CONFIG.BINDLESS_UAV and SP_CS_BINDLESS_BASE[0..4]. */
@@ -112,59 +111,8 @@ static AdrenoIR3Status ibo_resolve(void *opaque, unsigned base_slot,
         !(checked & ADRENO_SP_CHECKED_READ)) {
         return ADRENO_IR3_GLOBAL_FAULT;
     }
-    for (unsigned i = 0; i < 16; i++) {
-        d[i] = 0;
-        for (unsigned j = 0; j < 4; j++) {
-            d[i] |= (uint32_t)raw[i * 4 + j] << (j * 8);
-        }
-    }
-    /*
-     * Mesa a6xx_descriptors.xml + fdl6_buffer_view_init(): linear BUFFER,
-     * XYZW or FDL's XYZ1 swizzle, STRUCTSIZETEXELS=1, base rounded down to
-     * 64 bytes. fdl6_format_swiz() forces missing R16/R32 alpha to ONE;
-     * fdl6_texswiz() therefore encodes 0xa880 for an identity API view.
-     * R16_UINT is also the A650 Turnip SSBO store descriptor (storage_16bit),
-     * while Gallium uses R32_UINT. Both describe byte ranges; untyped U32
-     * STIB's coordinate still uses four-byte units (ir3_a6xx.c), not the
-     * descriptor format's element size. STARTOFFSET and NUM_ELEMENTS use
-     * descriptor texels. A7 emulation metadata and other forms are rejected.
-     */
-    unsigned format = (d[0] >> 22) & 255;
-    unsigned element_bytes = format == 0x18 ? 2 : format == 0x4b ? 4 : 0;
-    uint32_t attributes = d[0] & ~(UINT32_C(255) << 22);
-    if (!element_bytes || (attributes != 0x6880 && attributes != 0xa880) ||
-        (d[1] & 0xc0000000U) ||
-        (d[2] & ~UINT32_C(0x003f0000)) != 0x80000010U ||
-        d[3] || (d[4] & 63) || (d[5] & ~UINT32_C(0x1ffff))) {
-        return ADRENO_IR3_UNSUPPORTED;
-    }
-    /*
-     * Words 7 to 12 are the flag buffer of an image. Without FLAG in word 3
-     * no buffer access uses them (only RESBASE returns words 7 and 8), and
-     * drivers keep the size and address of the buffer there.
-     */
-    if (d[6] || d[13] || d[14] || d[15] || component_bytes > 2 * element_bytes ||
-        (component_bytes == 2 && element_bytes != 2)) {
-        return ADRENO_IR3_UNSUPPORTED;
-    }
-    uint64_t start = ((d[2] >> 16) & 63) * element_bytes;
-    uint64_t size = (uint64_t)d[1] * element_bytes;
-    uint64_t base = ((uint64_t)d[5] << 32) | d[4];
-    if (start >= 64) {
-        return ADRENO_IR3_UNSUPPORTED;
-    }
-    *address = base + start;
-    *data_access = true;
-    if (byte_offset > UINT64_MAX - *address) {
-        return ADRENO_IR3_BAD_MEMORY;
-    }
-    *address += byte_offset;
-    if (!bytes || byte_offset > size || bytes > size - byte_offset ||
-        bytes - 1 > UINT64_MAX - *address) {
-        /* Out-of-range IBO completion/discard behavior is outside this subset. */
-        return ADRENO_IR3_BAD_MEMORY;
-    }
-    return ADRENO_IR3_RUNNING;
+    return adreno_ir3_buffer_descriptor(raw, byte_offset, component_bytes, bytes,
+                                        address, data_access);
 }
 
 static const AdrenoIR3IboOps ibo_ops = {
