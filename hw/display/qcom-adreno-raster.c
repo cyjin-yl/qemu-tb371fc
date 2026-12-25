@@ -338,6 +338,7 @@ typedef struct RasterRun {
     AdrenoRasterResult *r;
     RasterConfig config;
     uint64_t budget;
+    bool again; /* A shared pixel needs a derivative: do all of it alone. */
     struct Quad *quad; /* The last 2x2 quad of the triangle in progress. */
 } RasterRun;
 
@@ -1640,6 +1641,46 @@ static bool tex_mip_surface(const TexSurface *base_ts, unsigned pitchalign,
     return true;
 }
 
+/* Levels and filter of a sampler for one place at one LOD, bias included. */
+typedef struct TexLevels {
+    unsigned miplvls, pitchalign, wrap_s, wrap_t;
+    bool mip_linear;
+} TexLevels;
+
+static AdrenoIR3Status tex_sample_lod(RasterRun *run, const TexSurface *ts,
+                                      const TexLevels *l, unsigned filter,
+                                      double lod, double u, double v,
+                                      const int32_t offset[2], double result[4])
+{
+    unsigned first = floor(l->mip_linear ? lod : lod + 0.5);
+    double part = l->mip_linear ? lod - first : 0;
+
+    first = first > l->miplvls ? l->miplvls : first;
+    result[0] = result[1] = result[2] = result[3] = 0;
+    for (unsigned i = 0; i < 2; i++) {
+        double texel[4], weight = i ? part : 1 - part;
+        unsigned level = first + i > l->miplvls ? l->miplvls : first + i;
+        TexSurface mts;
+
+        if (i && !part) {
+            break;
+        }
+        if (!tex_mip_surface(ts, l->pitchalign, level, &mts)) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        AdrenoIR3Status st = tex_sample_2d_level(run, &mts, filter, l->wrap_s,
+            l->wrap_t, u + (double)offset[0] / mts.width,
+            v + (double)offset[1] / mts.height, texel);
+        if (st != ADRENO_IR3_RUNNING) {
+            return st;
+        }
+        for (unsigned c = 0; c < 4; c++) {
+            result[c] += weight * texel[c];
+        }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
                                                   AdrenoIR3TexOp op,
                                                   uint64_t desc_va,
@@ -1650,6 +1691,7 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
                                                   uint32_t coord1,
                                                   uint32_t lod_or_layer,
                                                   const int32_t offset[2],
+                                                  const float *gradient,
                                                   uint32_t out_rgba[4])
 {
     uint8_t desc_raw[64];
@@ -1818,21 +1860,28 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
     unsigned wrap_s = (sdw0 >> 5) & 7u;
     unsigned wrap_t = (sdw0 >> 8) & 7u;
     /*
-     * An anisotropic filter follows the derivatives. SAML has none: the
-     * footprint is one pixel, which is the linear filter. SAM has no
-     * derivatives in this model, which always takes level 0 for it; so
-     * there too the filter is the linear one, right up to a scale of 1:1.
+     * The LOD of SAM and SAMB in a fragment shader comes from the gradient, and
+     * so does the choice between the two filters. An anisotropic filter needs
+     * it too. Where nothing depends on it, do not make the quad wait.
      */
-    if (op == ADRENO_IR3_TEX_SAML || op == ADRENO_IR3_TEX_SAM) {
-        xy_mag = xy_mag == 2 ? 1 : xy_mag;
-        xy_min = xy_min == 2 ? 1 : xy_min;
+    bool implicit = (op == ADRENO_IR3_TEX_SAM || op == ADRENO_IR3_TEX_SAMB) &&
+                    run->r->stage == ADRENO_RASTER_FRAGMENT &&
+                    (run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
+                    (miplvls || xy_mag != xy_min || xy_min == 2);
+    unsigned max_ratio = xy_min == 2 || xy_mag == 2 ? 1u << (sdw0 >> 14 & 7) : 1;
+    if (implicit && !gradient) {
+        return ADRENO_IR3_WAIT_QUAD;
     }
-    if (xy_mag > 1 || xy_min > 1 || wrap_s > 3 || wrap_t > 3) {
+    /* Without derivatives its footprint is one pixel: the linear filter. */
+    xy_mag = xy_mag == 2 ? 1 : xy_mag;
+    xy_min = xy_min == 2 ? 1 : xy_min;
+    if (xy_mag > 1 || xy_min > 1 || wrap_s > 3 || wrap_t > 3 ||
+        max_ratio > 16) {
         return ADRENO_IR3_UNSUPPORTED;
     }
     unsigned filter = op == ADRENO_IR3_TEX_SAML ? xy_min : xy_mag;
-    /* The bias goes to a LOD from derivatives, which the model does not have. */
-    if (op == ADRENO_IR3_TEX_SAMB && (miplvls || xy_min != xy_mag)) {
+    /* The bias goes to a LOD from derivatives, which only fragments have. */
+    if (op == ADRENO_IR3_TEX_SAMB && !implicit && (miplvls || xy_min != xy_mag)) {
         return ADRENO_IR3_UNSUPPORTED;
     }
 
@@ -1840,15 +1889,37 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
     if (!isfinite(u) || !isfinite(v)) {
         return ADRENO_IR3_NUMERIC_RANGE;
     }
-    /* SAM has the one level 0 here, whose texels the offset counts. */
-    u += (double)offset[0] / width;
-    v += (double)offset[1] / height;
     double result[4] = { 0, 0, 0, 0 };
-    if (op == ADRENO_IR3_TEX_SAML && miplvls > 0 &&
-        (run->config.caps & ADRENO_RASTER_CAP_G5_EXT)) {
-        double lod = bits_float(lod_or_layer);
+    const TexLevels levels = {
+        .miplvls = miplvls, .pitchalign = pitchalign,
+        .wrap_s = wrap_s, .wrap_t = wrap_t, .mip_linear = mip_linear,
+    };
+    if (implicit || (op == ADRENO_IR3_TEX_SAML && miplvls > 0 &&
+                     (run->config.caps & ADRENO_RASTER_CAP_G5_EXT))) {
+        double lod = op == ADRENO_IR3_TEX_SAM ? 0 : bits_float(lod_or_layer);
+        double axis[2] = { 0, 0 };
+        unsigned taps = 1;
         if (!isfinite(lod)) {
             return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        if (implicit) {
+            double x = hypot((double)gradient[0] * width, (double)gradient[1] * height);
+            double y = hypot((double)gradient[2] * width, (double)gradient[3] * height);
+            const float *major = gradient + (x < y ? 2 : 0);
+            double longer = x < y ? y : x, shorter = x < y ? x : y;
+            double ratio = longer >= shorter * max_ratio ? max_ratio :
+                                                           longer / shorter;
+
+            if (!isfinite(longer)) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+            /* Vulkan 1.3, 16.5.8: the taps stand along the longer axis. */
+            lod += longer > 0 ? log2(longer / ratio) : -1000;
+            if (longer > 1) {
+                taps = (unsigned)ceil(ratio - 1e-6);
+                axis[0] = major[0];
+                axis[1] = major[1];
+            }
         }
         uint32_t bias_bits = (sdw0 >> 19) & 0x1fffu;
         int32_t bias = (bias_bits & 0x1000u) ?
@@ -1862,38 +1933,22 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
         lod += bias / 256.0;
         if (lod < min_lod) { lod = min_lod; }
         if (lod > max_lod) { lod = max_lod; }
+        if (implicit) {
+            filter = lod > 0 ? xy_min : xy_mag;
+        }
         if (lod < min_lod_clamp) { lod = min_lod_clamp; }
         if (lod < 0.0) { lod = 0.0; }
         if (lod > (double)miplvls) { lod = (double)miplvls; }
-        if (!mip_linear) {
-            unsigned lvl = (unsigned)floor(lod + 0.5);
-            if (lvl > miplvls) { lvl = miplvls; }
-            TexSurface mts;
-            if (!tex_mip_surface(&ts, pitchalign, lvl, &mts)) {
-                return ADRENO_IR3_UNSUPPORTED;
-            }
-            AdrenoIR3Status st = tex_sample_2d_level(run, &mts, filter,
-                                                     wrap_s, wrap_t, u, v, result);
+        for (unsigned i = 0; i < taps; i++) {
+            double tap[4], along = (i + 0.5) / taps - 0.5;
+            AdrenoIR3Status st = tex_sample_lod(run, &ts, &levels, filter, lod,
+                                                u + along * axis[0],
+                                                v + along * axis[1], offset, tap);
             if (st != ADRENO_IR3_RUNNING) {
                 return st;
             }
-        } else {
-            unsigned lvl0 = (unsigned)floor(lod);
-            unsigned lvl1 = lvl0 < miplvls ? lvl0 + 1u : lvl0;
-            double frac = lod - (double)lvl0;
-            TexSurface mts0, mts1;
-            if (!tex_mip_surface(&ts, pitchalign, lvl0, &mts0) ||
-                !tex_mip_surface(&ts, pitchalign, lvl1, &mts1)) {
-                return ADRENO_IR3_UNSUPPORTED;
-            }
-            double r0[4], r1[4];
-            AdrenoIR3Status st = tex_sample_2d_level(run, &mts0, filter,
-                                                     wrap_s, wrap_t, u, v, r0);
-            if (st != ADRENO_IR3_RUNNING) { return st; }
-            st = tex_sample_2d_level(run, &mts1, filter, wrap_s, wrap_t, u, v, r1);
-            if (st != ADRENO_IR3_RUNNING) { return st; }
             for (unsigned c = 0; c < 4; c++) {
-                result[c] = (1.0 - frac) * r0[c] + frac * r1[c];
+                result[c] += tap[c] / taps;
             }
         }
     } else if (op == ADRENO_IR3_TEX_SAM_3D) {
@@ -1927,8 +1982,11 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
             }
         }
     } else {
-        AdrenoIR3Status st = tex_sample_2d_level(run, &ts, filter,
-                                                 wrap_s, wrap_t, u, v, result);
+        /* The one level 0, whose texels the offset counts. */
+        AdrenoIR3Status st = tex_sample_2d_level(run, &ts, filter, wrap_s, wrap_t,
+                                                 u + (double)offset[0] / width,
+                                                 v + (double)offset[1] / height,
+                                                 result);
         if (st != ADRENO_IR3_RUNNING) {
             return st;
         }
@@ -1943,6 +2001,7 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
                                          uint32_t coord0, uint32_t coord1,
                                          uint32_t lod_or_layer,
                                          const int32_t offset[2],
+                                         const float *gradient,
                                          uint32_t out_rgba[4])
 {
     RasterTexCtx *ctx = opaque;
@@ -1957,7 +2016,7 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
     uint64_t samp_va = has_samp ? sh->tex_samp_va + (uint64_t)samp_id * 16u : 0;
     return raster_tex_sample_from_vas(run, op, desc_va, has_samp, samp_va,
                                       dst_type, coord0, coord1, lod_or_layer,
-                                      offset, out_rgba);
+                                      offset, gradient, out_rgba);
 }
 
 static AdrenoIR3Status raster_tex_sample_bindless(void *opaque, AdrenoIR3TexOp op,
@@ -1968,6 +2027,7 @@ static AdrenoIR3Status raster_tex_sample_bindless(void *opaque, AdrenoIR3TexOp o
                                                   uint32_t coord0, uint32_t coord1,
                                                   uint32_t lod_or_layer,
                                                   const int32_t offset[2],
+                                                  const float *gradient,
                                                   uint32_t out_rgba[4])
 {
     RasterTexCtx *ctx = opaque;
@@ -1989,7 +2049,7 @@ static AdrenoIR3Status raster_tex_sample_bindless(void *opaque, AdrenoIR3TexOp o
     return raster_tex_sample_from_vas(run, op, base + tex_off, true,
                                       base + samp_off, dst_type,
                                       coord0, coord1, lod_or_layer, offset,
-                                      out_rgba);
+                                      gradient, out_rgba);
 }
 
 static AdrenoIR3Status raster_resolve_ubo(void *opaque, unsigned base_slot,
@@ -2086,7 +2146,8 @@ static bool shader_init(RasterRun *run, AdrenoIR3State *s,
  * the registers of the shader that is about to start.
  */
 static bool prefetch_samples(RasterRun *run, AdrenoIR3State *s,
-                             const AdrenoIR3Varying *varying, const double ij[2])
+                             const AdrenoIR3Varying *varying,
+                             const double ij[4][2])
 {
     const RasterConfig *c = &run->config;
     RasterTexCtx ctx = { run, &run->config.shader[ADRENO_RASTER_FRAGMENT] };
@@ -2099,16 +2160,22 @@ static bool prefetch_samples(RasterRun *run, AdrenoIR3State *s,
         bool half = cmd & (1u << 26);
         AdrenoIR3Status status = ADRENO_IR3_RUNNING;
 
-        for (unsigned i = 0; i < 2 && status == ADRENO_IR3_RUNNING; i++) {
-            const uint32_t *v = varying[src + i].vertex;
+        /* At the pixel, then at the first three of its quad for the gradient. */
+        float at[4][2], gradient[4];
+        for (unsigned k = 0; k < 8 && status == ADRENO_IR3_RUNNING; k++) {
+            const uint32_t *v = varying[src + (k & 1)].vertex;
             double v0 = bits_float(v[0]), v1 = bits_float(v[1]);
             double v2 = bits_float(v[2]);
-            float f = v0 + ij[0] * (v1 - v0) + ij[1] * (v2 - v0);
+            float f = v0 + ij[k / 2][0] * (v1 - v0) + ij[k / 2][1] * (v2 - v0);
 
-            if (!c->varying_valid[src + i] || !isfinite(f)) {
+            if (!c->varying_valid[src + (k & 1)] || !isfinite(f)) {
                 status = ADRENO_IR3_NUMERIC_RANGE;
             }
-            memcpy(&coord[i], &f, 4);
+            at[k / 2][k & 1] = f;
+        }
+        memcpy(coord, at[0], sizeof(coord));
+        for (unsigned k = 0; k < 4; k++) {
+            gradient[k] = at[2 + k / 2][k & 1] - at[1][k & 1];
         }
         if (status == ADRENO_IR3_RUNNING) {
             status = cmd & (1u << 28) ?
@@ -2116,10 +2183,11 @@ static bool prefetch_samples(RasterRun *run, AdrenoIR3State *s,
                                            (cmd >> 11) & 31, index >> 16,
                                            index & 0xffff, half ? 0 : 1,
                                            coord[0], coord[1], 0, no_offset,
-                                           texel) :
+                                           gradient, texel) :
                 raster_tex_sample(&ctx, ADRENO_IR3_TEX_SAM, (cmd >> 11) & 31,
                                   (cmd >> 7) & 15, half ? 0 : 1,
-                                  coord[0], coord[1], 0, no_offset, texel);
+                                  coord[0], coord[1], 0, no_offset,
+                                  gradient, texel);
         }
         if (status != ADRENO_IR3_RUNNING) {
             run->r->ir3_status = status;
@@ -2156,6 +2224,8 @@ typedef struct Quad {
     AdrenoIR3State lane[3];
     Fragment pixel[3];
     bool ready;
+    /* A pixel took another way, so that a lane has a gradient of its own. */
+    bool split;
     /* The lanes stand behind the last derivative and may go on as pixels. */
     bool reusable;
 } Quad;
@@ -2182,12 +2252,12 @@ static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stag
     bool reused = run->quad && s >= run->quad->lane && s < run->quad->lane + 3;
     if (status == ADRENO_IR3_WAIT_QUAD && reused) {
         /* The pixel before it ended without this derivative: other ways. */
-        status = ADRENO_IR3_UNSUPPORTED;
-        s->fault_instruction = s->scalar_instruction;
+        run->again = true;
+        return false;
     } else if (status == ADRENO_IR3_WAIT_QUAD) {
         Quad own, *quad = run->quad ? run->quad : &own;
 
-        quad->ready = quad->reusable = false;
+        quad->ready = quad->reusable = quad->split = false;
         while (status == ADRENO_IR3_WAIT_QUAD) {
             if (s->executed >= run->budget) {
                 return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
@@ -2198,7 +2268,7 @@ static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stag
             status = adreno_ir3_run(s, shader->code, shader->bytes,
                                     run->budget - s->executed);
         }
-        quad->reusable = status == ADRENO_IR3_END && !s->killed;
+        quad->reusable = status == ADRENO_IR3_END && !s->killed && !quad->split;
         for (unsigned i = 0; i < 3; i++) {
             /* A store or a kill does less in a lane that only helps. */
             quad->reusable &= !quad->lane[i].killed &&
@@ -2716,6 +2786,24 @@ static bool depth_stencil_test(RasterRun *run, uint32_t x, uint32_t y,
 }
 
 /* The registers and varyings a fragment shader starts with. */
+/* Perspective-correct I and J at the centre of a pixel. */
+static bool perspective_ij(const Fragment *f, uint32_t x, uint32_t y, double ij[2])
+{
+    double weight[3], norm = 0;
+
+    for (unsigned i = 0; i < 3; i++) {
+        weight[i] = (double)edge(&f->vertices[(i + 1) % 3],
+                                 &f->vertices[(i + 2) % 3],
+                                 (int64_t)x * 256 + 128,
+                                 (int64_t)y * 256 + 128) / f->area /
+                    f->vertices[i].clip_w;
+        norm += weight[i];
+    }
+    ij[0] = weight[1] / norm;
+    ij[1] = weight[2] / norm;
+    return isfinite(ij[0]) && isfinite(ij[1]);
+}
+
 static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
                             bool helper)
 {
@@ -2735,7 +2823,7 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
         const struct { unsigned reg; bool perspective; } ij[] = {
             { c->bary_reg, true }, { c->linear_reg, false },
         };
-        double cover[3], fetch_ij[2] = { 0 };
+        double cover[3], fetch_ij[4][2] = { { 0 } };
         for (unsigned i = 0; i < 3; i++) {
             cover[i] = (double)edge(&vertices[(i + 1) % 3],
                                     &vertices[(i + 2) % 3],
@@ -2767,7 +2855,7 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
                     return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
                 }
                 if (!m) {
-                    fetch_ij[i] = normalized;
+                    fetch_ij[0][i] = normalized;
                 }
                 float value = normalized;
                 uint32_t bits;
@@ -2782,8 +2870,16 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
                                      c->varying_count)) {
             return register_fault(run);
         }
-        if (c->prefetch_count && !prefetch_samples(run, s, f->varying, fetch_ij)) {
-            return false;
+        if (c->prefetch_count) {
+            for (unsigned i = 0; i < 3; i++) {
+                if (!perspective_ij(f, (x & ~1u) + (i == 1), (y & ~1u) + (i == 2),
+                                    fetch_ij[i + 1])) {
+                    return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
+                }
+            }
+            if (!prefetch_samples(run, s, f->varying, fetch_ij)) {
+                return false;
+            }
         }
     }
     if (c->xy_reg != 252 &&
@@ -2838,15 +2934,35 @@ static bool quad_step(RasterRun *run, AdrenoIR3State *s, const Fragment *f,
             h->tex_ops = s->tex_ops;
             h->tex_opaque = s->tex_opaque;
         }
-        status = h->executed >= budget ? ADRENO_IR3_BUDGET :
-            adreno_ir3_run(h, shader->code, shader->bytes, budget - h->executed);
+        for (;;) {
+            status = h->executed >= budget ? ADRENO_IR3_BUDGET :
+                adreno_ir3_run(h, shader->code, shader->bytes, budget - h->executed);
+            if (status != ADRENO_IR3_WAIT_QUAD || h->pc >= s->pc ||
+                !adreno_ir3_waits_for_texture(h)) {
+                break;
+            }
+            /* It is at a texture that S went around. */
+            AdrenoIR3State *const alone[4] = { h };
+            quad->split = true;
+            status = adreno_ir3_release_texture(alone);
+            if (status != ADRENO_IR3_RUNNING) {
+                goto fault;
+            }
+        }
         lane[place ^ (i + 1)] = h;
-        if (status != ADRENO_IR3_WAIT_QUAD) {
+        if (status == ADRENO_IR3_WAIT_QUAD && h->pc == s->pc) {
+            continue;
+        }
+        if (!adreno_ir3_waits_for_texture(s) || status == ADRENO_IR3_BUDGET) {
             goto fault;
         }
+        /* It goes around the texture where S is. */
+        lane[place ^ (i + 1)] = NULL;
+        quad->split = true;
     }
     quad->ready = true;
-    status = adreno_ir3_release_quad(lane);
+    status = adreno_ir3_waits_for_texture(s) ? adreno_ir3_release_texture(lane) :
+                                               adreno_ir3_release_quad(lane);
     if (status == ADRENO_IR3_RUNNING) {
         return true;
     }
@@ -2900,7 +3016,15 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         }
     }
     if (!shader_run(run, s, ADRENO_RASTER_FRAGMENT, &pixel_in)) {
-        return false;
+        if (!run->again || s->global_store_instructions) {
+            return false;
+        }
+        run->again = run->quad->reusable = false;
+        s = &own;
+        if (!fragment_inputs(run, s, &pixel_in, false) ||
+            !shader_run(run, s, ADRENO_RASTER_FRAGMENT, &pixel_in)) {
+            return false;
+        }
     }
     if (s->killed) {
         run->r->fragments_killed++;

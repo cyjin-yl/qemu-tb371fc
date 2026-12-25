@@ -2283,9 +2283,13 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
     AdrenoIR3Status status = s2en_bindless ?
         s->tex_ops->sample_bindless(s->tex_opaque, (AdrenoIR3TexOp)op,
                                     base_slot, tex, samp, type,
-                                    c0, c1, c2, offset, rgba) :
+                                    c0, c1, c2, offset, s->gradient, rgba) :
         s->tex_ops->sample(s->tex_opaque, (AdrenoIR3TexOp)op,
-                           tex, samp, type, c0, c1, c2, offset, rgba);
+                           tex, samp, type, c0, c1, c2, offset, s->gradient,
+                           rgba);
+    if (status == ADRENO_IR3_WAIT_QUAD && (!s->enable_quad || s->gradient)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
     if (status != ADRENO_IR3_RUNNING) {
         return status;
     }
@@ -2371,6 +2375,76 @@ AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4])
         lane[i]->pc++;
         lane[i]->executed++;
         lane[i]->status = ADRENO_IR3_RUNNING;
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
+bool adreno_ir3_waits_for_texture(const AdrenoIR3State *s)
+{
+    unsigned op = field(s->scalar_instruction, 54, 5);
+
+    return s->status == ADRENO_IR3_WAIT_QUAD &&
+           (op == ADRENO_IR3_TEX_SAM || op == ADRENO_IR3_TEX_SAMB);
+}
+
+AdrenoIR3Status adreno_ir3_release_texture(AdrenoIR3State *const lane[4])
+{
+    const AdrenoIR3State *first = NULL;
+    float at[4][2], gradient[4] = { 0 };
+
+    for (unsigned i = 0; i < 4; i++) {
+        AdrenoIR3State *s = lane[i];
+        if (!s) {
+            continue;
+        }
+        first = first ? first : s;
+        if (!adreno_ir3_waits_for_texture(s) || s->pc != first->pc ||
+            s->scalar_instruction != first->scalar_instruction) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        uint64_t word = s->scalar_instruction;
+        for (unsigned c = 0; c < 2; c++) {
+            uint32_t bits;
+            if (!adreno_ir3_reg_read(s, field(word, 1, 8) + c,
+                                     !field(word, 0, 1), &bits)) {
+                return ADRENO_IR3_BAD_REGISTER;
+            }
+            if (!float_widen(s, bits, !field(word, 0, 1), &bits)) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+            at[i][c] = bits_float(bits);
+        }
+    }
+    if (!first) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    /* One gradient for the quad: from its first row and first column. */
+    for (unsigned c = 0; c < 2; c++) {
+        if (lane[0] && lane[1]) {
+            gradient[c] = at[1][c] - at[0][c];
+        } else if (lane[2] && lane[3]) {
+            gradient[c] = at[3][c] - at[2][c];
+        }
+        if (lane[0] && lane[2]) {
+            gradient[2 + c] = at[2][c] - at[0][c];
+        } else if (lane[1] && lane[3]) {
+            gradient[2 + c] = at[3][c] - at[1][c];
+        }
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        AdrenoIR3State *s = lane[i];
+        if (!s) {
+            continue;
+        }
+        s->gradient = gradient;
+        AdrenoIR3Status status = cat5(s, s->scalar_instruction);
+        s->gradient = NULL;
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        s->pc++;
+        s->executed++;
+        s->status = ADRENO_IR3_RUNNING;
     }
     return ADRENO_IR3_RUNNING;
 }

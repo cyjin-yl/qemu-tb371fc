@@ -973,9 +973,60 @@ static void test_g6_quads(void)
     printf("PASS test_g6_quads\n");
 }
 
+/*
+ * SAM and SAMB take the level from the gradient. The square of 4x4 pixels shows
+ * all of a texture with 8x4 texels: 2 texels for a pixel along x, 1 along y.
+ */
+static void test_g6_implicit_lod(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.5f);
+    static const struct {
+        unsigned op, samp; float bias; unsigned level;
+    } cases[] = {
+        { ADRENO_IR3_TEX_SAM, 1u << 3 | 1u << 1, 0, 1 },
+        { ADRENO_IR3_TEX_SAMB, 1u << 3 | 1u << 1, 1, 2 },
+        { ADRENO_IR3_TEX_SAMB, 1u << 3 | 1u << 1, -1, 0 },
+        /* Anisotropic 2:1, two taps of level 0 */
+        { ADRENO_IR3_TEX_SAM, 2u << 3 | 2u << 1 | 1u << 14, 0, 0 },
+    };
+
+    /* Level n has the red value 50 * (n + 1). */
+    for (unsigned y = 0; y < 7; y++) {
+        for (unsigned x = 0; x < 8; x++) {
+            uint8_t *p = f->mip_data + y * 64 + x * 4;
+            p[0] = y < 4 ? 50 : y < 6 ? 100 : 150;
+            p[3] = 255;
+        }
+    }
+    set_mip_descriptor(f, 8, 4, 64, 2, 0, false);
+    set_va(f, 0xab14, BINDLESS_VA | 3u);
+    for (unsigned k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {
+        const uint64_t fs[] = {
+            BARY_UV, mov_f32_imm(6, cases[k].bias),
+            enc_cat5_bindless(cases[k].op, 1, 0xf, 8, 6, 2, 1u << 4, 4,
+                              cases[k].op == ADRENO_IR3_TEX_SAMB ? 6 : 0, true),
+            END,
+        };
+        u32_le(f->bindless, cases[k].samp | 1u << 5 | 1u << 8);
+        u32_le(f->bindless + 4, 512u << 8);
+        pack_words(f->fs, fs, 4);
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G6_ALL,
+                                      &r) == ADRENO_RASTER_COMPLETE);
+        for (unsigned i = 0; i < 16; i++) {
+            CHECK(f->color[i / 4 * 64 + i % 4 * 4] == 50 * (cases[k].level + 1));
+        }
+    }
+    free(f);
+    printf("PASS test_g6_implicit_lod\n");
+}
+
 int main(void)
 {
     test_g6_quads();
+    test_g6_implicit_lod();
     test_g6_prefetch();
     test_g6_a8();
     test_g6_rgba16f();

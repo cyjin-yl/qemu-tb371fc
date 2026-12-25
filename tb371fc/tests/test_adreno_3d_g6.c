@@ -121,9 +121,11 @@ static void float_controls(void)
 static AdrenoIR3Status sample(void *opaque, AdrenoIR3TexOp op, unsigned base,
                               unsigned tex, unsigned samp, unsigned type,
                               uint32_t u, uint32_t v, uint32_t bias,
-                              const int32_t offset[2], uint32_t rgba[4])
+                              const int32_t offset[2], const float *gradient,
+                              uint32_t rgba[4])
 {
     (void)opaque;
+    (void)gradient;
     CHECK(op == ADRENO_IR3_TEX_SAMB && base == 1 && tex == 35 && samp == 160);
     CHECK(type == 0 && u == 0x3f000000 && v == 0x3e800000 && !bias && !offset[0] && !offset[1]);
     for (unsigned i = 0; i < 4; i++) {
