@@ -279,13 +279,20 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
     READ_FLAGS(d, RB_DEST_INFO, dinfo, RB_DEST_FLAG_BASE);
     READ(GRAS_DEST_TL, tl);
     READ(GRAS_DEST_TL + 1, br);
-    if (blt & SCISSOR) {
-        REFUSE(RB_BLT_CNTL, blt); /* both users program a full scissor */
-    }
     uint32_t x0 = tl & 0x3fff, y0 = tl >> 16 & 0x3fff;
     uint32_t x1 = br & 0x3fff, y1 = br >> 16 & 0x3fff;
     if (x1 < x0 || y1 < y0) {
         REFUSE(GRAS_DEST_TL + 1, br);
+    }
+    /* What is drawn of it. The corners of a scissor are inclusive too. */
+    uint32_t left = x0, top = y0, right = x1, bottom = y1;
+    if (blt & SCISSOR) {
+        READ(GRAS_SCISSOR_TL, tl);
+        READ(GRAS_SCISSOR_TL + 1, br);
+        left = left > (tl & 0x3fff) ? left : tl & 0x3fff;
+        top = top > (tl >> 16 & 0x3fff) ? top : tl >> 16 & 0x3fff;
+        right = right < (br & 0x3fff) ? right : br & 0x3fff;
+        bottom = bottom < (br >> 16 & 0x3fff) ? bottom : br >> 16 & 0x3fff;
     }
     d.array_pitch = UINT64_MAX - d.base;
 
@@ -341,9 +348,9 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
     bool permute = !(blt & SOLID) && (sinfo >> 10 & 3) != dswap;
     bool linear = !d.tile && !s.tile;
     unsigned chunk = linear ? sizeof(row) / cpp : 1;
-    for (uint32_t y = y0; y <= y1; y++) {
-        for (uint32_t x = x0; x <= x1;) {
-            unsigned n = x1 - x + 1 < chunk ? x1 - x + 1 : chunk;
+    for (uint32_t y = top; y <= bottom; y++) {
+        for (uint32_t x = left; x <= right;) {
+            unsigned n = right - x + 1 < chunk ? right - x + 1 : chunk;
             uint64_t off;
             uint32_t checked = 0;
             size_t done = 0;

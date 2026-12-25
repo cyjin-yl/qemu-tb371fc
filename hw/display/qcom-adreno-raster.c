@@ -711,12 +711,12 @@ static bool configure(RasterRun *run)
     c->shader[0].half_vec4 = (value >> 1) & 63;
     READ(0xa980, value);
     /*
-     * VARYING, INOUTREGOVERLAP and PIXLODENABLE (helper invocations) tell the
+     * VARYING, INOUTREGOVERLAP, LODPIXMASK and PIXLODENABLE (helpers) tell the
      * hardware what the shader shows. A sample that needs a derivative is
      * refused in raster_tex_sample_from_vas().
      */
     if (value & ~(c->caps & ADRENO_RASTER_CAP_DRIVER_STATE ?
-                  UINT32_C(0x955fffff) : UINT32_C(0x811fffff))) {
+                  UINT32_C(0x95dfffff) : UINT32_C(0x811fffff))) {
         return state_fault(run, 0xa980, value);
     }
     c->shader[1].merged = value & 0x80000000;

@@ -365,6 +365,12 @@ static void ubwc_fill(void)
         black += !memcmp(color + i, "\0\0\0\0", 4);
     }
     CHECK(filled == 16 && black == 48 && color[256] == 0xaa);
+
+    /* The same with a scissor: x 4..5 only, corners inclusive. */
+    regs[0x8c00] = regs[0x8400] |= 1 << 16;
+    regs[0x840a] = 4;
+    regs[0x840b] = 5 | 99 << 16;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
 }
 
 int main(void)

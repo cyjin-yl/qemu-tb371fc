@@ -798,7 +798,9 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
         if (half && !float_narrow(s, result, ROUND_EVEN, &result)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
-        if (!adreno_ir3_reg_write(s, field(word, 32, 8) + i, half, result)) {
+        /* r63.x: only for (ei), the value is not wanted (ir3_legalize.c) */
+        if (field(word, 32, 8) != 252 &&
+            !adreno_ir3_reg_write(s, field(word, 32, 8) + i, half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         s->varying_components_read++;
@@ -836,7 +838,9 @@ static AdrenoIR3Status flat_b(AdrenoIR3State *s, uint64_t word)
         if (half && !float_narrow(s, result, ROUND_EVEN, &result)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
-        if (!adreno_ir3_reg_write(s, field(word, 32, 8) + i, half, result)) {
+        /* r63.x: only for (ei), the value is not wanted (ir3_legalize.c) */
+        if (field(word, 32, 8) != 252 &&
+            !adreno_ir3_reg_write(s, field(word, 32, 8) + i, half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         s->varying_components_read++;
