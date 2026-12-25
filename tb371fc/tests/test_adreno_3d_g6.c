@@ -121,11 +121,11 @@ static void float_controls(void)
 static AdrenoIR3Status sample(void *opaque, AdrenoIR3TexOp op, unsigned base,
                               unsigned tex, unsigned samp, unsigned type,
                               uint32_t u, uint32_t v, uint32_t bias,
-                              uint32_t rgba[4])
+                              const int32_t offset[2], uint32_t rgba[4])
 {
     (void)opaque;
     CHECK(op == ADRENO_IR3_TEX_SAMB && base == 1 && tex == 35 && samp == 160);
-    CHECK(type == 0 && u == 0x3f000000 && v == 0x3e800000 && !bias);
+    CHECK(type == 0 && u == 0x3f000000 && v == 0x3e800000 && !bias && !offset[0] && !offset[1]);
     for (unsigned i = 0; i < 4; i++) {
         rgba[i] = 0x3f800000;
     }
@@ -165,6 +165,133 @@ static void bindless_a1(void)
 /* A 2D fill of one row in a UBWC surface with fast-cleared blocks. */
 #define COLOR_VA UINT64_C(0x200000)
 #define FLAG_VA UINT64_C(0x300000)
+/* swz, gat and sct read everything before they write */
+static void multi_moves(void)
+{
+    static const struct { uint64_t code; uint8_t from[4]; } cases[] = {
+        /* swz.u32u32 r0.x, r0.y, r0.y, r0.x */
+        { W(240cc000, 00010001), { 1, 0, 2, 3 } },
+        /* gat.u32u32 r0.x, r0.w, r0.z, r0.y, r0.x */
+        { W(240cc100, 00010203), { 3, 2, 1, 0 } },
+        /* sct.u32u32 r0.y, r0.z, r0.w, r0.x, r0.x */
+        { W(240cc201, 00030200), { 3, 0, 1, 2 } },
+    };
+
+    for (size_t c = 0; c < N(cases); c++) {
+        AdrenoIR3State s;
+        const uint64_t code[] = { cases[c].code, W(03000000, 00000000) };
+        adreno_ir3_init(&s, NULL, 0, true);
+        for (unsigned i = 0; i < 4; i++) {
+            CHECK(adreno_ir3_reg_write(&s, i, false, 100 + i));
+        }
+        CHECK(run(&s, code, N(code)) == ADRENO_IR3_END);
+        for (unsigned i = 0; i < 4; i++) {
+            uint32_t v;
+            CHECK(adreno_ir3_reg_read(&s, i, false, &v));
+            CHECK(v == 100u + cases[c].from[i]);
+        }
+    }
+}
+
+/* One instruction, with r0.x to r1.w (and so hr0.x to hr3.w) set. */
+static void single_operations(void)
+{
+    static const struct { uint64_t code; uint32_t r[8]; unsigned dst; uint32_t want; } cases[] = {
+        /* cov.u32u8 hr2.x, r0.x */
+        { W(200d8008, 00000000), { 0x12345689 }, 4, 0x89 },
+        /* cov.u8s16 hr2.x, hr0.x */
+        { W(20190008, 00000000), { 0x89 }, 4, 0xff89 },
+        /* add.f r1.w, (pi), (neg)r0.x */
+        { W(40180007, 40002805), { 0x40490fdb }, 7, 0 },
+        /* madsh.m16 r1.w, r0.x, r0.y, r0.z */
+        { W(61808007, 00020000), { 0x50003, 0x70002, 9 }, 7, (3 * 7 << 16) + 9 },
+        /* shrm r1.w, 4, r0.x, r0.y */
+        { W(64000407, 00013004), { 0xabcd, 0xff }, 7, 0xbc },
+        /* shrg r1.w, 16, r0.x, r0.y */
+        { W(65000407, 00013010), { 0xabcd1234, 0x50000 }, 7, 0x5abcd },
+        /* andg r1.w, r0.x, r0.y, r0.z */
+        { W(66008407, 00022000), { 0xff0, 0x1234, 1 << 31 }, 7, 0x80000230 },
+        /* fence.g.l.r.w */
+        { W(e0fa0000, 00000000), { 77 }, 0, 77 },
+    };
+
+    for (size_t c = 0; c < N(cases); c++) {
+        const uint64_t code[] = { cases[c].code, W(03000000, 00000000) };
+        AdrenoIR3State s;
+        uint32_t v = 0;
+
+        adreno_ir3_init(&s, NULL, 0, true);
+        for (unsigned i = 0; i < 8; i++) {
+            CHECK(adreno_ir3_reg_write(&s, i, false, cases[c].r[i]));
+        }
+        CHECK(run(&s, code, N(code)) == ADRENO_IR3_END);
+        CHECK(adreno_ir3_reg_read(&s, cases[c].dst, false, &v));
+        if (v != cases[c].want) {
+            fprintf(stderr, "case %zu: %x\n", c, v);
+        }
+        CHECK(v == cases[c].want);
+    }
+}
+
+/* predt, mov 1; predf, mov 2; prede: a fiber takes one of the two. */
+static void predication(void)
+{
+    const uint64_t code[] = {
+        W(06820000, 00000000), W(204cc001, 00000001),
+        W(07020000, 00000000), W(204cc002, 00000002),
+        W(07820000, 00000000), W(204cc003, 00000003),
+        W(03000000, 00000000),
+    };
+
+    for (unsigned p = 0; p < 2; p++) {
+        AdrenoIR3State s;
+        uint32_t v;
+        adreno_ir3_init(&s, NULL, 0, true);
+        s.predicate[0] = p;
+        CHECK(run(&s, code, N(code)) == ADRENO_IR3_END);
+        CHECK(adreno_ir3_reg_read(&s, 1, false, &v) && v == (p ? 1 : 0));
+        CHECK(adreno_ir3_reg_read(&s, 2, false, &v) && v == (p ? 0 : 2));
+        CHECK(adreno_ir3_reg_read(&s, 3, false, &v) && v == 3);
+    }
+}
+
+/* dsxpp and dsypp of x + 10 * y^2 at the pixels (0..1, 0..1) */
+static void derivatives(void)
+{
+    const uint64_t code[] = {
+        W(a6001101, 00000001), W(a6201101, 00000001), /* dsxpp.1(.p) r0.y, r0.x */
+        W(a6401102, 00000001), W(a6601102, 00000001), /* dsypp.1(.p) r0.z, r0.x */
+        W(03000000, 00000000),
+    };
+    static const float value[] = { 1, 3, 11, 15 };
+    AdrenoIR3State s[4], *lane[4];
+
+    for (unsigned i = 0; i < 4; i++) {
+        uint32_t bits;
+        lane[i] = &s[i];
+        memcpy(&bits, &value[i], 4);
+        adreno_ir3_init(&s[i], NULL, 0, true);
+        s[i].enable_quad = true;
+        CHECK(adreno_ir3_reg_write(&s[i], 0, false, bits));
+    }
+    for (unsigned n = 0; n < 3; n++) {
+        for (unsigned i = 0; i < 4; i++) {
+            CHECK(run(&s[i], code, N(code)) ==
+                  (n < 2 ? ADRENO_IR3_WAIT_QUAD : ADRENO_IR3_END));
+        }
+        CHECK(n == 2 || adreno_ir3_release_quad(lane) == ADRENO_IR3_RUNNING);
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        float d[2];
+        for (unsigned n = 0; n < 2; n++) {
+            uint32_t bits;
+            CHECK(adreno_ir3_reg_read(&s[i], 1 + n, false, &bits));
+            memcpy(&d[n], &bits, 4);
+        }
+        CHECK(d[0] == (i < 2 ? 2 : 4) && d[1] == (i & 1 ? 12 : 10));
+    }
+}
+
 static uint32_t regs[0x10000];
 static uint8_t color[4096 * 4], flags[4096];
 
@@ -242,6 +369,10 @@ static void ubwc_fill(void)
 
 int main(void)
 {
+    multi_moves();
+    single_operations();
+    predication();
+    derivatives();
     preamble();
     float_controls();
     bindless_a1();

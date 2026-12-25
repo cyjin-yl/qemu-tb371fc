@@ -26,6 +26,7 @@ typedef enum AdrenoIR3Status {
     ADRENO_IR3_GLOBAL_FAULT,
     ADRENO_IR3_BACKEND_FAULT,
     ADRENO_IR3_WAIT_SCALAR,
+    ADRENO_IR3_WAIT_QUAD,       /* A derivative: adreno_ir3_release_quad(). */
 } AdrenoIR3Status;
 
 typedef struct AdrenoIR3GlobalOps {
@@ -84,10 +85,12 @@ typedef struct AdrenoIR3Varying {
 
 typedef enum AdrenoIR3TexOp {
     ADRENO_IR3_TEX_ISAM = 0,
+    ADRENO_IR3_TEX_ISAML = 1, /* lod_or_layer is the level, an integer */
     ADRENO_IR3_TEX_SAM = 3,
     ADRENO_IR3_TEX_SAMB = 4, /* lod_or_layer is the bias */
     ADRENO_IR3_TEX_SAML = 5,
     ADRENO_IR3_TEX_GETSIZE = 10,
+    ADRENO_IR3_TEX_GETINFO = 13, /* only .z: the last level's number */
 } AdrenoIR3TexOp;
 
 typedef struct AdrenoIR3TexOps {
@@ -101,6 +104,7 @@ typedef struct AdrenoIR3TexOps {
                               unsigned dst_type,
                               uint32_t coord0, uint32_t coord1,
                               uint32_t lod_or_layer,
+                              const int32_t offset[2], /* texels, for .o */
                               uint32_t out_rgba[4]);
     /* Optional A6xx bindless texture callback (SP_BINDLESS_BASE[base_slot]). */
     AdrenoIR3Status (*sample_bindless)(void *opaque, AdrenoIR3TexOp op,
@@ -109,6 +113,7 @@ typedef struct AdrenoIR3TexOps {
                                        unsigned dst_type,
                                        uint32_t coord0, uint32_t coord1,
                                        uint32_t lod_or_layer,
+                                       const int32_t offset[2],
                                        uint32_t out_rgba[4]);
 } AdrenoIR3TexOps;
 
@@ -124,6 +129,9 @@ typedef struct AdrenoIR3State {
     uint16_t h[ADRENO_IR3_GPRS]; /* Used only with merged_regs == false. */
     uint16_t address[2];
     uint8_t predicate[4];
+    /* PREDT and PREDF: 0 none, 1 run where the mask is set, 2 where it is not. */
+    uint8_t predication;
+    bool predication_mask;
     const uint32_t *constants;
     size_t constant_dwords;
     /* NULL: all supplied DWORDs are valid; otherwise one validity byte each. */
@@ -177,6 +185,9 @@ typedef struct AdrenoIR3State {
     bool enable_scalar_alu;
     uint64_t scalar_instruction;
     bool killed;
+    /* The fiber has neighbours: DSXPP and DSYPP stop with WAIT_QUAD. */
+    bool enable_quad;
+    bool helper; /* It computes for a neighbour only: a kill does not end it. */
     /* Per-fiber scalar limits; shared and special registers are separate. */
     unsigned full_reg_count, half_reg_count;
 } AdrenoIR3State;
@@ -200,6 +211,12 @@ void adreno_ir3_set_scalar_alu(AdrenoIR3State *s, bool enabled);
 bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
                                    unsigned half_vec4);
 /*
+ * The four fibers of a 2x2 quad wait at the same DSXPP.1 or DSYPP.1. lane[i]
+ * is the pixel whose x is odd for bit 0 of i, and whose y is for bit 1. Each
+ * gets the difference along its own row or column, and goes on.
+ */
+AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4]);
+/*
  * Bind linked VS outputs for BARY.F (computed in binary32, then narrowed for
  * a half destination). The caller owns the arrays.
  * BARY.F source 2 selects a full-register I/J pair: weights of vertices 1/2;
@@ -207,7 +224,8 @@ bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
  * normalized perspective-correct weights, so this core does not divide by W.
  * NULL validity means every bound slot is initialized. This binding supplies
  * values, never precomputed fragment colors. Bind before executing the fiber.
- * Current scope excludes FLAT.B, dynamic input-slot addressing,
+ * FLAT.B reads vertex 0: the owner of a flat slot puts the provoking vertex's
+ * value into all three. Current scope excludes dynamic input-slot addressing,
  * source-pair repeat, and dummy release reads without linked varying storage.
  */
 bool adreno_ir3_bind_varyings(AdrenoIR3State *s,
