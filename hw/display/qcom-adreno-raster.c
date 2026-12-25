@@ -1963,6 +1963,34 @@ static AdrenoIR3Status raster_resolve_ubo(void *opaque, unsigned base_slot,
     return ADRENO_IR3_RUNNING;
 }
 
+/* Storage buffers of the bindless sets, in every stage. */
+static AdrenoIR3Status raster_ibo_resolve(void *opaque, unsigned base_slot,
+    unsigned index, uint64_t byte_offset, size_t component_bytes, size_t bytes,
+    uint64_t *address, bool *data_access)
+{
+    RasterRun *run = opaque;
+    const BindlessBase *b = &run->config.bindless[base_slot < 5 ? base_slot : 0];
+    uint8_t raw[64];
+
+    *data_access = false;
+    *address = b->base + (uint64_t)index * sizeof(raw);
+    if (base_slot >= 5 || b->stride != sizeof(raw)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (*address < b->base || *address > UINT64_MAX - sizeof(raw)) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    if (!data_read(run, *address, raw, sizeof(raw))) {
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    return adreno_ir3_buffer_descriptor(raw, byte_offset, component_bytes, bytes,
+                                        address, data_access);
+}
+
+static const AdrenoIR3IboOps raster_ibo_ops = {
+    .resolve = raster_ibo_resolve,
+};
+
 static const AdrenoIR3TexOps raster_tex_ops = {
     .sample = raster_tex_sample,
     .sample_bindless = raster_tex_sample_bindless,
@@ -1990,6 +2018,10 @@ static bool shader_init(RasterRun *run, AdrenoIR3State *s,
     s->float_ftz = run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE;
     s->preamble.resolve_ubo = raster_resolve_ubo;
     s->preamble.opaque = run;
+    if (run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+        s->ibo_ops = &raster_ibo_ops;
+        s->ibo_opaque = run;
+    }
     if (!adreno_ir3_configure_registers(s, shader->full_vec4, shader->half_vec4)) {
         return register_fault(run);
     }
@@ -2160,6 +2192,11 @@ static bool shader_preamble(RasterRun *run, AdrenoRasterStage stage)
     if (!shader_run(run, &s, stage, NULL)) {
         return false;
     }
+    /*
+     * A preamble may leave out constants on a branch, and the main part then
+     * reads undefined values that it does not use. They read as zero here.
+     */
+    memset(shader->preamble_valid, 1, n);
     shader->preamble = ADRENO_IR3_PREAMBLE_SKIP;
     return true;
 }

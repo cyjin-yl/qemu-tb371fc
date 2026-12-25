@@ -1941,6 +1941,14 @@ static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+/* A general or a shared register, not a0 or p0. */
+static bool vector_register(unsigned reg)
+{
+    return reg < ADRENO_IR3_GPRS ||
+           (reg >= ADRENO_IR3_SHARED_BASE &&
+            reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS);
+}
+
 /*
  * Mesa 25.1.9 freedreno/isa/ir3-cat4.xml: SFU unary ops (rcp/rsq/log2/exp2/
  * sin/cos/sqrt and half hrsq/hlog2/hexp2). Opt-in via enable_cat4_sfu so the
@@ -2041,7 +2049,7 @@ static AdrenoIR3Status cat4(AdrenoIR3State *s, uint64_t word)
         if (half && !dst_half && !float_widen(s, out_bits, true, &out_bits)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
-        if (dst + i >= ADRENO_IR3_GPRS ||
+        if (!vector_register(dst + i) ||
             !adreno_ir3_reg_write(s, dst + i, dst_half, out_bits)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
@@ -2153,7 +2161,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
             c0 &= 0xffffu;
         }
     } else if (op == ADRENO_IR3_TEX_ISAM || op == ADRENO_IR3_TEX_ISAML) {
-        if (src1 + 1 >= ADRENO_IR3_GPRS ||
+        if (!vector_register(src1 + 1) ||
             !adreno_ir3_reg_read(s, src1, src_half, &c0) ||
             !adreno_ir3_reg_read(s, src1 + 1, src_half, &c1)) {
             return ADRENO_IR3_BAD_REGISTER;
@@ -2169,7 +2177,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
     } else {
         /* normalized float (u, v) in src1, src1+1; samb bias or saml lod in src2 */
         uint32_t r0, r1;
-        if (src1 + 1 >= ADRENO_IR3_GPRS ||
+        if (!vector_register(src1 + 1) ||
             !adreno_ir3_reg_read(s, src1, src_half, &r0) ||
             !adreno_ir3_reg_read(s, src1 + 1, src_half, &r1)) {
             return ADRENO_IR3_BAD_REGISTER;
@@ -2228,7 +2236,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         } else if (type == U16 || type == S16) {
             val &= 0xffffu;
         }
-        if (dst + ch >= ADRENO_IR3_GPRS ||
+        if (!vector_register(dst + ch) ||
             !adreno_ir3_reg_write(s, dst + ch, dst_half, val)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
@@ -2428,4 +2436,62 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status)
     };
     return (unsigned)status < sizeof(names) / sizeof(names[0]) ?
            names[status] : "invalid-status";
+}
+
+AdrenoIR3Status adreno_ir3_buffer_descriptor(const uint8_t raw[64],
+    uint64_t byte_offset, size_t component_bytes, size_t bytes,
+    uint64_t *address, bool *data_access)
+{
+    uint32_t d[16];
+
+    for (unsigned i = 0; i < 16; i++) {
+        d[i] = le32(raw + i * 4);
+    }
+    /*
+     * Mesa a6xx_descriptors.xml + fdl6_buffer_view_init(): linear BUFFER,
+     * XYZW or FDL's XYZ1 swizzle, STRUCTSIZETEXELS=1, base rounded down to
+     * 64 bytes. fdl6_format_swiz() forces missing R16/R32 alpha to ONE;
+     * fdl6_texswiz() therefore encodes 0xa880 for an identity API view.
+     * R16_UINT is also the A650 Turnip SSBO store descriptor (storage_16bit),
+     * while Gallium uses R32_UINT. Both describe byte ranges; untyped U32
+     * STIB's coordinate still uses four-byte units (ir3_a6xx.c), not the
+     * descriptor format's element size. STARTOFFSET and NUM_ELEMENTS use
+     * descriptor texels. A7 emulation metadata and other forms are rejected.
+     */
+    unsigned format = (d[0] >> 22) & 255;
+    unsigned element_bytes = format == 0x18 ? 2 : format == 0x4b ? 4 : 0;
+    uint32_t attributes = d[0] & ~(UINT32_C(255) << 22);
+    if (!element_bytes || (attributes != 0x6880 && attributes != 0xa880) ||
+        (d[1] & 0xc0000000U) ||
+        (d[2] & ~UINT32_C(0x003f0000)) != 0x80000010U ||
+        d[3] || (d[4] & 63) || (d[5] & ~UINT32_C(0x1ffff))) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    /*
+     * Words 7 to 12 are the flag buffer of an image. Without FLAG in word 3
+     * no buffer access uses them (only RESBASE returns words 7 and 8), and
+     * drivers keep the size and address of the buffer there.
+     */
+    if (d[6] || d[13] || d[14] || d[15] || component_bytes > 2 * element_bytes ||
+        (component_bytes == 2 && element_bytes != 2)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    uint64_t start = ((d[2] >> 16) & 63) * element_bytes;
+    uint64_t size = (uint64_t)d[1] * element_bytes;
+    uint64_t base = ((uint64_t)d[5] << 32) | d[4];
+    if (start >= 64) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    *address = base + start;
+    *data_access = true;
+    if (byte_offset > UINT64_MAX - *address) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    *address += byte_offset;
+    if (!bytes || byte_offset > size || bytes > size - byte_offset ||
+        bytes - 1 > UINT64_MAX - *address) {
+        /* Out-of-range IBO completion/discard behavior is outside this subset. */
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    return ADRENO_IR3_RUNNING;
 }

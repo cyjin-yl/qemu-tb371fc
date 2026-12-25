@@ -260,6 +260,13 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
                                size_t instruction_count);
 AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
                               size_t code_bytes, uint64_t instruction_budget);
+/*
+ * The storage buffer that a 64-byte texture descriptor describes: for
+ * AdrenoIR3IboOps.resolve. ADDRESS is that of BYTE_OFFSET in it.
+ */
+AdrenoIR3Status adreno_ir3_buffer_descriptor(const uint8_t raw[64],
+    uint64_t byte_offset, size_t component_bytes, size_t bytes,
+    uint64_t *address, bool *data_access);
 const char *adreno_ir3_status_name(AdrenoIR3Status status);
 
 /*
