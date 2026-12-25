@@ -380,11 +380,58 @@ bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
     return false;
 }
 
+/*
+ * An instruction that fails leaves the state as it was. Most state is small and
+ * is saved before each instruction; of the two large register files only the
+ * words that are written are saved.
+ */
+struct AdrenoIR3Undo {
+    unsigned count;
+    struct {
+        uint16_t reg;
+        bool half;
+        uint32_t value;
+    } entry[64];
+};
+
+#define IR3_SMALL_STATE offsetof(AdrenoIR3State, undo)
+
+static bool undo_note(AdrenoIR3State *s, unsigned reg, bool half)
+{
+    AdrenoIR3Undo *undo = s->undo;
+
+    if (!undo) {
+        return true;
+    }
+    if (undo->count == sizeof(undo->entry) / sizeof(undo->entry[0])) {
+        return false;
+    }
+    undo->entry[undo->count].reg = reg;
+    undo->entry[undo->count].half = half;
+    undo->entry[undo->count++].value = half ? s->h[reg] : s->r[reg];
+    return true;
+}
+
+static void undo_registers(AdrenoIR3State *s, const AdrenoIR3Undo *undo)
+{
+    for (unsigned i = undo->count; i--;) {
+        if (undo->entry[i].half) {
+            s->h[undo->entry[i].reg] = undo->entry[i].value;
+        } else {
+            s->r[undo->entry[i].reg] = undo->entry[i].value;
+        }
+    }
+}
+
 bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
                           bool half, uint32_t value)
 {
     if (reg < ADRENO_IR3_GPRS) {
         if (!gpr_available(s, reg, half)) {
+            return false;
+        }
+        if (!undo_note(s, half && s->merged_regs ? reg / 2 : reg,
+                       half && !s->merged_regs)) {
             return false;
         }
         if (!half) {
@@ -2332,13 +2379,17 @@ static bool predicated_off(const AdrenoIR3State *s)
 AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
                                size_t instruction_count)
 {
-    AdrenoIR3State next = *s;
+    unsigned char saved[sizeof(*s) - IR3_SMALL_STATE];
+    AdrenoIR3Undo undo;
     AdrenoIR3Status status;
     unsigned category = instruction >> 61;
 
     if (s->status != ADRENO_IR3_RUNNING) {
         return s->status;
     }
+    memcpy(saved, (unsigned char *)s + IR3_SMALL_STATE, sizeof(saved));
+    undo.count = 0;
+    s->undo = &undo;
     if (s->pc >= instruction_count) {
         status = ADRENO_IR3_BAD_BRANCH;
     } else if (fegetround() != FE_TONEAREST) {
@@ -2353,8 +2404,8 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         status = ADRENO_IR3_UNSUPPORTED;
     } else {
         switch (category) {
-        case 0: status = cat0(&next, instruction, instruction_count); break;
-        case 1: status = cat1(&next, instruction); break;
+        case 0: status = cat0(s, instruction, instruction_count); break;
+        case 1: status = cat1(s, instruction); break;
         case 2:
             if (shared_destination(instruction) &&
                 !owns_shared(s)) {
@@ -2362,19 +2413,22 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
                     status = ADRENO_IR3_UNSUPPORTED;
                 } else {
                     /* No lane advances or writes a shared bank on arrival. */
+                    s->undo = NULL;
                     s->scalar_instruction = instruction;
                     s->status = ADRENO_IR3_WAIT_SCALAR;
                     return s->status;
                 }
             } else {
-                status = cat2(&next, instruction, NULL);
+                status = cat2(s, instruction, NULL);
             }
             break;
-        case 3: status = cat3(&next, instruction); break;
-        case 4: status = cat4(&next, instruction); break;
+        case 3: status = cat3(s, instruction); break;
+        case 4: status = cat4(s, instruction); break;
         case 5:
-            status = cat5(&next, instruction);
+            status = cat5(s, instruction);
             if (status == ADRENO_IR3_WAIT_QUAD) {
+                undo_registers(s, &undo);
+                memcpy((unsigned char *)s + IR3_SMALL_STATE, saved, sizeof(saved));
                 s->scalar_instruction = instruction;
                 s->status = status;
                 return status;
@@ -2382,34 +2436,42 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
             break;
         case 6:
             if (wave_shuffle(instruction) && s->enable_scalar_alu) {
+                s->undo = NULL;
                 s->scalar_instruction = instruction;
                 s->status = ADRENO_IR3_WAIT_SCALAR;
                 return s->status;
             }
-            status = cat6(&next, instruction);
+            status = cat6(s, instruction);
             break;
-        case 7: status = cat7(&next, instruction); break;
+        case 7: status = cat7(s, instruction); break;
         default: status = ADRENO_IR3_UNSUPPORTED; break;
         }
     }
     if (status != ADRENO_IR3_RUNNING && status != ADRENO_IR3_END &&
         status != ADRENO_IR3_WAIT_BARRIER) {
         /* DMA writes are external side effects, even when the instruction fails. */
-        s->global_bytes_written = next.global_bytes_written;
-        s->global_fault_address = next.global_fault_address;
-        s->global_fault_bytes_completed = next.global_fault_bytes_completed;
-        s->global_fault_write = next.global_fault_write;
+        uint64_t written = s->global_bytes_written;
+        uint64_t address = s->global_fault_address;
+        size_t completed = s->global_fault_bytes_completed;
+        bool write = s->global_fault_write;
+
+        undo_registers(s, &undo);
+        memcpy((unsigned char *)s + IR3_SMALL_STATE, saved, sizeof(saved));
+        s->global_bytes_written = written;
+        s->global_fault_address = address;
+        s->global_fault_bytes_completed = completed;
+        s->global_fault_write = write;
         s->status = status;
         s->fault_instruction = instruction;
         return status;
     }
     if (category != 0 ||
         ((field(instruction, 55, 4) | (field(instruction, 49, 1) << 4)) == 0)) {
-        next.pc++;
+        s->pc++;
     }
-    next.executed++;
-    next.status = status;
-    *s = next;
+    s->undo = NULL;
+    s->executed++;
+    s->status = status;
     return status;
 }
 
