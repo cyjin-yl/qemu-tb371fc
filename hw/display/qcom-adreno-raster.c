@@ -1817,6 +1817,16 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
     unsigned xy_min = (sdw0 >> 3) & 3u;
     unsigned wrap_s = (sdw0 >> 5) & 7u;
     unsigned wrap_t = (sdw0 >> 8) & 7u;
+    /*
+     * An anisotropic filter follows the derivatives. SAML has none: the
+     * footprint is one pixel, which is the linear filter. SAM has no
+     * derivatives in this model, which always takes level 0 for it; so
+     * there too the filter is the linear one, right up to a scale of 1:1.
+     */
+    if (op == ADRENO_IR3_TEX_SAML || op == ADRENO_IR3_TEX_SAM) {
+        xy_mag = xy_mag == 2 ? 1 : xy_mag;
+        xy_min = xy_min == 2 ? 1 : xy_min;
+    }
     if (xy_mag > 1 || xy_min > 1 || wrap_s > 3 || wrap_t > 3) {
         return ADRENO_IR3_UNSUPPORTED;
     }

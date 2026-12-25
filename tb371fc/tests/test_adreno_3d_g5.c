@@ -660,6 +660,14 @@ static void test_mip_pitch_tiled_fallback_filter_and_lod(void)
           abs((int)f->color[1] - 64) <= 1 &&
           abs((int)f->color[2] - 64) <= 1 && f->color[3] == 255);
 
+    /* An anisotropic filter with an explicit LOD is the linear one. */
+    memset(f->color, 0, sizeof(f->color));
+    u32_le(f->bindless + 0, (2u << 3) | (1u << 5) | (1u << 8) | (3u << 14));
+    draw_mip_nearest(f, 1.0f, &r);
+    CHECK(abs((int)f->color[0] - 159) <= 1 &&
+          abs((int)f->color[1] - 64) <= 1 &&
+          abs((int)f->color[2] - 64) <= 1 && f->color[3] == 255);
+
     /* LOD_BIAS, MIN_LOD and MAX_LOD clamp before mip selection. */
     for (unsigned y = 0; y < 2; y++) {
         for (unsigned x = 0; x < 2; x++) {
