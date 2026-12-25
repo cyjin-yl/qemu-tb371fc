@@ -381,22 +381,28 @@ bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
 }
 
 /*
- * An instruction that fails leaves the state as it was. Most state is small and
- * is saved before each instruction; of the two large register files only the
- * words that are written are saved.
+ * An instruction that fails leaves the state as it was. Every register that is
+ * written is noted here with its old value; adreno_ir3_step() saves the rest.
  */
 struct AdrenoIR3Undo {
     unsigned count;
     struct {
-        uint16_t reg;
-        bool half;
+        uint16_t offset, bytes;
         uint32_t value;
     } entry[64];
 };
 
-#define IR3_SMALL_STATE offsetof(AdrenoIR3State, undo)
+/* For arrays in the inner loop, which QEMU's build would fill with zeros. */
+#if defined(__has_attribute)
+#if __has_attribute(uninitialized)
+#define IR3_UNINITIALIZED __attribute__((uninitialized))
+#endif
+#endif
+#ifndef IR3_UNINITIALIZED
+#define IR3_UNINITIALIZED
+#endif
 
-static bool undo_note(AdrenoIR3State *s, unsigned reg, bool half)
+static bool undo_note(AdrenoIR3State *s, const void *field, unsigned bytes)
 {
     AdrenoIR3Undo *undo = s->undo;
 
@@ -406,20 +412,17 @@ static bool undo_note(AdrenoIR3State *s, unsigned reg, bool half)
     if (undo->count == sizeof(undo->entry) / sizeof(undo->entry[0])) {
         return false;
     }
-    undo->entry[undo->count].reg = reg;
-    undo->entry[undo->count].half = half;
-    undo->entry[undo->count++].value = half ? s->h[reg] : s->r[reg];
+    undo->entry[undo->count].offset = (const char *)field - (const char *)s;
+    undo->entry[undo->count].bytes = bytes;
+    memcpy(&undo->entry[undo->count++].value, field, bytes);
     return true;
 }
 
 static void undo_registers(AdrenoIR3State *s, const AdrenoIR3Undo *undo)
 {
     for (unsigned i = undo->count; i--;) {
-        if (undo->entry[i].half) {
-            s->h[undo->entry[i].reg] = undo->entry[i].value;
-        } else {
-            s->r[undo->entry[i].reg] = undo->entry[i].value;
-        }
+        memcpy((char *)s + undo->entry[i].offset, &undo->entry[i].value,
+               undo->entry[i].bytes);
     }
 }
 
@@ -430,8 +433,8 @@ bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
         if (!gpr_available(s, reg, half)) {
             return false;
         }
-        if (!undo_note(s, half && s->merged_regs ? reg / 2 : reg,
-                       half && !s->merged_regs)) {
+        if (half && !s->merged_regs ? !undo_note(s, &s->h[reg], 2) :
+                                      !undo_note(s, &s->r[half ? reg / 2 : reg], 4)) {
             return false;
         }
         if (!half) {
@@ -451,15 +454,20 @@ bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
         unsigned shift = 16 * (index & 1);
         uint32_t *word = &s->preamble.shared[half ? index / 2 : index];
 
+        if (!undo_note(s, word, 4)) {
+            return false;
+        }
         *word = half ? (*word & ~(0xffffU << shift)) |
                        (value & 0xffff) << shift : value;
         return true;
     }
-    if (reg >= 248 && reg < 252 && value <= 1) {
+    if (reg >= 248 && reg < 252 && value <= 1 &&
+        undo_note(s, &s->predicate[reg - 248], 1)) {
         s->predicate[reg - 248] = value;
         return true;
     }
-    if (half && (reg == 244 || reg == 245)) {
+    if (half && (reg == 244 || reg == 245) &&
+        undo_note(s, &s->address[reg - 244], 2)) {
         s->address[reg - 244] = value;
         return true;
     }
@@ -2376,18 +2384,55 @@ static bool predicated_off(const AdrenoIR3State *s)
     return s->predication && s->predication_mask != (s->predication == 1);
 }
 
+/* What instructions change besides registers, status and their count. */
+typedef struct SavedState {
+    uint64_t pc, varying_components_read, barrier_pc, tex_instructions;
+    uint64_t local_store_instructions, local_bytes_written;
+    uint64_t local_redirected_stores;
+    uint64_t global_load_instructions, global_store_instructions;
+    uint64_t global_bytes_read;
+    bool varying_inputs_released, killed, predication_mask;
+    uint8_t predication;
+} SavedState;
+
+#define IR3_SAVED_STATE(X)                                                  \
+    X(pc) X(varying_components_read) X(barrier_pc) X(tex_instructions)      \
+    X(varying_inputs_released) X(killed) X(predication_mask) X(predication)
+#define IR3_SAVED_MEMORY_STATE(X)                                           \
+    X(local_store_instructions) X(local_bytes_written)                      \
+    X(local_redirected_stores) X(global_load_instructions)                  \
+    X(global_store_instructions) X(global_bytes_read)
+
+static void take_back(AdrenoIR3State *s, const SavedState *saved,
+                      const AdrenoIR3Undo *undo, bool memory)
+{
+    undo_registers(s, undo);
+#define RESTORE(name) s->name = saved->name;
+    IR3_SAVED_STATE(RESTORE)
+    if (memory) {
+        IR3_SAVED_MEMORY_STATE(RESTORE)
+    }
+#undef RESTORE
+    s->undo = NULL;
+}
+
 AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
                                size_t instruction_count)
 {
-    unsigned char saved[sizeof(*s) - IR3_SMALL_STATE];
-    AdrenoIR3Undo undo;
+    IR3_UNINITIALIZED SavedState saved;
+    IR3_UNINITIALIZED AdrenoIR3Undo undo;
     AdrenoIR3Status status;
     unsigned category = instruction >> 61;
 
     if (s->status != ADRENO_IR3_RUNNING) {
         return s->status;
     }
-    memcpy(saved, (unsigned char *)s + IR3_SMALL_STATE, sizeof(saved));
+#define SAVE(name) saved.name = s->name;
+    IR3_SAVED_STATE(SAVE)
+    if (category == 6) {
+        IR3_SAVED_MEMORY_STATE(SAVE)
+    }
+#undef SAVE
     undo.count = 0;
     s->undo = &undo;
     if (s->pc >= instruction_count) {
@@ -2427,8 +2472,7 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         case 5:
             status = cat5(s, instruction);
             if (status == ADRENO_IR3_WAIT_QUAD) {
-                undo_registers(s, &undo);
-                memcpy((unsigned char *)s + IR3_SMALL_STATE, saved, sizeof(saved));
+                take_back(s, &saved, &undo, false);
                 s->scalar_instruction = instruction;
                 s->status = status;
                 return status;
@@ -2450,17 +2494,7 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
     if (status != ADRENO_IR3_RUNNING && status != ADRENO_IR3_END &&
         status != ADRENO_IR3_WAIT_BARRIER) {
         /* DMA writes are external side effects, even when the instruction fails. */
-        uint64_t written = s->global_bytes_written;
-        uint64_t address = s->global_fault_address;
-        size_t completed = s->global_fault_bytes_completed;
-        bool write = s->global_fault_write;
-
-        undo_registers(s, &undo);
-        memcpy((unsigned char *)s + IR3_SMALL_STATE, saved, sizeof(saved));
-        s->global_bytes_written = written;
-        s->global_fault_address = address;
-        s->global_fault_bytes_completed = completed;
-        s->global_fault_write = write;
+        take_back(s, &saved, &undo, category == 6);
         s->status = status;
         s->fault_instruction = instruction;
         return status;
