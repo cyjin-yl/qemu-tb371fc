@@ -338,6 +338,7 @@ typedef struct RasterRun {
     AdrenoRasterResult *r;
     RasterConfig config;
     uint64_t budget;
+    struct Quad *quad; /* The last 2x2 quad of the triangle in progress. */
 } RasterRun;
 
 typedef struct Vertex {
@@ -2145,6 +2146,8 @@ typedef struct Quad {
     AdrenoIR3State lane[3];
     Fragment pixel[3];
     bool ready;
+    /* The lanes stand behind the last derivative and may go on as pixels. */
+    bool reusable;
 } Quad;
 
 static bool quad_step(RasterRun *run, AdrenoIR3State *s, const Fragment *f,
@@ -2166,18 +2169,30 @@ static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stag
         s->tex_opaque = &tex_ctx;
     }
     AdrenoIR3Status status = adreno_ir3_run(s, shader->code, shader->bytes, run->budget);
-    if (status == ADRENO_IR3_WAIT_QUAD) {
-        Quad quad = { .ready = false };
+    bool reused = run->quad && s >= run->quad->lane && s < run->quad->lane + 3;
+    if (status == ADRENO_IR3_WAIT_QUAD && reused) {
+        /* The pixel before it ended without this derivative: other ways. */
+        status = ADRENO_IR3_UNSUPPORTED;
+        s->fault_instruction = s->scalar_instruction;
+    } else if (status == ADRENO_IR3_WAIT_QUAD) {
+        Quad own, *quad = run->quad ? run->quad : &own;
 
+        quad->ready = quad->reusable = false;
         while (status == ADRENO_IR3_WAIT_QUAD) {
             if (s->executed >= run->budget) {
                 return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
             }
-            if (!quad_step(run, s, f, &quad, run->budget)) {
+            if (!quad_step(run, s, f, quad, run->budget)) {
                 return false;
             }
             status = adreno_ir3_run(s, shader->code, shader->bytes,
                                     run->budget - s->executed);
+        }
+        quad->reusable = status == ADRENO_IR3_END && !s->killed;
+        for (unsigned i = 0; i < 3; i++) {
+            /* A store or a kill does less in a lane that only helps. */
+            quad->reusable &= !quad->lane[i].killed &&
+                              !quad->lane[i].global_store_instructions;
         }
     }
     run->budget -= s->executed;
@@ -2838,7 +2853,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                      const Vertex vertices[3], int64_t area, bool is_front)
 {
     RasterConfig *c = &run->config;
-    AdrenoIR3State s;
+    AdrenoIR3State own, *s = NULL;
     Fragment pixel_in = { .vertices = vertices, .area = area, .x = x, .y = y };
     uint8_t pixel[16];
     bool ds_passed = true;
@@ -2860,13 +2875,24 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             return true;
         }
     }
-    if (!fragment_inputs(run, &s, &pixel_in, false)) {
+    if (run->quad && run->quad->reusable) {
+        for (unsigned i = 0; i < 3; i++) {
+            if (run->quad->pixel[i].x == x && run->quad->pixel[i].y == y) {
+                s = &run->quad->lane[i];
+                s->helper = false;
+            }
+        }
+    }
+    if (!s) {
+        s = &own;
+        if (!fragment_inputs(run, s, &pixel_in, false)) {
+            return false;
+        }
+    }
+    if (!shader_run(run, s, ADRENO_RASTER_FRAGMENT, &pixel_in)) {
         return false;
     }
-    if (!shader_run(run, &s, ADRENO_RASTER_FRAGMENT, &pixel_in)) {
-        return false;
-    }
-    if (s.killed) {
+    if (s->killed) {
         run->r->fragments_killed++;
         return true;
     }
@@ -2875,7 +2901,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         double override_z = 0.0;
         if (c->fs_depth_export) {
             uint32_t zbits;
-            if (!adreno_ir3_reg_read(&s, c->fs_depth_reg, false, &zbits)) {
+            if (!adreno_ir3_reg_read(s, c->fs_depth_reg, false, &zbits)) {
                 return register_fault(run);
             }
             override_z = bits_float(zbits);
@@ -2903,7 +2929,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         uint32_t raw_bits[4];
         double src_f[4] = { 0 };
         for (unsigned i = 0; i < 4; i++) {
-            if (!adreno_ir3_reg_read(&s, target->reg + i, target->half,
+            if (!adreno_ir3_reg_read(s, target->reg + i, target->half,
                                      &raw_bits[i])) {
                 return register_fault(run);
             }
@@ -3130,21 +3156,35 @@ static bool triangle(RasterRun *run, const Vertex v[3])
     if (ymin < c->ymin) { ymin = c->ymin; }
     if (xmax > c->xmax) { xmax = c->xmax; }
     if (ymax > c->ymax) { ymax = c->ymax; }
-    for (int32_t y = ymin; y <= ymax; y++) {
-        for (int32_t x = xmin; x <= xmax; x++) {
+    /*
+     * By rows, or by quads where shaders have derivatives, so that the four
+     * pixels of a quad can share their work.
+     */
+    int32_t n = run->quad ? 2 : 1;
+    if (run->quad) {
+        run->quad->reusable = false;
+    }
+    for (int32_t row = ymin & -n; row <= ymax; row += n) {
+        for (int32_t i = (xmin & -n) * n; i < ((xmax & -n) + n) * n; i++) {
+            int32_t x = n == 1 ? i : (i >> 2) * 2 + (i & 1);
+            int32_t y = n == 1 ? row : row + ((i >> 1) & 1);
+
+            if (x < xmin || x > xmax || y < ymin || y > ymax) {
+                continue;
+            }
             if (run->r->samples_tested >= run->limits->max_samples) {
                 return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
             }
             run->r->samples_tested++;
             bool outside = false;
-            for (unsigned i = 0; i < 3; i++) {
+            for (unsigned k = 0; k < 3; k++) {
                 /* Khronos single-sample rule: center of each integer pixel. */
-                int64_t e = edge(&v[i], &v[(i + 1) % 3], (int64_t)x * 256 + 128,
+                int64_t e = edge(&v[k], &v[(k + 1) % 3], (int64_t)x * 256 + 128,
                                  (int64_t)y * 256 + 128);
                 if (area < 0) {
                     e = -e;
                 }
-                outside |= e < 0 || (e == 0 && !inclusive[i]);
+                outside |= e < 0 || (e == 0 && !inclusive[k]);
             }
             if (outside) {
                 continue;
@@ -3381,6 +3421,10 @@ AdrenoRasterStatus adreno_raster_draw_caps(const AdrenoSPOps *ops, void *opaque,
     }
     RasterRun run = { .ops = ops, .opaque = opaque, .limits = limits, .r = r,
                       .budget = limits->instruction_budget };
+    Quad quad = { .ready = false };
+    if (caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+        run.quad = &quad;
+    }
     run.config.caps = caps;
     if (!configure(&run)) {
         return r->status;

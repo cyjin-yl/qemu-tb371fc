@@ -604,7 +604,7 @@ static void test_mip_pitch_tiled_fallback_filter_and_lod(void)
         f->mip_data[768 + 128 + x * 4 + 2] = 255;
         f->mip_data[768 + 128 + x * 4 + 3] = 255;
     }
-    for (unsigned x = 0; x < 8; x++) {
+    for (unsigned x = 0; x < 4; x++) {
         f->mip_data[1024 + x * 4] = 255;
         f->mip_data[1024 + x * 4 + 1] = 255;
         f->mip_data[1024 + x * 4 + 3] = 255;
@@ -935,8 +935,39 @@ static void test_g6_a8(void)
     printf("PASS test_g6_a8\n");
 }
 
+/* Colour (du/dx, u, v, 1): the four pixels of a quad share one run of it. */
+static void test_g6_quads(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.5f);
+    const uint64_t fs[] = {
+        (BARY_UV & ~(UINT64_C(0xff) << 32)) | UINT64_C(9) << 32,
+        mov_f32_imm(11, 1.0f),
+        /* dsxpp.1(.p) r2.x, r2.y */
+        UINT64_C(0xa600110800000000) | 9 << 1 | 1,
+        UINT64_C(0xa620110800000000) | 9 << 1 | 1, END,
+    };
+
+    set_va(f, 0xab14, BINDLESS_VA | 3u);
+    pack_words(f->fs, fs, 5);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                  ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            const uint8_t *c = f->color + y * 64 + x * 4;
+            CHECK(abs(c[0] - 64) <= 1 && abs(c[1] - (int)(64 * x + 32)) <= 1 &&
+                  abs(c[2] - (int)(64 * y + 32)) <= 1 && c[3] == 255);
+        }
+    }
+    free(f);
+    printf("PASS test_g6_quads\n");
+}
+
 int main(void)
 {
+    test_g6_quads();
     test_g6_prefetch();
     test_g6_a8();
     test_g6_rgba16f();

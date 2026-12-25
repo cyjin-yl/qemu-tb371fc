@@ -126,9 +126,13 @@ typedef enum AdrenoIR3HalfConstants {
     ADRENO_IR3_HALF_CONST_DEMOTED,  /* hc0.y is c0.y, converted to 16 bits. */
 } AdrenoIR3HalfConstants;
 
+/* Old values of the registers that the instruction in progress has written. */
+typedef struct AdrenoIR3Undo AdrenoIR3Undo;
+
 typedef struct AdrenoIR3State {
     uint32_t r[ADRENO_IR3_GPRS];
     uint16_t h[ADRENO_IR3_GPRS]; /* Used only with merged_regs == false. */
+    AdrenoIR3Undo *undo; /* Set only while adreno_ir3_step() runs. */
     uint16_t address[2];
     uint8_t predicate[4];
     /* PREDT and PREDF: 0 none, 1 run where the mask is set, 2 where it is not. */
