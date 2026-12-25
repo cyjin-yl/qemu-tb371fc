@@ -816,12 +816,16 @@ static bool configure(RasterRun *run)
     }
     READ(0x9301, pack);
     unsigned stride = pack & 255, position_loc = (pack >> 8) & 255;
+    /* A point size may be written, but only points have one. */
+    unsigned psize_loc = (pack >> 16) & 255;
     if (stride < 4 || stride > RASTER_VARYINGS ||
-        position_loc > stride - 4 || (pack >> 16) != 255) {
+        position_loc > stride - 4 || (pack >> 24) ||
+        (psize_loc != 255 && (psize_loc >= stride ||
+                              !(c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)))) {
         return state_fault(run, 0x9301, pack);
     }
     READ(0x9b01, value);
-    if (value != stride) {
+    if (value != (stride | (psize_loc != 255) << 8)) {
         return state_fault(run, 0x9b01, value);
     }
     READ(0xa802, output);
@@ -877,7 +881,12 @@ static bool configure(RasterRun *run)
     } else if (interp_cntl & 0xc0) {
         return state_fault(run, 0x8005, interp_cntl);
     }
-    if (c->varying_count ? !(interp_cntl & 9) : interp_cntl & 9) {
+    /* Turnip also sets the linear one for the size, when the shader reads the
+     * position (tu_pipeline.cc, need_size). No register gets an I/J then. */
+    bool size_only = (interp_cntl & 0xc8) == 0xc8 &&
+                     (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE);
+    if (c->varying_count ? !(interp_cntl & 9) :
+                           interp_cntl & (size_only ? 1 : 9)) {
         return state_fault(run, 0x8005, interp_cntl);
     }
     READ(0x8809, value);
@@ -889,7 +898,8 @@ static bool configure(RasterRun *run)
     c->linear_reg = (value >> 8) & 255;
     if ((interp_cntl & 1 ? c->bary_reg > ADRENO_IR3_GPRS - 2 :
                            c->bary_reg != 252) ||
-        (interp_cntl & 8 ? c->linear_reg > ADRENO_IR3_GPRS - 2 :
+        (interp_cntl & 8 ? c->linear_reg > ADRENO_IR3_GPRS - 2 &&
+                           !(size_only && c->linear_reg == 252) :
                            c->linear_reg != 252)) {
         return state_fault(run, 0xb984, value);
     }
@@ -933,6 +943,14 @@ static bool configure(RasterRun *run)
         READ(0x9200 + i / 16, interp);
         READ(0x9208 + i / 16, replacement);
         if ((disable >> (i % 32)) & 1) {
+            continue;
+        }
+        if (((replacement >> (i % 16 * 2)) & 3) &&
+            (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
+            /* A point coordinate. Vulkan leaves it undefined for triangles,
+             * and what the hardware delivers is not established: 0 here. */
+            c->varying_source[i] = 252;
+            c->varying_valid[i] = 1;
             continue;
         }
         if (!mapped[i]) {
@@ -2267,9 +2285,11 @@ static bool vertex(RasterRun *run, uint32_t index, uint32_t instance,
     out->clip_z = p[2] / p[3];
     out->clip_w = p[3];
     for (unsigned i = 0; i < c->varying_count; i++) {
-        if (c->varying_valid[i] &&
-            !adreno_ir3_reg_read(&s, c->varying_source[i], false,
-                                &out->varying[i])) {
+        if (c->varying_valid[i] && c->varying_source[i] == 252) {
+            out->varying[i] = 0;
+        } else if (c->varying_valid[i] &&
+                   !adreno_ir3_reg_read(&s, c->varying_source[i], false,
+                                     &out->varying[i])) {
             return register_fault(run);
         }
     }
@@ -2674,6 +2694,9 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
 static bool helper_write(void *opaque, uint64_t va, const void *data,
                          size_t bytes, size_t *completed)
 {
+    (void)opaque;
+    (void)va;
+    (void)data;
     *completed = bytes;
     return true;
 }

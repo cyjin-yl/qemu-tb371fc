@@ -457,8 +457,8 @@ static AdrenoIR3Status convert(const AdrenoIR3State *s, uint32_t value,
         *result = raw & 0xff;
         return ADRENO_IR3_RUNNING;
     }
-    if (from == U8 && to == S16) {
-        *result = (uint32_t)signed_value(raw, 8) & 0xffff;
+    if (from == U8 && (to == S16 || to == S32)) {
+        *result = (uint32_t)signed_value(raw, 8) & width_mask(type_half(to));
         return ADRENO_IR3_RUNNING;
     }
     if (from > S32 || to > S32) {
@@ -668,7 +668,7 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
     }
     /* The 8-bit types: only what Mesa's create_cov() trusts COV with. */
     if (field(word, 57, 2) || field(word, 42, 1) || form == 3 || to > U8 ||
-        (from > S32 && !(from == U8 && to == S16)) ||
+        (from > S32 && !(from == U8 && (to == S16 || to == S32))) ||
         (to == U8 && from != U32 && from != U16 && from != S16)) {
         return ADRENO_IR3_UNSUPPORTED;
     }

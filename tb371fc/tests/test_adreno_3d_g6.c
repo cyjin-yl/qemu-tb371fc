@@ -201,6 +201,8 @@ static void single_operations(void)
         { W(200d8008, 00000000), { 0x12345689 }, 4, 0x89 },
         /* cov.u8s16 hr2.x, hr0.x */
         { W(20190008, 00000000), { 0x89 }, 4, 0xff89 },
+        /* cov.u8s32 r1.w, hr0.x */
+        { W(20194007, 00000000), { 0x89 }, 7, 0xffffff89 },
         /* add.f r1.w, (pi), (neg)r0.x */
         { W(40180007, 40002805), { 0x40490fdb }, 7, 0 },
         /* madsh.m16 r1.w, r0.x, r0.y, r0.z */
