@@ -27,7 +27,8 @@
 #define TP_SRC_PITCH 0xb4c4
 #define TP_SRC_FLAG_BASE 0xb4ca
 
-enum { SOLID = 1 << 7, SCISSOR = 1 << 16, FLAGS = 1 << 12 };
+enum { SOLID = 1 << 7, SCISSOR = 1 << 16, FLAGS = 1 << 12,
+       FILTER = 1 << 16, SRGB = 1 << 13 };
 
 /* a6xx_2d_ifmt */
 enum { IFMT_UNORM8, IFMT_UNORM8_SRGB, IFMT_SNORM8, IFMT_FLOAT16, IFMT_FLOAT32,
@@ -206,6 +207,70 @@ static bool ubwc_block(const AdrenoSPOps *ops, void *opaque, Surface *s,
     return true;
 }
 
+static double srgb_to_linear(double v)
+{
+    return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
+}
+
+static double linear_to_srgb(double v)
+{
+    return v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055;
+}
+
+/*
+ * One pixel of a bilinear copy of 8-bit UNORM texels. X and Y are the place in
+ * the source in 1/256 texel, relative to the centre of the first one; outside
+ * of the source the edge is repeated. The halving that makes mipmaps is the
+ * mean of four texels. How the hardware rounds a value half-way between two
+ * is not measured; here it goes up.
+ */
+static bool filtered_texel(const AdrenoSPOps *ops, void *opaque, const Surface *s,
+                           const Format *f, const uint8_t *from, const uint8_t *to,
+                           bool srgb, uint32_t size, int64_t x, int64_t y,
+                           uint8_t *out, uint64_t *address)
+{
+    int32_t w = size & 0x7fff, h = size >> 15 & 0x7fff;
+    double sum[4] = { 0 };
+
+    for (unsigned k = 0; k < 4; k++) {
+        double weight = (k & 1 ? x & 255 : 256 - (x & 255)) *
+                        (k & 2 ? y & 255 : 256 - (y & 255)) / 65536.0;
+        int64_t tx = (x >> 8) + (k & 1), ty = (y >> 8) + (k >> 1);
+        uint32_t checked = 0;
+        uint8_t texel[4];
+        uint64_t off;
+
+        if (!weight) {
+            continue;
+        }
+        tx = tx < 0 ? 0 : tx >= w ? w - 1 : tx;
+        ty = ty < 0 ? 0 : ty >= h ? h - 1 : ty;
+        *address = s->base;
+        if (!adreno_surface_pixel_offset(s->tile, s->pitch, s->array_pitch,
+                                         f->components, tx, ty, &off, NULL)) {
+            return false;
+        }
+        *address = s->base + off;
+        if (!ops->read_gpu(opaque, s->base + off, texel, f->components,
+                           ADRENO_SP_DATA_READ, &checked) ||
+            !(checked & ADRENO_SP_CHECKED_READ)) {
+            return false;
+        }
+        for (unsigned c = 0; c < f->components; c++) {
+            unsigned channel = f->components == 4 ? from[c] : c;
+            double v = texel[c] / 255.0;
+            sum[channel] += weight * (srgb && channel < 3 ? srgb_to_linear(v) : v);
+        }
+    }
+    for (unsigned c = 0; c < f->components; c++) {
+        unsigned channel = f->components == 4 ? to[c] : c;
+        double v = sum[channel];
+        v = srgb && channel < 3 ? linear_to_srgb(v) : v;
+        out[c] = (uint8_t)floor(v * 255 + 0.5 + 1e-9);
+    }
+    return true;
+}
+
 AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
                                 AdrenoA2DResult *r)
 {
@@ -307,7 +372,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         READ(TP_SRC_INFO, sinfo);
         s.tile = sinfo >> 8 & 3;
         /* Mesa sets UNK20 and UNK22 on every copy. */
-        if ((sinfo & ~UINT32_C(0x3fff)) != 0x00500000 ||
+        if ((sinfo & ~UINT32_C(0x13fff)) != 0x00500000 ||
             (s.tile && s.tile != 3) || !same_texel(sinfo & 0xff, f->id) ||
             (sinfo & 0x2000) != (dinfo & 0x2000)) {
             REFUSE(TP_SRC_INFO, sinfo);
@@ -316,6 +381,10 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
             REFUSE(TP_SRC_INFO, sinfo);
         }
         if ((sinfo >> 10 & 3) && f->components != 4) {
+            REFUSE(TP_SRC_INFO, sinfo);
+        }
+        if ((sinfo & FILTER) &&
+            (f->kind != UNORM || f->bits != 8 || (sinfo & FLAGS))) {
             REFUSE(TP_SRC_INFO, sinfo);
         }
         READ(TP_SRC_SIZE, size);
@@ -333,10 +402,13 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
             }
             src[i] >>= 8;
         }
-        if (src[1] - src[0] != x1 - x0) { /* no scaling, no mirroring */
+        if (src[1] < src[0] || src[3] < src[2]) {
             REFUSE(GRAS_SRC_XMIN + 1, src[1] << 8);
         }
-        if (src[3] - src[2] != y1 - y0) {
+        if (!(sinfo & FILTER) && src[1] - src[0] != x1 - x0) { /* no scaling, no mirroring */
+            REFUSE(GRAS_SRC_XMIN + 1, src[1] << 8);
+        }
+        if (!(sinfo & FILTER) && src[3] - src[2] != y1 - y0) {
             REFUSE(GRAS_SRC_YMIN + 1, src[3] << 8);
         }
         if (src[1] >= (size & 0x7fff) || src[3] >= (size >> 15 & 0x7fff)) {
@@ -346,7 +418,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
 
     const uint8_t *from = swaps[sinfo >> 10 & 3], *to = swaps[dswap];
     bool permute = !(blt & SOLID) && (sinfo >> 10 & 3) != dswap;
-    bool linear = !d.tile && !s.tile;
+    bool filter = !(blt & SOLID) && (sinfo & FILTER);
+    bool linear = !d.tile && !s.tile && !filter;
     unsigned chunk = linear ? sizeof(row) / cpp : 1;
     for (uint32_t y = top; y <= bottom; y++) {
         for (uint32_t x = left; x <= right;) {
@@ -358,6 +431,18 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
             if (blt & SOLID) {
                 for (unsigned i = 0; i < n; i++) {
                     memcpy(row + i * cpp, texel, cpp);
+                }
+            } else if (filter) {
+                /* The centre of the pixel, in the source: 1/256 texel. */
+                int64_t w = x1 - x0 + 1, h = y1 - y0 + 1;
+                int64_t u = (2 * (int64_t)(x - x0) + 1) * 128 *
+                            (src[1] - src[0] + 1) / w + src[0] * 256 - 128;
+                int64_t t = (2 * (int64_t)(y - y0) + 1) * 128 *
+                            (src[3] - src[2] + 1) / h + src[2] * 256 - 128;
+
+                if (!filtered_texel(ops, opaque, &s, f, from, to, sinfo & SRGB,
+                                    size, u, t, row, &r->fault_address)) {
+                    return ADRENO_A2D_MEMORY_FAULT;
                 }
             } else {
                 if (!adreno_surface_pixel_offset(s.tile, s.pitch, s.array_pitch,
