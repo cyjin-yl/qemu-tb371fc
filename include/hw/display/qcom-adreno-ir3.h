@@ -26,7 +26,7 @@ typedef enum AdrenoIR3Status {
     ADRENO_IR3_GLOBAL_FAULT,
     ADRENO_IR3_BACKEND_FAULT,
     ADRENO_IR3_WAIT_SCALAR,
-    ADRENO_IR3_WAIT_QUAD,       /* A derivative: adreno_ir3_release_quad(). */
+    ADRENO_IR3_WAIT_QUAD,       /* A derivative, see adreno_ir3_release_quad(). */
 } AdrenoIR3Status;
 
 typedef struct AdrenoIR3GlobalOps {
@@ -95,6 +95,11 @@ typedef enum AdrenoIR3TexOp {
     ADRENO_IR3_TEX_SAM_3D = 32,
 } AdrenoIR3TexOp;
 
+/*
+ * GRADIENT is du/dx, dv/dx, du/dy and dv/dy of the two coordinates, or NULL. A
+ * callback that needs it for the LOD of SAM or SAMB returns WAIT_QUAD when it
+ * is NULL, and is called again with it by adreno_ir3_release_texture().
+ */
 typedef struct AdrenoIR3TexOps {
     /*
      * Optional direct 2D texture callback (NULL by default so strict negative
@@ -107,6 +112,7 @@ typedef struct AdrenoIR3TexOps {
                               uint32_t coord0, uint32_t coord1,
                               uint32_t lod_or_layer,
                               const int32_t offset[2], /* texels, for .o */
+                              const float *gradient,
                               uint32_t out_rgba[4]);
     /* Optional A6xx bindless texture callback (SP_BINDLESS_BASE[base_slot]). */
     AdrenoIR3Status (*sample_bindless)(void *opaque, AdrenoIR3TexOp op,
@@ -116,6 +122,7 @@ typedef struct AdrenoIR3TexOps {
                                        uint32_t coord0, uint32_t coord1,
                                        uint32_t lod_or_layer,
                                        const int32_t offset[2],
+                                       const float *gradient,
                                        uint32_t out_rgba[4]);
 } AdrenoIR3TexOps;
 
@@ -176,6 +183,7 @@ typedef struct AdrenoIR3State {
     void *ibo_opaque;
     const AdrenoIR3TexOps *tex_ops;
     void *tex_opaque;
+    const float *gradient; /* Set only while adreno_ir3_release_texture() runs. */
     uint64_t tex_instructions;
     uint64_t global_load_instructions, global_store_instructions;
     uint64_t global_bytes_read, global_bytes_written;
@@ -193,7 +201,8 @@ typedef struct AdrenoIR3State {
     bool enable_scalar_alu;
     uint64_t scalar_instruction;
     bool killed;
-    /* The fiber has neighbours: DSXPP and DSYPP stop with WAIT_QUAD. */
+    /* The fiber has neighbours: DSXPP, DSYPP and textures with levels stop
+     * with WAIT_QUAD. */
     bool enable_quad;
     bool helper; /* It computes for a neighbour only: a kill does not end it. */
     /* Per-fiber scalar limits; shared and special registers are separate. */
@@ -224,6 +233,13 @@ bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
  * gets the difference along its own row or column, and goes on.
  */
 AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4]);
+/* The waiting instruction is SAM or SAMB, which needs a gradient for its LOD. */
+bool adreno_ir3_waits_for_texture(const AdrenoIR3State *s);
+/*
+ * The same for SAM and SAMB. A lane that is not there, because its pixel took
+ * another way, is NULL; a direction without two lanes has the gradient zero.
+ */
+AdrenoIR3Status adreno_ir3_release_texture(AdrenoIR3State *const lane[4]);
 /*
  * Bind linked VS outputs for BARY.F (computed in binary32, then narrowed for
  * a half destination). The caller owns the arrays.

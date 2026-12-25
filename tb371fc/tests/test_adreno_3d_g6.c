@@ -121,9 +121,11 @@ static void float_controls(void)
 static AdrenoIR3Status sample(void *opaque, AdrenoIR3TexOp op, unsigned base,
                               unsigned tex, unsigned samp, unsigned type,
                               uint32_t u, uint32_t v, uint32_t bias,
-                              const int32_t offset[2], uint32_t rgba[4])
+                              const int32_t offset[2], const float *gradient,
+                              uint32_t rgba[4])
 {
     (void)opaque;
+    (void)gradient;
     CHECK(op == ADRENO_IR3_TEX_SAMB && base == 1 && tex == 35 && samp == 160);
     CHECK(type == 0 && u == 0x3f000000 && v == 0x3e800000 && !bias && !offset[0] && !offset[1]);
     for (unsigned i = 0; i < 4; i++) {
@@ -388,8 +390,51 @@ static void ubwc_fill(void)
     CHECK(color[255] == 0xaa && color[512] == 0xaa);
 }
 
+/* 4x2 BGRA8 texels to 2x1 RGBA8, bilinear: means of 2x2 texels. */
+static void filtered_copy(void)
+{
+    static const AdrenoSPOps ops = {
+        .read_reg = reg_read, .read_gpu = gpu_read, .write_gpu = gpu_write,
+    };
+    AdrenoA2DResult r;
+
+    memset(regs, 0, sizeof(regs));
+    memset(color, 0, sizeof(color));
+    for (unsigned y = 0; y < 2; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            uint8_t *t = color + y * 64 + x * 4;
+            t[0] = 10 * x;       /* blue */
+            t[1] = 100 * y;      /* green */
+            t[2] = x == 0 ? 255 : 0;
+            t[3] = 200;
+        }
+    }
+    regs[0x8c00] = regs[0x8400] = 0x00f00000 | 48 << 8;
+    regs[0xacc0] = 48 << 3 | 15 << 12;
+    regs[0x8c17] = 48;
+    regs[0x8c18] = COLOR_VA + 1024;
+    regs[0x8c1a] = 1;
+    regs[0x8406] = 1;                       /* x 0..1, y 0 */
+    regs[0xb4c0] = 48 | 1 << 10 | 0x510000; /* BGRA, FILTER */
+    regs[0xb4c1] = 4 | 2 << 15;
+    regs[0xb4c2] = COLOR_VA;
+    regs[0xb4c4] = 1 << 9;
+    regs[0x8402] = 3 << 8;
+    regs[0x8404] = 1 << 8;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
+    CHECK(!memcmp(color + 1024, "\x80\x32\x05\xc8\x00\x32\x19\xc8", 8));
+
+    /* sRGB: the mean of linear light, but alpha as it is. */
+    regs[0x8c00] = regs[0x8400] |= 1 << 24;
+    regs[0x8c17] |= 1 << 13;
+    regs[0xb4c0] |= 1 << 13;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE);
+    CHECK(color[1024] == 188 && color[1027] == 200);
+}
+
 int main(void)
 {
+    filtered_copy();
     multi_moves();
     single_operations();
     predication();
@@ -398,6 +443,6 @@ int main(void)
     float_controls();
     bindless_a1();
     ubwc_fill();
-    puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC, also RGBA16F");
+    puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC, also RGBA16F, filtered 2D copy");
     return 0;
 }
