@@ -2076,8 +2076,15 @@ static void tb371fc_create_dpu_linear(TB371FCMachineState *s,
     }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
     if (object_property_get_bool(OBJECT(dev), "enabled-reference", &error_fatal)) {
+        if (object_property_get_bool(OBJECT(s->mdss_ubwc),
+                                     "hw-version-reference", &error_fatal)) {
+            error_report("tb371fc: qcom-dpu-linear enabled-reference and "
+                         "qcom-sm8250-mdss-ubwc hw-version-reference both map 0x0ae00000");
+            exit(1);
+        }
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_DPU_LINEAR_BASE);
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, QCOM_DPU_LINEAR_BASE + 0x1000);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 2, QCOM_DPU_VBIF_BASE);
         /* Disabled DPU must not publish zero over another child-0 producer.
          * Linux routes enabled DPU child 0 through MDSS, then GIC SPI 83. */
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,

@@ -8,6 +8,7 @@
 #define QCOM_DP_HOST_AHB_BASE UINT64_C(0x0ae90000)
 #define QCOM_DP_HOST_AUX_BASE UINT64_C(0x0ae90200)
 #define QCOM_DP_HOST_REFERENCE_IDENTITY 0x44504831u /* DPH1: no peer/transport */
+#define QCOM_DP_HOST_HW_VERSION_SM8250 0x10020000u /* DP_HW_VERSION_1_2 */
 
 /*
  * Two finite MMIO windows, iface/aux Clock inputs, power-known/power-on

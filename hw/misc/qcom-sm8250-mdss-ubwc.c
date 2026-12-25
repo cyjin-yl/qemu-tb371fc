@@ -26,6 +26,8 @@
 #define UBWC_INPUT_CLOCKS 2
 #define UBWC_CHILD_IRQS 4
 #define UBWC_REFERENCE_ID 0x4d554231 /* MUB1 */
+#define MDSS_HW_VERSION 0x000
+#define MDSS_HW_VERSION_SM8250 0x60000000u
 #define MDSS_HW_INTR_STATUS 0x010
 
 typedef struct MdssUbwcConfig {
@@ -43,11 +45,15 @@ struct QcomSm8250MdssUbwcState {
     SysBusDevice parent_obj;
     MemoryRegion container;
     MemoryRegion mmio[UBWC_WINDOWS];
+    MemoryRegion hw_version_mmio;
     MdssUbwcWindow window[UBWC_WINDOWS];
+    MdssUbwcWindow hw_version_window;
     Clock *input[UBWC_INPUT_CLOCKS];
     DeviceState *mdss_provider;
     qemu_irq irq;
     bool enabled_reference;
+    bool hw_version_reference;
+    bool hw_version_seen;
     bool ready;
 
     uint32_t enabled_profile;
@@ -132,7 +138,8 @@ static MemTxResult ubwc_reject(MdssUbwcWindow *w, hwaddr address,
                                unsigned size, bool write, uint64_t value,
                                const char *reason)
 {
-    hwaddr offset = w->index ? ubwc_offsets[w->index - 1] : MDSS_HW_INTR_STATUS;
+    hwaddr offset = w->index == UBWC_WINDOWS ? MDSS_HW_VERSION :
+                    w->index ? ubwc_offsets[w->index - 1] : MDSS_HW_INTR_STATUS;
 
     qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_MDSS_UBWC
                   ": rejected %s offset=0x%" HWADDR_PRIx
@@ -174,7 +181,11 @@ static MemTxResult ubwc_read(void *opaque, hwaddr address, uint64_t *value,
     if (reason) {
         return ubwc_reject(w, address, size, false, 0, reason);
     }
-    *value = w->index ? s->config[w->index - 1].value : ubwc_child_status(s);
+    if (w->index == UBWC_WINDOWS) {
+        *value = MDSS_HW_VERSION_SM8250;
+    } else {
+        *value = w->index ? s->config[w->index - 1].value : ubwc_child_status(s);
+    }
     return MEMTX_OK;
 }
 
@@ -188,7 +199,7 @@ static MemTxResult ubwc_write(void *opaque, hwaddr address, uint64_t value,
     if (reason) {
         return ubwc_reject(w, address, size, true, value, reason);
     }
-    if (!w->index) {
+    if (!w->index || w->index == UBWC_WINDOWS) {
         return ubwc_reject(w, address, size, true, value, "read-only");
     }
     if (value & ~((uint64_t)s->config[w->index - 1].mask)) {
@@ -233,6 +244,7 @@ static int ubwc_pre_load(void *opaque)
     QcomSm8250MdssUbwcState *s = opaque;
 
     s->ready = false;
+    s->hw_version_seen = false;
     ubwc_publish(s);
     return 0;
 }
@@ -271,6 +283,9 @@ static int ubwc_post_load(void *opaque, int version_id)
     QcomSm8250MdssUbwcState *s = opaque;
     unsigned i;
 
+    if (s->hw_version_reference != s->hw_version_seen) {
+        return ubwc_bad_state("hw-version-reference");
+    }
     if (s->power_known > 1 || s->power_on > 1 ||
         (s->enabled_reference && !ubwc_provider_matches(s))) {
         return ubwc_bad_state("MDSS provider");
@@ -312,6 +327,28 @@ static const VMStateDescription vmstate_ubwc_config = {
     },
 };
 
+static bool ubwc_hw_version_needed(void *opaque)
+{
+    return QCOM_SM8250_MDSS_UBWC(opaque)->hw_version_reference;
+}
+
+static int ubwc_hw_version_post_load(void *opaque, int version_id)
+{
+    QCOM_SM8250_MDSS_UBWC(opaque)->hw_version_seen = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_ubwc_hw_version = {
+    .name = TYPE_QCOM_SM8250_MDSS_UBWC "/hw-version",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = ubwc_hw_version_needed,
+    .post_load = ubwc_hw_version_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_ubwc = {
     .name = TYPE_QCOM_SM8250_MDSS_UBWC,
     .version_id = 1,
@@ -334,6 +371,10 @@ static const VMStateDescription vmstate_ubwc = {
                             UBWC_CHILD_IRQS),
         VMSTATE_ARRAY_CLOCK(input, QcomSm8250MdssUbwcState, UBWC_INPUT_CLOCKS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_ubwc_hw_version,
+        NULL
     },
 };
 
@@ -384,11 +425,26 @@ static void ubwc_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250MdssUbwcState *s = QCOM_SM8250_MDSS_UBWC(dev);
 
+    if (s->hw_version_reference && !s->enabled_reference) {
+        error_setg(errp, TYPE_QCOM_SM8250_MDSS_UBWC
+                   ": hw-version-reference requires enabled-reference=on");
+        return;
+    }
     if (s->enabled_reference && (!s->mdss_provider ||
         !clock_has_source(s->input[0]) || !clock_has_source(s->input[1]))) {
         error_setg(errp, TYPE_QCOM_SM8250_MDSS_UBWC
                    " requires MDSS GDSC and connected DISPCC inputs");
         return;
+    }
+    if (s->hw_version_reference) {
+        s->hw_version_window.state = s;
+        s->hw_version_window.index = UBWC_WINDOWS;
+        memory_region_init_io(&s->hw_version_mmio, OBJECT(dev), &ubwc_ops,
+                              &s->hw_version_window,
+                              TYPE_QCOM_SM8250_MDSS_UBWC ".000", 4);
+        memory_region_add_subregion(&s->container, MDSS_HW_VERSION,
+                                    &s->hw_version_mmio);
+        s->mapped_bytes = (UBWC_WINDOWS + 1) * 4;
     }
     s->enabled_profile = s->enabled_reference;
     s->ready = true;
@@ -472,6 +528,8 @@ static void ubwc_init(Object *obj)
 static const Property ubwc_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250MdssUbwcState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("hw-version-reference", QcomSm8250MdssUbwcState,
+                     hw_version_reference, false),
     DEFINE_PROP_LINK("mdss-provider", QcomSm8250MdssUbwcState,
                      mdss_provider, TYPE_QCOM_MDSS_GDSC, DeviceState *),
 };

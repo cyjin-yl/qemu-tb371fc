@@ -9,6 +9,8 @@
 
 #define QCOM_DPU_LINEAR_TYPE "qcom-sm8250-dpu-linear"
 #define QCOM_DPU_LINEAR_BASE UINT64_C(0x0ae00000)
+#define QCOM_DPU_VBIF_BASE UINT64_C(0x0aeb0000)
+#define QCOM_DPU_VBIF_SIZE 0x1040u
 #define QCOM_DPU_LINEAR_SID 0x820u
 #define QCOM_DPU_LINEAR_REV 0x60000000u
 #define QCOM_DPU_LINEAR_MAX_DIM 4096u
@@ -37,6 +39,17 @@ typedef struct QcomDpuLinear {
     uint32_t start_mask;
     uint32_t irq_enable[3];
     uint32_t irq_status[3];
+    uint32_t intf_irq_enable[4];
+    uint32_t intf_irq_status[4];
+    uint32_t tear_irq_enable[2];
+    uint32_t tear_irq_status[2];
+    uint32_t vbif_clk_force[2];
+    uint32_t vbif_in_rd_lim[3];
+    uint32_t vbif_in_wr_lim[3];
+    uint32_t vbif_amemtype[2];
+    uint32_t vbif_halt_ctrl0;
+    uint32_t vbif_qos_rp_remap[16];
+    uint32_t vbif_qos_lvl_remap[16];
     uint32_t frames[4];
     uint8_t enabled_intfs;
     bool dsc_enabled;
@@ -67,6 +80,8 @@ void qcom_dpu_linear_reset(QcomDpuLinear *s);
 void qcom_dpu_linear_set_dsc(QcomDpuLinear *s, bool enabled);
 int qcom_dpu_linear_read(QcomDpuLinear *s, uint32_t offset, uint32_t *value);
 int qcom_dpu_linear_write(QcomDpuLinear *s, uint32_t offset, uint32_t value);
+int qcom_dpu_vbif_read(QcomDpuLinear *s, uint32_t offset, uint32_t *value);
+int qcom_dpu_vbif_write(QcomDpuLinear *s, uint32_t offset, uint32_t value);
 bool qcom_dpu_linear_irq(const QcomDpuLinear *s);
 int qcom_dpu_linear_layout(QcomDpuLinear *s, QcomDpuLinearLayout *layout);
 /* Latch only flushed blocks at a programmed video boundary. */

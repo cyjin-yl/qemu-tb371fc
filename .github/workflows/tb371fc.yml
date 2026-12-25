@@ -972,6 +972,12 @@ jobs:
           python3 tb371fc/tests/test_linux73_reads.py \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/linux73-reads.log"
+      - name: Check Linux 7.3 DP, MDSS, DPU, PM8150 0x150a and xHCI hi-lo fixes
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dp_linux73_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dp-linux73-reference.log"
       - name: Check the exception level at kernel entry
         run: |
           set -euo pipefail

@@ -850,9 +850,18 @@ static void xhci_er_reset(XHCIState *xhci, int v)
 
 static void xhci_run(XHCIState *xhci)
 {
+    int i;
+
     trace_usb_xhci_run();
     xhci->usbsts &= ~USBSTS_HCH;
     xhci->mfindex_start = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    for (i = 0; i < xhci->numintrs; i++) {
+        XHCIInterrupter *intr = &xhci->intr[i];
+        if (intr->erstsz && intr->er_size == 0 &&
+            xhci_addr64(intr->erstba_low, intr->erstba_high)) {
+            xhci_er_reset(xhci, i);
+        }
+    }
 }
 
 static void xhci_stop(XHCIState *xhci)
@@ -3131,10 +3140,20 @@ static void xhci_runtime_write(void *ptr, hwaddr reg,
         } else {
             intr->erstba_low = val & 0xffffffc0;
         }
+        if (xhci->usbsts & USBSTS_HCH) {
+            intr->er_size = 0;
+        }
         break;
     case 0x14: /* ERSTBA high */
         intr->erstba_high = val;
-        xhci_er_reset(xhci, v);
+        if (xhci->usbsts & USBSTS_HCH) {
+            /* Defer ERST DMA until xhci_run() so both lo-hi and hi-lo
+             * (e.g. DWC3 XHCI_WRITE_64_HI_LO) 64-bit writes complete
+             * before reading the Event Ring Segment Table. */
+            intr->er_size = 0;
+        } else {
+            xhci_er_reset(xhci, v);
+        }
         break;
     case 0x18: /* ERDP low */
         if (val & ERDP_EHB) {

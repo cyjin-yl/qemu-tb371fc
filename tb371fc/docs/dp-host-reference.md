@@ -246,3 +246,33 @@ counter or register asserting successful AUX execution.
 A component pass establishes this finite control contract and its failures.
 Native boot, a connected DP sink, panel prepare, DSI transmission, and display
 scanout require their own later evidence.
+
+## Linux 7.3 opt-in extensions
+
+All additions for mainline Linux 7.3 `msm.ko` / `mdss_dp` probing are opt-in
+(default off) so the default `dp-host-reference=on` 21-check contract and all
+existing migration streams remain unchanged:
+
+- `qcom-sm8250-dp-host.hw-version-reference=on` (requires `enabled-reference=on`):
+  maps read-only `REG_DP_HW_VERSION` (`0x0ae90000` -> `0x10020000`,
+  `DP_HW_VERSION_1_2`) and `REG_DP_PHY_CTRL` (`0x0ae90014`, bits `0`/`2` reset
+  controls).
+- `qcom-sm8250-dp-host.aux-timeout-reference=on` (requires `enabled-reference=on`):
+  accepts `REG_DP_AUX_DATA` (`0x234`), `REG_DP_AUX_TRANS_CTRL` (`0x238`),
+  `REG_DP_PHY_AUX_INTERRUPT_CLEAR` (`0x24c`), and read-only
+  `REG_DP_PHY_AUX_INTERRUPT_STATUS` (`0x2bc`). Writing `AUX_TRANS_CTRL_GO`
+  increments `aux-go-attempts` and asserts `DP_INTR_TIMEOUT` (`BIT(9)`) via
+  MDSS child IRQ 3 (bit 12) -> GIC SPI 83 without fabricating sink DPCD/EDID
+  data or `AUX_XFER_DONE`.
+- `qcom-sm8250-dp-pll.aux-cfg-reference=on` (requires `enabled-reference=on`):
+  maps `QSERDES_DP_PHY_AUX_CFG0` (`0x088eaa20`), `AUX_CFG3..9`
+  (`0x088eaa2c..0x088eaa44`), and `QSERDES_V4_DP_PHY_AUX_INTERRUPT_MASK`
+  (`0x088eaa54`) used by `phy-qcom-qmp-combo`, with a VMState subsection
+  enforcing matching source/target profiles.
+- `qcom-sm8250-mdss-ubwc.hw-version-reference=on` (requires `enabled-reference=on`,
+  mutually exclusive with `qcom-dpu-linear.enabled-reference=on`): maps
+  read-only `REG_MDSS_HW_VERSION` (`0x0ae00000` -> `0x60000000`) when DPU is
+  not enabled.
+
+Physical DP sink DPCD/EDID negotiation, link training, and audio playback over
+QDSP6/ADSP remain hardware-only boundaries.
