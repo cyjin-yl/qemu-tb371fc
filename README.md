@@ -45,19 +45,23 @@
 
 ## 构建与测试
 
-推荐直接复用 GitHub Actions `tb371fc` 分支的 CI 预编译 `qemu-system-aarch64` 产物，或在具备充足内存/CPU 的 Linux 主机上编译：
+推荐直接复用 GitHub Actions `tb371fc` 分支的 CI 预编译 `qemu-system-aarch64` 产物，或在 Linux 主机上用仓库专用的 TB371FC 构建脚本编译（会启用 `configs/devices/aarch64-softmmu/tb371fc.mak` 里的 `CONFIG_LENOVO_TB371FC=y` 及配套软件模型特性）：
 
 ```sh
-./configure --target-list=aarch64-softmmu,aarch64-linux-user
-ninja -C build qemu-system-aarch64
+tb371fc/scripts/build.sh
+# 默认产出 build-tb371fc/qemu-system-aarch64（可用 BUILD_DIR=... JOBS=... 覆盖）
 ```
 
-运行代表性设备与图形回归测试（完整门禁列表见 [`tb371fc/docs/ci.md`](tb371fc/docs/ci.md) 与 [`.github/workflows/tb371fc.yml`](.github/workflows/tb371fc.yml)）：
+运行代表性设备与显示回归测试（完整门禁列表见 [`tb371fc/docs/ci.md`](tb371fc/docs/ci.md) 与 [`.github/workflows/tb371fc.yml`](.github/workflows/tb371fc.yml)）：
 
 ```sh
-python3 tb371fc/tests/test_ci_device_tests.py --qemu build/qemu-system-aarch64
-python3 tb371fc/tests/test_dp_linux73_reference.py --qemu build/qemu-system-aarch64
-python3 tb371fc/tests/test_dpu_linear_core.py --qemu build/qemu-system-aarch64
+python3 tb371fc/scripts/ci_device_tests.py \
+  --qemu build-tb371fc/qemu-system-aarch64 \
+  --build-dir build-tb371fc \
+  --out /tmp/tb371fc-ci-out \
+  --suite components
+python3 tb371fc/tests/test_dp_linux73_reference.py --qemu build-tb371fc/qemu-system-aarch64
+python3 tb371fc/tests/test_dpu_linear_core.py --out /tmp/tb371fc-dpu-core
 ```
 
 ---
