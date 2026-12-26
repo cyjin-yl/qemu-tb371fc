@@ -132,6 +132,12 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
         # Actual three-level AArch64 4 KiB page tables, including >4 GiB IOVAs.
         tables = {(): (TABLES, bytearray(0x1000))}
         for page, pa in sorted(pages.items()):
+            if page == fixture.get("unmapped_page"):
+                continue
+            if page == fixture.get("mmio_page"):
+                # Reserved, read-as-zero KGSL SMMU MMIO, behind the BQL.
+                # Keep the original backing RAM for readback comparison.
+                pa = SMMU + 0x7000
             indices = ((page >> 30) & 511, (page >> 21) & 511,
                        (page >> 12) & 511)
             for depth in range(2):
@@ -257,7 +263,18 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
                   data == expected_bytes, hashlib.sha256(data).hexdigest())
         mrt_fault = fixture.get("expected_mrt_fault")
         expected_fault = fixture.get("expected_fault")
-        if mrt_fault:
+        prefix = fixture.get("fault_prefix")
+        if prefix:
+            far = r.r(cb + 0x60) | (r.r(cb + 0x64) << 32)
+            fsr = r.r(cb + 0x58)
+            check("ordered-prefix", actual == prefix["image"])
+            check("first-translation-fault", far == fixture["unmapped_page"] and
+                  fsr & 0x800001fe == 2, [hex(far), hex(fsr)])
+            check("fault-stops-later-bands", prop("raster-draws") == 0 and
+                  prop("raster-fragments-attempted") == prefix["pixels"] + 1 and
+                  prop("raster-color-bytes") == prefix["pixels"] * 4 and
+                  prop("dma-faults") == 1 and prop("raster-faults") == 1)
+        elif mrt_fault:
             check("MRT-fault-preserves-actual-prefix",
                   actual == bytes.fromhex(mrt_fault["primary_hex"]))
             check("MRT-SMMU-fault-is-precise",
@@ -288,6 +305,9 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
                 check("fault-reason:" + text, text in log)
             result["expected_fault"] = expected_fault
         elif readonly:
+            fsr = r.r(cb + 0x58)
+            check("one-permission-fault-without-MULTI",
+                  fsr & 0x800001fe == 8, hex(fsr))
             check("SMMU-rejects-RB-color-write", bool(regr(0x823) & (1 << 5)),
                   hex(regr(0x823)))
             check("fault-preserves-entire-target",

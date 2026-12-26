@@ -127,11 +127,20 @@ typedef struct AdrenoSPOps {
     /*
      * Optional parallel work dispatcher (NULL runs sequentially on the caller).
      * Must invoke fn(ctx, i) for every i in [0, count) and join before returning.
-     * When provided, read_gpu/write_gpu must be safe to call concurrently from
-     * the worker threads while the caller remains blocked inside parallel_for.
+     * Workers only call probe_ram. Ordinary GPU callbacks stay on the caller.
      */
     void (*parallel_for)(void *opaque, unsigned count,
                          void (*fn)(void *ctx, unsigned index), void *ctx);
+    /*
+     * Optional, side-effect-free 4 KiB RAM lookup. Storage stays stable until
+     * the caller commits the batch. Return NULL for anything requiring real
+     * DMA. Report the backing pages of translation tables in tables[] so a
+     * render target cannot silently modify a later translation.
+     */
+    uint8_t *(*probe_ram)(void *opaque, uint64_t page, bool write,
+                          const uint8_t *tables[4]);
+    /* Called on the submitting thread for every successful write probe. */
+    void (*release_ram)(void *opaque, uint8_t *host, bool committed);
 } AdrenoSPOps;
 
 typedef struct AdrenoSPLimits {

@@ -339,6 +339,7 @@ typedef struct RasterRun {
     RasterConfig config;
     uint64_t budget;
     bool again; /* A shared pixel needs a derivative: do all of it alone. */
+    struct BandMemory *band; /* Non-NULL only during speculative work. */
     struct Quad *quad; /* The last 2x2 quad of the triangle in progress. */
 } RasterRun;
 
@@ -1227,10 +1228,130 @@ static bool configure(RasterRun *run)
     return true;
 }
 
+/*
+ * A worker sees only ordinary RAM and its own uncommitted writes. No worker
+ * calls read_gpu/write_gpu, including texture, descriptor and helper lanes.
+ * Bound scratch independently of the guest viewport. Excess pages take the
+ * same ordered slow path as a failed translation or shader.
+ */
+#define BAND_PAGES 512u
+#define BAND_COUNT 8u
+#define BAND_ROWS 16u
+
+typedef struct BandShadow {
+    uint8_t data[4096];
+    uint64_t dirty[64];
+} BandShadow;
+
+typedef struct BandPage {
+    uint64_t va;
+    uint8_t *host, *mapped;
+    const uint8_t *tables[4];
+    BandShadow *shadow;
+    bool read;
+} BandPage;
+
+typedef struct BandMemory {
+    unsigned count;
+    unsigned slot[BAND_PAGES * 2]; /* one-based indices */
+    BandPage pages[BAND_PAGES];
+} BandMemory;
+
+static BandPage *band_page(RasterRun *run, uint64_t va, bool write)
+{
+    BandMemory *m = run->band;
+    unsigned slot = (va >> 12) % (BAND_PAGES * 2);
+    BandPage *p;
+
+    while (m->slot[slot] && m->pages[m->slot[slot] - 1].va != va) {
+        slot = (slot + 1) % (BAND_PAGES * 2);
+    }
+    if (!m->slot[slot]) {
+        if (m->count == BAND_PAGES) {
+            return NULL;
+        }
+        m->slot[slot] = ++m->count;
+    }
+    p = &m->pages[m->slot[slot] - 1];
+    if (!p->host || (write && !p->shadow)) {
+        uint8_t *host = run->ops->probe_ram(run->opaque, va, write, p->tables);
+        if (write) {
+            p->mapped = host;
+        }
+        if (!host || (p->host && p->host != host)) {
+            return NULL;
+        }
+        p->va = va;
+        p->host = host;
+        if (write) {
+            p->shadow = malloc(sizeof(*p->shadow));
+            if (!p->shadow) {
+                return NULL;
+            }
+            memset(p->shadow->dirty, 0, sizeof(p->shadow->dirty));
+            memcpy(p->shadow->data, host, 4096);
+        }
+    }
+    p->read |= !write;
+    return p;
+}
+
+static bool band_write(RasterRun *run, uint64_t va, const void *data, size_t bytes)
+{
+    size_t off = va & 4095;
+    if (bytes > 4096 - off) {
+        return false;
+    }
+    BandPage *p = band_page(run, va - off, true);
+    if (!p) {
+        return false;
+    }
+    memcpy(p->shadow->data + off, data, bytes);
+    while (bytes) {
+        unsigned n = 64 - (off & 63);
+        if (n > bytes) {
+            n = bytes;
+        }
+        p->shadow->dirty[off / 64] |= (UINT64_MAX >> (64 - n)) << (off & 63);
+        bytes -= n;
+        off += n;
+    }
+    return true;
+}
+
+static void band_commit(const BandPage *p)
+{
+    const BandShadow *s = p->shadow;
+    for (unsigned i = 0; i < 64; i++) {
+        uint64_t mask = s->dirty[i];
+        if (mask == UINT64_MAX) {
+            memcpy(p->host + i * 64, s->data + i * 64, 64);
+        } else {
+            while (mask) {
+                unsigned off = i * 64 + __builtin_ctzll(mask);
+                p->host[off] = s->data[off];
+                mask &= mask - 1;
+            }
+        }
+    }
+}
+
 static bool data_read(void *opaque, uint64_t va, void *data, size_t bytes)
 {
     RasterRun *run = opaque;
     uint32_t checked = 0;
+    if (run->band) {
+        size_t off = va & 4095;
+        if (bytes > 4096 - off) {
+            return false;
+        }
+        BandPage *p = band_page(run, va - off, false);
+        if (!p) {
+            return false;
+        }
+        memcpy(data, (p->shadow ? p->shadow->data : p->host) + off, bytes);
+        return true;
+    }
     return run->ops->read_gpu(run->opaque, va, data, bytes,
                               ADRENO_SP_DATA_READ, &checked) &&
            (checked & ADRENO_SP_CHECKED_READ);
@@ -1242,6 +1363,13 @@ static bool data_write(void *opaque, uint64_t va, const void *data, size_t bytes
     RasterRun *run = opaque;
     uint32_t checked = 0;
     *completed = 0;
+    if (run->band) {
+        if (!band_write(run, va, data, bytes)) {
+            return false;
+        }
+        *completed = bytes;
+        return true;
+    }
     return run->ops->write_gpu(run->opaque, va, data, bytes,
                                ADRENO_SP_DATA_WRITE, &checked, completed) &&
            (checked & ADRENO_SP_CHECKED_WRITE);
@@ -3252,19 +3380,34 @@ static int64_t edge(const Vertex *a, const Vertex *b, int64_t x, int64_t y)
            ((int64_t)b->y - a->y) * (x - a->x);
 }
 
-static bool shader_has_global_store(const uint8_t *code, size_t bytes)
+/* cat6 uses bits 14..19 for bindless operations and 54..58 otherwise.
+ * Admit only known loads. This excludes STG, STL, STC, STIB, LDC.K (which
+ * populates constants) and unimplemented atomics. Reject backward branches
+ * so the shader length bounds each invocation's instruction count. */
+static bool shader_can_batch(const uint8_t *code, size_t bytes)
 {
     for (size_t off = 0; off + 8 <= bytes; off += 8) {
         uint64_t w = little_u32(code + off) |
                      ((uint64_t)little_u32(code + off + 4) << 32);
-        if ((w >> 61) == 6u) {
-            unsigned op = (w >> 54) & 0x1fu;
-            if (op == 3u || (((w >> 53) & 1u) && (((w >> 14) & 0x3fu) == 0x06u))) {
-                return true;
+        unsigned category = w >> 61;
+        if (category == 0) {
+            unsigned op = ((w >> 55) & 15) | (((w >> 49) & 1) << 4);
+            if ((op == 1 || op == 2 || op == 23) && (int32_t)w <= 0) {
+                return false;
+            }
+        } else if (category == 6) {
+            unsigned op = (w >> 54) & 31;
+            unsigned ibo = (w >> 14) & 63;
+            if ((w >> 53) & 1) {
+                if (ibo != 0x06 && !(ibo == 0x1e && ((w >> 52) & 127) == 2)) {
+                    return false;
+                }
+            } else if (op != 0 && op != 1) {
+                return false;
             }
         }
     }
-    return false;
+    return true;
 }
 
 static bool triangle_rows(RasterRun *run, const Vertex v[3], int64_t area,
@@ -3310,90 +3453,112 @@ static bool triangle_rows(RasterRun *run, const Vertex v[3], int64_t area,
     return true;
 }
 
+typedef struct Band {
+    AdrenoRasterResult result;
+    BandMemory memory;
+    bool ok;
+} Band;
+
 typedef struct BandWork {
     const RasterRun *base;
     const Vertex *v;
     int64_t area;
-    bool inclusive[3];
-    int32_t xmin, ymin, xmax, ymax, n;
-    int32_t first_row, band_rows;
-    unsigned nbands;
-    AdrenoRasterResult *results;
-    bool *ok;
+    const bool *inclusive;
+    int32_t xmin, ymin, xmax, ymax, n, first;
+    Band *bands;
 } BandWork;
 
 static void triangle_band_fn(void *ctx, unsigned index)
 {
     BandWork *w = ctx;
-    int32_t r0 = w->first_row + (int32_t)index * w->band_rows;
-    int32_t r1 = r0 + w->band_rows - w->n;
-    if (r1 > w->ymax) {
-        r1 = w->ymax;
-    }
-    if (r0 > w->ymax) {
-        w->ok[index] = true;
-        return;
-    }
+    Band *b = &w->bands[index];
+    int32_t first = w->first + index * BAND_ROWS;
+    int32_t last = first + BAND_ROWS - w->n;
     RasterRun local = *w->base;
-    Quad lq = { .ready = false };
-    memset(&w->results[index], 0, sizeof(w->results[index]));
-    local.r = &w->results[index];
-    local.quad = w->base->quad ? &lq : NULL;
-    local.again = false;
-    w->ok[index] = triangle_rows(&local, w->v, w->area, w->inclusive,
-                                 w->xmin, w->ymin, w->xmax, w->ymax,
-                                 r0, r1, w->n);
+    Quad quad = { 0 };
+
+    local.r = &b->result;
+    local.band = &b->memory;
+    local.quad = w->base->quad ? &quad : NULL;
+    b->ok = triangle_rows(&local, w->v, w->area, w->inclusive,
+                          w->xmin, w->ymin, w->xmax, w->ymax, first,
+                          last < w->ymax ? last : w->ymax, w->n);
 }
 
-static bool triangle_bands(RasterRun *run, const Vertex v[3], int64_t area,
-                           const bool inclusive[3], int32_t xmin, int32_t ymin,
-                           int32_t xmax, int32_t ymax, int32_t n)
+/* Key by backing RAM, not IOVA. Two virtual pages can alias each other or
+ * the page tables. Writes alone can overlap because we commit dirty bytes
+ * in order. A reader must see every preceding write through its own shadow. */
+static BandPage **writer_slot(BandPage **writers, const uint8_t *host)
 {
-    const RasterConfig *c = &run->config;
-    int32_t first_row = ymin & -n;
-    if (!run->ops->parallel_for || (ymax - ymin + 1) < 64 ||
-        (xmax - xmin + 1) < 64 ||
-        shader_has_global_store(c->shader[1].code, c->shader[1].bytes)) {
-        return triangle_rows(run, v, area, inclusive, xmin, ymin, xmax, ymax,
-                             first_row, ymax, n);
+    unsigned mask = 2 * BAND_COUNT * BAND_PAGES - 1;
+    unsigned slot = ((uintptr_t)host >> 12) & mask;
+    while (writers[slot] && writers[slot]->host != host) {
+        slot = (slot + 1) & mask;
     }
-    /*
-     * Align band boundaries to 16 rows so disjoint bands never share 2x2 quads,
-     * 4-row UBWC metadata blocks, or 16-row TILE6_3 macrotiles.
-     */
-    const int32_t band_rows = 16;
-    int32_t aligned_first = ymin & ~(band_rows - 1);
-    unsigned nbands = (unsigned)(((ymax - aligned_first) / band_rows) + 1);
-    if (nbands < 2) {
-        return triangle_rows(run, v, area, inclusive, xmin, ymin, xmax, ymax,
-                             first_row, ymax, n);
-    }
-    AdrenoRasterResult *results = calloc(nbands, sizeof(*results));
-    bool *ok = calloc(nbands, sizeof(*ok));
-    if (!results || !ok) {
-        free(results);
-        free(ok);
-        return triangle_rows(run, v, area, inclusive, xmin, ymin, xmax, ymax,
-                             first_row, ymax, n);
-    }
-    BandWork work = {
-        .base = run, .v = v, .area = area,
-        .inclusive = { inclusive[0], inclusive[1], inclusive[2] },
-        .xmin = xmin, .ymin = ymin, .xmax = xmax, .ymax = ymax, .n = n,
-        .first_row = aligned_first, .band_rows = band_rows, .nbands = nbands,
-        .results = results, .ok = ok,
-    };
-    run->ops->parallel_for(run->opaque, nbands, triangle_band_fn, &work);
+    return &writers[slot];
+}
 
-    bool all_ok = true;
-    uint64_t total_insns = 0;
-    for (unsigned b = 0; b < nbands; b++) {
-        const AdrenoRasterResult *lr = &results[b];
+static bool bands_independent(Band *bands, unsigned count, BandPage **writers)
+{
+    for (unsigned i = 0; i < count; i++) {
+        BandMemory *m = &bands[i].memory;
+        if (!bands[i].ok) {
+            return false;
+        }
+        for (unsigned j = 0; j < m->count; j++) {
+            BandPage *p = &m->pages[j];
+            if (!p->host) {
+                return false;
+            }
+            BandPage **slot = writer_slot(writers, p->host);
+            if (*slot && (p->read || (p->shadow && (*slot)->va != p->va))) {
+                return false;
+            }
+            if (p->shadow) {
+                *slot = p;
+            }
+        }
+    }
+    for (unsigned i = 0; i < count; i++) {
+        BandMemory *m = &bands[i].memory;
+        for (unsigned j = 0; j < m->count; j++) {
+            BandPage *p = &m->pages[j];
+            BandPage *writer = *writer_slot(writers, p->host);
+            if (p->read && writer && writer != p) {
+                return false;
+            }
+            for (unsigned k = 0; k < 4; k++) {
+                if (p->tables[k] && *writer_slot(writers, p->tables[k])) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+static void commit_bands(RasterRun *run, const Band *bands, unsigned count)
+{
+    for (unsigned i = 0; i < count; i++) {
+        const AdrenoRasterResult *lr = &bands[i].result;
+        const BandMemory *m = &bands[i].memory;
+        for (unsigned j = 0; j < m->count; j++) {
+            if (m->pages[j].shadow) {
+                band_commit(&m->pages[j]);
+            }
+        }
+        if (lr->fragments_attempted) {
+            run->r->fault_x = lr->fault_x;
+            run->r->fault_y = lr->fault_y;
+            if (lr->instructions) {
+                run->r->stage = lr->stage;
+            }
+        }
         run->r->samples_tested += lr->samples_tested;
         run->r->fragments_attempted += lr->fragments_attempted;
         run->r->fragments_completed += lr->fragments_completed;
         run->r->instructions += lr->instructions;
-        total_insns += lr->instructions;
+        run->budget -= lr->instructions;
         run->r->color_bytes_written += lr->color_bytes_written;
         run->r->shader_bytes_read += lr->shader_bytes_read;
         run->r->shader_bytes_written += lr->shader_bytes_written;
@@ -3409,37 +3574,73 @@ static bool triangle_bands(RasterRun *run, const Vertex v[3], int64_t area,
         run->r->fragments_killed += lr->fragments_killed;
         run->r->bindless_samples += lr->bindless_samples;
         run->r->depth_exports += lr->depth_exports;
-        if (!ok[b] && all_ok) {
-            all_ok = false;
-            run->r->status = lr->status;
-            run->r->stage = lr->stage;
-            run->r->ir3_status = lr->ir3_status;
-            run->r->fault_register = lr->fault_register;
-            run->r->fault_register_value = lr->fault_register_value;
-            run->r->fault_address = lr->fault_address;
-            run->r->fault_pc = lr->fault_pc;
-            run->r->fault_instruction = lr->fault_instruction;
-            run->r->fault_bytes_completed = lr->fault_bytes_completed;
-            run->r->fault_write = lr->fault_write;
-            run->r->fault_x = lr->fault_x;
-            run->r->fault_y = lr->fault_y;
+    }
+}
+
+static bool triangle_bands(RasterRun *run, const Vertex v[3], int64_t area,
+                           const bool inclusive[3], int32_t xmin, int32_t ymin,
+                           int32_t xmax, int32_t ymax, int32_t n)
+{
+    const Shader *fs = &run->config.shader[ADRENO_RASTER_FRAGMENT];
+    int32_t first = ymin & -n;
+    int32_t width = xmax - xmin + 1, height = ymax - ymin + 1;
+    uint64_t samples = (uint64_t)width * height;
+    BandWork work = { .base = run, .v = v, .area = area, .inclusive = inclusive,
+                      .xmin = xmin, .ymin = ymin, .xmax = xmax, .ymax = ymax,
+                      .n = n, .first = ymin & ~(int32_t)(BAND_ROWS - 1) };
+
+    /* A sample admits at most one fragment. With no loop the full program
+     * bounds its charged instructions, including any reused helper prefix. */
+    if (!run->ops->parallel_for || !run->ops->probe_ram ||
+        height < 64 || width < 64 ||
+        samples > run->limits->max_samples - run->r->samples_tested ||
+        run->r->fragments_attempted >= run->limits->max_fragments ||
+        samples > run->limits->max_fragments - run->r->fragments_attempted ||
+        fs->bytes / 8 > run->budget / samples ||
+        !shader_can_batch(fs->code, fs->bytes)) {
+        goto serial;
+    }
+    while (work.first <= ymax) {
+        unsigned count = (ymax - work.first) / BAND_ROWS + 1;
+        if (count > BAND_COUNT) {
+            count = BAND_COUNT;
         }
+        if (count == 1) {
+            break;
+        }
+        BandPage **writers = calloc(2 * BAND_COUNT * BAND_PAGES, sizeof(*writers));
+        work.bands = calloc(count, sizeof(*work.bands));
+        bool ok = false;
+        if (work.bands && writers) {
+            run->ops->parallel_for(run->opaque, count, triangle_band_fn, &work);
+            ok = bands_independent(work.bands, count, writers);
+            if (ok) {
+                commit_bands(run, work.bands, count);
+            }
+            for (unsigned i = 0; i < count; i++) {
+                BandMemory *m = &work.bands[i].memory;
+                for (unsigned j = 0; j < m->count; j++) {
+                    BandPage *p = &m->pages[j];
+                    if (p->mapped && run->ops->release_ram) {
+                        run->ops->release_ram(run->opaque, p->mapped, ok);
+                    }
+                    free(p->shadow);
+                }
+            }
+        }
+        free(writers);
+        free(work.bands);
+        if (!ok) {
+            /* No counters, DMA, or fault state from this batch are visible.
+             * Only the ordinary ordered execution can publish the fault. */
+            break;
+        }
+        work.first += count * BAND_ROWS;
+        first = work.first;
     }
-    free(results);
-    free(ok);
-    if (!all_ok) {
-        return false;
-    }
-    if (total_insns > run->budget) {
-        run->budget = 0;
-        return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
-    }
-    run->budget -= total_insns;
-    if (run->r->samples_tested > run->limits->max_samples ||
-        run->r->fragments_attempted > run->limits->max_fragments) {
-        return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
-    }
-    return true;
+serial:
+    return triangle_rows(run, v, area, inclusive, xmin, ymin, xmax, ymax,
+                         first, ymax, n);
 }
 
 static bool triangle(RasterRun *run, const Vertex v[3])
