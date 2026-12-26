@@ -20,6 +20,9 @@
 
 OBJECT_DECLARE_SIMPLE_TYPE(QcomDpHostState, QCOM_SM8250_DP_HOST)
 
+#define DP_PHY_CTRL_SW_RESET_PLL BIT(0)
+#define DP_PHY_CTRL_SW_RESET     BIT(2)
+
 typedef struct DpHostWindow {
     QcomDpHostState *state;
     unsigned index;
@@ -32,7 +35,7 @@ struct QcomDpHostState {
     QcomDpHostCore core;
     Clock *input[2];
     DeviceState *power_provider, *irq_parent;
-    qemu_irq irq;
+    qemu_irq irq, phy_reset;
     Error *migration_blocker;
     uint64_t rejected_accesses;
     uint32_t profile, identity, phy_ctrl, aux_trans_ctrl;
@@ -159,10 +162,16 @@ static MemTxResult dp_write(void *opaque, hwaddr address, uint64_t value,
             return dp_reject(s, offset, size, true, value,
                              "controller reset held");
         }
-        if (value & ~5u) {
+        if (value & ~(DP_PHY_CTRL_SW_RESET_PLL | DP_PHY_CTRL_SW_RESET)) {
             return dp_reject(s, offset, size, true, value,
                              "unsupported PHY control bits");
         }
+        if (value && !qemu_irq_is_connected(s->phy_reset)) {
+            return dp_reject(s, offset, size, true, value,
+                             "PHY reset not connected");
+        }
+        /* Either control holds the shared digital lock sequence in reset. */
+        qemu_set_irq(s->phy_reset, value != 0);
         s->phy_ctrl = value;
         s->core.accepted_writes++;
         return MEMTX_OK;
@@ -276,6 +285,7 @@ static void dp_reset_hold(Object *obj, ResetType type)
 {
     QcomDpHostState *s = QCOM_SM8250_DP_HOST(obj);
     /* External provider inputs remain owned by their suppliers. */
+    qemu_irq_lower(s->phy_reset);
     s->ready = true;
     dp_publish(s);
 }
@@ -337,6 +347,7 @@ static void dp_unrealize(DeviceState *dev)
 {
     QcomDpHostState *s = QCOM_SM8250_DP_HOST(dev);
     s->ready = false;
+    qemu_irq_lower(s->phy_reset);
     dp_publish(s);
     if (s->migration_blocker) {
         migrate_del_blocker(&s->migration_blocker);
@@ -431,6 +442,7 @@ static void dp_init(Object *obj)
         sysbus_init_mmio(SYS_BUS_DEVICE(dev), &s->mmio[i]);
     }
     sysbus_init_irq(SYS_BUS_DEVICE(dev), &s->irq);
+    qdev_init_gpio_out_named(dev, &s->phy_reset, "phy-reset", 1);
     qdev_init_gpio_in_named(dev, dp_power_known, "power-known", 1);
     qdev_init_gpio_in_named(dev, dp_power_on, "power-on", 1);
     for (i = 0; i < ARRAY_SIZE(numbers); i++) {

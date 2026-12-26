@@ -30,6 +30,7 @@ import time
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_dp_pll_7nm as pll
 from test_spmi_pmic_arb import DONE, FAILURE
 from test_usb_reference import USBRig, PORTS, GCTL, DCDC, TYPEC
 
@@ -217,17 +218,101 @@ class TestDpLinux73Reference(unittest.TestCase):
         self.assertNotEqual(conflict.process.returncode, 0)
         self.assertIn("0x0ae00000", err)
 
-    def test_dp_host_hw_version_phy_ctrl_and_aux_timeout(self):
+    def dp_board(self, enable_pll=True):
         globs = [
             "qcom-mdss-gdsc.enabled-reference=on",
             "qcom-sm8250-dispcc.enabled-reference=on",
             "qcom-sm8250-mdss-ubwc.enabled-reference=on",
             "qcom-sm8250-dp-host.hw-version-reference=on",
             "qcom-sm8250-dp-host.aux-timeout-reference=on",
+            f"{pll.TYPE}.enabled-reference={'on' if enable_pll else 'off'}",
         ]
-        b = Board("tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off,dp-host-reference=on", globs)
+        if enable_pll:
+            globs.append(f"{pll.TYPE}.aux-cfg-reference=on")
+        b = Board(pll.DEFAULT_MACHINE + ",dp-host-reference=on", globs)
         self.addCleanup(b.close)
         b.power_mdss_and_dispcc(enable_dp=True)
+        return b
+
+    def test_dp_phy_reset_requires_pll(self):
+        b = self.dp_board(enable_pll=False)
+        b.w32(DP_AHB + 0x14, 5)
+        self.assertEqual(b.r32(DP_AHB + 0x14), 0)
+        self.assertEqual(b.qom_get("/machine/dp-host", "rejected-accesses"), 1)
+        self.assertEqual(b.qom_get("/machine/dp-host", "last-error"),
+                         "PHY reset not connected")
+        b.w32(DP_AHB + 0x14, 0)
+        self.assertEqual(b.qom_get("/machine/dp-host", "accepted-writes"), 1)
+
+    def test_dp_phy_reset_stops_clocks_until_fresh_lock(self):
+        b = self.dp_board()
+        ctrl = DP_AHB + 0x14
+
+        def start():
+            for offset, value in pll.programming(5_400_000):
+                b.w32(pll.BASE + offset, value)
+            for value in pll.START_PHY_WRITES:
+                b.w32(DP_PHY + 0x10, value)
+            b.w32(pll.BASE + 0x9c, 0x20)
+
+        def initialize():
+            start()
+            b.step(pll.PLL_NS)
+            b.w32(DP_PHY + 0x10, 0x19)
+            b.step(pll.PHY_NS)
+
+        def check(ready):
+            self.assertEqual(b.r32(DP_PHY + 0xdc), 3 if ready else 0)
+            self.assertEqual(b.r32(pll.BASE + 0x178), int(ready))
+            self.assertEqual(b.qom_get(pll.DEVICE, "phy-ready"), ready)
+            self.assertEqual(b.qom_get(pll.DEVICE, "deadline-ns"), -1)
+            for name in pll.OUTPUTS:
+                hz = b.qom_get(pll.DEVICE, f"clk.{name}.hz")
+                self.assertEqual(hz > 0, ready, name)
+            for name in pll.CARRIERS:
+                period = b.qom_get(f"{pll.DISPCC}/{name}", "qtest-clock-period")
+                self.assertEqual(period > 0, ready, name)
+
+        initialize()
+        check(True)
+        b.w32(ctrl, 0x7)  # Mixed supported and unknown bits must be atomic.
+        self.assertEqual(b.r32(ctrl), 0)
+        self.assertEqual(b.qom_get("/machine/dp-host", "rejected-accesses"), 1)
+        check(True)
+        for bits in (5, 1, 4):
+            with self.subTest(bits=bits):
+                b.w32(DP_PHY + 0x20, 0x55)
+                self.assertEqual(b.r32(DP_PHY + 0x20), 0x55)
+                b.w32(ctrl, bits)
+                self.assertEqual(b.r32(ctrl), bits)
+                check(False)
+                b.w32(ctrl, 0x80000000)
+                self.assertEqual(b.r32(ctrl), bits)
+                initialize()  # Even a complete recipe cannot run under reset.
+                self.assertEqual(b.r32(pll.BASE + 0x158), 0)
+                check(False)
+                b.w32(ctrl, 0)
+                self.assertEqual(b.r32(ctrl), 0)
+                self.assertEqual(b.r32(DP_PHY + 0x20), 0)
+                b.step()
+                check(False)
+                initialize()
+                check(True)
+
+        start()
+        self.assertTrue(b.qom_get(pll.DEVICE, "pll-pending"))
+        b.w32(ctrl, 5)
+        b.w32(ctrl, 4)
+        b.step(pll.PLL_NS)
+        check(False)
+        b.monitor("system_reset")
+        b.power_mdss_and_dispcc(enable_dp=True)
+        self.assertEqual(b.r32(ctrl), 0)
+        initialize()
+        check(True)
+
+    def test_dp_host_hw_version_phy_ctrl_and_aux_timeout(self):
+        b = self.dp_board()
 
         # REG_DP_HW_VERSION read-only 0x10020000
         self.assertEqual(b.r32(DP_AHB + 0x00), 0x10020000)
