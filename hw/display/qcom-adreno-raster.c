@@ -3252,6 +3252,196 @@ static int64_t edge(const Vertex *a, const Vertex *b, int64_t x, int64_t y)
            ((int64_t)b->y - a->y) * (x - a->x);
 }
 
+static bool shader_has_global_store(const uint8_t *code, size_t bytes)
+{
+    for (size_t off = 0; off + 8 <= bytes; off += 8) {
+        uint64_t w = little_u32(code + off) |
+                     ((uint64_t)little_u32(code + off + 4) << 32);
+        if ((w >> 61) == 6u) {
+            unsigned op = (w >> 54) & 0x1fu;
+            if (op == 3u || (((w >> 53) & 1u) && (((w >> 14) & 0x3fu) == 0x06u))) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool triangle_rows(RasterRun *run, const Vertex v[3], int64_t area,
+                          const bool inclusive[3], int32_t xmin, int32_t ymin,
+                          int32_t xmax, int32_t ymax, int32_t row_start,
+                          int32_t row_end, int32_t n)
+{
+    const RasterConfig *c = &run->config;
+    if (run->quad) {
+        run->quad->reusable = false;
+    }
+    for (int32_t row = row_start; row <= row_end; row += n) {
+        for (int32_t i = (xmin & -n) * n; i < ((xmax & -n) + n) * n; i++) {
+            int32_t x = n == 1 ? i : (i >> 2) * 2 + (i & 1);
+            int32_t y = n == 1 ? row : row + ((i >> 1) & 1);
+
+            if (x < xmin || x > xmax || y < ymin || y > ymax) {
+                continue;
+            }
+            if (run->r->samples_tested >= run->limits->max_samples) {
+                return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
+            }
+            run->r->samples_tested++;
+            bool outside = false;
+            for (unsigned k = 0; k < 3; k++) {
+                /* Khronos single-sample rule: center of each integer pixel. */
+                int64_t e = edge(&v[k], &v[(k + 1) % 3], (int64_t)x * 256 + 128,
+                                 (int64_t)y * 256 + 128);
+                if (area < 0) {
+                    e = -e;
+                }
+                outside |= e < 0 || (e == 0 && !inclusive[k]);
+            }
+            if (outside) {
+                continue;
+            }
+            bool is_front = ((area < 0) == ((c->su_cntl & 4u) != 0));
+            if (!fragment(run, x, y, v, area, is_front)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+typedef struct BandWork {
+    const RasterRun *base;
+    const Vertex *v;
+    int64_t area;
+    bool inclusive[3];
+    int32_t xmin, ymin, xmax, ymax, n;
+    int32_t first_row, band_rows;
+    unsigned nbands;
+    AdrenoRasterResult *results;
+    bool *ok;
+} BandWork;
+
+static void triangle_band_fn(void *ctx, unsigned index)
+{
+    BandWork *w = ctx;
+    int32_t r0 = w->first_row + (int32_t)index * w->band_rows;
+    int32_t r1 = r0 + w->band_rows - w->n;
+    if (r1 > w->ymax) {
+        r1 = w->ymax;
+    }
+    if (r0 > w->ymax) {
+        w->ok[index] = true;
+        return;
+    }
+    RasterRun local = *w->base;
+    Quad lq = { .ready = false };
+    memset(&w->results[index], 0, sizeof(w->results[index]));
+    local.r = &w->results[index];
+    local.quad = w->base->quad ? &lq : NULL;
+    local.again = false;
+    w->ok[index] = triangle_rows(&local, w->v, w->area, w->inclusive,
+                                 w->xmin, w->ymin, w->xmax, w->ymax,
+                                 r0, r1, w->n);
+}
+
+static bool triangle_bands(RasterRun *run, const Vertex v[3], int64_t area,
+                           const bool inclusive[3], int32_t xmin, int32_t ymin,
+                           int32_t xmax, int32_t ymax, int32_t n)
+{
+    const RasterConfig *c = &run->config;
+    int32_t first_row = ymin & -n;
+    if (!run->ops->parallel_for || (ymax - ymin + 1) < 64 ||
+        (xmax - xmin + 1) < 64 ||
+        shader_has_global_store(c->shader[1].code, c->shader[1].bytes)) {
+        return triangle_rows(run, v, area, inclusive, xmin, ymin, xmax, ymax,
+                             first_row, ymax, n);
+    }
+    /*
+     * Align band boundaries to 16 rows so disjoint bands never share 2x2 quads,
+     * 4-row UBWC metadata blocks, or 16-row TILE6_3 macrotiles.
+     */
+    const int32_t band_rows = 16;
+    int32_t aligned_first = ymin & ~(band_rows - 1);
+    unsigned nbands = (unsigned)(((ymax - aligned_first) / band_rows) + 1);
+    if (nbands < 2) {
+        return triangle_rows(run, v, area, inclusive, xmin, ymin, xmax, ymax,
+                             first_row, ymax, n);
+    }
+    AdrenoRasterResult *results = calloc(nbands, sizeof(*results));
+    bool *ok = calloc(nbands, sizeof(*ok));
+    if (!results || !ok) {
+        free(results);
+        free(ok);
+        return triangle_rows(run, v, area, inclusive, xmin, ymin, xmax, ymax,
+                             first_row, ymax, n);
+    }
+    BandWork work = {
+        .base = run, .v = v, .area = area,
+        .inclusive = { inclusive[0], inclusive[1], inclusive[2] },
+        .xmin = xmin, .ymin = ymin, .xmax = xmax, .ymax = ymax, .n = n,
+        .first_row = aligned_first, .band_rows = band_rows, .nbands = nbands,
+        .results = results, .ok = ok,
+    };
+    run->ops->parallel_for(run->opaque, nbands, triangle_band_fn, &work);
+
+    bool all_ok = true;
+    uint64_t total_insns = 0;
+    for (unsigned b = 0; b < nbands; b++) {
+        const AdrenoRasterResult *lr = &results[b];
+        run->r->samples_tested += lr->samples_tested;
+        run->r->fragments_attempted += lr->fragments_attempted;
+        run->r->fragments_completed += lr->fragments_completed;
+        run->r->instructions += lr->instructions;
+        total_insns += lr->instructions;
+        run->r->color_bytes_written += lr->color_bytes_written;
+        run->r->shader_bytes_read += lr->shader_bytes_read;
+        run->r->shader_bytes_written += lr->shader_bytes_written;
+        run->r->fragments_depth_failed += lr->fragments_depth_failed;
+        run->r->fragments_stencil_failed += lr->fragments_stencil_failed;
+        run->r->depth_bytes_written += lr->depth_bytes_written;
+        run->r->stencil_bytes_written += lr->stencil_bytes_written;
+        run->r->texture_samples += lr->texture_samples;
+        run->r->texture_bytes_read += lr->texture_bytes_read;
+        run->r->ubwc_blocks_written += lr->ubwc_blocks_written;
+        run->r->ubwc_blocks_read += lr->ubwc_blocks_read;
+        run->r->ubwc_fast_clears += lr->ubwc_fast_clears;
+        run->r->fragments_killed += lr->fragments_killed;
+        run->r->bindless_samples += lr->bindless_samples;
+        run->r->depth_exports += lr->depth_exports;
+        if (!ok[b] && all_ok) {
+            all_ok = false;
+            run->r->status = lr->status;
+            run->r->stage = lr->stage;
+            run->r->ir3_status = lr->ir3_status;
+            run->r->fault_register = lr->fault_register;
+            run->r->fault_register_value = lr->fault_register_value;
+            run->r->fault_address = lr->fault_address;
+            run->r->fault_pc = lr->fault_pc;
+            run->r->fault_instruction = lr->fault_instruction;
+            run->r->fault_bytes_completed = lr->fault_bytes_completed;
+            run->r->fault_write = lr->fault_write;
+            run->r->fault_x = lr->fault_x;
+            run->r->fault_y = lr->fault_y;
+        }
+    }
+    free(results);
+    free(ok);
+    if (!all_ok) {
+        return false;
+    }
+    if (total_insns > run->budget) {
+        run->budget = 0;
+        return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
+    }
+    run->budget -= total_insns;
+    if (run->r->samples_tested > run->limits->max_samples ||
+        run->r->fragments_attempted > run->limits->max_fragments) {
+        return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
+    }
+    return true;
+}
+
 static bool triangle(RasterRun *run, const Vertex v[3])
 {
     RasterConfig *c = &run->config;
@@ -3298,38 +3488,7 @@ static bool triangle(RasterRun *run, const Vertex v[3])
     if (run->quad) {
         run->quad->reusable = false;
     }
-    for (int32_t row = ymin & -n; row <= ymax; row += n) {
-        for (int32_t i = (xmin & -n) * n; i < ((xmax & -n) + n) * n; i++) {
-            int32_t x = n == 1 ? i : (i >> 2) * 2 + (i & 1);
-            int32_t y = n == 1 ? row : row + ((i >> 1) & 1);
-
-            if (x < xmin || x > xmax || y < ymin || y > ymax) {
-                continue;
-            }
-            if (run->r->samples_tested >= run->limits->max_samples) {
-                return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
-            }
-            run->r->samples_tested++;
-            bool outside = false;
-            for (unsigned k = 0; k < 3; k++) {
-                /* Khronos single-sample rule: center of each integer pixel. */
-                int64_t e = edge(&v[k], &v[(k + 1) % 3], (int64_t)x * 256 + 128,
-                                 (int64_t)y * 256 + 128);
-                if (area < 0) {
-                    e = -e;
-                }
-                outside |= e < 0 || (e == 0 && !inclusive[k]);
-            }
-            if (outside) {
-                continue;
-            }
-            bool is_front = ((area < 0) == ((c->su_cntl & 4u) != 0));
-            if (!fragment(run, x, y, v, area, is_front)) {
-                return false;
-            }
-        }
-    }
-    return true;
+    return triangle_bands(run, v, area, inclusive, xmin, ymin, xmax, ymax, n);
 }
 
 static bool clipped_triangle(RasterRun *run, const Vertex original[3])

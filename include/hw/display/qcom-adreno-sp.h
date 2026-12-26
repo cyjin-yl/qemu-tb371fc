@@ -124,6 +124,14 @@ typedef struct AdrenoSPOps {
      */
     bool (*shader_constants)(void *opaque, unsigned state_block,
         const uint32_t **values, const uint8_t **valid, size_t *capacity);
+    /*
+     * Optional parallel work dispatcher (NULL runs sequentially on the caller).
+     * Must invoke fn(ctx, i) for every i in [0, count) and join before returning.
+     * When provided, read_gpu/write_gpu must be safe to call concurrently from
+     * the worker threads while the caller remains blocked inside parallel_for.
+     */
+    void (*parallel_for)(void *opaque, unsigned count,
+                         void (*fn)(void *ctx, unsigned index), void *ctx);
 } AdrenoSPOps;
 
 typedef struct AdrenoSPLimits {

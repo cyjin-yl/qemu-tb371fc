@@ -1023,6 +1023,108 @@ static void test_g6_implicit_lod(void)
     printf("PASS test_g6_implicit_lod\n");
 }
 
+static unsigned parallel_for_calls;
+static unsigned parallel_for_last_count;
+
+static void reverse_parallel_for(void *opaque, unsigned count,
+                                 void (*fn)(void *ctx, unsigned index),
+                                 void *ctx)
+{
+    (void)opaque;
+    parallel_for_calls++;
+    parallel_for_last_count = count;
+    for (unsigned i = count; i-- > 0; ) {
+        fn(ctx, i);
+    }
+}
+
+/*
+ * Verify 16-row parallel band rasterization matches sequential execution
+ * bit-for-bit across a 64x64 viewport (4 bands) and deterministically reports
+ * the lowest band index fault even when bands execute in reverse order.
+ */
+static void test_parallel_bands(void)
+{
+    static const AdrenoSPOps par_ops = {
+        .read_reg = read_reg_cb,
+        .read_gpu = read_gpu_cb,
+        .write_gpu = write_gpu_cb,
+        .parallel_for = reverse_parallel_for,
+    };
+    const AdrenoRasterLimits big_limits = {
+        .max_shader_bytes = 4096,
+        .max_vertices = 16,
+        .max_samples = 64 * 64 * 2,
+        .max_fragments = 64 * 64 * 2,
+        .instruction_budget = 1000000,
+    };
+    const size_t fb_bytes = 64u * 256u;
+    uint8_t *ref_fb = calloc(1, fb_bytes);
+    uint8_t *par_fb = calloc(1, fb_bytes);
+    CHECK(ref_fb && par_fb);
+
+    Fixture *f = make_fixture(0.5f);
+    /* Expand viewport/scissor/MRT0 to 64x64 RGBA8 (256B pitch, 16KiB array). */
+    f->reg[0x8823] = 256u >> 6;
+    f->reg[0x8824] = (uint32_t)(fb_bytes >> 6);
+    f->reg[0x80b1] = 0x003f003fu;
+    f->reg[0x80d1] = 0x003f003fu;
+    f->reg[0x80f1] = 0x003f003fu;
+    const float vp[6] = { 32.0f, 32.0f, 32.0f, 32.0f, 0.0f, 1.0f };
+    for (unsigned i = 0; i < 6; i++) {
+        f->reg[0x8010 + i] = f32_bits(vp[i]);
+    }
+    /* FS outputs interpolated UV in r1.xy plus (0.25, 1.0) in r1.zw. */
+    const uint64_t fs_uv[] = {
+        BARY_UV,
+        mov_f32_imm(6, 0.25f),
+        mov_f32_imm(7, 1.0f),
+        END,
+    };
+    pack_words(f->fs, fs_uv, 4);
+    f->reg[0xa98e] = 4u; /* export r1.xyzw */
+
+    f->region[5] = (Region){ COLOR_VA, ref_fb, fb_bytes, true, true };
+    AdrenoRasterResult r_seq, r_par;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &big_limits,
+                                  ADRENO_RASTER_CAP_G6_ALL,
+                                  &r_seq) == ADRENO_RASTER_COMPLETE);
+    CHECK(r_seq.fragments_completed == 64 * 64);
+
+    parallel_for_calls = 0;
+    parallel_for_last_count = 0;
+    f->region[5] = (Region){ COLOR_VA, par_fb, fb_bytes, true, true };
+    CHECK(adreno_raster_draw_caps(&par_ops, f, &big_limits,
+                                  ADRENO_RASTER_CAP_G6_ALL,
+                                  &r_par) == ADRENO_RASTER_COMPLETE);
+    CHECK(parallel_for_calls == 2); /* 2 triangles in quad */
+    CHECK(parallel_for_last_count == 4); /* 64 rows / 16 rows per band */
+    CHECK(memcmp(ref_fb, par_fb, fb_bytes) == 0);
+    CHECK(r_par.samples_tested == r_seq.samples_tested);
+    CHECK(r_par.fragments_attempted == r_seq.fragments_attempted);
+    CHECK(r_par.fragments_completed == r_seq.fragments_completed);
+    CHECK(r_par.instructions == r_seq.instructions);
+    CHECK(r_par.color_bytes_written == r_seq.color_bytes_written);
+
+    /* Fault determinism: unmap from row 20 onward (bands 1, 2, 3 all fault). */
+    f->region[5] = (Region){ COLOR_VA, par_fb, 20u * 256u, true, true };
+    AdrenoRasterResult r_fseq, r_fpar;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &big_limits,
+                                  ADRENO_RASTER_CAP_G6_ALL,
+                                  &r_fseq) == ADRENO_RASTER_MEMORY_FAULT);
+    CHECK(adreno_raster_draw_caps(&par_ops, f, &big_limits,
+                                  ADRENO_RASTER_CAP_G6_ALL,
+                                  &r_fpar) == ADRENO_RASTER_MEMORY_FAULT);
+    CHECK(r_fseq.fault_y == 20 && r_fpar.fault_y == 20);
+    CHECK(r_fpar.fault_x == r_fseq.fault_x);
+    CHECK(r_fpar.fault_address == r_fseq.fault_address);
+
+    free(f);
+    free(ref_fb);
+    free(par_fb);
+    printf("PASS test_parallel_bands\n");
+}
+
 int main(void)
 {
     test_g6_quads();
@@ -1037,6 +1139,7 @@ int main(void)
     test_bindless_and_mipmaps_trilinear();
     test_mip_pitch_tiled_fallback_filter_and_lod();
     test_fragment_attempt_budget();
+    test_parallel_bands();
     printf("ALL Adreno 650 3D Slice G5 standalone checks PASSED\n");
     return 0;
 }
