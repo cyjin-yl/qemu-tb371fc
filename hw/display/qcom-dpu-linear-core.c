@@ -23,6 +23,9 @@ static const unsigned pipe_flush[] = { 0, 1, 2, 18, 11, 12, 24, 25 };
 static const unsigned lm_flush[] = { 6, 7, 8, 9, 10, 20 };
 static const unsigned ctl_irq[] = { 9, 10, 11, 12, 13, 23 };
 
+/* SM8250 DPU 6.0 VBIF XIN IDs, per pipe: VIG0..3 then DMA0..3 (dpu_6_0_sm8250.h). */
+static const uint8_t pipe_xin[8] = { 0, 4, 8, 12, 1, 5, 9, 13 };
+
 const QcomDpuLinearWindow qcom_dpu_linear_windows[] = {
     { 0, 4 }, { 0x1000, 0x494 },
     { 0x2000, 0x1e0 }, { 0x2200, 0x1e0 }, { 0x2400, 0x1e0 },
@@ -34,6 +37,7 @@ const QcomDpuLinearWindow qcom_dpu_linear_windows[] = {
     { 0x48000, 0x320 }, { 0x49000, 0x320 }, { 0x4a000, 0x320 },
     { 0x6b000, 0x280 }, { 0x6b800, 0x2c0 },
     { 0x6c000, 0x2c0 }, { 0x6c800, 0x280 },
+    { 0x6e800, 0xc }, { 0x6e900, 0xc },
     { 0x71000, 0xd4 }, { 0x71800, 0xd4 }, { 0x72000, 0xd4 },
     { 0x72800, 0xd4 }, { 0x73000, 0xd4 }, { 0x73800, 0xd4 },
     { 0x84000, 8 }, { 0x84100, 8 }, { 0x84200, 8 },
@@ -51,7 +55,7 @@ const QcomDpuLinearWindow qcom_dpu_dsc_windows[] = {
 const size_t qcom_dpu_dsc_window_count =
     sizeof(qcom_dpu_dsc_windows) / sizeof(qcom_dpu_dsc_windows[0]);
 
-enum Block { TOP, CTL, SSPP, LM, INTF, PP, MERGE, DSC, DSC_CTL, INVALID };
+enum Block { TOP, CTL, SSPP, LM, INTF, INTF_TEAR, PP, MERGE, DSC, DSC_CTL, INVALID };
 
 static int fail(QcomDpuLinear *s, const char *why)
 {
@@ -96,6 +100,12 @@ static enum Block locate(uint32_t addr, unsigned *index, uint32_t *off)
             return INTF;
         }
     }
+    for (i = 0; i < 2; i++) {
+        if (addr >= 0x6e800 + 0x100 * i && addr < 0x6e80c + 0x100 * i) {
+            *index = i; *off = addr - 0x6e800 - 0x100 * i;
+            return INTF_TEAR;
+        }
+    }
     for (i = 0; i < 3; i++) {
         if (addr >= 0x84000 + 0x100 * i && addr < 0x84008 + 0x100 * i) {
             *index = i; *off = addr - 0x84000 - 0x100 * i;
@@ -136,7 +146,7 @@ static bool defined(enum Block b, uint32_t off)
 {
     switch (b) {
     case TOP:
-        return (off >= 4 && off <= 0x2c) ||
+        return (off <= 0x2c) ||
                off == 0x2ac || off == 0x2b4 || off == 0x2bc || off == 0x2c4 ||
                off == 0x2f4 || off == 0x2f8 || off == 0x3f0;
     case CTL:
@@ -165,7 +175,11 @@ static bool defined(enum Block b, uint32_t off)
         return off <= 0x50 || off == 0x60 || off == 0x64 || off == 0x68 ||
                off == 0x84 || off == 0x90 ||
                off == 0xa8 || off == 0xac || off == 0xb0 ||
-               off == 0x100 || off == 0x170 || off == 0x25c || off == 0x26c;
+               off == 0x100 || off == 0x170 ||
+               off == 0x1c0 || off == 0x1c4 || off == 0x1c8 ||
+               off == 0x25c || off == 0x26c;
+    case INTF_TEAR:
+        return off == 0x00 || off == 0x04 || off == 0x08;
     case PP:
         return off == 0 || off == 0x30 || off == 0x34 || off == 0xa0 ||
                off == 0xac || off == 0xc8;
@@ -197,9 +211,23 @@ void qcom_dpu_linear_set_dsc(QcomDpuLinear *s, bool enabled)
 
 bool qcom_dpu_linear_irq(const QcomDpuLinear *s)
 {
-    return (s->irq_enable[0] & s->irq_status[0]) ||
-           (s->irq_enable[1] & s->irq_status[1]) ||
-           (s->irq_enable[2] & s->irq_status[2]);
+    unsigned i;
+    if ((s->irq_enable[0] & s->irq_status[0]) ||
+        (s->irq_enable[1] & s->irq_status[1]) ||
+        (s->irq_enable[2] & s->irq_status[2])) {
+        return true;
+    }
+    for (i = 0; i < 4; i++) {
+        if (s->intf_irq_enable[i] & s->intf_irq_status[i]) {
+            return true;
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (s->tear_irq_enable[i] & s->tear_irq_status[i]) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int qcom_dpu_linear_read(QcomDpuLinear *s, uint32_t address, uint32_t *value)
@@ -218,6 +246,7 @@ int qcom_dpu_linear_read(QcomDpuLinear *s, uint32_t address, uint32_t *value)
     }
     if (b == TOP) {
         switch (off) {
+        case 0x00: *value = QCOM_DPU_LINEAR_REV; return 0;
         case 0x08: *value = s->irq_enable[1]; return 0;
         case 0x0c: *value = s->irq_status[1]; return 0;
         case 0x10: *value = s->irq_enable[0]; return 0;
@@ -233,7 +262,16 @@ int qcom_dpu_linear_read(QcomDpuLinear *s, uint32_t address, uint32_t *value)
     }
     if (b == INTF) {
         if (off == 0xac) { *value = s->frames[i]; return 0; }
+        if (off == 0x1c0) { *value = s->intf_irq_enable[i]; return 0; }
+        if (off == 0x1c4) { *value = s->intf_irq_status[i]; return 0; }
+        if (off == 0x1c8) { *value = 0; return 0; }
         if (off == 0x26c) { *value = !!(s->enabled_intfs & DPU_BIT(i)); return 0; }
+    }
+    if (b == INTF_TEAR) {
+        if (off == 0x00) { *value = s->tear_irq_enable[i]; return 0; }
+        if (off == 0x04) { *value = s->tear_irq_status[i]; return 0; }
+        *value = 0;
+        return 0;
     }
     *value = R(bank(&s->shadow, b, i), off);
     return 0;
@@ -288,6 +326,7 @@ int qcom_dpu_linear_write(QcomDpuLinear *s, uint32_t address, uint32_t value)
     }
     if (b == TOP) {
         switch (off) {
+        case 0x00: return fail(s, "read-only DPU register");
         case 0x08: s->irq_enable[1] = value; return 0;
         case 0x10: s->irq_enable[0] = value; return 0;
         case 0x1c: s->irq_enable[2] = value; return 0;
@@ -348,13 +387,21 @@ int qcom_dpu_linear_write(QcomDpuLinear *s, uint32_t address, uint32_t value)
             ((off == 0x40 || off == 0x50 || off == 0xb4) && value)) {
             return fail(s, "unsupported SSPP time-multiplex, exclusion or decimation");
         }
-        if (off == 0x70 || off == 0x138) {
+        if (off == 0x138) {
+            if (value == UINT32_C(0x80000000)) {
+                return 0; /* W1C UBWC error clear bit */
+            }
+            return fail(s, "unimplemented SSPP status register");
+        }
+        if (off == 0x70) {
             return fail(s, "unimplemented SSPP status register");
         }
     } else if (b == INTF) {
-        if (off == 0xac || off == 0xb0 || off == 0x26c) {
+        if (off == 0xac || off == 0xb0 || off == 0x1c4 || off == 0x26c) {
             return fail(s, "read-only INTF counter or status");
         }
+        if (off == 0x1c0) { s->intf_irq_enable[i] = value; return 0; }
+        if (off == 0x1c8) { s->intf_irq_status[i] &= ~value; return 0; }
         if ((off == 0x84 || off == 0x100) && value) {
             return fail(s, "DSI command trigger and test patterns are unsupported");
         }
@@ -364,6 +411,10 @@ int qcom_dpu_linear_write(QcomDpuLinear *s, uint32_t address, uint32_t value)
             }
             s->enabled_intfs = (s->enabled_intfs & ~DPU_BIT(i)) | (value << i);
         }
+    } else if (b == INTF_TEAR) {
+        if (off == 0x00) { s->tear_irq_enable[i] = value; return 0; }
+        if (off == 0x08) { s->tear_irq_status[i] &= ~value; return 0; }
+        return fail(s, "read-only INTF tear interrupt status");
     } else if (b == PP || b == MERGE) {
         if (b == PP && s->dsc_enabled &&
             ((off == 0xa0 && value <= 1u) ||
@@ -705,6 +756,9 @@ int qcom_dpu_linear_render(QcomDpuLinear *s, const QcomDpuSsppOps *dma,
                     if (v != st + 1) {
                         continue;
                     }
+                    if (s->vbif_halt_ctrl0 & DPU_BIT(pipe_xin[p])) {
+                        return fail(s, "VBIF XIN halted for active SSPP");
+                    }
                     if (!decoded[n]) {
                         if (qcom_dpu_sspp_decode_rect(&decode_ops, s,
                                 pipe_bases[p], rect, pl, &result)) {
@@ -770,4 +824,83 @@ void qcom_dpu_linear_boundary(QcomDpuLinear *s, uint8_t interfaces, bool fetch_o
         s->irq_status[0] |= DPU_BIT(25 + i * 2);
         if (!fetch_ok) { s->irq_status[0] |= DPU_BIT(24 + i * 2); }
     }
+}
+
+int qcom_dpu_vbif_read(QcomDpuLinear *s, uint32_t offset, uint32_t *value)
+{
+    if (offset & 3) {
+        return fail(s, "unaligned VBIF register");
+    }
+    if (offset == 0x0008 || offset == 0x000c) {
+        *value = s->vbif_clk_force[(offset - 0x0008) / 4];
+        return 0;
+    }
+    if (offset >= 0x00b0 && offset <= 0x00b8) {
+        *value = s->vbif_in_rd_lim[(offset - 0x00b0) / 4];
+        return 0;
+    }
+    if (offset >= 0x00c0 && offset <= 0x00c8) {
+        *value = s->vbif_in_wr_lim[(offset - 0x00c0) / 4];
+        return 0;
+    }
+    if (offset == 0x0160 || offset == 0x0164) {
+        *value = s->vbif_amemtype[(offset - 0x0160) / 4];
+        return 0;
+    }
+    if (offset == 0x0190 || offset == 0x0194 || offset == 0x019c) {
+        *value = 0;
+        return 0;
+    }
+    if (offset == 0x0200 || offset == 0x0204) {
+        *value = s->vbif_halt_ctrl0;
+        return 0;
+    }
+    if (offset >= 0x0550 && offset < 0x0590) {
+        *value = s->vbif_qos_rp_remap[(offset - 0x0550) / 4];
+        return 0;
+    }
+    if (offset >= 0x0590 && offset < 0x05d0) {
+        *value = s->vbif_qos_lvl_remap[(offset - 0x0590) / 4];
+        return 0;
+    }
+    return fail(s, "undefined VBIF register");
+}
+
+int qcom_dpu_vbif_write(QcomDpuLinear *s, uint32_t offset, uint32_t value)
+{
+    if (offset & 3) {
+        return fail(s, "unaligned VBIF register");
+    }
+    if (offset == 0x0008 || offset == 0x000c) {
+        s->vbif_clk_force[(offset - 0x0008) / 4] = value;
+        return 0;
+    }
+    if (offset >= 0x00b0 && offset <= 0x00b8) {
+        s->vbif_in_rd_lim[(offset - 0x00b0) / 4] = value;
+        return 0;
+    }
+    if (offset >= 0x00c0 && offset <= 0x00c8) {
+        s->vbif_in_wr_lim[(offset - 0x00c0) / 4] = value;
+        return 0;
+    }
+    if (offset == 0x0160 || offset == 0x0164) {
+        s->vbif_amemtype[(offset - 0x0160) / 4] = value;
+        return 0;
+    }
+    if (offset == 0x019c) {
+        return 0;
+    }
+    if (offset == 0x0200) {
+        s->vbif_halt_ctrl0 = value;
+        return 0;
+    }
+    if (offset >= 0x0550 && offset < 0x0590) {
+        s->vbif_qos_rp_remap[(offset - 0x0550) / 4] = value;
+        return 0;
+    }
+    if (offset >= 0x0590 && offset < 0x05d0) {
+        s->vbif_qos_lvl_remap[(offset - 0x0590) / 4] = value;
+        return 0;
+    }
+    return fail(s, "undefined or read-only VBIF register");
 }

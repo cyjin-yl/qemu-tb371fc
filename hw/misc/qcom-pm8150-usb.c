@@ -25,6 +25,8 @@
 #include "system/rtc.h"
 #include "system/system.h"
 
+#define TYPEC_SM_VBUS_VSAFE5V (1u << 5)
+#define TYPEC_SM_VBUS_VSAFE0V (1u << 6)
 #define TYPEC_VBUS_DETECT (1u << 5)
 
 enum {
@@ -277,7 +279,7 @@ static bool smb_reg(unsigned index, unsigned reg, bool write)
     case P_DC: REGLIST(dc_rw); break;
     case P_TYPEC:
         REGLIST(typec_rw);
-        if (!write && (reg == 6 || reg == 8 || reg == 9 ||
+        if (!write && (reg == 6 || reg == 8 || reg == 9 || reg == 0xa ||
                        reg == 0xb || reg == 0xd || reg == 0xf)) {
             return true;
         }
@@ -378,6 +380,8 @@ static void pmic_inputs(QcomPM8150USBState *s)
     s->regs[P_TYPEC][6] = attached && sink ? 8 : 0;
     s->regs[P_TYPEC][8] = attached && !sink ? 8 : 0;
     s->regs[P_TYPEC][9] = attached ? 0x20 : 0;
+    s->regs[P_TYPEC][0xa] = (vbus || (s->regs[P_DCDC][0x40] & 1)) ?
+        TYPEC_SM_VBUS_VSAFE5V : TYPEC_SM_VBUS_VSAFE0V;
     s->regs[P_TYPEC][0xb] = (attached ?
         9 | (sink ? 0 : 0x40) | ((s->pins & 8) ? 2 : 0) : 0) |
         (vbus ? TYPEC_VBUS_DETECT : 0);
@@ -891,6 +895,8 @@ static int pmic_post_load(void *opaque, int version_id)
      * this cached bit. Derive only VBUS detection, without generating a new
      * attach/VBUS edge or changing any other migrated register/IRQ state.
      */
+    s->regs[P_TYPEC][0xa] = ((s->pins & 1) || (s->regs[P_DCDC][0x40] & 1)) ?
+        TYPEC_SM_VBUS_VSAFE5V : TYPEC_SM_VBUS_VSAFE0V;
     s->regs[P_TYPEC][0xb] =
         (s->regs[P_TYPEC][0xb] & ~TYPEC_VBUS_DETECT) |
         ((s->pins & 1) ? TYPEC_VBUS_DETECT : 0);

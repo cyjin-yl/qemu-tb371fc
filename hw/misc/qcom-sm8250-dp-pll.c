@@ -70,11 +70,14 @@ struct QcomSm8250DpPllState {
     MemoryRegion container[DP_PLL_REGIONS];
     MemoryRegion iomem[DP_PLL_WINDOWS];
     DpPllWindow windows[DP_PLL_WINDOWS];
+    MemoryRegion aux_cfg_iomem[3];
+    DpPllWindow aux_cfg_windows[3];
     Clock *input[DP_PLL_INPUTS];
     Clock *clocks[DP_PLL_CLOCKS];
     QEMUTimer *timer;
     DeviceState *mdss_provider;
     bool enabled_reference;
+    bool aux_cfg_reference;
     bool ready;
     bool updating;
 
@@ -94,6 +97,7 @@ struct QcomSm8250DpPllState {
     uint64_t physical_base[DP_PLL_REGIONS];
 
     uint32_t regs[DP_PLL_REGISTERS];
+    uint32_t aux_cfg_regs[9];
     uint8_t written[DP_PLL_REGISTERS];
     uint32_t captured[DP_PLL_REGISTERS];
     uint64_t captured_xo_period;
@@ -497,6 +501,7 @@ static void dp_reset_enter(Object *obj, ResetType type)
     s->ready = false;
     dp_cancel(s, true);
     memset(s->regs, 0, sizeof(s->regs));
+    memset(s->aux_cfg_regs, 0, sizeof(s->aux_cfg_regs));
     s->last_xo_period = clock_get(s->input[0]);
 }
 
@@ -637,6 +642,83 @@ static int dp_post_load(void *opaque, int version_id)
     return 0;
 }
 
+
+static int dp_aux_cfg_index(hwaddr offset)
+{
+    if (offset == 0x020) {
+        return 0;
+    }
+    if (offset >= 0x02c && offset <= 0x044 && !(offset & 3)) {
+        return 1 + (offset - 0x02c) / 4;
+    }
+    if (offset == 0x054) {
+        return 8;
+    }
+    return -1;
+}
+
+static MemTxResult dp_aux_cfg_read(void *opaque, hwaddr addr, uint64_t *val,
+                                   unsigned size, MemTxAttrs attrs)
+{
+    DpPllWindow *w = opaque;
+    QcomSm8250DpPllState *s = w->state;
+    hwaddr offset = w->offset + addr;
+    int idx = dp_aux_cfg_index(offset);
+
+    *val = 0;
+    if (!s->ready || !dp_supplied(s) || size != 4 || (addr & 3) || idx < 0) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_DP_PLL
+                      ": rejected aux-cfg read phy+0x%" HWADDR_PRIx " size=%u\n",
+                      offset, size);
+        return MEMTX_ERROR;
+    }
+    *val = s->aux_cfg_regs[idx];
+    return MEMTX_OK;
+}
+
+static MemTxResult dp_aux_cfg_write(void *opaque, hwaddr addr, uint64_t val,
+                                    unsigned size, MemTxAttrs attrs)
+{
+    DpPllWindow *w = opaque;
+    QcomSm8250DpPllState *s = w->state;
+    hwaddr offset = w->offset + addr;
+    int idx = dp_aux_cfg_index(offset);
+
+    if (!s->ready || !dp_supplied(s) || size != 4 || (addr & 3) || idx < 0 ||
+        (val & ~UINT64_C(0xff))) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_DP_PLL
+                      ": rejected aux-cfg write phy+0x%" HWADDR_PRIx
+                      " size=%u value=0x%" PRIx64 "\n", offset, size, val);
+        return MEMTX_ERROR;
+    }
+    s->aux_cfg_regs[idx] = val;
+    return MEMTX_OK;
+}
+
+static const MemoryRegionOps dp_aux_cfg_ops = {
+    .read_with_attrs = dp_aux_cfg_read,
+    .write_with_attrs = dp_aux_cfg_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
+    .impl = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
+};
+
+static bool dp_aux_cfg_needed(void *opaque)
+{
+    return QCOM_SM8250_DP_PLL(opaque)->aux_cfg_reference;
+}
+
+static const VMStateDescription vmstate_dp_pll_aux_cfg = {
+    .name = TYPE_QCOM_SM8250_DP_PLL "/aux-cfg",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = dp_aux_cfg_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_ARRAY(aux_cfg_regs, QcomSm8250DpPllState, 9),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_dp_pll = {
     .name = TYPE_QCOM_SM8250_DP_PLL,
     .version_id = 1,
@@ -674,6 +756,10 @@ static const VMStateDescription vmstate_dp_pll = {
         VMSTATE_UINT8(power_on, QcomSm8250DpPllState),
         VMSTATE_ARRAY_CLOCK(input, QcomSm8250DpPllState, DP_PLL_INPUTS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_dp_pll_aux_cfg,
+        NULL
     },
 };
 
@@ -749,8 +835,36 @@ static void dp_clock_get(Object *obj, Visitor *v, const char *name,
 static void dp_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250DpPllState *s = QCOM_SM8250_DP_PLL(dev);
+    static const struct { uint16_t offset, size; } aux_wins[3] = {
+        { 0x020, 0x004 }, { 0x02c, 0x01c }, { 0x054, 0x004 },
+    };
+    unsigned i;
 
-    s->reference_profile = s->enabled_reference;
+    if (s->aux_cfg_reference && !s->enabled_reference) {
+        error_setg(errp, TYPE_QCOM_SM8250_DP_PLL
+                   ": aux-cfg-reference requires enabled-reference=on");
+        return;
+    }
+    s->reference_profile = (s->enabled_reference ? 1u : 0u) |
+                           (s->aux_cfg_reference ? 2u : 0u);
+    if (s->aux_cfg_reference) {
+        for (i = 0; i < ARRAY_SIZE(aux_wins); i++) {
+            g_autofree char *name = g_strdup_printf("%s.phy.aux.%03x",
+                TYPE_QCOM_SM8250_DP_PLL, aux_wins[i].offset);
+            s->aux_cfg_windows[i].state = s;
+            s->aux_cfg_windows[i].region = DP_REGION_PHY;
+            s->aux_cfg_windows[i].offset = aux_wins[i].offset;
+            memory_region_init_io(&s->aux_cfg_iomem[i], OBJECT(s),
+                                  &dp_aux_cfg_ops, &s->aux_cfg_windows[i],
+                                  name, aux_wins[i].size);
+            memory_region_add_subregion(&s->container[DP_REGION_PHY],
+                                        aux_wins[i].offset,
+                                        &s->aux_cfg_iomem[i]);
+        }
+        s->register_count += 9;
+        s->window_count += 3;
+        s->mapped_bytes += 36;
+    }
     s->last_xo_period = clock_get(s->input[0]);
     s->ready = true;
     dp_publish(s, false);
@@ -887,6 +1001,8 @@ static void dp_finalize(Object *obj)
 static const Property dp_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250DpPllState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("aux-cfg-reference", QcomSm8250DpPllState,
+                     aux_cfg_reference, false),
     DEFINE_PROP_LINK("mdss-provider", QcomSm8250DpPllState,
                      mdss_provider, TYPE_DEVICE, DeviceState *),
 };

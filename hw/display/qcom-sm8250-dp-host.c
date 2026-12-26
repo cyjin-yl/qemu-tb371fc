@@ -35,8 +35,9 @@ struct QcomDpHostState {
     qemu_irq irq;
     Error *migration_blocker;
     uint64_t rejected_accesses;
-    uint32_t profile, identity;
-    bool enabled_reference, ready, power_known, power_on;
+    uint32_t profile, identity, phy_ctrl, aux_trans_ctrl;
+    bool enabled_reference, hw_version_reference, aux_timeout_reference;
+    bool ready, power_known, power_on;
 };
 
 static const char *const clocks[] = { "iface", "aux" };
@@ -109,6 +110,28 @@ static MemTxResult dp_read(void *opaque, hwaddr address, uint64_t *value,
     if (why) {
         return dp_reject(s, offset, size, false, 0, why);
     }
+    if (s->hw_version_reference && offset == 0) {
+        s->core.accepted_reads++;
+        *value = QCOM_DP_HOST_HW_VERSION_SM8250;
+        return MEMTX_OK;
+    }
+    if (s->hw_version_reference && offset == 0x14) {
+        s->core.accepted_reads++;
+        *value = s->phy_ctrl;
+        return MEMTX_OK;
+    }
+    if (s->aux_timeout_reference) {
+        if (offset == 0x234 || offset == 0x24c || offset == 0x2bc) {
+            s->core.accepted_reads++;
+            *value = 0;
+            return MEMTX_OK;
+        }
+        if (offset == 0x238) {
+            s->core.accepted_reads++;
+            *value = s->aux_trans_ctrl;
+            return MEMTX_OK;
+        }
+    }
     if (qcom_dp_host_core_read(&s->core, offset, &result)) {
         return dp_reject(s, offset, size, false, 0, s->core.error);
     }
@@ -126,6 +149,50 @@ static MemTxResult dp_write(void *opaque, hwaddr address, uint64_t value,
 
     if (why) {
         return dp_reject(s, offset, size, true, value, why);
+    }
+    if (s->hw_version_reference && offset == 0) {
+        return dp_reject(s, offset, size, true, value,
+                         "HW_VERSION register is read-only");
+    }
+    if (s->hw_version_reference && offset == 0x14) {
+        if (s->core.sw_reset & 1) {
+            return dp_reject(s, offset, size, true, value,
+                             "controller reset held");
+        }
+        if (value & ~5u) {
+            return dp_reject(s, offset, size, true, value,
+                             "unsupported PHY control bits");
+        }
+        s->phy_ctrl = value;
+        s->core.accepted_writes++;
+        return MEMTX_OK;
+    }
+    if (s->aux_timeout_reference &&
+        (offset == 0x234 || offset == 0x238 || offset == 0x24c)) {
+        if (s->core.sw_reset & 1) {
+            return dp_reject(s, offset, size, true, value,
+                             "controller reset held");
+        }
+        if (offset == 0x238) {
+            s->aux_trans_ctrl = value & ~(1u << 9);
+            s->core.accepted_writes++;
+            if (value & (1u << 9)) {
+                s->core.aux_go_attempts++;
+                /* No DisplayPort sink is attached: signal real AUX timeout
+                 * (DP_INTR_TIMEOUT = BIT(9)) without fabricating sink data. */
+                if ((s->core.aux_control & 3u) == 1u) {
+                    s->core.irq_pending[0] |= (1u << 9);
+                    dp_publish(s);
+                }
+            }
+            return MEMTX_OK;
+        }
+        s->core.accepted_writes++;
+        return MEMTX_OK;
+    }
+    if (s->aux_timeout_reference && offset == 0x2bc) {
+        return dp_reject(s, offset, size, true, value,
+                         "PHY AUX interrupt status is read-only");
     }
     if (qcom_dp_host_core_write(&s->core, offset, value)) {
         return dp_reject(s, offset, size, true, value, s->core.error);
@@ -199,6 +266,8 @@ static void dp_reset_enter(Object *obj, ResetType type)
     QcomDpHostState *s = QCOM_SM8250_DP_HOST(obj);
     s->ready = false;
     qcom_dp_host_core_reset(&s->core);
+    s->phy_ctrl = 0;
+    s->aux_trans_ctrl = 0;
     s->rejected_accesses = 0;
     dp_publish(s);
 }
@@ -217,7 +286,15 @@ static void dp_realize(DeviceState *dev, Error **errp)
     DeviceState *providers[] = { s->power_provider, s->irq_parent };
     unsigned i;
 
-    s->profile = s->enabled_reference;
+    if ((s->hw_version_reference || s->aux_timeout_reference) &&
+        !s->enabled_reference) {
+        error_setg(errp, TYPE_QCOM_SM8250_DP_HOST
+                   ": hw-version-reference and aux-timeout-reference require enabled-reference=on");
+        return;
+    }
+    s->profile = (s->enabled_reference ? 1u : 0u) |
+                 (s->hw_version_reference ? 2u : 0u) |
+                 (s->aux_timeout_reference ? 4u : 0u);
     if (!s->enabled_reference) {
         s->ready = true;
         return;
@@ -341,6 +418,8 @@ static void dp_init(Object *obj)
 
     s->identity = QCOM_DP_HOST_REFERENCE_IDENTITY;
     qcom_dp_host_core_reset(&s->core);
+    s->phy_ctrl = 0;
+    s->aux_trans_ctrl = 0;
     for (i = 0; i < ARRAY_SIZE(clocks); i++) {
         s->input[i] = qdev_init_clock_in(dev, clocks[i], dp_clock_changed,
                                         s, ClockUpdate);
@@ -379,6 +458,8 @@ static void dp_init(Object *obj)
 
 static const Property dp_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomDpHostState, enabled_reference, false),
+    DEFINE_PROP_BOOL("hw-version-reference", QcomDpHostState, hw_version_reference, false),
+    DEFINE_PROP_BOOL("aux-timeout-reference", QcomDpHostState, aux_timeout_reference, false),
     DEFINE_PROP_LINK("mdss-provider", QcomDpHostState, power_provider, TYPE_DEVICE, DeviceState *),
     DEFINE_PROP_LINK("irq-parent", QcomDpHostState, irq_parent, TYPE_DEVICE, DeviceState *),
 };

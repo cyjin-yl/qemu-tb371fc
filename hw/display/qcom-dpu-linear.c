@@ -32,6 +32,7 @@ typedef struct DpuWindow {
 struct QcomDpuLinearState {
     SysBusDevice parent_obj;
     MemoryRegion container;
+    MemoryRegion vbif_mmio;
     DpuWindow *windows;
     DpuWindow *dsc_windows;
     bool dsc_windows_mapped;
@@ -289,6 +290,62 @@ static const MemoryRegionOps dpu_ops = {
     .impl = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
 };
 
+
+static MemTxResult dpu_vbif_read(void *opaque, hwaddr address, uint64_t *value,
+                                 unsigned size, MemTxAttrs attrs)
+{
+    QcomDpuLinearState *s = opaque;
+    uint32_t v = 0;
+    const char *error = dpu_access_error(s, address, size);
+
+    *value = 0;
+    if (error) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_DPU_LINEAR
+                      ": rejected vbif read offset=0x%" HWADDR_PRIx
+                      " size=%u reason=%s\n", address, size, error);
+        return MEMTX_ERROR;
+    }
+    if (qcom_dpu_vbif_read(&s->core, address, &v)) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_DPU_LINEAR
+                      ": rejected vbif read offset=0x%" HWADDR_PRIx
+                      " size=%u reason=%s\n", address, size, s->core.error);
+        return MEMTX_ERROR;
+    }
+    *value = v;
+    return MEMTX_OK;
+}
+
+static MemTxResult dpu_vbif_write(void *opaque, hwaddr address, uint64_t value,
+                                  unsigned size, MemTxAttrs attrs)
+{
+    QcomDpuLinearState *s = opaque;
+    const char *error = dpu_access_error(s, address, size);
+
+    if (error) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_DPU_LINEAR
+                      ": rejected vbif write offset=0x%" HWADDR_PRIx
+                      " size=%u value=0x%" PRIx64 " reason=%s\n",
+                      address, size, value, error);
+        return MEMTX_ERROR;
+    }
+    if (qcom_dpu_vbif_write(&s->core, address, value)) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_DPU_LINEAR
+                      ": rejected vbif write offset=0x%" HWADDR_PRIx
+                      " size=%u value=0x%" PRIx64 " reason=%s\n",
+                      address, size, value, s->core.error);
+        return MEMTX_ERROR;
+    }
+    return MEMTX_OK;
+}
+
+static const MemoryRegionOps dpu_vbif_ops = {
+    .read_with_attrs = dpu_vbif_read,
+    .write_with_attrs = dpu_vbif_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
+    .impl = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
+};
+
 static void dpu_invalidate(void *opaque)
 {
     QcomDpuLinearState *s = opaque;
@@ -521,6 +578,9 @@ static void dpu_init(Object *obj)
         }
     }
     sysbus_init_mmio(SYS_BUS_DEVICE(dev), &s->container);
+    memory_region_init_io(&s->vbif_mmio, obj, &dpu_vbif_ops, s,
+                          TYPE_QCOM_DPU_LINEAR ".vbif", QCOM_DPU_VBIF_SIZE);
+    sysbus_init_mmio(SYS_BUS_DEVICE(dev), &s->vbif_mmio);
     sysbus_init_irq(SYS_BUS_DEVICE(dev), &s->irq);
     qdev_init_gpio_in_named(dev, dpu_power_known, "power-known", 1);
     qdev_init_gpio_in_named(dev, dpu_power_on, "power-on", 1);
