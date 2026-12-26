@@ -188,6 +188,22 @@ int main(void)
     ok("dma-fault-produces-underrun-without-success");
 
     setup(8, 4, false, false);
+    assert(!qcom_dpu_vbif_write(&s, 0x0200, B(1)));
+    assert(qcom_dpu_vbif_write(&s, 0x0204, B(2)));
+    assert(!qcom_dpu_vbif_read(&s, 0x0200, &value) && value == B(1));
+    reads = 0;
+    assert(!qcom_dpu_linear_layout(&s, &l)); qcom_dpu_linear_latch(&s);
+    assert(qcom_dpu_linear_render(&s, &ops, NULL, &l, pixels, sizeof(pixels), &result));
+    assert(strstr(s.error, "halt"));
+    assert(reads == 0);
+    ok("vbif-xin-halt-stops-active-pipe-fetch");
+    assert(!qcom_dpu_vbif_write(&s, 0x0200, 0));
+    l = draw(); compare(8, 4, false);
+    ok("clearing-vbif-xin-halt-restores-scanout");
+    qcom_dpu_linear_reset(&s);
+    assert(!qcom_dpu_vbif_read(&s, 0x0200, &value) && value == 0);
+
+    setup(8, 4, false, false);
     w(PIPE + 0x30, 0); w(CTL + 0x18, B(11));
     assert(!qcom_dpu_linear_layout(&s, &l)); qcom_dpu_linear_latch(&s);
     assert(qcom_dpu_linear_render(&s, &ops, NULL, &l, pixels, sizeof(pixels), &result));

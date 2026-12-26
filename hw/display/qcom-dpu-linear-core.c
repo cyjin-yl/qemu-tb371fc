@@ -23,6 +23,9 @@ static const unsigned pipe_flush[] = { 0, 1, 2, 18, 11, 12, 24, 25 };
 static const unsigned lm_flush[] = { 6, 7, 8, 9, 10, 20 };
 static const unsigned ctl_irq[] = { 9, 10, 11, 12, 13, 23 };
 
+/* SM8250 DPU 6.0 VBIF XIN IDs, per pipe: VIG0..3 then DMA0..3 (dpu_6_0_sm8250.h). */
+static const uint8_t pipe_xin[8] = { 0, 4, 8, 12, 1, 5, 9, 13 };
+
 const QcomDpuLinearWindow qcom_dpu_linear_windows[] = {
     { 0, 4 }, { 0x1000, 0x494 },
     { 0x2000, 0x1e0 }, { 0x2200, 0x1e0 }, { 0x2400, 0x1e0 },
@@ -752,6 +755,9 @@ int qcom_dpu_linear_render(QcomDpuLinear *s, const QcomDpuSsppOps *dma,
                     }
                     if (v != st + 1) {
                         continue;
+                    }
+                    if (s->vbif_halt_ctrl0 & DPU_BIT(pipe_xin[p])) {
+                        return fail(s, "VBIF XIN halted for active SSPP");
                     }
                     if (!decoded[n]) {
                         if (qcom_dpu_sspp_decode_rect(&decode_ops, s,

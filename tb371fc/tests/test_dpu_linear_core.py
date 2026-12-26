@@ -44,7 +44,7 @@ def main():
         (args.out / 'run.stderr').write_text(run.stderr)
         run.check_returncode()
         report['checks'] = run.stdout.splitlines()
-        assert len(report['checks']) == 17 and len(set(report['checks'])) == 17
+        assert len(report['checks']) == 19 and len(set(report['checks'])) == 19
         assert not run.stderr, run.stderr
         report.update(passed=True, binary_sha256=sha(binary))
     finally:
