@@ -20,6 +20,7 @@
 #include "hw/core/qdev-properties.h"
 #include "migration/vmstate.h"
 #include "qapi/error.h"
+#include "qemu/bswap.h"
 #include "qemu/bitops.h"
 #include "qemu/error-report.h"
 #include "qemu/log.h"
@@ -189,6 +190,35 @@ static void smmuv2_context_fault(ArmSMMUv2State *s, unsigned cb,
     smmuv2_update_irqs(s);
 }
 
+/* Check the entire physical page before mapping it. Never dispatch MMIO. */
+static uint8_t *smmuv2_ram_page(ArmSMMUv2State *s, hwaddr pa, bool write)
+{
+    MemoryRegionSection section = memory_region_find(s->memory, pa, 4096);
+    MemoryRegion *mr = section.mr;
+    uint8_t *ptr = NULL;
+
+    if (mr && int128_get64(section.size) == 4096 &&
+        !(section.offset_within_region & 4095) && memory_region_is_ram(mr) &&
+        !memory_region_is_romd(mr) && !memory_region_is_ram_device(mr) &&
+        (!write || (!section.readonly && !mr->readonly && !mr->rom_device))) {
+        if (write) {
+            /* Only a complete, direct RAM section can reach this map. The
+             * BQL owner keeps the physical topology fixed across the join. */
+            hwaddr len = 4096;
+            ptr = address_space_map(&s->memory_as, pa, &len, true,
+                                    MEMTXATTRS_UNSPECIFIED);
+            assert(!ptr || len == 4096);
+        } else {
+            ptr = (uint8_t *)memory_region_get_ram_ptr(mr) +
+                  section.offset_within_region;
+        }
+    }
+    if (mr) {
+        memory_region_unref(mr);
+    }
+    return ptr;
+}
+
 /* Avoid recursively walking an MMIO or another IOMMU as a page table. */
 static bool smmuv2_read_pte(ArmSMMUv2State *s, uint64_t pa,
                             bool big_endian, uint64_t *value)
@@ -213,7 +243,7 @@ static bool smmuv2_read_pte(ArmSMMUv2State *s, uint64_t pa,
 
 static WalkResult smmuv2_walk(ArmSMMUv2State *s, unsigned cb,
                                uint64_t original, IOMMUAccessFlags access,
-                               bool user, bool ats)
+                               bool user, bool ats, const uint8_t **tables)
 {
     static const unsigned pa_bits[] = {32, 36, 40, 42, 44, 48, 48, 48};
     static const unsigned sep_bits[] = {31, 35, 39, 41, 43, 47};
@@ -321,7 +351,15 @@ static WalkResult smmuv2_walk(ArmSMMUv2State *s, unsigned cb,
             out.ptw = true;
             goto fault;
         }
-        if (!smmuv2_read_pte(s, pa, r[SCTLR / 4] & SCTLR_E, &pte)) {
+        if (tables) {
+            const uint8_t *page = smmuv2_ram_page(s, pa & ~UINT64_C(4095), false);
+            if (!page) {
+                goto fault;
+            }
+            tables[level] = page;
+            memcpy(&pte, page + (pa & 4095), sizeof(pte));
+            pte = r[SCTLR / 4] & SCTLR_E ? be64_to_cpu(pte) : le64_to_cpu(pte);
+        } else if (!smmuv2_read_pte(s, pa, r[SCTLR / 4] & SCTLR_E, &pte)) {
             out.fsr = FSR_EF;
             out.ptw = true;
             goto fault;
@@ -407,20 +445,21 @@ static IOMMUTLBEntry smmuv2_translate_sid_locked(ArmSMMUv2State *s,
                                                 uint16_t sid, hwaddr addr,
                                                 IOMMUAccessFlags access,
                                                 int index, bool debug,
-                                                bool require_translation)
+                                                bool require_translation,
+                                                const uint8_t **tables)
 {
     bool user = index & 1, write = access & IOMMU_WO;
     IOMMUTLBEntry entry = {
         .target_as = &s->memory_as, .iova = addr & ~UINT64_C(0xfff),
         .addr_mask = 0xfff, .perm = IOMMU_NONE,
     };
-    uint32_t mapping, cr0;
+    uint32_t mapping, cr0, global_fault = 0;
     unsigned i, matches = 0, selected = 0, cb, type, priv;
     WalkResult result;
 
     cr0 = s->gr0[CR0 / 4];
     if ((index & 2) || sid >= 0x8000) {
-        smmuv2_global_fault(s, GFSR_UUT, sid, addr, write, user);
+        global_fault = GFSR_UUT;
         goto done;
     }
     if (!debug && ((s->debug_halt_groups & BIT32(sid >> 10)) ||
@@ -446,14 +485,14 @@ static IOMMUTLBEntry smmuv2_translate_sid_locked(ArmSMMUv2State *s,
         if (!(cr0 & CR0_USFCFG)) {
             goto bypass;
         }
-        smmuv2_global_fault(s, GFSR_USF, sid, addr, write, user);
+        global_fault = GFSR_USF;
         goto done;
     }
     if (matches > 1) {
         if (!(cr0 & CR0_SMCFCFG)) {
             goto bypass;
         }
-        smmuv2_global_fault(s, GFSR_SMCF, sid, addr, write, user);
+        global_fault = GFSR_SMCF;
         goto done;
     }
     mapping = s->gr0[S2CR_BASE / 4 + selected];
@@ -462,17 +501,17 @@ static IOMMUTLBEntry smmuv2_translate_sid_locked(ArmSMMUv2State *s,
         goto bypass;
     }
     if (type != 0) {
-        smmuv2_global_fault(s, GFSR_ICF, sid, addr, write, user);
+        global_fault = GFSR_ICF;
         goto done;
     }
     cb = mapping & 0xff;
     if (cb >= s->num_context_banks) {
-        smmuv2_global_fault(s, GFSR_UCBF, sid, addr, write, user);
+        global_fault = GFSR_UCBF;
         goto done;
     }
     priv = (mapping >> 24) & 3;
     if (priv == 1) {
-        smmuv2_global_fault(s, GFSR_UUT, sid, addr, write, user);
+        global_fault = GFSR_UUT;
         goto done;
     }
     if (priv == 2) {
@@ -483,10 +522,10 @@ static IOMMUTLBEntry smmuv2_translate_sid_locked(ArmSMMUv2State *s,
     if (require_translation && !(s->cb[cb][SCTLR / 4] & SCTLR_M)) {
         goto done;
     }
-    result = smmuv2_walk(s, cb, addr, access, user, false);
+    result = smmuv2_walk(s, cb, addr, access, user, false, tables);
     if (result.global_fault) {
-        smmuv2_global_fault(s, result.global_fault, sid, addr, write, user);
-    } else if (result.fsr && !result.blocked) {
+        global_fault = result.global_fault;
+    } else if (!tables && result.fsr && !result.blocked) {
         smmuv2_context_fault(s, cb, sid, addr, write, user, &result);
     } else if (result.perm) {
         entry.iova = addr & ~result.mask;
@@ -501,7 +540,40 @@ bypass:
         entry.perm = IOMMU_RW;
     }
 done:
+    if (global_fault && !tables) {
+        smmuv2_global_fault(s, global_fault, sid, addr, write, user);
+    }
     return entry;
+}
+
+uint8_t *arm_smmuv2_probe_ram(DeviceState *dev, uint16_t sid, hwaddr page,
+                              bool write, MemTxAttrs attrs,
+                              const uint8_t *tables[4])
+{
+    ArmSMMUv2State *s = ARM_SMMUV2(dev);
+    int index = (attrs.user ? 1 : 0) | (attrs.secure ? 2 : 0);
+    IOMMUAccessFlags access = write ? IOMMU_WO : IOMMU_RO;
+    IOMMUTLBEntry entry;
+
+    memset(tables, 0, 4 * sizeof(*tables));
+    qemu_mutex_lock(&s->lock);
+    entry = smmuv2_translate_sid_locked(s, sid, page, access, index,
+                                       false, false, tables);
+    qemu_mutex_unlock(&s->lock);
+    if (!(entry.perm & access)) {
+        return NULL;
+    }
+    return smmuv2_ram_page(s, entry.translated_addr | (page & entry.addr_mask),
+                           write);
+}
+
+void arm_smmuv2_release_ram(DeviceState *dev, uint8_t *host, bool committed)
+{
+    ArmSMMUv2State *s = ARM_SMMUV2(dev);
+
+    /* Publish dirty pages and invalidate translated code only on the caller. */
+    address_space_unmap(&s->memory_as, host, 4096, committed,
+                        committed ? 4096 : 0);
 }
 
 static IOMMUTLBEntry smmuv2_translate(IOMMUMemoryRegion *mr, hwaddr addr,
@@ -513,7 +585,7 @@ static IOMMUTLBEntry smmuv2_translate(IOMMUMemoryRegion *mr, hwaddr addr,
 
     qemu_mutex_lock(&s->lock);
     entry = smmuv2_translate_sid_locked(s, stream->sid, addr, access, index,
-                                       false, false);
+                                       false, false, NULL);
     qemu_mutex_unlock(&s->lock);
     return entry;
 }
@@ -567,7 +639,7 @@ IOMMUTLBEntry arm_smmuv2_debug_translate_entry(DeviceState *dev, uint16_t sid,
     qemu_mutex_lock(&s->lock);
     entry = smmuv2_translate_sid_locked(s, sid, addr,
                                        write ? IOMMU_WO : IOMMU_RO, 0,
-                                       true, false);
+                                       true, false, NULL);
     qemu_mutex_unlock(&s->lock);
     return entry;
 }
@@ -618,7 +690,7 @@ bool arm_smmuv2_debug_translate(DeviceState *dev, uint16_t sid, uint64_t va,
         return false;
     }
     qemu_mutex_lock(&s->lock);
-    entry = smmuv2_translate_sid_locked(s, sid, va, access, index, true, true);
+    entry = smmuv2_translate_sid_locked(s, sid, va, access, index, true, true, NULL);
     qemu_mutex_unlock(&s->lock);
     if (!(entry.perm & access)) {
         return false;
@@ -878,7 +950,7 @@ static void smmuv2_mmio_write(void *opaque, hwaddr offset,
              off == ATS1UR || off == ATS1UW)) {
             WalkResult result = smmuv2_walk(s, cb, value,
                  (off == ATS1PW || off == ATS1UW) ? IOMMU_WO : IOMMU_RO,
-                 off == ATS1UR || off == ATS1UW, true);
+                 off == ATS1UR || off == ATS1UW, true, NULL);
             /* Stage-1 ATS failures update PAR, not the client FSR/IRQ. */
             set_reg64(s->cb[cb], PAR, result.par);
             qemu_mutex_unlock(&s->lock);
