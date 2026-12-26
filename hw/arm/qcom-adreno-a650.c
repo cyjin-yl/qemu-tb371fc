@@ -1173,6 +1173,18 @@ static int adreno_gpu_write(void *opaque, uint32_t reg, uint32_t value)
         s->regs[reg] = value;
         return 0;
     }
+    /*
+     * The A650 SQE takes the CP_BLIT state ID from bits 19:12 of r19.
+     * START, CONTEXT_DONE and END mask it to a byte, but BLIT_OP_SCALE_2D
+     * carries the entire r19 >> 12 above the event byte. Only strip the
+     * extra bits on a matching SQE write. MMIO and the ordered event
+     * validator still require the canonical eight-bit state ID.
+     */
+    if ((reg == HLSQ_2D_EVENT_CMD || reg == PC_2D_EVENT_CMD) &&
+        (value & 0xff) == 0x2a &&
+        (value >> 8) == (qcom_adreno_sqe_gpr(s->sqe, 19) >> 12)) {
+        value &= 0xffff;
+    }
     if (reg < GPU_REG_COUNT) {
         return adreno_register_write(s, reg, value);
     }
