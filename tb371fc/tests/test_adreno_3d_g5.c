@@ -943,6 +943,68 @@ static void test_g6_a8(void)
     printf("PASS test_g6_a8\n");
 }
 
+
+/* FMT6_16_16_16_16_UNORM (0x60): linear sampling and UBWC 0xfe fast-clear. */
+static void test_g6_rgba16_unorm(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.5f);
+    uint8_t *tc = f->bindless + 64;
+    const uint64_t fs[] = {
+        BARY_UV, enc_cat5_bindless(ADRENO_IR3_TEX_SAM, 1, 0xf, 8, 6, 2,
+                                   1u << 4, 4, 0, true), END,
+    };
+
+    /* 4x4 RGBA16_UNORM texels: R=0xffff, G=0x8000, B=0x4000, A=0xffff. */
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            uint8_t *t = f->mip_data + y * 64 + x * 8;
+            t[0] = 0xff; t[1] = 0xff;
+            t[2] = 0x00; t[3] = 0x80;
+            t[4] = 0x00; t[5] = 0x40;
+            t[6] = 0xff; t[7] = 0xff;
+        }
+    }
+    set_va(f, 0xab14, BINDLESS_VA | 3u);
+    u32_le(f->bindless, (1u << 5) | (1u << 8)); /* nearest, clamp */
+    u32_le(tc, (0x688u << 4) | (0x60u << 22));
+    u32_le(tc + 4, 4u | (4u << 15));
+    u32_le(tc + 8, (64u << 7) | (1u << 29));
+    u32_le(tc + 16, (uint32_t)(MIP_DATA_VA & ~UINT64_C(0x1f)));
+    u32_le(tc + 20, (uint32_t)((MIP_DATA_VA >> 32) & 0x1ffffu) | (1u << 17));
+    pack_words(f->fs, fs, 3);
+
+    /* Requires ADRENO_RASTER_CAP_DRIVER_STATE (part of G6_ALL, not G5_ALL). */
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                  ADRENO_RASTER_CAP_G5_ALL,
+                                  &r) == ADRENO_RASTER_IR3_FAULT);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                  ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    CHECK(f->color[0] == 255 && f->color[1] == 128 &&
+          f->color[2] == 64 && f->color[3] == 255);
+
+    /* UBWC 0xfe fast-clear on FMT6_16_16_16_16_UNORM samples as (1,1,1,1). */
+    memset(f->mip_data, 0x00, 64); /* zeroed pixel data ignored by 0xfe flag */
+    memset(f->mip_data + 1024, 0xfe, 64); /* UBWC flag plane */
+    u32_le(tc, (0x688u << 4) | 3u | (0x60u << 22)); /* TILE6_3 */
+    u32_le(tc + 12, 1u << 28); /* UBWC */
+    u32_le(tc + 28, (uint32_t)((MIP_DATA_VA + 1024) & ~UINT64_C(0x1f)));
+    u32_le(tc + 32, (uint32_t)(((MIP_DATA_VA + 1024) >> 32) & 0x1ffffu));
+    u32_le(tc + 40, 1u); /* flag pitch = 64 bytes */
+    memset(f->color, 0, sizeof(f->color));
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                  ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    CHECK(r.ubwc_fast_clears > 0);
+    CHECK(f->color[0] == 255 && f->color[1] == 255 &&
+          f->color[2] == 255 && f->color[3] == 255);
+
+    free(f);
+    printf("PASS test_g6_rgba16_unorm\n");
+}
+
 /* Colour (du/dx, u, v, 1): the four pixels of a quad share one run of it. */
 static void test_g6_quads(void)
 {
@@ -1187,6 +1249,7 @@ int main(void)
     test_g6_implicit_lod();
     test_g6_prefetch();
     test_g6_a8();
+    test_g6_rgba16_unorm();
     test_g6_rgba16f();
     test_g6_bgra8_swap();
     test_g5_guards();
