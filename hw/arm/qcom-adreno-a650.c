@@ -291,8 +291,6 @@ struct QcomAdrenoA650State {
     uint64_t raster_bindless_samples;
     uint64_t raster_depth_exports;
     /* Persistent host worker pool for parallel 16-row raster bands. */
-    QemuMutex dma_lock;
-    bool raster_parallel_active;
     uint64_t dma_tlb_gen;
     QemuMutex pool_lock;
     QemuCond pool_work_cond;
@@ -1278,58 +1276,47 @@ typedef struct AdrenoDmaTlbEntry {
 } AdrenoDmaTlbEntry;
 
 static __thread AdrenoDmaTlbEntry adreno_rd_tlb[ADRENO_DMA_TLB_SIZE];
-static __thread AdrenoDmaTlbEntry adreno_wr_tlb[ADRENO_DMA_TLB_SIZE];
 
-static inline uint8_t *adreno_dma_tlb_hit(const QcomAdrenoA650State *s,
-                                          uint64_t address, size_t bytes,
-                                          bool is_write)
+static uint8_t *adreno_probe_ram(void *opaque, uint64_t page, bool write,
+                                 const uint8_t *tables[4])
 {
-    uint64_t off = address & 0xfffu;
-    if (!bytes || off + bytes > 0x1000u) {
-        return NULL;
-    }
-    uint64_t page_va = address & ~UINT64_C(0xfff);
-    uint64_t gen = qatomic_read(&s->dma_tlb_gen);
-    AdrenoDmaTlbEntry *tbl = is_write ? adreno_wr_tlb : adreno_rd_tlb;
-    AdrenoDmaTlbEntry *e = &tbl[(page_va >> 12) & ADRENO_DMA_TLB_MASK];
-    if (e->owner == s && e->gen == gen && e->page_va == page_va) {
-        return e->host + off;
-    }
-    return NULL;
+    QcomAdrenoA650State *s = opaque;
+    MemTxAttrs attrs = { .secure = false, .user = true };
+
+    return arm_smmuv2_probe_ram(s->smmu, 0, page, write, attrs, tables);
 }
 
-/*
- * Populate the per-thread 4 KiB host-RAM TLB ONLY after a full QEMU
- * address_space_read/write on this page has already succeeded, so faulting
- * accesses never invoke a second SMMU translation or perturb FAR/FSR.
- * Caller holds s->dma_lock when s->raster_parallel_active is true.
- */
-static void adreno_dma_tlb_fill_locked(QcomAdrenoA650State *s,
-                                       uint64_t address, bool is_write,
-                                       MemTxAttrs attrs)
+static void adreno_release_ram(void *opaque, uint8_t *host, bool committed)
 {
-    uint64_t page_va = address & ~UINT64_C(0xfff);
-    hwaddr xlat = 0, plen = 0x1000u;
-    MemoryRegion *mr;
+    QcomAdrenoA650State *s = opaque;
+    arm_smmuv2_release_ram(s->smmu, host, committed);
+}
 
-    RCU_READ_LOCK_GUARD();
-    mr = address_space_translate(s->dma_as, page_va, &xlat, &plen,
-                                 is_write, attrs);
-    if (!mr || plen < 0x1000u ||
-        !memory_region_is_ram(mr) || memory_region_is_romd(mr) ||
-        (is_write && (mr->readonly || memory_region_get_dirty_log_mask(mr)))) {
-        return;
+/* Cache only ordinary RAM. A miss must not raise a speculative DMA fault. */
+static uint8_t *adreno_read_page(QcomAdrenoA650State *s, uint64_t address,
+                                size_t bytes)
+{
+    uint64_t page = address & ~UINT64_C(4095);
+    const uint8_t *tables[4];
+    AdrenoDmaTlbEntry *e = &adreno_rd_tlb[(page >> 12) & ADRENO_DMA_TLB_MASK];
+    uint8_t *host;
+
+    if (!bytes || bytes > 4096 - (address & 4095)) {
+        return NULL;
     }
-    uint8_t *base = memory_region_get_ram_ptr(mr);
-    if (!base) {
-        return;
+    if (e->owner == s && e->gen == qatomic_read(&s->dma_tlb_gen) &&
+        e->page_va == page) {
+        return e->host + (address & 4095);
     }
-    AdrenoDmaTlbEntry *tbl = is_write ? adreno_wr_tlb : adreno_rd_tlb;
-    AdrenoDmaTlbEntry *e = &tbl[(page_va >> 12) & ADRENO_DMA_TLB_MASK];
+    host = adreno_probe_ram(s, page, false, tables);
+    if (!host) {
+        return NULL;
+    }
     e->owner = s;
     e->gen = qatomic_read(&s->dma_tlb_gen);
-    e->page_va = page_va;
-    e->host = base + xlat;
+    e->page_va = page;
+    e->host = host;
+    return host + (address & 4095);
 }
 
 static bool adreno_sp_read_gpu(void *opaque, uint64_t address, void *data,
@@ -1338,7 +1325,6 @@ static bool adreno_sp_read_gpu(void *opaque, uint64_t address, void *data,
 {
     QcomAdrenoA650State *s = opaque;
     MemTxAttrs attrs = { .secure = false, .user = true };
-    bool locked = s->raster_parallel_active;
 
     *checked_permissions = 0;
     if ((intent != ADRENO_SP_SHADER_FETCH && intent != ADRENO_SP_DATA_READ) ||
@@ -1346,30 +1332,17 @@ static bool adreno_sp_read_gpu(void *opaque, uint64_t address, void *data,
         return false;
     }
     if (intent == ADRENO_SP_DATA_READ) {
-        uint8_t *host = adreno_dma_tlb_hit(s, address, bytes, false);
+        uint8_t *host = adreno_read_page(s, address, bytes);
         if (host) {
             memcpy(data, host, bytes);
             *checked_permissions = ADRENO_SP_CHECKED_READ;
             return true;
         }
     }
-    if (locked) {
-        qemu_mutex_lock(&s->dma_lock);
-    }
     if (address_space_read(s->dma_as, address, attrs, data, bytes) != MEMTX_OK) {
         s->dma_faults++;
         s->dma_faulted = true;
-        if (locked) {
-            qemu_mutex_unlock(&s->dma_lock);
-        }
         return false;
-    }
-    if (intent == ADRENO_SP_DATA_READ && bytes > 0 &&
-        (address & 0xfffu) + bytes <= 0x1000u) {
-        adreno_dma_tlb_fill_locked(s, address, false, attrs);
-    }
-    if (locked) {
-        qemu_mutex_unlock(&s->dma_lock);
     }
     *checked_permissions = ADRENO_SP_CHECKED_READ;
     /*
@@ -1397,60 +1370,26 @@ static bool adreno_sp_write_gpu(void *opaque, uint64_t address,
     QcomAdrenoA650State *s = opaque;
     MemTxAttrs attrs = { .secure = false, .user = true };
     const uint8_t *p = data;
-    bool locked = s->raster_parallel_active;
 
     *checked_permissions = 0;
     *bytes_completed = 0;
     if (intent != ADRENO_SP_DATA_WRITE || address > UINT64_MAX - bytes) {
         return false;
     }
-    {
-        uint8_t *host = adreno_dma_tlb_hit(s, address, bytes, true);
-        if (host) {
-            memcpy(host, data, bytes);
-            *bytes_completed = bytes;
-            *checked_permissions = ADRENO_SP_CHECKED_WRITE;
-            return true;
-        }
-    }
-    if (locked) {
-        qemu_mutex_lock(&s->dma_lock);
-    }
-    /*
-     * Fast path for single-page writes: all bytes share one 4 KiB SMMU page
-     * and permission entry. Any failure falls back to the byte-by-byte loop
-     * so exact committed-prefix semantics remain unchanged.
-     */
-    if (bytes > 0 && (address & 0xfffu) + bytes <= 0x1000u &&
-        address_space_write(s->dma_as, address, attrs, data, bytes) == MEMTX_OK) {
-        adreno_dma_tlb_fill_locked(s, address, true, attrs);
-        *bytes_completed = bytes;
-        *checked_permissions = ADRENO_SP_CHECKED_WRITE;
-        if (locked) {
-            qemu_mutex_unlock(&s->dma_lock);
-        }
-        return true;
-    }
-    /*
-     * IR3 vector stores contain at most sixteen bytes. Byte transactions
-     * retain the exact committed prefix at a mapping/permission boundary,
-     * including unaligned and write-only mappings; no RMW or rollback.
-     */
-    for (size_t i = 0; i < bytes; i++) {
-        if (address_space_write(s->dma_as, address + i, attrs, p + i, 1) !=
-            MEMTX_OK) {
+    /* Stop at the first failing page. A failed transaction has already
+     * latched its syndrome and must never be retried byte by byte. */
+    while (bytes) {
+        size_t n = MIN(bytes, 4096 - (address & 4095));
+        if (address_space_write(s->dma_as, address, attrs, p, n) != MEMTX_OK) {
             s->dma_faults++;
             s->dma_faulted = true;
-            if (locked) {
-                qemu_mutex_unlock(&s->dma_lock);
-            }
             return false;
         }
-        *bytes_completed = i + 1;
+        *bytes_completed += n;
         *checked_permissions = ADRENO_SP_CHECKED_WRITE;
-    }
-    if (locked) {
-        qemu_mutex_unlock(&s->dma_lock);
+        bytes -= n;
+        p += n;
+        address += n;
     }
     return true;
 }
@@ -1530,7 +1469,6 @@ static void adreno_sp_parallel_for(void *opaque, unsigned count,
     }
 
     qatomic_set(&s->dma_tlb_gen, s->dma_tlb_gen + 1);
-    s->raster_parallel_active = true;
     qemu_mutex_lock(&s->pool_lock);
     s->pool_fn = fn;
     s->pool_ctx = ctx;
@@ -1555,7 +1493,6 @@ static void adreno_sp_parallel_for(void *opaque, unsigned count,
         qemu_cond_wait(&s->pool_done_cond, &s->pool_lock);
     }
     qemu_mutex_unlock(&s->pool_lock);
-    s->raster_parallel_active = false;
     qatomic_set(&s->dma_tlb_gen, s->dma_tlb_gen + 1);
 }
 
@@ -1630,6 +1567,8 @@ static const AdrenoSPOps adreno_sp_ops = {
     .acquire_workgroup = adreno_sp_acquire,
     .finish_workgroup = adreno_sp_finish,
     .shader_constants = adreno_shader_constants,
+    .release_ram = adreno_release_ram,
+    .probe_ram = adreno_probe_ram,
     .parallel_for = adreno_sp_parallel_for,
 };
 
@@ -2507,7 +2446,6 @@ static void adreno_init(Object *obj)
     sysbus_init_irq(sbd, &s->irq);
     qdev_init_gpio_out_named(DEVICE(obj), &s->busy_irq, "busy", 1);
     s->run_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, adreno_run, s);
-    qemu_mutex_init(&s->dma_lock);
     qemu_mutex_init(&s->pool_lock);
     qemu_cond_init(&s->pool_work_cond);
     qemu_cond_init(&s->pool_done_cond);
@@ -2666,7 +2604,6 @@ static void adreno_finalize(Object *obj)
     qemu_cond_destroy(&s->pool_done_cond);
     qemu_cond_destroy(&s->pool_work_cond);
     qemu_mutex_destroy(&s->pool_lock);
-    qemu_mutex_destroy(&s->dma_lock);
     adreno_vulkan_client_close(&s->vulkan);
     qcom_adreno_sqe_free(s->sqe);
     g_free(s->sp_fibers);

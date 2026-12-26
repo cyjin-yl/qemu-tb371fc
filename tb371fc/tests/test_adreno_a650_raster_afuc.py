@@ -47,6 +47,48 @@ PROGRAM = (
 )
 
 
+def band_fixture(mode):
+    fixture = json.loads((Path(__file__).parent / "fixtures" /
+                          "adreno-a650-triangle.json").read_text())
+    regions = {region["name"]: region for region in fixture["regions"]}
+    # Move the page boundary to row 20. Rows 36..63 remain mapped.
+    target = regions["render_target"]
+    va = int(target["gpu_va_hex"], 16) + 0xc00
+    image = bytearray([0xa5]) * (64 * 256)
+    target.update(gpu_va_hex=hex(va), size=len(image), initial_hex=image.hex())
+    regs = dict(fixture["registers_dword"])
+    for reg in (0x80b1, 0x80d1, 0x80f1):
+        regs[reg] = 0x003f003f
+    for reg in range(0x8010, 0x8014):
+        regs[reg] = 0x42000000  # 32.0
+    regs.update({0x8823: 4, 0x8824: 256, 0x8825: va & 0xffffffff})
+    fixture["registers_dword"] = list(regs.items())
+    regions["vertices"]["initial_hex"] = struct.pack(
+        "<12f", -1, -1, 0, 1, 1, -1, 0, 1, -1, 1, 0, 1).hex()
+    pixels = 0
+    for y in range(20 if mode == "hole" else 64):
+        for x in range(63 - y):
+            offset = y * 256 + x * 4
+            if mode != "mmio-write" or y >= 4:
+                image[offset:offset + 4] = (bytes(4) if mode == "mmio-read"
+                                            else bytes((255, 64, 0, 255)))
+            pixels += 1
+    if mode != "hole":
+        if mode == "mmio-read":
+            fixture["mmio_page"] = int(regions["palette"]["gpu_va_hex"], 16)
+        elif mode == "mmio-write":
+            fixture["mmio_page"] = va & ~0xfff
+        fixture["expected"].update(full_render_target_hex=image.hex(),
+                                   fragments_completed=pixels,
+                                   ir3_instructions=6 + pixels * 6,
+                                   color_bytes_written=pixels * 4)
+    else:
+        assert pixels == 1070
+        fixture["unmapped_page"] = va + 20 * 256
+        fixture["fault_prefix"] = {"image": image, "pixels": pixels}
+    return fixture
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
@@ -66,6 +108,11 @@ def main():
         if not run_case(qemu, None, fixture, args.out / mode,
                         mode == "readonly", native_program=code):
             return 1
+    if args.mode == "both":
+        for mode in ("ram", "hole", "mmio-read", "mmio-write"):
+            if not run_case(qemu, None, band_fixture(mode), args.out / ("band-" + mode),
+                            False, native_program=code):
+                return 1
     return 0
 
 
