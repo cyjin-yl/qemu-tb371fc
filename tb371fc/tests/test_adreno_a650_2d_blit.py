@@ -51,8 +51,21 @@ def main():
             row = bytes((3, 2, 1, 4)) * 16 + bytes(64)
             assert rig.r.read(MEMORY + COPY_VA, 512) == row * 4
             assert rig.prop('a2d-blits') == 2 and rig.prop('a2d-pixels') == 128
-            rig.submit(frame(fill(FILL_VA, 16, 4, 64, (1, 2, 3, 4), fmt=0x35), 3), 3)
-            assert rig.fence()[1] == 2 and '2D blit unsupported-state: reg=0x8c17' in rig.stop()[0]
+
+            # Cross two state-ID wraps. Change the pixel on the first blit
+            # after each wrap so a skipped dispatch cannot pass on fences alone.
+            completed = 2
+            for seq, target in ((3, 257), (4, 513)):
+                body = fill(FILL_VA, 1, 1, 64, (0, 0, 0, 0))
+                body += pkt7(0x2c, 3) * (target - completed - 2)
+                body += fill(FILL_VA, 1, 1, 64, (1, 2, 3, seq))
+                rig.submit(frame(body, seq), seq)
+                assert rig.fence()[1] == seq, rig.stop()
+                assert rig.prop('a2d-blits') == target
+                assert rig.r.read(MEMORY + FILL_VA, 4) == bytes((1, 2, 3, seq))
+                completed = target
+            rig.submit(frame(fill(FILL_VA, 16, 4, 64, (1, 2, 3, 4), fmt=0x35), 5), 5)
+            assert rig.fence()[1] == 4 and '2D blit unsupported-state: reg=0x8c17' in rig.stop()[0]
         finally:
             rig.r.close()
     print('PASS: fill, swapped copy, refused format')
