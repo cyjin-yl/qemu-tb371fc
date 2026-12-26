@@ -33,6 +33,20 @@ MemoryRegion *arm_smmuv2_get_dma_mr(DeviceState *dev, uint16_t sid);
 bool arm_smmuv2_dma_translation_enabled(DeviceState *dev, uint16_t sid);
 
 /*
+ * Probe one aligned 4 KiB DMA page with ordinary SID and permission checks,
+ * without issuing a transaction, latching faults or touching MMIO. The caller
+ * keeps the BQL held through its workers' join and use of the returned RAM.
+ * tables[0..3] records the RAM page for each level consulted (NULL if absent).
+ * Reject any write set that aliases these pages before committing it.
+ * Pair each successful write probe with arm_smmuv2_release_ram().
+ */
+uint8_t *arm_smmuv2_probe_ram(DeviceState *dev, uint16_t sid, hwaddr page,
+                              bool write, MemTxAttrs attrs,
+                              const uint8_t *tables[4]);
+
+void arm_smmuv2_release_ram(DeviceState *dev, uint8_t *host, bool committed);
+
+/*
  * Optional board companion, not architectural state. The blocker is called
  * under the SMMU lock and must not call back into the SMMU. Notify permission
  * changes after updating its state to invalidate real external IOMMU caches.

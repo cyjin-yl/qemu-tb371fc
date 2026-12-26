@@ -1023,6 +1023,22 @@ static void test_g6_implicit_lod(void)
     printf("PASS test_g6_implicit_lod\n");
 }
 
+static uint8_t *probe_ram(void *opaque, uint64_t page, bool write,
+                          const uint8_t *tables[4])
+{
+    Fixture *f = opaque;
+    (void)tables;
+    for (unsigned i = 0; i < 7; i++) {
+        Region *r = &f->region[i];
+        if (page >= r->base && r->size >= 4096 &&
+            page - r->base <= r->size - 4096 && r->readable &&
+            (!write || r->writable)) {
+            return r->data + (page - r->base);
+        }
+    }
+    return NULL;
+}
+
 static unsigned parallel_for_calls;
 static unsigned parallel_for_last_count;
 
@@ -1049,6 +1065,7 @@ static void test_parallel_bands(void)
         .read_reg = read_reg_cb,
         .read_gpu = read_gpu_cb,
         .write_gpu = write_gpu_cb,
+        .probe_ram = probe_ram,
         .parallel_for = reverse_parallel_for,
     };
     const AdrenoRasterLimits big_limits = {
@@ -1106,18 +1123,57 @@ static void test_parallel_bands(void)
     CHECK(r_par.instructions == r_seq.instructions);
     CHECK(r_par.color_bytes_written == r_seq.color_bytes_written);
 
-    /* Fault determinism: unmap from row 20 onward (bands 1, 2, 3 all fault). */
-    f->region[5] = (Region){ COLOR_VA, par_fb, 20u * 256u, true, true };
-    AdrenoRasterResult r_fseq, r_fpar;
-    CHECK(adreno_raster_draw_caps(&g5_ops, f, &big_limits,
-                                  ADRENO_RASTER_CAP_G6_ALL,
-                                  &r_fseq) == ADRENO_RASTER_MEMORY_FAULT);
-    CHECK(adreno_raster_draw_caps(&par_ops, f, &big_limits,
-                                  ADRENO_RASTER_CAP_G6_ALL,
-                                  &r_fpar) == ADRENO_RASTER_MEMORY_FAULT);
-    CHECK(r_fseq.fault_y == 20 && r_fpar.fault_y == 20);
-    CHECK(r_fpar.fault_x == r_fseq.fault_x);
-    CHECK(r_fpar.fault_address == r_fseq.fault_address);
+    /* Neither a tight draw limit nor a hole may commit a later band. */
+    for (unsigned i = 0; i < 5; i++) {
+        AdrenoRasterLimits bounded = big_limits;
+        AdrenoRasterStatus expected = ADRENO_RASTER_RESOURCE_LIMIT;
+        if (i == 0) {
+            bounded.max_fragments = 4;
+        } else if (i == 1) {
+            bounded.max_samples = 4096 + 73;
+        } else if (i == 2) {
+            bounded.instruction_budget = 101;
+        } else {
+            expected = ADRENO_RASTER_MEMORY_FAULT;
+        }
+        parallel_for_calls = 0;
+        for (unsigned pass = 0; pass < 2; pass++) {
+            uint8_t *fb = pass ? par_fb : ref_fb;
+            memset(fb, 0xa5, fb_bytes);
+            f->region[5] = (Region){ COLOR_VA, fb, i >= 3 ? 20 * 256 : fb_bytes,
+                                     true, true };
+            if (i == 4) {
+                f->region[6] = (Region){ COLOR_VA + 8192, fb + 8192, 8192,
+                                         true, true };
+            }
+            CHECK(adreno_raster_draw_caps(pass ? &par_ops : &g5_ops, f,
+                                          &bounded, ADRENO_RASTER_CAP_G6_ALL,
+                                          pass ? &r_par : &r_seq) == expected);
+        }
+        CHECK(memcmp(&r_seq, &r_par, sizeof(r_seq)) == 0);
+        CHECK(memcmp(ref_fb, par_fb, fb_bytes) == 0);
+        if (i == 0) {
+            CHECK(r_par.fragments_attempted == 4 && r_par.fragments_completed == 4);
+            CHECK(r_par.color_bytes_written == 16);
+        } else if (i >= 3) {
+            CHECK(r_par.fragments_completed == 1070 && r_par.fault_y == 20);
+            CHECK(r_par.fault_address == COLOR_VA + 20 * 256);
+        }
+    }
+
+    /* Unbound IBO. STIB must never dispatch, while LDIB may speculate and
+     * then report the same ordered descriptor failure as the serial path. */
+    for (unsigned store = 0; store < 2; store++) {
+        const uint64_t ibo[] = { store ? UINT64_C(0xc026000300674100) :
+                                         UINT64_C(0xc026000300618100), END };
+        pack_words(f->fs, ibo, 2);
+        parallel_for_calls = 0;
+        CHECK(adreno_raster_draw_caps(&par_ops, f, &big_limits,
+                                      ADRENO_RASTER_CAP_G6_ALL,
+                                      &r_par) == ADRENO_RASTER_IR3_FAULT);
+        CHECK(parallel_for_calls == (store ? 0u : 1u));
+        CHECK(!r_par.color_bytes_written && !r_par.shader_bytes_written);
+    }
 
     free(f);
     free(ref_fb);
