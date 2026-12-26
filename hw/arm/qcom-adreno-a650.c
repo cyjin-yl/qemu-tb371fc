@@ -9,6 +9,9 @@
  * and secure transfers fault, without emitting a completion or timestamp.
  */
 #include "qemu/osdep.h"
+#include "qemu/rcu.h"
+#include "qemu/thread.h"
+#include "qemu/atomic.h"
 #include "qapi/error.h"
 #include "qemu/bswap.h"
 #include "qemu/bitops.h"
@@ -287,6 +290,22 @@ struct QcomAdrenoA650State {
     uint64_t raster_fragments_killed;
     uint64_t raster_bindless_samples;
     uint64_t raster_depth_exports;
+    /* Persistent host worker pool for parallel 16-row raster bands. */
+    QemuMutex dma_lock;
+    bool raster_parallel_active;
+    uint64_t dma_tlb_gen;
+    QemuMutex pool_lock;
+    QemuCond pool_work_cond;
+    QemuCond pool_done_cond;
+    QemuThread *pool_threads;
+    unsigned pool_size;
+    bool pool_shutdown;
+    uint64_t pool_gen;
+    unsigned pool_count;
+    unsigned pool_next;
+    unsigned pool_done;
+    void (*pool_fn)(void *ctx, unsigned index);
+    void *pool_ctx;
 };
 
 static uint64_t adreno_pair(QcomAdrenoA650State *s, unsigned reg)
@@ -1248,22 +1267,109 @@ static bool adreno_sp_read_reg(void *opaque, uint32_t reg, uint32_t *value)
     return adreno_register_read(opaque, reg, value) == 0;
 }
 
+#define ADRENO_DMA_TLB_SIZE 256u
+#define ADRENO_DMA_TLB_MASK (ADRENO_DMA_TLB_SIZE - 1u)
+
+typedef struct AdrenoDmaTlbEntry {
+    const QcomAdrenoA650State *owner;
+    uint64_t gen;
+    uint64_t page_va;
+    uint8_t *host;
+} AdrenoDmaTlbEntry;
+
+static __thread AdrenoDmaTlbEntry adreno_rd_tlb[ADRENO_DMA_TLB_SIZE];
+static __thread AdrenoDmaTlbEntry adreno_wr_tlb[ADRENO_DMA_TLB_SIZE];
+
+static inline uint8_t *adreno_dma_tlb_hit(const QcomAdrenoA650State *s,
+                                          uint64_t address, size_t bytes,
+                                          bool is_write)
+{
+    uint64_t off = address & 0xfffu;
+    if (!bytes || off + bytes > 0x1000u) {
+        return NULL;
+    }
+    uint64_t page_va = address & ~UINT64_C(0xfff);
+    uint64_t gen = qatomic_read(&s->dma_tlb_gen);
+    AdrenoDmaTlbEntry *tbl = is_write ? adreno_wr_tlb : adreno_rd_tlb;
+    AdrenoDmaTlbEntry *e = &tbl[(page_va >> 12) & ADRENO_DMA_TLB_MASK];
+    if (e->owner == s && e->gen == gen && e->page_va == page_va) {
+        return e->host + off;
+    }
+    return NULL;
+}
+
+/*
+ * Populate the per-thread 4 KiB host-RAM TLB ONLY after a full QEMU
+ * address_space_read/write on this page has already succeeded, so faulting
+ * accesses never invoke a second SMMU translation or perturb FAR/FSR.
+ * Caller holds s->dma_lock when s->raster_parallel_active is true.
+ */
+static void adreno_dma_tlb_fill_locked(QcomAdrenoA650State *s,
+                                       uint64_t address, bool is_write,
+                                       MemTxAttrs attrs)
+{
+    uint64_t page_va = address & ~UINT64_C(0xfff);
+    hwaddr xlat = 0, plen = 0x1000u;
+    MemoryRegion *mr;
+
+    RCU_READ_LOCK_GUARD();
+    mr = address_space_translate(s->dma_as, page_va, &xlat, &plen,
+                                 is_write, attrs);
+    if (!mr || plen < 0x1000u ||
+        !memory_region_is_ram(mr) || memory_region_is_romd(mr) ||
+        (is_write && (mr->readonly || memory_region_get_dirty_log_mask(mr)))) {
+        return;
+    }
+    uint8_t *base = memory_region_get_ram_ptr(mr);
+    if (!base) {
+        return;
+    }
+    AdrenoDmaTlbEntry *tbl = is_write ? adreno_wr_tlb : adreno_rd_tlb;
+    AdrenoDmaTlbEntry *e = &tbl[(page_va >> 12) & ADRENO_DMA_TLB_MASK];
+    e->owner = s;
+    e->gen = qatomic_read(&s->dma_tlb_gen);
+    e->page_va = page_va;
+    e->host = base + xlat;
+}
+
 static bool adreno_sp_read_gpu(void *opaque, uint64_t address, void *data,
                                size_t bytes, AdrenoSPAccessIntent intent,
                                uint32_t *checked_permissions)
 {
     QcomAdrenoA650State *s = opaque;
     MemTxAttrs attrs = { .secure = false, .user = true };
+    bool locked = s->raster_parallel_active;
 
     *checked_permissions = 0;
     if ((intent != ADRENO_SP_SHADER_FETCH && intent != ADRENO_SP_DATA_READ) ||
         address > UINT64_MAX - bytes) {
         return false;
     }
+    if (intent == ADRENO_SP_DATA_READ) {
+        uint8_t *host = adreno_dma_tlb_hit(s, address, bytes, false);
+        if (host) {
+            memcpy(data, host, bytes);
+            *checked_permissions = ADRENO_SP_CHECKED_READ;
+            return true;
+        }
+    }
+    if (locked) {
+        qemu_mutex_lock(&s->dma_lock);
+    }
     if (address_space_read(s->dma_as, address, attrs, data, bytes) != MEMTX_OK) {
         s->dma_faults++;
         s->dma_faulted = true;
+        if (locked) {
+            qemu_mutex_unlock(&s->dma_lock);
+        }
         return false;
+    }
+    if (intent == ADRENO_SP_DATA_READ && bytes > 0 &&
+        (address & 0xfffu) + bytes <= 0x1000u) {
+        adreno_dma_tlb_fill_locked(s, address, false, attrs);
+    }
+    if (locked) {
+        qemu_mutex_unlock(&s->dma_lock);
     }
     *checked_permissions = ADRENO_SP_CHECKED_READ;
     /*
@@ -1291,11 +1397,39 @@ static bool adreno_sp_write_gpu(void *opaque, uint64_t address,
     QcomAdrenoA650State *s = opaque;
     MemTxAttrs attrs = { .secure = false, .user = true };
     const uint8_t *p = data;
+    bool locked = s->raster_parallel_active;
 
     *checked_permissions = 0;
     *bytes_completed = 0;
     if (intent != ADRENO_SP_DATA_WRITE || address > UINT64_MAX - bytes) {
         return false;
+    }
+    {
+        uint8_t *host = adreno_dma_tlb_hit(s, address, bytes, true);
+        if (host) {
+            memcpy(host, data, bytes);
+            *bytes_completed = bytes;
+            *checked_permissions = ADRENO_SP_CHECKED_WRITE;
+            return true;
+        }
+    }
+    if (locked) {
+        qemu_mutex_lock(&s->dma_lock);
+    }
+    /*
+     * Fast path for single-page writes: all bytes share one 4 KiB SMMU page
+     * and permission entry. Any failure falls back to the byte-by-byte loop
+     * so exact committed-prefix semantics remain unchanged.
+     */
+    if (bytes > 0 && (address & 0xfffu) + bytes <= 0x1000u &&
+        address_space_write(s->dma_as, address, attrs, data, bytes) == MEMTX_OK) {
+        adreno_dma_tlb_fill_locked(s, address, true, attrs);
+        *bytes_completed = bytes;
+        *checked_permissions = ADRENO_SP_CHECKED_WRITE;
+        if (locked) {
+            qemu_mutex_unlock(&s->dma_lock);
+        }
+        return true;
     }
     /*
      * IR3 vector stores contain at most sixteen bytes. Byte transactions
@@ -1307,12 +1441,122 @@ static bool adreno_sp_write_gpu(void *opaque, uint64_t address,
             MEMTX_OK) {
             s->dma_faults++;
             s->dma_faulted = true;
+            if (locked) {
+                qemu_mutex_unlock(&s->dma_lock);
+            }
             return false;
         }
         *bytes_completed = i + 1;
         *checked_permissions = ADRENO_SP_CHECKED_WRITE;
     }
+    if (locked) {
+        qemu_mutex_unlock(&s->dma_lock);
+    }
     return true;
+}
+
+static void *adreno_raster_worker(void *opaque)
+{
+    QcomAdrenoA650State *s = opaque;
+    uint64_t seen_gen = 0;
+
+    rcu_register_thread();
+    qemu_mutex_lock(&s->pool_lock);
+    for (;;) {
+        while (!s->pool_shutdown && s->pool_gen == seen_gen) {
+            qemu_cond_wait(&s->pool_work_cond, &s->pool_lock);
+        }
+        if (s->pool_shutdown) {
+            break;
+        }
+        seen_gen = s->pool_gen;
+        void (*fn)(void *, unsigned) = s->pool_fn;
+        void *ctx = s->pool_ctx;
+        unsigned count = s->pool_count;
+        qemu_mutex_unlock(&s->pool_lock);
+
+        for (;;) {
+            unsigned idx = qatomic_fetch_inc(&s->pool_next);
+            if (idx >= count) {
+                break;
+            }
+            fn(ctx, idx);
+        }
+
+        qemu_mutex_lock(&s->pool_lock);
+        s->pool_done++;
+        if (s->pool_done == s->pool_size) {
+            qemu_cond_signal(&s->pool_done_cond);
+        }
+    }
+    qemu_mutex_unlock(&s->pool_lock);
+    rcu_unregister_thread();
+    return NULL;
+}
+
+static void adreno_sp_parallel_for(void *opaque, unsigned count,
+                                   void (*fn)(void *ctx, unsigned index),
+                                   void *ctx)
+{
+    QcomAdrenoA650State *s = opaque;
+    unsigned workers;
+
+    if (count <= 1) {
+        if (count == 1) {
+            fn(ctx, 0);
+        }
+        return;
+    }
+    if (!s->pool_threads) {
+        unsigned ncpu = g_get_num_processors();
+        workers = ncpu > 1 ? (ncpu > 8 ? 8 : ncpu) - 1 : 0;
+        if (workers > 0) {
+            s->pool_size = workers;
+            s->pool_threads = g_new0(QemuThread, workers);
+            for (unsigned i = 0; i < workers; i++) {
+                char name[32];
+                snprintf(name, sizeof(name), "adreno-r%u", i);
+                qemu_thread_create(&s->pool_threads[i], name,
+                                   adreno_raster_worker, s,
+                                   QEMU_THREAD_JOINABLE);
+            }
+        }
+    }
+    if (!s->pool_size) {
+        for (unsigned i = 0; i < count; i++) {
+            fn(ctx, i);
+        }
+        return;
+    }
+
+    qatomic_set(&s->dma_tlb_gen, s->dma_tlb_gen + 1);
+    s->raster_parallel_active = true;
+    qemu_mutex_lock(&s->pool_lock);
+    s->pool_fn = fn;
+    s->pool_ctx = ctx;
+    s->pool_count = count;
+    qatomic_set(&s->pool_next, 0);
+    s->pool_done = 0;
+    s->pool_gen++;
+    qemu_cond_broadcast(&s->pool_work_cond);
+    qemu_mutex_unlock(&s->pool_lock);
+
+    /* Caller also steals chunks so all N cores stay busy. */
+    for (;;) {
+        unsigned idx = qatomic_fetch_inc(&s->pool_next);
+        if (idx >= count) {
+            break;
+        }
+        fn(ctx, idx);
+    }
+
+    qemu_mutex_lock(&s->pool_lock);
+    while (s->pool_done < s->pool_size) {
+        qemu_cond_wait(&s->pool_done_cond, &s->pool_lock);
+    }
+    qemu_mutex_unlock(&s->pool_lock);
+    s->raster_parallel_active = false;
+    qatomic_set(&s->dma_tlb_gen, s->dma_tlb_gen + 1);
 }
 
 static bool adreno_sp_acquire(void *opaque, const AdrenoSPConfig *config,
@@ -1386,6 +1630,7 @@ static const AdrenoSPOps adreno_sp_ops = {
     .acquire_workgroup = adreno_sp_acquire,
     .finish_workgroup = adreno_sp_finish,
     .shader_constants = adreno_shader_constants,
+    .parallel_for = adreno_sp_parallel_for,
 };
 
 static int adreno_load_constant_word(QcomAdrenoA650State *s, uint32_t reg,
@@ -1766,6 +2011,7 @@ static const QcomAdrenoSqeOps adreno_sqe_ops = {
 static void adreno_run(void *opaque)
 {
     QcomAdrenoA650State *s = opaque;
+    qatomic_set(&s->dma_tlb_gen, s->dma_tlb_gen + 1);
     QcomAdrenoSqeResult result;
 
     if (!adreno_enabled(s) || !s->started || s->faulted) {
@@ -2261,6 +2507,10 @@ static void adreno_init(Object *obj)
     sysbus_init_irq(sbd, &s->irq);
     qdev_init_gpio_out_named(DEVICE(obj), &s->busy_irq, "busy", 1);
     s->run_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, adreno_run, s);
+    qemu_mutex_init(&s->dma_lock);
+    qemu_mutex_init(&s->pool_lock);
+    qemu_cond_init(&s->pool_work_cond);
+    qemu_cond_init(&s->pool_done_cond);
     object_property_add_uint64_ptr(obj, "ring-words", &s->ring_words,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "dma-faults", &s->dma_faults,
@@ -2402,6 +2652,21 @@ static void adreno_finalize(Object *obj)
 {
     QcomAdrenoA650State *s = QCOM_ADRENO_A650(obj);
 
+    if (s->pool_threads) {
+        qemu_mutex_lock(&s->pool_lock);
+        s->pool_shutdown = true;
+        qemu_cond_broadcast(&s->pool_work_cond);
+        qemu_mutex_unlock(&s->pool_lock);
+        for (unsigned i = 0; i < s->pool_size; i++) {
+            qemu_thread_join(&s->pool_threads[i]);
+        }
+        g_free(s->pool_threads);
+        s->pool_threads = NULL;
+    }
+    qemu_cond_destroy(&s->pool_done_cond);
+    qemu_cond_destroy(&s->pool_work_cond);
+    qemu_mutex_destroy(&s->pool_lock);
+    qemu_mutex_destroy(&s->dma_lock);
     adreno_vulkan_client_close(&s->vulkan);
     qcom_adreno_sqe_free(s->sqe);
     g_free(s->sp_fibers);

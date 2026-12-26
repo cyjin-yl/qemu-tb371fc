@@ -338,7 +338,7 @@ static bool owns_shared(const AdrenoIR3State *s)
     return s->preamble.mode == ADRENO_IR3_PREAMBLE_RUN || s->uniform_shared;
 }
 
-bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
+static inline bool ir3_reg_read_fast(const AdrenoIR3State *s, unsigned reg,
                          bool half, uint32_t *value)
 {
     if (reg < ADRENO_IR3_GPRS) {
@@ -426,7 +426,7 @@ static void undo_registers(AdrenoIR3State *s, const AdrenoIR3Undo *undo)
     }
 }
 
-bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
+static inline bool ir3_reg_write_fast(AdrenoIR3State *s, unsigned reg,
                           bool half, uint32_t value)
 {
     if (reg < ADRENO_IR3_GPRS) {
@@ -474,7 +474,19 @@ bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
     return false;
 }
 
-static AdrenoIR3Status read_source(const AdrenoIR3State *s, int64_t index,
+bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
+                         bool half, uint32_t *value)
+{
+    return ir3_reg_read_fast(s, reg, half, value);
+}
+
+bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
+                          bool half, uint32_t value)
+{
+    return ir3_reg_write_fast(s, reg, half, value);
+}
+
+static inline AdrenoIR3Status read_source(const AdrenoIR3State *s, int64_t index,
                                    bool constant, bool half, bool is_float,
                                    uint32_t *value)
 {
@@ -504,7 +516,7 @@ static AdrenoIR3Status read_source(const AdrenoIR3State *s, int64_t index,
         *value &= width_mask(half);
         return ADRENO_IR3_RUNNING;
     }
-    if (index > 255 || !adreno_ir3_reg_read(s, index, half, value)) {
+    if (index > 255 || !ir3_reg_read_fast(s, index, half, value)) {
         return ADRENO_IR3_BAD_REGISTER;
     }
     return ADRENO_IR3_RUNNING;
@@ -580,7 +592,7 @@ static AdrenoIR3Status convert(const AdrenoIR3State *s, uint32_t value,
     return ADRENO_IR3_RUNNING;
 }
 
-static uint32_t modifier(uint32_t value, unsigned flags,
+static inline uint32_t modifier(uint32_t value, unsigned flags,
                          bool half, unsigned kind)
 {
     unsigned bits = half ? 16 : 32;
@@ -609,7 +621,7 @@ static uint32_t modifier(uint32_t value, unsigned flags,
     return value & mask;
 }
 
-static AdrenoIR3Status multisrc(const AdrenoIR3State *s, uint16_t encoded,
+static inline AdrenoIR3Status multisrc(const AdrenoIR3State *s, uint16_t encoded,
                                 bool half, unsigned increment, unsigned kind,
                                 uint32_t *value)
 {
@@ -714,7 +726,7 @@ static AdrenoIR3Status cat1_multi(AdrenoIR3State *s, uint64_t word)
     for (unsigned i = 0; i < count; i++) {
         unsigned dst = op == GAT || !i ? field(word, 32, 8) + i :
                        op == SWZ ? field(word, 16, 8) : field(word, i * 8, 8);
-        if (dst > 255 || !adreno_ir3_reg_write(s, dst, type_half(to), value[i])) {
+        if (dst > 255 || !ir3_reg_write_fast(s, dst, type_half(to), value[i])) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -777,7 +789,7 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
             index += signed_value(s->address[0], 16);
         }
         if (index < 0 || index > 255 ||
-            !adreno_ir3_reg_write(s, index, type_half(to), result)) {
+            !ir3_reg_write_fast(s, index, type_half(to), result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -823,8 +835,8 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
     if (!s->varyings || !s->varying_count || s->varying_inputs_released) {
         return ADRENO_IR3_BAD_MEMORY;
     }
-    if (!adreno_ir3_reg_read(s, coord, false, &ibits) ||
-        !adreno_ir3_reg_read(s, coord + 1, false, &jbits)) {
+    if (!ir3_reg_read_fast(s, coord, false, &ibits) ||
+        !ir3_reg_read_fast(s, coord + 1, false, &jbits)) {
         return ADRENO_IR3_BAD_REGISTER;
     }
     if (!supported_float(s, ibits, false) || !supported_float(s, jbits, false)) {
@@ -865,7 +877,7 @@ static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
         }
         /* r63.x: only for (ei), the value is not wanted (ir3_legalize.c) */
         if (field(word, 32, 8) != 252 &&
-            !adreno_ir3_reg_write(s, field(word, 32, 8) + i, half, result)) {
+            !ir3_reg_write_fast(s, field(word, 32, 8) + i, half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         s->varying_components_read++;
@@ -905,7 +917,7 @@ static AdrenoIR3Status flat_b(AdrenoIR3State *s, uint64_t word)
         }
         /* r63.x: only for (ei), the value is not wanted (ir3_legalize.c) */
         if (field(word, 32, 8) != 252 &&
-            !adreno_ir3_reg_write(s, field(word, 32, 8) + i, half, result)) {
+            !ir3_reg_write_fast(s, field(word, 32, 8) + i, half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         s->varying_components_read++;
@@ -1108,7 +1120,7 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
         if (scalar_destination) {
             /* Only release_scalar() supplies this staged, validated bank. */
             scalar_destination[dst - ADRENO_IR3_SHARED_BASE] = result;
-        } else if (!adreno_ir3_reg_write(s, dst, dst_half, result)) {
+        } else if (!ir3_reg_write_fast(s, dst, dst_half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -1196,7 +1208,7 @@ static AdrenoIR3Status release_shuffle(AdrenoIR3State *fibers, size_t count,
         }
     }
     for (size_t i = 0; i < count; i++) {
-        adreno_ir3_reg_write(&fibers[i], dst, half, staged[i]);
+        ir3_reg_write_fast(&fibers[i], dst, half, staged[i]);
     }
     return ADRENO_IR3_RUNNING;
 }
@@ -1323,7 +1335,7 @@ static AdrenoIR3Status cat3_merge(AdrenoIR3State *s, uint64_t word)
         unsigned shift = v[0] & (half ? 15 : 31);
         result = op == 12 ? v[1] & v[0] : op & 1 ? v[1] << shift : v[1] >> shift;
         result = (op < 10 ? result & v[2] : result | v[2]) & width_mask(half);
-        if (!adreno_ir3_reg_write(s, field(word, 32, 8) + i, dst_half, result)) {
+        if (!ir3_reg_write_fast(s, field(word, 32, 8) + i, dst_half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -1421,7 +1433,7 @@ static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
         } else {
             result = b ? a : c;
         }
-        if (!adreno_ir3_reg_write(s, field(word, 32, 8) + i,
+        if (!ir3_reg_write_fast(s, field(word, 32, 8) + i,
                                   dst_half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
@@ -1529,7 +1541,7 @@ static bool memory_source(const AdrenoIR3State *s, unsigned reg,
     return (reg < ADRENO_IR3_GPRS ||
             (!half && reg >= ADRENO_IR3_SHARED_BASE &&
              reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS)) &&
-           adreno_ir3_reg_read(s, reg, half, value);
+           ir3_reg_read_fast(s, reg, half, value);
 }
 
 static AdrenoIR3Status cat6_global(AdrenoIR3State *s, uint64_t word)
@@ -1601,7 +1613,7 @@ static AdrenoIR3Status cat6_global(AdrenoIR3State *s, uint64_t word)
     }
     for (unsigned i = 0; i < count; i++) {
         if (store) {
-            uint32_t value;
+            uint32_t value = 0;
             if (!memory_source(s, data_reg + i, type_half(type), &value)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
@@ -1649,7 +1661,7 @@ static AdrenoIR3Status cat6_global(AdrenoIR3State *s, uint64_t word)
             for (size_t j = 0; j < component_bytes; j++) {
                 value |= (uint32_t)data[i * component_bytes + j] << (j * 8);
             }
-            adreno_ir3_reg_write(s, data_reg + i, type_half(type), value);
+            ir3_reg_write_fast(s, data_reg + i, type_half(type), value);
         }
         s->global_load_instructions++;
         s->global_bytes_read += bytes;
@@ -1691,7 +1703,7 @@ static AdrenoIR3Status cat6_ibo(AdrenoIR3State *s, uint64_t word)
         return ADRENO_IR3_BAD_REGISTER;
     }
     for (unsigned i = 0; i < count; i++) {
-        uint32_t value;
+        uint32_t value = 0;
         if (store ? !memory_source(s, data_reg + i, half, &value) :
                     !gpr_available(s, data_reg + i, half)) {
             return ADRENO_IR3_BAD_REGISTER;
@@ -1755,7 +1767,7 @@ static AdrenoIR3Status cat6_ibo(AdrenoIR3State *s, uint64_t word)
             for (unsigned j = 0; j < component_bytes; j++) {
                 value |= (uint32_t)data[i * component_bytes + j] << (j * 8);
             }
-            adreno_ir3_reg_write(s, data_reg + i, half, value);
+            ir3_reg_write_fast(s, data_reg + i, half, value);
         }
         s->global_load_instructions++;
         s->global_bytes_read += bytes;
@@ -1789,7 +1801,7 @@ static AdrenoIR3Status cat6_ldc(AdrenoIR3State *s, uint64_t word)
         field(word, 6, 2) || field(word, 21, 1)) {
         return ADRENO_IR3_UNSUPPORTED;
     }
-    if (!field(word, 23, 1) && !adreno_ir3_reg_read(s, vec4, false, &vec4)) {
+    if (!field(word, 23, 1) && !ir3_reg_read_fast(s, vec4, false, &vec4)) {
         return ADRENO_IR3_BAD_REGISTER;
     }
     offset = (uint64_t)vec4 * 16 + field(word, 9, 2) * 4;
@@ -1809,7 +1821,7 @@ static AdrenoIR3Status cat6_ldc(AdrenoIR3State *s, uint64_t word)
     s->global_load_instructions++;
     s->global_bytes_read += count * 4;
     for (unsigned i = 0; i < count; i++) {
-        if (!adreno_ir3_reg_write(s, dst + i, false, le32(&values[i]))) {
+        if (!ir3_reg_write_fast(s, dst + i, false, le32(&values[i]))) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -1835,7 +1847,7 @@ static AdrenoIR3Status cat6_stc(AdrenoIR3State *s, uint64_t word)
         return ADRENO_IR3_BAD_CONSTANT;
     }
     for (unsigned i = 0; i < count; i++) {
-        if (!adreno_ir3_reg_read(s, source + i, false, &p->constants[dst + i])) {
+        if (!ir3_reg_read_fast(s, source + i, false, &p->constants[dst + i])) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         p->constant_valid[dst + i] = 1;
@@ -1899,7 +1911,7 @@ static AdrenoIR3Status cat6_ldl(AdrenoIR3State *s, uint64_t word)
         !count || count > 4) {
         return ADRENO_IR3_UNSUPPORTED;
     }
-    if (!adreno_ir3_reg_read(s, field(word, 14, 8), false, &address)) {
+    if (!ir3_reg_read_fast(s, field(word, 14, 8), false, &address)) {
         return ADRENO_IR3_BAD_REGISTER;
     }
     int64_t start = (int64_t)address + signed_value(field(word, 1, 13), 13);
@@ -1919,7 +1931,7 @@ static AdrenoIR3Status cat6_ldl(AdrenoIR3State *s, uint64_t word)
     }
     for (unsigned i = 0; i < count; i++) {
         if (dst + i >= ADRENO_IR3_GPRS ||
-            !adreno_ir3_reg_write(s, dst + i, false,
+            !ir3_reg_write_fast(s, dst + i, false,
                                   le32(s->local_memory + start + i * 4))) {
             return ADRENO_IR3_BAD_REGISTER;
         }
@@ -1961,12 +1973,12 @@ static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
         !count || count > 4) {
         return ADRENO_IR3_UNSUPPORTED;
     }
-    if (!adreno_ir3_reg_read(s, field(word, 41, 8), false, &address)) {
+    if (!ir3_reg_read_fast(s, field(word, 41, 8), false, &address)) {
         return ADRENO_IR3_BAD_REGISTER;
     }
     for (unsigned i = 0; i < count; i++) {
         if (source + i >= ADRENO_IR3_GPRS ||
-            !adreno_ir3_reg_read(s, source + i, false, &values[i])) {
+            !ir3_reg_read_fast(s, source + i, false, &values[i])) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -2115,7 +2127,7 @@ static AdrenoIR3Status cat4(AdrenoIR3State *s, uint64_t word)
             return ADRENO_IR3_NUMERIC_RANGE;
         }
         if (!vector_register(dst + i) ||
-            !adreno_ir3_reg_write(s, dst + i, dst_half, out_bits)) {
+            !ir3_reg_write_fast(s, dst + i, dst_half, out_bits)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -2180,7 +2192,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         } else if (desc_mode == 5 || desc_mode == 2) {
             /* CAT5_BINDLESS_UNIFORM / NONUNIFORM: full GPR holds (tex<<16)|samp */
             uint32_t pair;
-            if (!adreno_ir3_reg_read(s, src3, false, &pair)) {
+            if (!ir3_reg_read_fast(s, src3, false, &pair)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
             samp = pair & 0xffffu;
@@ -2220,7 +2232,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
     if (op == ADRENO_IR3_TEX_GETINFO) {
         /* No source. */
     } else if (op == ADRENO_IR3_TEX_GETSIZE) {
-        if (!adreno_ir3_reg_read(s, src1, src_half, &c0)) {
+        if (!ir3_reg_read_fast(s, src1, src_half, &c0)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         if (src_half) {
@@ -2228,8 +2240,8 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         }
     } else if (op == ADRENO_IR3_TEX_ISAM || op == ADRENO_IR3_TEX_ISAML) {
         if (!vector_register(src1 + 1) ||
-            !adreno_ir3_reg_read(s, src1, src_half, &c0) ||
-            !adreno_ir3_reg_read(s, src1 + 1, src_half, &c1)) {
+            !ir3_reg_read_fast(s, src1, src_half, &c0) ||
+            !ir3_reg_read_fast(s, src1 + 1, src_half, &c1)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         if (src_half) {
@@ -2237,15 +2249,15 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
             c1 = (uint32_t)signed_value(c1, 16);
         }
         if (op == ADRENO_IR3_TEX_ISAML &&
-            !adreno_ir3_reg_read(s, src2, src_half, &c2)) {
+            !ir3_reg_read_fast(s, src2, src_half, &c2)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     } else {
         /* normalized float (u, v) in src1, src1+1; samb bias or saml lod in src2 */
         uint32_t r0, r1;
         if (!vector_register(src1 + 1) ||
-            !adreno_ir3_reg_read(s, src1, src_half, &r0) ||
-            !adreno_ir3_reg_read(s, src1 + 1, src_half, &r1)) {
+            !ir3_reg_read_fast(s, src1, src_half, &r0) ||
+            !ir3_reg_read_fast(s, src1 + 1, src_half, &r1)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         if (!float_widen(s, r0, src_half, &c0) || !float_widen(s, r1, src_half, &c1)) {
@@ -2253,7 +2265,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         }
         if (op == ADRENO_IR3_TEX_SAML || op == ADRENO_IR3_TEX_SAMB || is_3d) {
             uint32_t r2;
-            if (!adreno_ir3_reg_read(s, is_3d ? src1 + 2 : src2, src_half, &r2)) {
+            if (!ir3_reg_read_fast(s, is_3d ? src1 + 2 : src2, src_half, &r2)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
             if (!float_widen(s, r2, src_half, &c2)) {
@@ -2265,8 +2277,8 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
     if (offsets) {
         /* Two integers, one register each (ir3_compiler_nir.c, has_off). */
         for (unsigned i = 0; i < 2; i++) {
-            uint32_t value;
-            if (!adreno_ir3_reg_read(s, src2 + i, src_half, &value)) {
+            uint32_t value = 0;
+            if (!ir3_reg_read_fast(s, src2 + i, src_half, &value)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
             offset[i] = signed_value(value, src_half ? 16 : 32);
@@ -2310,7 +2322,7 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
             val &= 0xffffu;
         }
         if (!vector_register(dst + ch) ||
-            !adreno_ir3_reg_write(s, dst + ch, dst_half, val)) {
+            !ir3_reg_write_fast(s, dst + ch, dst_half, val)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }
@@ -2352,7 +2364,7 @@ AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4])
             lane[i]->pc != lane[0]->pc || lane[i]->scalar_instruction != word) {
             return ADRENO_IR3_UNSUPPORTED;
         }
-        if (!adreno_ir3_reg_read(lane[i], field(word, 1, 8), false, &bits[i])) {
+        if (!ir3_reg_read_fast(lane[i], field(word, 1, 8), false, &bits[i])) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         bits[i] = flush_float(lane[i], bits[i], false);
@@ -2369,7 +2381,7 @@ AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4])
         }
     }
     for (unsigned i = 0; i < 4; i++) {
-        if (!adreno_ir3_reg_write(lane[i], field(word, 32, 8), false, result[i])) {
+        if (!ir3_reg_write_fast(lane[i], field(word, 32, 8), false, result[i])) {
             return ADRENO_IR3_BAD_REGISTER;
         }
         lane[i]->pc++;
@@ -2405,7 +2417,7 @@ AdrenoIR3Status adreno_ir3_release_texture(AdrenoIR3State *const lane[4])
         uint64_t word = s->scalar_instruction;
         for (unsigned c = 0; c < 2; c++) {
             uint32_t bits;
-            if (!adreno_ir3_reg_read(s, field(word, 1, 8) + c,
+            if (!ir3_reg_read_fast(s, field(word, 1, 8) + c,
                                      !field(word, 0, 1), &bits)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
@@ -2490,17 +2502,72 @@ static void take_back(AdrenoIR3State *s, const SavedState *saved,
     s->undo = NULL;
 }
 
-AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
-                               size_t instruction_count)
+static inline uint64_t read_le64(const uint8_t *p)
 {
-    IR3_UNINITIALIZED SavedState saved;
-    IR3_UNINITIALIZED AdrenoIR3Undo undo;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    uint64_t v;
+    memcpy(&v, p, sizeof(v));
+    return v;
+#else
+    uint64_t word = 0;
+    for (unsigned j = 0; j < 8; j++) {
+        word |= (uint64_t)p[j] << (8 * j);
+    }
+    return word;
+#endif
+}
+
+/*
+ * Fast-path eligibility: single-iteration cat2/cat3/cat4 instructions (repeat==0,
+ * not cat2 bary.f/flat.b opcode 57, not shared scalar ALU) validate all inputs
+ * before writing a single destination register at the end and never mutate
+ * SavedState fields or return WAIT_QUAD. They therefore need no SavedState copy
+ * or undo log.
+ */
+static inline bool single_alu_no_undo(const AdrenoIR3State *s,
+                                      uint64_t instruction, unsigned category)
+{
+    if (category == 2) {
+        return field(instruction, 40, 2) == 0 &&
+               field(instruction, 53, 6) != 57 &&
+               (!shared_destination(instruction) || owns_shared(s));
+    }
+    if (category == 3) {
+        return field(instruction, 40, 2) == 0;
+    }
+    if (category == 4) {
+        return field(instruction, 40, 2) == 0;
+    }
+    return false;
+}
+
+static inline AdrenoIR3Status adreno_ir3_step_checked(AdrenoIR3State *s,
+                                                      uint64_t instruction,
+                                                      size_t instruction_count)
+{
     AdrenoIR3Status status;
     unsigned category = instruction >> 61;
 
-    if (s->status != ADRENO_IR3_RUNNING) {
-        return s->status;
+    if (!s->predication && s->pc < instruction_count &&
+        single_alu_no_undo(s, instruction, category)) {
+        s->undo = NULL;
+        switch (category) {
+        case 2: status = cat2(s, instruction, NULL); break;
+        case 3: status = cat3(s, instruction); break;
+        default: status = cat4(s, instruction); break;
+        }
+        if (status != ADRENO_IR3_RUNNING) {
+            s->status = status;
+            s->fault_instruction = instruction;
+            return status;
+        }
+        s->pc++;
+        s->executed++;
+        return ADRENO_IR3_RUNNING;
     }
+
+    IR3_UNINITIALIZED SavedState saved;
+    IR3_UNINITIALIZED AdrenoIR3Undo undo;
 #define SAVE(name) saved.name = s->name;
     IR3_SAVED_STATE(SAVE)
     if (category == 6) {
@@ -2511,8 +2578,6 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
     s->undo = &undo;
     if (s->pc >= instruction_count) {
         status = ADRENO_IR3_BAD_BRANCH;
-    } else if (fegetround() != FE_TONEAREST) {
-        status = ADRENO_IR3_NUMERIC_RANGE;
     } else if (predicated_off(s) && category) {
         status = category == 7 ||
                  (shared_destination(instruction) && !owns_shared(s)) ?
@@ -2583,6 +2648,20 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
     return status;
 }
 
+AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
+                               size_t instruction_count)
+{
+    if (s->status != ADRENO_IR3_RUNNING) {
+        return s->status;
+    }
+    if (s->pc < instruction_count && fegetround() != FE_TONEAREST) {
+        s->status = ADRENO_IR3_NUMERIC_RANGE;
+        s->fault_instruction = instruction;
+        return s->status;
+    }
+    return adreno_ir3_step_checked(s, instruction, instruction_count);
+}
+
 AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
                               size_t code_bytes, uint64_t instruction_budget)
 {
@@ -2591,19 +2670,21 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
         s->status = ADRENO_IR3_BAD_ENCODING;
         return s->status;
     }
+    if (s->status != ADRENO_IR3_RUNNING) {
+        return s->status;
+    }
+    if (instruction_budget && s->pc < count && fegetround() != FE_TONEAREST) {
+        s->status = ADRENO_IR3_NUMERIC_RANGE;
+        s->fault_instruction = read_le64(code_le + s->pc * 8);
+        return s->status;
+    }
     for (uint64_t i = 0; i < instruction_budget; i++) {
-        uint64_t word = 0;
-        if (s->status != ADRENO_IR3_RUNNING) {
-            return s->status;
-        }
         if (s->pc >= count) {
             s->status = ADRENO_IR3_BAD_BRANCH;
             return s->status;
         }
-        for (unsigned j = 0; j < 8; j++) {
-            word |= (uint64_t)code_le[s->pc * 8 + j] << (8 * j);
-        }
-        if (adreno_ir3_step(s, word, count) != ADRENO_IR3_RUNNING) {
+        uint64_t word = read_le64(code_le + s->pc * 8);
+        if (adreno_ir3_step_checked(s, word, count) != ADRENO_IR3_RUNNING) {
             return s->status;
         }
     }
