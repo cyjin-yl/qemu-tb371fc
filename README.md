@@ -24,7 +24,7 @@
 | 子系统 | 已建模并验证的能力 | 关键文档 / PR |
 | --- | --- | --- |
 | **CPU、中断与内存虚拟化** | 8 核 **Cortex-A77**（MIDR `0x411fd0d0`，匹配实机 CPU 4–7）+ Cortex-A55、GICv3、精确架构与 MMIO 计时器、EL1/EL2 启动入口、PSCI 唤醒/空闲、**SMMUv2 Stage 1**（含每线程 DMA TLB 与上下文故障综合症）。 | [ci.md](tb371fc/docs/ci.md), [psci-wakeup.md](tb371fc/docs/psci-wakeup.md) |
-| **Adreno 650 GPU（3D / 2D / Compute）** | 运行**未修改的公开 SQE 固件**；完整支持 3D/2D/Compute 管线、FP16/RGBA16F/R8/A8/UBWC、MRT、片元导数、各向异性采样、Wave Uniform 与 IR3 快速路径；已合入 **8 核并行 16 行光栅化条带 + 每线程 DMA TLB**（[#273](https://github.com/cyjin-yl/qemu-tb371fc/pull/273)，后续 Codex 5 项并发边界加固见 [#274](https://github.com/cyjin-yl/qemu-tb371fc/pull/274)）。在 macOS 客户机中直接驱动 NativeMetal `WindowServer` / `loginwindow`。 | [adreno-a650-nativemetal-device.md](tb371fc/docs/adreno-a650-nativemetal-device.md), [adreno-a650-3d-g5.md](tb371fc/docs/adreno-a650-3d-g5.md), [native-adreno.md](tb371fc/docs/native-adreno.md) |
+| **Adreno 650 GPU（3D / 2D / Compute 设备子集）** | 覆盖已独立验证的寄存器/MMIO、PM4/CP、3D/2D/Compute 管线子集（FP16/RGBA16F/R8/A8/UBWC、MRT、片元导数、各向异性采样、Wave Uniform、IR3 快速路径与 [#273](https://github.com/cyjin-yl/qemu-tb371fc/pull/273)/[#274](https://github.com/cyjin-yl/qemu-tb371fc/pull/274) 的 8 核并行 16 行光栅化条带与每线程 DMA TLB）。公开 CI 的 authored-AFUC 消费者门禁显式限定为受控设备子集（`oem_firmware_boot_tested=false`、`pm4_handler_tested=false`），**不**宣称本仓库 CI 已覆盖 OEM SQE 固件完整启动或端到端 macOS 桌面图形渲染。 | [adreno-a650-nativemetal-device.md](tb371fc/docs/adreno-a650-nativemetal-device.md), [adreno-a650-3d-g5.md](tb371fc/docs/adreno-a650-3d-g5.md), [native-adreno.md](tb371fc/docs/native-adreno.md) |
 | **显示、MDSS / DPU / DSI / DisplayPort** | 双通道 DSI + NT36532 DSC、DPU 线性与 UBWC 扫描输出、MDSS/DISPCC/DSI 7nm PLL；已合入 **Linux 7.3 DisplayPort / MDSS / DPU 参考模型**（[#272](https://github.com/cyjin-yl/qemu-tb371fc/pull/272)），通过 MDSS 子中断与 GIC SPI 83 跑通 `msm.ko` + `msm_dpu` + `msm-dp-display`（`card0-DP-1`）及 HDMI/DP 音频编解码器。 | [dpu-linear-reference.md](tb371fc/docs/dpu-linear-reference.md), [dp-host-reference.md](tb371fc/docs/dp-host-reference.md), [dual-dsi-nt36532-dsc.md](tb371fc/docs/dual-dsi-nt36532-dsc.md) |
 | **USB 3.0、Type-C Retimer 与 PD** | DWC3 xHCI（含 [#272](https://github.com/cyjin-yl/qemu-tb371fc/pull/272) hi-lo `ERSTBA` 修复）、USB QMP 组合 PHY、PM8150 `TYPEC_SM_STATUS_REG` 与 **PS5169 Retimer**（CC1/CC2 正反插 USB 3.0 SuperSpeed 路由 + USB PD 3.0 DisplayPort Alt Mode Pin D）。 | [ps5169-reference.md](tb371fc/docs/ps5169-reference.md), [usb-dwc3-debug.md](tb371fc/docs/usb-dwc3-debug.md) |
 | **存储（UFS & SDCC2 microSD）** | UFS 主机/PHY LUN0（服务 Linux、Android 及 UniXNU macOS 根文件系统）与 **SDCC2 microSD**（`sdcc2-reference=on`），通过纯源码 UEFI `SdhciMsmDxe` + Secure Boot 签名 GPT FAT32 启动全链路验证。 | [sdhci2-reference.md](tb371fc/docs/sdhci2-reference.md), [sdhci-sm8250.md](tb371fc/docs/sdhci-sm8250.md) |
@@ -38,7 +38,7 @@
 | --- | --- |
 | **Mainline Linux 7.3.y**（`tb371fc-mainline`） | 完整板级 DT 启动到用户态；验证 `msm.ko`/`msm_dpu`/`msm-dp-display`、PS5169 USB 3.0 + DP Alt Mode、充电看门狗咬死与恢复，以及 `7.3.4–7.3.9` 内存死机复现与 `7.3.10` 修复验证。 |
 | **纯源码 UEFI**（`tb371fc-mainline/uefi/`） | `-M tb371fc,sdcc2-reference=on` 下 EL2 与 EL1 均通过签名 GPT FAT32 内核启动至 `/init`（Secure Boot 生效，未签名/篡改/错密钥镜像均被拒绝）。 |
-| **macOS 27 / UniXNU**（`UniXNU-tb371fc`） | 8 核并行 A650 启动 XNU、`dyld`、`launchd`、`WindowServer`、`loginwindow`、`SecurityAgent` 与 NativeMetal（真实窗口与光标输出），支持 UFS LUN0 根文件系统与 DPU 翻页交叉验证。 |
+| **macOS 27 / UniXNU**（`UniXNU-tb371fc`） | 为外部 `UniXNU-tb371fc` 客户机提供已按组件门禁验证的 ARM64 平台、SMMUv2、UFS LUN0、DPU 线性扫描输出及 Adreno 650 设备模型子集（含 authored-AFUC 消费者回归）。端到端 macOS 桌面渲染（`WindowServer`/`loginwindow`）与 OEM SQE 固件完整执行不在本仓库公开 CI 验收门禁范围内，由独立端到端验收与 `UniXNU-tb371fc` 仓库另行跟踪。 |
 | **Linux 6.12 & 原厂 Android 基线** | 8 核 Linux 6.12 用户态与 UFS/SMMU I/O 通过；未修改原厂生产内核在测试 initramfs 下完成板级探针与正常关机。完整原厂 Android 用户态与物理芯片级时序/功耗/射频仍不在宣称范围内。 |
 
 ---
@@ -50,6 +50,12 @@
 ```sh
 tb371fc/scripts/build.sh
 # 默认产出 build-tb371fc/qemu-system-aarch64（可用 BUILD_DIR=... JOBS=... 覆盖）
+
+# 运行 components 门禁前需先编译配套 C QTest 可执行文件
+ninja -C build-tb371fc \
+  tests/qtest/tb371fc-smmuv2-test \
+  tests/qtest/tb371fc-tlmm-test \
+  tests/qtest/tb371fc-pdc-test
 ```
 
 运行代表性设备与显示回归测试（完整门禁列表见 [`tb371fc/docs/ci.md`](tb371fc/docs/ci.md) 与 [`.github/workflows/tb371fc.yml`](.github/workflows/tb371fc.yml)）：
