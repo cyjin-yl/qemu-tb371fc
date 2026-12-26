@@ -1798,6 +1798,11 @@ static void tb371fc_create_dp_host(TB371FCMachineState *s,
         /* MDSS hardware bit12 is the existing aggregator's fourth input. */
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
             qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 3));
+        if (object_property_get_bool(OBJECT(s->dp_pll), "enabled-reference",
+                                     &error_fatal)) {
+            qdev_connect_gpio_out_named(dev, "phy-reset", 0,
+                qdev_get_gpio_in_named(s->dp_pll, "host-reset", 0));
+        }
     }
     /* Host operation does not depend on DP_PLL lock. No external HPD, AUX
      * peer, link/pixel windows or analog readiness is attached here. */

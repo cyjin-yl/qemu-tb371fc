@@ -255,8 +255,15 @@ existing migration streams remain unchanged:
 
 - `qcom-sm8250-dp-host.hw-version-reference=on` (requires `enabled-reference=on`):
   maps read-only `REG_DP_HW_VERSION` (`0x0ae90000` -> `0x10020000`,
-  `DP_HW_VERSION_1_2`) and `REG_DP_PHY_CTRL` (`0x0ae90014`, bits `0`/`2` reset
-  controls).
+  `DP_HW_VERSION_1_2`) and `REG_DP_PHY_CTRL` (`0x0ae90014`). Linux MSM
+  `dp_reg.h` defines bit 0 as `DP_PHY_CTRL_SW_RESET_PLL` and bit 2 as
+  `DP_PHY_CTRL_SW_RESET`. Asserting either requires an enabled, connected
+  DP PLL. Both controls reset the shared digital sequence, clear PLL, PHY,
+  TX and optional AUX configuration, cancel timers and stop all six clocks.
+  Programming is rejected while either bit remains set. Clearing both bits
+  permits fresh initialization. System reset also releases the line.
+  The enabled host still blocks migration and snapshots, so the line adds
+  no state to the host-disabled migration stream.
 - `qcom-sm8250-dp-host.aux-timeout-reference=on` (requires `enabled-reference=on`):
   accepts `REG_DP_AUX_DATA` (`0x234`), `REG_DP_AUX_TRANS_CTRL` (`0x238`),
   `REG_DP_PHY_AUX_INTERRUPT_CLEAR` (`0x24c`), and read-only

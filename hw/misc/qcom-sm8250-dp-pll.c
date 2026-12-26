@@ -78,6 +78,8 @@ struct QcomSm8250DpPllState {
     DeviceState *mdss_provider;
     bool enabled_reference;
     bool aux_cfg_reference;
+    /* External input. An enabled DP host blocks migration and snapshots. */
+    bool host_reset;
     bool ready;
     bool updating;
 
@@ -133,7 +135,8 @@ static uint32_t dp_value(const uint32_t *regs, unsigned region, unsigned offset)
 
 static bool dp_supplied(QcomSm8250DpPllState *s)
 {
-    return s->enabled_reference && s->power_known && s->power_on &&
+    return s->enabled_reference && !s->host_reset &&
+           s->power_known && s->power_on &&
            clock_get(s->input[0]) == CLOCK_PERIOD_FROM_HZ(DP_XO_HZ);
 }
 
@@ -459,6 +462,9 @@ static MemTxResult dp_write(void *opaque, hwaddr address, uint64_t value,
     if (!s->enabled_reference || size != 4 || (offset & 3) || reg < 0) {
         return dp_reject(w, offset, "write", size, "disabled-or-invalid-access");
     }
+    if (s->host_reset) {
+        return dp_reject(w, offset, "write", size, "host-reset-held");
+    }
     d = &dp_pll_regs[reg];
     if (d->kind != DP_REG_CONFIG) {
         return dp_reject(w, offset, "write", size, "read-only-status");
@@ -494,14 +500,33 @@ static const MemoryRegionOps dp_ops = {
     .impl = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
 };
 
+static void dp_reset_registers(QcomSm8250DpPllState *s)
+{
+    dp_cancel(s, true);
+    memset(s->regs, 0, sizeof(s->regs));
+    memset(s->aux_cfg_regs, 0, sizeof(s->aux_cfg_regs));
+}
+
+static void dp_host_reset(void *opaque, int index, int level)
+{
+    QcomSm8250DpPllState *s = opaque;
+
+    if (s->host_reset == !!level) {
+        return;
+    }
+    s->host_reset = !!level;
+    if (level) {
+        dp_reset_registers(s);
+        dp_publish(s, true);
+    }
+}
+
 static void dp_reset_enter(Object *obj, ResetType type)
 {
     QcomSm8250DpPllState *s = QCOM_SM8250_DP_PLL(obj);
 
     s->ready = false;
-    dp_cancel(s, true);
-    memset(s->regs, 0, sizeof(s->regs));
-    memset(s->aux_cfg_regs, 0, sizeof(s->aux_cfg_regs));
+    dp_reset_registers(s);
     s->last_xo_period = clock_get(s->input[0]);
 }
 
@@ -990,6 +1015,7 @@ static void dp_init(Object *obj)
     }
     qdev_init_gpio_in_named(dev, dp_power_known, "power-known", 1);
     qdev_init_gpio_in_named(dev, dp_power_on, "power-on", 1);
+    qdev_init_gpio_in_named(dev, dp_host_reset, "host-reset", 1);
     s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, dp_timer, s);
 }
 
