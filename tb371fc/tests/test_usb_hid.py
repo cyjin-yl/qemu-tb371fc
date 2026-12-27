@@ -3,11 +3,18 @@
 """Enumerate emulated peripherals through the TB371FC primary xHCI host."""
 import argparse
 from contextlib import closing
+import json
 from pathlib import Path
 import struct
+import sys
+
+from test_geni_uart import connect_unix
 import tempfile
 
 from test_usb_reference import GCTL, PORTS, USBRig
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from usb_hid_model_only import launch, validate_qmp  # noqa: E402
 
 # One slot, one interrupter and non-wrapping rings in the board's guest RAM.
 COMMAND, EVENT, ERST = 0x80050000, 0x80051000, 0x80052000
@@ -21,12 +28,51 @@ ENABLE_SLOT, DISABLE_SLOT, ADDRESS_DEVICE, CONFIGURE_EP = 9, 10, 11, 12
 POWER, CONNECT_CHANGE, RESET_CHANGE = 1 << 9, 1 << 17, 1 << 21
 
 
+class TcgUsbRig(USBRig):
+    """Share the MMIO, IRQ and QMP protocol, with a guarded TCG launch."""
+
+    def __init__(self, qemu, directory):
+        self.irq, self.events, self.connections = {0: False}, [], []
+        self.process = launch(qemu, directory)
+        try:
+            for channel in ('qtest', 'qmp'):
+                peer = connect_unix(directory / channel, self.process)
+                self.connections.append(peer)
+            self.qfile, self.qmpfile = (s.makefile('rwb', buffering=0) for s in self.connections)
+            assert 'QMP' in json.loads(self.qmpfile.readline())
+            self.monitor('qmp_capabilities')
+            self.command('irq_intercept_out /machine/usb0 sysbus-irq')
+            self.monitor('cont')
+        except BaseException:
+            self.close()
+            raise
+
+    def monitor(self, execute, arguments=None):
+        validate_qmp(execute, arguments)
+        return super().monitor(execute, arguments)
+
+    def power_up(self):
+        # TCG runs the virtual clock. Wait for GCC feedback instead of using
+        # the QTest accelerator's clock_step or private clock properties.
+        self.gw(0x8c010, 1)
+        self.gw(0xf004, 0)
+        self.wait_for(lambda: self.gr(0xf004) & 1 << 31, 'USB primary power')
+        self.gw(0xf000, 0)
+        for cmd, branch in ((0xf020, 0xf010), (0xf064, 0xf054)):
+            self.gw(cmd + 4, 0)
+            self.gw(cmd, 3)
+            self.wait_for(lambda: not self.gr(cmd) & 1, f'RCG {cmd:#x}')
+            self.gw(branch, 1)
+            self.wait_for(lambda: self.gr(branch) & 0x80000001 == 1, f'CBCR {branch:#x}')
+        self.gw(0x12000, 0)
+        self.hs()
+
+
 class Host:
     def __init__(self, rig):
         self.r = r = rig
         self.cmd, self.event = COMMAND, EVENT
-        r.enable_port()
-        r.hs()
+        r.power_up()
         r.uw(GCTL, 1 << 12)
         assert r.ur(0) & 255 == 0x40 and r.ur(0x28) == 0x102
         r.uw(USBCMD, 2)
@@ -45,7 +91,7 @@ class Host:
 
     def completion(self, kind, pointer, endpoint=0):
         r = self.r
-        r.step(1000)
+        r.wait_for(lambda: r.ur(IMAN) & 1, f'xHCI event {kind}, pointer {pointer:#x}')
         r.irq_level(True)
         assert r.ur(IMAN) & 1 and r.ur(USBSTS) & 8
         event = struct.unpack('<QII', r.memread(self.event, 16))
@@ -131,7 +177,10 @@ class Host:
             r.memwrite(DATA, b'\xcc' * size)
             r.memwrite(trb, struct.pack('<QII', DATA, size, 0x421))
             r.uw(0x2004, 3)
-            r.step(10_000_000)
+            # Wait at least one 8 ms poll interval (64 microframes) while
+            # no input is pending. MFINDEX wraps every 16384 microframes.
+            start = r.ur(0x1000)
+            r.wait_for(lambda: (r.ur(0x1000) - start) % 16384 >= 64, 'HID poll interval')
             r.irq_level(False)
             if keyboard:
                 event = {'type': 'key', 'data': {'down': not index,
@@ -139,7 +188,6 @@ class Host:
             else:
                 event = {'type': 'btn', 'data': {'down': not index, 'button': 'left'}}
             r.monitor('input-send-event', {'events': [event]})
-            r.step(10_000_000)
             self.completion(TRANSFER, trb, 3)
             actual = r.memread(DATA, size)
             assert actual == expected, (actual, expected)
@@ -155,10 +203,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--qemu', required=True)
     args = parser.parse_args()
-    args.machine = ('tb371fc,ufs-enabled=off,gcc-boot-configured=off,'
-                    'spmi-profile=reference,usb-reference=on')
-    args.qom_path = '/machine/usb0'
-    with tempfile.TemporaryDirectory() as directory, closing(USBRig(args, Path(directory))) as rig:
+    with tempfile.TemporaryDirectory() as directory, closing(TcgUsbRig(args.qemu, Path(directory))) as rig:
         host = Host(rig)
         for driver in ('usb-hub', 'usb-kbd', 'usb-mouse', 'usb-kbd', 'usb-mouse'):
             host.enumerate(driver)

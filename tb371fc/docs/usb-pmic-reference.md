@@ -35,7 +35,10 @@ It checks the hub interface and enumerates each HID twice on the same
 running controller. F8 and left-button press and release must each yield
 the expected interrupt IN data, a matching transfer event and an IRQ that
 clears on acknowledgement. Each unplug must report a port status change.
-This uses QTest and QMP without host USB forwarding, firmware or a guest OS.
+The guarded launcher validates a diskless TCG command with model_only.py.
+The CPU runs a WFI loop. QTest observes MMIO and IRQs while the QMP policy
+permits only the three emulated USB models on the fixed connector for hotplug.
+No host USB forwarding, firmware or guest OS is needed.
 It does not exercise a downstream hub path or Windows driver binding.
 
 ## PR86 donor integration on the public R7 baseline
