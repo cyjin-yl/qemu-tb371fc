@@ -557,7 +557,7 @@ static AdrenoSPStatus prepare_group(const AdrenoSPConfig *c,
                                     AdrenoSPGroupStorage *storage,
                                     const uint32_t *preamble_constants,
                                     const uint8_t *preamble_valid,
-                                    bool uniform_shared)
+                                    bool group_scalar)
 {
     bool need_shared = c->group_id_reg != INVALID_REG ||
                        c->group_size_reg != INVALID_REG ||
@@ -609,15 +609,13 @@ static AdrenoSPStatus prepare_group(const AdrenoSPConfig *c,
                                     ADRENO_IR3_SHARED_DWORDS ?
                                     storage->shared_register_capacity :
                                     ADRENO_IR3_SHARED_DWORDS;
-        if (uniform_shared) {
-            if (s->shared_registers && s->shared_register_dwords) {
-                memcpy(s->preamble.shared, s->shared_registers,
-                       s->shared_register_dwords * sizeof(uint32_t));
-            }
-            s->uniform_shared = true;
-        }
-        adreno_ir3_set_scalar_alu(s, c->local_invocations <= 64 &&
-            !(c->sp_ctrl0 & (1U << 20)) && !(c->hlsq_ctrl1 & (1U << 10)));
+        /* All waves start with identical system values. Require every lane
+         * to rendezvous for each scalar issue, including on THREAD128. */
+        bool single_wave = c->local_invocations <= 64 &&
+                           !(c->sp_ctrl0 & (1U << 20));
+        s->group_scalar = group_scalar && !single_wave;
+        adreno_ir3_set_scalar_alu(s, (single_wave || s->group_scalar) &&
+                                  !(c->hlsq_ctrl1 & (1U << 10)));
         uint32_t local[3] = { i % c->local_size[0],
                              (i / c->local_size[0]) % c->local_size[1],
                              i / c->local_size[0] / c->local_size[1] };
@@ -794,7 +792,7 @@ AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
                     r->status = prepare_group(c, group, &storage,
                                               preamble_constants,
                                               preamble_valid,
-                                              limits->uniform_shared);
+                                              limits->group_scalar);
                 }
                 if (r->status == ADRENO_SP_COMPLETE) {
                     for (uint32_t i = 0; i < c->local_invocations; i++) {

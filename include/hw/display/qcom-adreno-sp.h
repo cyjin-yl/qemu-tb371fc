@@ -150,10 +150,8 @@ typedef struct AdrenoSPLimits {
     uint64_t max_workgroups;
     uint64_t max_invocations;
     uint64_t instruction_budget;
-    /* Opt-in wave-uniform shared register copy (for Mesa/driver compute shaders
-     * writing r48-r55 across >64-lane workgroups or THREAD128 waves). Default
-     * false preserves strict single-wave scalar rendezvous semantics. */
-    bool uniform_shared;
+    /* Permit uniform scalar issue across a whole group on G6. */
+    bool group_scalar;
 } AdrenoSPLimits;
 
 #define ADRENO_SP_DEFAULT_LIMITS \

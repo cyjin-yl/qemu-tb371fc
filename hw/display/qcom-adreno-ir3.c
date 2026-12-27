@@ -1164,6 +1164,7 @@ static bool wave_waits(const AdrenoIR3State *fibers, size_t count,
     for (size_t i = 0; i < count; i++) {
         const AdrenoIR3State *s = &fibers[i];
         if (!s->enable_scalar_alu || s->status != ADRENO_IR3_WAIT_SCALAR ||
+            s->group_scalar != first->group_scalar ||
             s->workgroup != fibers || s->workgroup_fibers != count ||
             s->pc != first->pc || s->scalar_instruction != word ||
             s->shared_registers != shared_registers ||
@@ -1226,7 +1227,8 @@ static void wave_advance(AdrenoIR3State *fibers, size_t count)
 AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
     uint32_t *shared_registers, size_t shared_dwords)
 {
-    if (!fibers || !count || count > 64 || !shared_registers ||
+    if (!fibers || !count || count > 1024 || !shared_registers ||
+        (count > 64 && !fibers[0].group_scalar) ||
         shared_dwords > ADRENO_IR3_SHARED_DWORDS) {
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -1235,6 +1237,9 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
     unsigned op = field(word, 53, 6), repeat = field(word, 40, 2);
     unsigned dst = field(word, 32, 8);
     if (wave_shuffle(word)) {
+        if (first->group_scalar) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
         AdrenoIR3Status status = !wave_waits(fibers, count, shared_registers,
                                              shared_dwords) ?
             ADRENO_IR3_UNSUPPORTED : release_shuffle(fibers, count, word);

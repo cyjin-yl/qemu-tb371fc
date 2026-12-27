@@ -930,13 +930,13 @@ static uint64_t enc_cat6_ibo_sp(unsigned opc, unsigned base_slot, unsigned dims,
            ((uint64_t)(base_slot & 7u) << 1);
 }
 
-static void compute_preamble_ubo_and_uniform_shared(void)
+static void compute_preamble_ubo_and_group_scalar(void)
 {
     /*
      * Preamble runs ldc.4.k (64B) on a 16B UBO (robust zero-fill past end!),
      * plus ldc + stc into c[1], then main body skips preamble, computes a
      * wave-uniform shared register (shr.b r53.y, c16.x, 16) in >64-lane
-     * uniform_shared mode, and copies c[16], c[20] (zero-filled), c[1], r53.y
+     * group scalar mode, and copies c[16], c[20] (zero-filled), c[1], r53.y
      * into r1.x..r1.w.
      */
     const uint64_t code[] = {
@@ -983,11 +983,12 @@ static void compute_preamble_ubo_and_uniform_shared(void)
         ext_program(f, code, sizeof(code) / sizeof(code[0]));
 
         AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
-        limits.uniform_shared = true;
+        limits.group_scalar = true;
         AdrenoSPResult r;
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
               ADRENO_SP_COMPLETE);
         CHECK(r.groups_completed == 2 && r.invocations_completed == 130);
+        CHECK(r.scalar_instructions == 2 && f->shared[21] == 0xabcdu);
         CHECK(f->fibers[0].r[4] == 0xabcd1234u);
         CHECK(f->fibers[0].r[5] == 0u);
         CHECK(f->fibers[0].r[6] == 0xabcd1234u);
@@ -1027,7 +1028,7 @@ static void compute_preamble_ubo_and_uniform_shared(void)
         }
         ext_program(f, code, sizeof(code) / sizeof(code[0]));
         AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
-        limits.uniform_shared = true;
+        limits.group_scalar = true;
         AdrenoSPResult r;
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
               ADRENO_SP_IR3_FAULT);
@@ -1040,6 +1041,40 @@ static void compute_preamble_ubo_and_uniform_shared(void)
             CHECK(r.ir3_status == ADRENO_IR3_GLOBAL_FAULT);
             CHECK(r.fault_address == table_va + 128u);
         }
+        free(f);
+    }
+    passed++;
+}
+
+static void compute_group_scalar_scope(void)
+{
+    const uint64_t local_id[] = {
+        W64(421000c0, 20000000), /* add.u r48.x, r0.x, 0 */
+        END,
+    };
+    const uint64_t divergent[] = {
+        W64(429400f8, 20000000), /* cmps.u.eq p0.x, r0.x, 0 */
+        W64(00800000, 00000002), /* br p0.x, +2 */
+        W64(421000c0, 20012001), /* add.u r48.x, 1, 1 */
+        END,
+    };
+    AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+    limits.group_scalar = true;
+    for (unsigned n = 0; n < 3; n++) {
+        ExtFixture *f = ext_fixture(n == 1 ? 65 : 2, 1, 1, 1);
+        AdrenoSPResult r;
+        if (n == 2) {
+            ext_wr(f, ADRENO_SP_CS_CTRL0, 0x80100400u);
+            ext_wr(f, ADRENO_SP_HLSQ_CS_CNTL1, 0x2fcu);
+        }
+        ext_program(f, local_id, 2);
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 0);
+        CHECK(!r.scalar_instructions && !f->shared[0]);
+        ext_program(f, divergent, 4);
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 2);
+        CHECK(!r.scalar_instructions && !f->shared[0]);
         free(f);
     }
     passed++;
@@ -1276,7 +1311,8 @@ int main(int argc, char **argv)
     single_wave_scalar_dispatch();
     scalar_scope_and_budget_faults();
     register_footprint_dispatch();
-    compute_preamble_ubo_and_uniform_shared();
+    compute_preamble_ubo_and_group_scalar();
+    compute_group_scalar_scope();
     compute_texture_sampling_and_fail_closed();
     compute_typed_2d_image_store_load_and_resinfo();
     if (argc == 2) {
