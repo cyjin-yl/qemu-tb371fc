@@ -1304,6 +1304,10 @@ jobs:
             --qemu "$TB371FC_INTEGRATION_QEMU" \
             --out "$TB371FC_INTEGRATION_OUT/sdcc2" \
             2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/sdcc2.log"
+      - name: Check SDCC2 protected and writable media
+        run: |
+          python3 -B tb371fc/tests/test_sdcc2_media.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
       - name: Check opt-in AOP image votes, real IPCC completion and checkpoints
         run: |
           set -euo pipefail

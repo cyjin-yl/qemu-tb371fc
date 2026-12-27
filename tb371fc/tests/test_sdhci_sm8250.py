@@ -35,7 +35,8 @@ HSR = {0x200: 0x7642C, 0x254: 0xA800, 0x258: 0x10,
 
 
 class SdccRig(Rig):
-    def __init__(self, qemu, directory, *, enabled=True, incoming=False):
+    def __init__(self, qemu, directory, *, enabled=True, incoming=False,
+                 extra_args=()):
         self.d = directory
         self.irq, self.events, self.connections = {}, [], []
         self.clock_ns = 0
@@ -56,6 +57,7 @@ class SdccRig(Rig):
             self.cmd += ["-global", "qcom-sm8250-gcc.parentless-gate-reference=on"]
         if incoming:
             self.cmd += ["-incoming", "defer"]
+        self.cmd.extend(extra_args)
         self.p = subprocess.Popen(self.cmd, stdin=subprocess.DEVNULL,
                                   stdout=subprocess.DEVNULL, stderr=self.log)
         try:

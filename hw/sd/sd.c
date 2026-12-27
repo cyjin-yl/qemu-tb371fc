@@ -1124,6 +1124,12 @@ static void sd_blk_read(SDState *sd, uint64_t addr, uint32_t len)
 
 static void sd_blk_write(SDState *sd, uint64_t addr, uint32_t len)
 {
+    /* Also cover an in-flight write restored onto protected media. */
+    if (sd->wp_switch) {
+        sd->card_status |= WP_VIOLATION;
+        return;
+    }
+
     trace_sdcard_write_block(addr, len);
     addr += sd_part_offset(sd);
     if (!sd->blk || blk_pwrite(sd->blk, addr, len, sd->data, 0) < 0) {
@@ -2361,6 +2367,16 @@ static sd_rsp_type_t sd_normal_command(SDState *sd, SDRequest req)
         return sd_illegal;
     }
 
+    /*
+     * A host can ignore the socket switch. Reject before receiving data
+     * or entering the erase loop, and leave the card in transfer state.
+     */
+    if (sd->wp_switch && sd->state == sd_transfer_state &&
+        (req.cmd == 24 || req.cmd == 25 || req.cmd == 38)) {
+        sd->card_status |= WP_VIOLATION;
+        return req.cmd == 38 ? sd_r1b : sd_r1;
+    }
+
     if (sd->proto->cmd[req.cmd].handler) {
         return sd->proto->cmd[req.cmd].handler(sd, req);
     }
@@ -3112,7 +3128,9 @@ static void sd_realize(DeviceState *dev, Error **errp)
     }
 
     if (sd->blk) {
-        if (!blk_supports_write_perm(sd->blk)) {
+        bool writable = blk_supports_write_perm(sd->blk);
+
+        if (!writable && (sd_is_emmc(sd) || sd_is_spi(sd))) {
             error_setg(errp, "Cannot use read-only drive as SD card");
             return;
         }
@@ -3145,11 +3163,14 @@ static void sd_realize(DeviceState *dev, Error **errp)
             }
         }
 
-        ret = blk_set_perm(sd->blk, BLK_PERM_CONSISTENT_READ | BLK_PERM_WRITE,
+        ret = blk_set_perm(sd->blk, BLK_PERM_CONSISTENT_READ |
+                           (writable ? BLK_PERM_WRITE : 0),
                            BLK_PERM_ALL, errp);
         if (ret < 0) {
             return;
         }
+        /* The host may sample write protection before the first card reset. */
+        sd->wp_switch = !writable;
         blk_set_dev_ops(sd->blk, &sd_block_ops, sd);
     }
     if (!QEMU_IS_ALIGNED(sd->boot_part_size, 128 * KiB) ||

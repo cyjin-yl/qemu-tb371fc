@@ -2,8 +2,17 @@
 
 Enable with `-M tb371fc,sdcc2-reference=on`. It defaults off. This is a digital
 reference around QEMU's existing generic SDHCI controller, with no attached SD
-card. It does not assert analog DLL lock, tuned sampling, a card response, data
+card by default. It does not assert analog DLL lock, tuned sampling, a card response, data
 transfer completion, or successful power acknowledgement.
+
+An explicit `-device sd-card,bus=sd-bus,drive=sd0` can populate the slot.
+For a protected synthetic card use a raw `sd0` block node with `read-only=on`
+on both raw and file nodes. The socket reports write protection and CMD24,
+CMD25 and CMD38 return R1 WP_VIOLATION even if a host ignores the switch.
+The backend grants only consistent read access. SPI and eMMC still require
+writable drives. Run `python3 tb371fc/tests/test_sdcc2_media.py --qemu
+/absolute/new/qemu-system-aarch64` to exercise both protected and writable
+media on the board via QTest. This does not exercise a guest driver.
 
 ## Source and wiring
 
@@ -33,7 +42,7 @@ an enabled branch. No frequency is invented for the interface input.
 The core revision `0x10000071` and capability personality `0x116834b4` are
 explicit virtual reference choices. They are not captured silicon values.
 The inherited generic controller implements SDMA/ADMA capabilities; this board
-attaches no media. Defined digital DLL/DDR configuration words retain writes,
+attaches no media by default. Defined digital DLL/DDR configuration words retain writes,
 including the five HSR words supplied by the captured DT. Status does not
 manufacture analog lock or calibration.
 
