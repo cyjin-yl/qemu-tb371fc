@@ -1294,6 +1294,9 @@ jobs:
             --qemu "$TB371FC_INTEGRATION_QEMU" \
             --out "$TB371FC_INTEGRATION_OUT/pcie-rc0" \
             2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-rc0.log"
+          python3 -B tb371fc/tests/test_pcie_usb_watchdog.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-usb-watchdog.log"
           python3 -B tb371fc/tests/test_pcie_empty_reference.py \
             --qemu "$TB371FC_INTEGRATION_QEMU" \
             --out "$TB371FC_INTEGRATION_OUT/pcie-empty" \

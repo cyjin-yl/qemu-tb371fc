@@ -718,7 +718,17 @@ static void pcie_reset(Object *obj, ResetType type)
      */
     clear_core(s, false);
     clear_phy(s);
-    pcie_update(s);
+    timer_del(s->timer);
+}
+
+static void pcie_reset_hold(Object *obj, ResetType type)
+{
+    /*
+     * Dropping PIPE synchronously updates GCC, which drives other devices'
+     * power and reset inputs. USB can cold-reset xHCI from those callbacks,
+     * so publish the clock and IRQ only after reset enter has finished.
+     */
+    pcie_update(QCOM_SM8250_PCIE(obj));
 }
 
 static int pcie_pre_load(void *opaque)
@@ -974,6 +984,7 @@ static void pcie_class_init(ObjectClass *klass, const void *data)
     dc->realize = pcie_realize;
     device_class_set_props(dc, pcie_properties);
     rc->phases.enter = pcie_reset;
+    rc->phases.hold = pcie_reset_hold;
 }
 
 static const TypeInfo pcie_info = {
