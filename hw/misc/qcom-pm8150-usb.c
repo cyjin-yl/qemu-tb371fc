@@ -365,6 +365,20 @@ bool qcom_pm8150_usb_read(QcomPM8150USBState *s, unsigned index,
     return true;
 }
 
+/* STATUS1 is already migrated in v1. A termination event is latched only
+ * for the current charge session, never inferred from voltage or time. */
+static uint8_t pmic_charge_state(QcomPM8150USBState *s, bool terminated)
+{
+    if (!(s->regs[P_CHGR][0x42] & 1)) {
+        return 7;
+    }
+    if (s->regs[P_CHGR][0x43] & 1) {
+        return 6;
+    }
+    return terminated && s->test_pins && (s->pins & 0x11) == 0x11 &&
+           !(s->regs[P_USB][0x40] & 1) ? 5 : 0;
+}
+
 /* External digital pins: VBUS, attached CC, peer-source, orientation,
  * battery-presence, DC-presence. PD GoodCRC and hard-reset are events.
  */
@@ -392,9 +406,7 @@ static void pmic_inputs(QcomPM8150USBState *s)
     s->regs[P_DCDC][0xb] = (suspended ? 0x40 : 0) |
                           (vbus && !suspended ? 0x11 : 0) |
                           ((s->pins & 0x20) ? 9 : 0);
-    /* There is no battery electrochemistry or automatic charging result. */
-    s->regs[P_CHGR][6] = !(s->regs[P_CHGR][0x42] & 1) ? 7 :
-                         (s->regs[P_CHGR][0x43] & 1) ? 6 : 0;
+    s->regs[P_CHGR][6] = pmic_charge_state(s, s->regs[P_CHGR][6] == 5);
     if (old_attach != attached) {
         pmic_pulse(s, P_TYPEC, 0x24);
     }
@@ -412,6 +424,13 @@ static void pmic_inputs(QcomPM8150USBState *s)
         s->watchdog_base = -1;
         s->watchdog_stage = 0;
     }
+}
+
+static void pmic_termination_event(void *opaque, int line, int level)
+{
+    QcomPM8150USBState *s = opaque;
+
+    s->regs[P_CHGR][6] = pmic_charge_state(s, level);
 }
 
 static void pmic_test_pin(void *opaque, int line, int level)
@@ -848,6 +867,7 @@ static int pmic_post_load(void *opaque, int version_id)
         s->rtc_base_ns += offset;
     }
     if (memcmp(s->samples, s->expected_samples, sizeof(s->samples)) ||
+        s->regs[P_CHGR][6] != pmic_charge_state(s, s->regs[P_CHGR][6] == 5) ||
         s->rtc_base_ns < (s->rtc_clock_type == QEMU_CLOCK_REALTIME ?
                           -NANOSECONDS_PER_SECOND : 0) ||
         s->alarm_deadline < -1 ||
@@ -1031,6 +1051,8 @@ static void pmic_realize(DeviceState *dev, Error **errp)
     memcpy(s->expected_samples, s->samples, sizeof(s->samples));
     if (s->test_pins) {
         qdev_init_gpio_in_named(dev, pmic_test_pin, "pins", 8);
+        qdev_init_gpio_in_named(dev, pmic_termination_event,
+                                "charge-terminated", 1);
         qdev_init_gpio_in_named(dev, pmic_pulse_skip_pin, "pulse-skip", 1);
     }
     /* This non-bus child is not in the machine's SysBus reset traversal. */
