@@ -1810,16 +1810,23 @@ static AdrenoIR3Status cat6_ldc(AdrenoIR3State *s, uint64_t word)
     if (status != ADRENO_IR3_RUNNING) {
         return status;
     }
-    if (offset > bytes || count * 4 > bytes - offset) {
+    size_t want_bytes = (size_t)count * 4;
+    size_t read_bytes = offset < bytes ?
+        (want_bytes < bytes - offset ? want_bytes : bytes - offset) : 0;
+    if (read_bytes && (offset > UINT64_MAX - va ||
+                       read_bytes - 1 > UINT64_MAX - (va + offset))) {
         return ADRENO_IR3_BAD_MEMORY;
     }
-    if (!s->global_ops->read(s->global_opaque, va + offset, values, count * 4)) {
-        s->global_fault_address = va + offset;
-        s->global_fault_write = false;
-        return ADRENO_IR3_GLOBAL_FAULT;
+    memset(values, 0, want_bytes);
+    if (read_bytes) {
+        if (!s->global_ops->read(s->global_opaque, va + offset, values, read_bytes)) {
+            s->global_fault_address = va + offset;
+            s->global_fault_write = false;
+            return ADRENO_IR3_GLOBAL_FAULT;
+        }
+        s->global_bytes_read += read_bytes;
     }
     s->global_load_instructions++;
-    s->global_bytes_read += count * 4;
     for (unsigned i = 0; i < count; i++) {
         if (!ir3_reg_write_fast(s, dst + i, false, le32(&values[i]))) {
             return ADRENO_IR3_BAD_REGISTER;
@@ -1882,16 +1889,29 @@ static AdrenoIR3Status cat6_ldc_k(AdrenoIR3State *s, uint64_t word)
     if (status != ADRENO_IR3_RUNNING) {
         return status;
     }
-    if (offset > bytes || dwords * 4 > bytes - offset) {
+    /*
+     * Mesa ir3_nir_analyze_ubo_ranges.c rounds preamble UBO copies up to
+     * 4-vec4 (64-byte) blocks even for smaller UBOs (e.g. 16 bytes); Adreno
+     * A6xx bounds-checks ldc.k against the descriptor size and zero-fills
+     * past the end without reading beyond va + bytes.
+     */
+    size_t want_bytes = (size_t)dwords * 4;
+    size_t read_bytes = offset < bytes ?
+        (want_bytes < bytes - offset ? want_bytes : bytes - offset) : 0;
+    if (read_bytes && (offset > UINT64_MAX - va ||
+                       read_bytes - 1 > UINT64_MAX - (va + offset))) {
         return ADRENO_IR3_BAD_MEMORY;
     }
-    if (!s->global_ops->read(s->global_opaque, va + offset, values, dwords * 4)) {
-        s->global_fault_address = va + offset;
-        s->global_fault_write = false;
-        return ADRENO_IR3_GLOBAL_FAULT;
+    memset(values, 0, want_bytes);
+    if (read_bytes) {
+        if (!s->global_ops->read(s->global_opaque, va + offset, values, read_bytes)) {
+            s->global_fault_address = va + offset;
+            s->global_fault_write = false;
+            return ADRENO_IR3_GLOBAL_FAULT;
+        }
+        s->global_bytes_read += read_bytes;
     }
     s->global_load_instructions++;
-    s->global_bytes_read += dwords * 4;
     for (unsigned i = 0; i < dwords; i++) {
         p->constants[first + i] = le32(&values[i]);
         p->constant_valid[first + i] = 1;
