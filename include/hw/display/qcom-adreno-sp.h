@@ -11,6 +11,8 @@ enum AdrenoSPRegister {
     ADRENO_SP_CS_OBJ_START = 0xa9b4,
     ADRENO_SP_CS_CONFIG = 0xa9bb,
     ADRENO_SP_CS_INSTRLEN = 0xa9bc,
+    ADRENO_SP_CS_SAMPLER_BASE = 0xa9e2,
+    ADRENO_SP_CS_TEXMEMOBJ_BASE = 0xa9e6,
     ADRENO_SP_CS_BINDLESS_BASE = 0xa9e8,
     ADRENO_SP_HLSQ_CS_BINDLESS_BASE = 0xb9c0, /* A6xx mirror of the above. */
     ADRENO_SP_HLSQ_CS_CNTL = 0xb987,
@@ -148,10 +150,14 @@ typedef struct AdrenoSPLimits {
     uint64_t max_workgroups;
     uint64_t max_invocations;
     uint64_t instruction_budget;
+    /* Opt-in wave-uniform shared register copy (for Mesa/driver compute shaders
+     * writing r48-r55 across >64-lane workgroups or THREAD128 waves). Default
+     * false preserves strict single-wave scalar rendezvous semantics. */
+    bool uniform_shared;
 } AdrenoSPLimits;
 
 #define ADRENO_SP_DEFAULT_LIMITS \
-    { 1024 * 1024, 4096, 1024 * 1024, 10000000 }
+    { 1024 * 1024, 4096, 1024 * 1024, 10000000, false }
 
 typedef struct AdrenoSPResult {
     AdrenoSPStatus status;
@@ -166,6 +172,7 @@ typedef struct AdrenoSPResult {
     uint64_t scalar_instructions; /* One committed issue per supported wave. */
     uint64_t local_redirected_stores;
     uint64_t global_loads, global_stores, global_bytes_read, global_bytes_written;
+    uint64_t texture_samples, texture_bytes_read;
     size_t fault_bytes_completed;
     bool fault_write;
     uint32_t shader_permissions_checked;

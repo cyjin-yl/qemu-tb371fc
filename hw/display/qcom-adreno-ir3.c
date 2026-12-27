@@ -1674,8 +1674,12 @@ static AdrenoIR3Status cat6_global(AdrenoIR3State *s, uint64_t word)
 
 static AdrenoIR3Status cat6_ibo(AdrenoIR3State *s, uint64_t word)
 {
-    bool store = field(word, 14, 6) == 0x1d;
+    unsigned ibo_op = field(word, 14, 6);
+    bool store = ibo_op == 0x1d;
+    bool resinfo = ibo_op == 0x0f;
     unsigned base_slot = field(word, 1, 3);
+    unsigned dims = field(word, 9, 2) + 1;
+    bool typed = field(word, 11, 1) != 0;
     unsigned count = field(word, 12, 2) + 1;
     unsigned coordinate_reg = field(word, 24, 8);
     unsigned data_reg = field(word, 32, 8);
@@ -1687,13 +1691,124 @@ static AdrenoIR3Status cat6_ibo(AdrenoIR3State *s, uint64_t word)
     uint8_t data[16];
 
     /*
+     * Mesa ir3-cat6.xml: A6xx bindless RESINFO.B (opc=0x0f) returns image
+     * dimensions (width, height, depth) into 3 consecutive full GPRs.
+     */
+    if (resinfo) {
+        if (field(word, 0, 1) || field(word, 4, 4) || !field(word, 8, 1) ||
+            typed || field(word, 20, 4) != 6 || field(word, 40, 1) ||
+            type != U32 || field(word, 52, 2) != 2 || field(word, 54, 5) ||
+            base_slot >= 5 || dims > 3) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        for (unsigned i = 0; i < 3; i++) {
+            if (!gpr_available(s, data_reg + i, false)) {
+                return ADRENO_IR3_BAD_REGISTER;
+            }
+        }
+        if (!s->ibo_ops || !s->ibo_ops->image_access) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        uint32_t coord[3] = { 0, 0, 0 }, out[4] = { 0, 0, 0, 0 };
+        size_t completed = 0, transferred = 0;
+        bool fwrite = false;
+        s->global_fault_address = 0;
+        s->global_fault_bytes_completed = 0;
+        s->global_fault_write = false;
+        AdrenoIR3Status st = s->ibo_ops->image_access(s->ibo_opaque,
+            ADRENO_IR3_IMAGE_SIZE, base_slot, descriptor, dims, type, 3,
+            coord, out, &s->global_fault_address, &completed, &fwrite,
+            &transferred);
+        if (st != ADRENO_IR3_RUNNING) {
+            if (st == ADRENO_IR3_END || st == ADRENO_IR3_WAIT_BARRIER ||
+                st == ADRENO_IR3_WAIT_SCALAR) {
+                return ADRENO_IR3_BACKEND_FAULT;
+            }
+            s->global_fault_bytes_completed = completed;
+            s->global_fault_write = fwrite;
+            return st;
+        }
+        for (unsigned i = 0; i < 3; i++) {
+            ir3_reg_write_fast(s, data_reg + i, false, out[i]);
+        }
+        s->global_load_instructions++;
+        s->global_bytes_read += transferred;
+        s->global_fault_address = 0;
+        return ADRENO_IR3_RUNNING;
+    }
+
+    /*
+     * Mesa ir3-cat6.xml: A6xx bindless typed 2D image load/store:
+     * {LDIB,STIB}.B.typed.2d.{f16,f32,u16,u32,s16,s32}.{1..4}.imm.baseB.
+     */
+    if (typed && (store || ibo_op == 0x06)) {
+        bool thalf = (type == F16 || type == U16 || type == S16);
+        if ((store && field(word, 0, 1)) || field(word, 4, 4) ||
+            !field(word, 8, 1) || dims != 2 || field(word, 20, 4) != 6 ||
+            field(word, 40, 1) || type > S32 || field(word, 52, 2) != 2 ||
+            field(word, 54, 5) || base_slot >= 5) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        uint32_t coord[3] = { 0, 0, 0 }, vals[4] = { 0, 0, 0, 0 };
+        for (unsigned d = 0; d < dims; d++) {
+            if (!memory_source(s, coordinate_reg + d, false, &coord[d])) {
+                return ADRENO_IR3_BAD_REGISTER;
+            }
+        }
+        for (unsigned i = 0; i < count; i++) {
+            if (store ? !memory_source(s, data_reg + i, thalf, &vals[i]) :
+                        !gpr_available(s, data_reg + i, thalf)) {
+                return ADRENO_IR3_BAD_REGISTER;
+            }
+        }
+        if (!s->ibo_ops || !s->ibo_ops->image_access) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        size_t completed = 0, transferred = 0;
+        bool fwrite = false;
+        s->global_fault_address = 0;
+        s->global_fault_bytes_completed = 0;
+        s->global_fault_write = false;
+        AdrenoIR3Status st = s->ibo_ops->image_access(s->ibo_opaque,
+            store ? ADRENO_IR3_IMAGE_STORE : ADRENO_IR3_IMAGE_LOAD,
+            base_slot, descriptor, dims, type, count, coord, vals,
+            &s->global_fault_address, &completed, &fwrite, &transferred);
+        if (st != ADRENO_IR3_RUNNING) {
+            if (st == ADRENO_IR3_END || st == ADRENO_IR3_WAIT_BARRIER ||
+                st == ADRENO_IR3_WAIT_SCALAR) {
+                return ADRENO_IR3_BACKEND_FAULT;
+            }
+            if (store) {
+                s->global_bytes_written += completed;
+            }
+            s->global_fault_bytes_completed = completed;
+            s->global_fault_write = fwrite;
+            return st;
+        }
+        if (store) {
+            s->global_store_instructions++;
+            s->global_bytes_written += transferred;
+        } else {
+            for (unsigned i = 0; i < count; i++) {
+                ir3_reg_write_fast(s, data_reg + i, thalf, vals[i]);
+            }
+            s->global_load_instructions++;
+            s->global_bytes_read += transferred;
+        }
+        s->global_fault_address = 0;
+        s->global_fault_bytes_completed = 0;
+        s->global_fault_write = false;
+        return ADRENO_IR3_RUNNING;
+    }
+
+    /*
      * Mesa ir3-cat6.xml: the A6xx IBO opcode is bits 14..19, not the
      * old LDG/STG bits 54..58. A650 has no SSBO immediate-offset form.
      * Scope: {LDIB,STIB}.B.untyped.1d.{u16,u32}.{1..4}.imm, bindless bases
      * 0..4.
      */
     if (field(word, 0, 1) || field(word, 4, 4) || !field(word, 8, 1) ||
-        field(word, 9, 3) || (!store && field(word, 14, 6) != 0x06) ||
+        field(word, 9, 3) || (!store && ibo_op != 0x06) ||
         field(word, 20, 4) != 6 || field(word, 40, 1) ||
         (type != U32 && type != U16) || field(word, 52, 2) != 2 ||
         field(word, 54, 5) || base_slot >= 5) {
@@ -1968,7 +2083,8 @@ static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
                                   field(word, 32, 8), 13);
 
     if (field(word, 53, 1) &&
-        (field(word, 14, 6) == 0x1d || field(word, 14, 6) == 0x06)) {
+        (field(word, 14, 6) == 0x1d || field(word, 14, 6) == 0x06 ||
+         field(word, 14, 6) == 0x0f)) {
         return cat6_ibo(s, word);
     }
     if (field(word, 52, 7) == 3 && field(word, 14, 6) == 0x1e) {
@@ -2195,9 +2311,11 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         if (!s->enable_cat5_bindless || !s->tex_ops->sample_bindless) {
             return ADRENO_IR3_UNSUPPORTED;
         }
-        /* Reject A(49), SV(50), P(53); O(52) and 3D(48) only for sam. */
+        /* Reject A(49), SV(50), P(53); 3D(48) only for sam; O(52) for sam/samb/saml. */
         if (field(word, 49, 2) || field(word, 53, 1) || (offsets && is_3d) ||
-            ((offsets || is_3d) && op != ADRENO_IR3_TEX_SAM)) {
+            (is_3d && op != ADRENO_IR3_TEX_SAM) ||
+            (offsets && op != ADRENO_IR3_TEX_SAM &&
+             op != ADRENO_IR3_TEX_SAMB && op != ADRENO_IR3_TEX_SAML)) {
             return ADRENO_IR3_UNSUPPORTED;
         }
         unsigned desc_mode = field(word, 29, 3);
@@ -2209,8 +2327,12 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         if (desc_mode == 6) { /* CAT5_BINDLESS_IMM */
             samp = src3 & 0xfu;
             tex = (src3 >> 4) & 0xfu;
-        } else if (desc_mode == 5 || desc_mode == 2) {
-            /* CAT5_BINDLESS_UNIFORM / NONUNIFORM: full GPR holds (tex<<16)|samp */
+        } else if (desc_mode == 5 || desc_mode == 2 ||
+                   ((desc_mode == 1 || desc_mode == 3) &&
+                    (field(s->address[1], 0, 3) == base_slot ||
+                     op == ADRENO_IR3_TEX_ISAM || op == ADRENO_IR3_TEX_ISAML ||
+                     op == ADRENO_IR3_TEX_GETSIZE || op == ADRENO_IR3_TEX_GETINFO))) {
+            /* CAT5_BINDLESS_{,A1_}{UNIFORM,NONUNIFORM}: full GPR holds (tex<<16)|samp */
             uint32_t pair;
             if (!ir3_reg_read_fast(s, src3, false, &pair)) {
                 return ADRENO_IR3_BAD_REGISTER;
@@ -2285,7 +2407,10 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
         }
         if (op == ADRENO_IR3_TEX_SAML || op == ADRENO_IR3_TEX_SAMB || is_3d) {
             uint32_t r2;
-            if (!ir3_reg_read_fast(s, is_3d ? src1 + 2 : src2, src_half, &r2)) {
+            /* Mesa ir3_compiler_nir.c: when .o is set, src2 packs (off.x, off.y, lod/bias). */
+            unsigned lod_reg = is_3d ? src1 + 2 : (offsets ? src2 + 2 : src2);
+            if (!vector_register(lod_reg) ||
+                !ir3_reg_read_fast(s, lod_reg, src_half, &r2)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
             if (!float_widen(s, r2, src_half, &c2)) {
@@ -2296,6 +2421,9 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
 
     if (offsets) {
         /* Two integers, one register each (ir3_compiler_nir.c, has_off). */
+        if (!vector_register(src2 + 1)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
         for (unsigned i = 0; i < 2; i++) {
             uint32_t value = 0;
             if (!ir3_reg_read_fast(s, src2 + i, src_half, &value)) {

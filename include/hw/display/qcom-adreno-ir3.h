@@ -41,6 +41,12 @@ typedef struct AdrenoIR3GlobalOps {
                   size_t *bytes_completed);
 } AdrenoIR3GlobalOps;
 
+typedef enum AdrenoIR3ImageOp {
+    ADRENO_IR3_IMAGE_LOAD,
+    ADRENO_IR3_IMAGE_STORE,
+    ADRENO_IR3_IMAGE_SIZE,
+} AdrenoIR3ImageOp;
+
 typedef struct AdrenoIR3IboOps {
     /*
      * Resolve a bindless, untyped buffer access through a real descriptor.
@@ -55,6 +61,15 @@ typedef struct AdrenoIR3IboOps {
         unsigned descriptor_index, uint64_t byte_offset,
         size_t component_bytes, size_t bytes,
         uint64_t *address, bool *data_access);
+    /*
+     * Optional A6xx bindless typed image access (LDIB.B.typed / STIB.B.typed)
+     * and RESINFO.B. NULL fails closed with ADRENO_IR3_UNSUPPORTED.
+     */
+    AdrenoIR3Status (*image_access)(void *opaque, AdrenoIR3ImageOp op,
+        unsigned base_slot, unsigned descriptor_index,
+        unsigned dims, unsigned type, unsigned count,
+        const uint32_t coord[3], uint32_t data[4], uint64_t *fault_address,
+        size_t *bytes_completed, bool *fault_write, size_t *bytes_transferred);
 } AdrenoIR3IboOps;
 
 /* What SHPS, GETONE and SHPE do. The hardware runs a preamble once, before the waves. */

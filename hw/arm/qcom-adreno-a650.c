@@ -655,6 +655,11 @@ static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
     case HLSQ_LOAD_STATE_FRAG_ADDR + 1:
     case PC_MARKER:
         return true;
+    case ADRENO_SP_CS_SAMPLER_BASE:
+    case ADRENO_SP_CS_SAMPLER_BASE + 1:
+    case ADRENO_SP_CS_TEXMEMOBJ_BASE:
+    case ADRENO_SP_CS_TEXMEMOBJ_BASE + 1:
+        return s->extended_3d_g6;
     default: {
         uint32_t caps = adreno_raster_caps(s);
 
@@ -1719,7 +1724,12 @@ static AdrenoSPStatus adreno_vulkan_group(void *opaque,
 
 static int adreno_sp_dispatch(QcomAdrenoA650State *s)
 {
-    static const AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+    static const AdrenoSPLimits default_limits = ADRENO_SP_DEFAULT_LIMITS;
+    static const AdrenoSPLimits extended_limits = {
+        1024 * 1024, 262144, 16 * 1024 * 1024, UINT64_C(4096000000), true
+    };
+    const AdrenoSPLimits *limits = s->extended_3d_g6 ?
+                                   &extended_limits : &default_limits;
     AdrenoSPStatus status;
     g_autofree char *message = NULL;
 
@@ -1747,7 +1757,7 @@ static int adreno_sp_dispatch(QcomAdrenoA650State *s)
         ops.execute_workgroup = adreno_vulkan_group;
     }
     adreno_busy(s, true);
-    status = adreno_sp_compute_dispatch(&ops, s, &limits, &s->sp_result);
+    status = adreno_sp_compute_dispatch(&ops, s, limits, &s->sp_result);
     s->sp_instructions += s->sp_result.instructions;
     s->sp_global_bytes_read += s->sp_result.global_bytes_read;
     s->sp_global_bytes_written += s->sp_result.global_bytes_written;

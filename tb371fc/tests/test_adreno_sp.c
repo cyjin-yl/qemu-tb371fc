@@ -8,6 +8,7 @@
 #include "hw/display/qcom-adreno-sp.h"
 
 #include <inttypes.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -679,6 +680,589 @@ static void original_zap(const char *path)
     passed++;
 }
 
+
+#define W64(hi, lo) ((UINT64_C(0x##hi) << 32) | UINT64_C(0x##lo))
+#define EXT_DATA_VA UINT64_C(0x600000000)
+
+typedef struct ExtFixture {
+    uint32_t reg[REG_COUNT];
+    bool present[REG_COUNT];
+    uint8_t shader[512];
+    uint8_t mem[4096];
+    size_t mem_limit;
+    AdrenoIR3State fibers[128];
+    uint8_t ram[SHARED];
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS];
+} ExtFixture;
+
+static void ext_u32(uint8_t *dst, uint32_t v)
+{
+    dst[0] = v & 0xffu;
+    dst[1] = (v >> 8) & 0xffu;
+    dst[2] = (v >> 16) & 0xffu;
+    dst[3] = (v >> 24) & 0xffu;
+}
+
+static uint32_t ext_f32_bits(float f)
+{
+    uint32_t b;
+    memcpy(&b, &f, 4);
+    return b;
+}
+
+static float ext_bits_f32(uint32_t b)
+{
+    float f;
+    memcpy(&f, &b, 4);
+    return f;
+}
+
+static void ext_wr(ExtFixture *f, unsigned reg, uint32_t val)
+{
+    CHECK(reg < REG_COUNT);
+    f->reg[reg] = val;
+    f->present[reg] = true;
+}
+
+static void ext_wr64(ExtFixture *f, unsigned reg, uint64_t val)
+{
+    ext_wr(f, reg, (uint32_t)val);
+    ext_wr(f, reg + 1, (uint32_t)(val >> 32));
+}
+
+static void ext_program(ExtFixture *f, const uint64_t *words, size_t n)
+{
+    CHECK(n * 8 <= sizeof(f->shader));
+    memset(f->shader, 0, sizeof(f->shader));
+    for (size_t i = 0; i < n; i++) {
+        ext_u32(f->shader + i * 8, (uint32_t)words[i]);
+        ext_u32(f->shader + i * 8 + 4, (uint32_t)(words[i] >> 32));
+    }
+    ext_wr(f, ADRENO_SP_CS_INSTRLEN, (uint32_t)((n * 8 + 127) / 128));
+}
+
+static bool ext_read_reg(void *opaque, uint32_t reg, uint32_t *val)
+{
+    ExtFixture *f = opaque;
+    if (reg >= REG_COUNT || !f->present[reg]) {
+        return false;
+    }
+    *val = f->reg[reg];
+    return true;
+}
+
+static bool ext_read_gpu(void *opaque, uint64_t va, void *data, size_t bytes,
+                         AdrenoSPAccessIntent intent, uint32_t *checked)
+{
+    ExtFixture *f = opaque;
+    *checked = ADRENO_SP_CHECKED_READ;
+    if (intent == ADRENO_SP_SHADER_FETCH) {
+        if (va < GPU_VA || va - GPU_VA > sizeof(f->shader) ||
+            bytes > sizeof(f->shader) - (size_t)(va - GPU_VA)) {
+            return false;
+        }
+        memcpy(data, f->shader + (va - GPU_VA), bytes);
+        return true;
+    }
+    if (va < EXT_DATA_VA || va - EXT_DATA_VA > f->mem_limit ||
+        bytes > f->mem_limit - (size_t)(va - EXT_DATA_VA)) {
+        return false;
+    }
+    memcpy(data, f->mem + (va - EXT_DATA_VA), bytes);
+    return true;
+}
+
+static bool ext_write_gpu(void *opaque, uint64_t va, const void *data,
+                          size_t bytes, AdrenoSPAccessIntent intent,
+                          uint32_t *checked, size_t *completed)
+{
+    ExtFixture *f = opaque;
+    CHECK(intent == ADRENO_SP_DATA_WRITE);
+    *checked = ADRENO_SP_CHECKED_WRITE;
+    *completed = 0;
+    if (va < EXT_DATA_VA || va - EXT_DATA_VA > f->mem_limit ||
+        bytes > f->mem_limit - (size_t)(va - EXT_DATA_VA)) {
+        return false;
+    }
+    memcpy(f->mem + (va - EXT_DATA_VA), data, bytes);
+    *completed = bytes;
+    return true;
+}
+
+static bool ext_acquire(void *opaque, const AdrenoSPConfig *c,
+                        const uint32_t group[3], AdrenoSPGroupStorage *out)
+{
+    ExtFixture *f = opaque;
+    (void)c;
+    (void)group;
+    memset(f->fibers, 0, sizeof(f->fibers));
+    memset(f->shared, 0, sizeof(f->shared));
+    *out = (AdrenoSPGroupStorage) {
+        .fibers = f->fibers,
+        .fiber_capacity = 128,
+        .local_memory = f->ram,
+        .local_capacity = SHARED,
+        .shared_registers = f->shared,
+        .shared_register_capacity = ADRENO_IR3_SHARED_DWORDS,
+    };
+    return true;
+}
+
+static void ext_finish(void *opaque, const uint32_t group[3],
+                       const AdrenoSPGroupStorage *storage, bool completed)
+{
+    (void)opaque;
+    (void)group;
+    (void)storage;
+    (void)completed;
+}
+
+static const AdrenoSPOps ext_ops = {
+    .read_reg = ext_read_reg,
+    .read_gpu = ext_read_gpu,
+    .write_gpu = ext_write_gpu,
+    .acquire_workgroup = ext_acquire,
+    .finish_workgroup = ext_finish,
+};
+
+static ExtFixture *ext_fixture(uint32_t lx, uint32_t ly, uint32_t gx, uint32_t gy)
+{
+    ExtFixture *f = calloc(1, sizeof(*f));
+    CHECK(f);
+    f->mem_limit = sizeof(f->mem);
+    /* full_vec4=8 (32 full GPRs), merged_regs=1, THREAD64 */
+    ext_wr(f, ADRENO_SP_CS_CTRL0, 0x80000400u);
+    ext_wr(f, ADRENO_SP_CS_CTRL1, 0x21u); /* SHARED_SIZE=1, CONSTANTRAMMODE=1 */
+    ext_wr(f, ADRENO_SP_CS_CONFIG, 0x10fu); /* ENABLED | BINDLESS_TEX|SAMP|UAV|UBO */
+    ext_wr(f, ADRENO_SP_HLSQ_CS_CNTL, 0x104u); /* ENABLED | CONSTLEN=4 (64 dwords) */
+    ext_wr(f, ADRENO_SP_CS_FIRST_EXEC, 0);
+    ext_wr64(f, ADRENO_SP_CS_OBJ_START, GPU_VA);
+    ext_wr(f, ADRENO_SP_HLSQ_CS_CNTL0, 0x00dcd8d4u); /* local_id -> r0.xyz */
+    ext_wr(f, ADRENO_SP_HLSQ_CS_CNTL1, 0xfcu);
+    ext_wr(f, ADRENO_SP_HLSQ_NDRANGE0, 2u | ((lx - 1u) << 2) | ((ly - 1u) << 12));
+    ext_wr(f, ADRENO_SP_HLSQ_NDRANGE0 + 1, lx * gx);
+    ext_wr(f, ADRENO_SP_HLSQ_NDRANGE0 + 2, 0);
+    ext_wr(f, ADRENO_SP_HLSQ_NDRANGE0 + 3, ly * gy);
+    ext_wr(f, ADRENO_SP_HLSQ_NDRANGE0 + 4, 0);
+    ext_wr(f, ADRENO_SP_HLSQ_NDRANGE0 + 5, 1);
+    ext_wr(f, ADRENO_SP_HLSQ_NDRANGE0 + 6, 0);
+    ext_wr(f, ADRENO_SP_HLSQ_GROUP_X, gx);
+    ext_wr(f, ADRENO_SP_HLSQ_GROUP_X + 1, gy);
+    ext_wr(f, ADRENO_SP_HLSQ_GROUP_X + 2, 1);
+    return f;
+}
+
+static uint64_t enc_mov_u32_imm(unsigned dst, uint32_t imm)
+{
+    return (UINT64_C(1) << 61) | (UINT64_C(2) << 53) | (UINT64_C(3) << 50) |
+           (UINT64_C(3) << 46) | ((uint64_t)(dst & 0xffu) << 32) | imm;
+}
+
+static uint64_t enc_mov_f32_imm(unsigned dst, float f)
+{
+    return UINT64_C(0x2044400000000000) |
+           ((uint64_t)(dst & 0xffu) << 32) | ext_f32_bits(f);
+}
+
+static uint64_t enc_mov_u32_const(unsigned dst, unsigned cidx)
+{
+    /* add.u dst, c[cidx], 0 */
+    return (UINT64_C(2) << 61) | (UINT64_C(16) << 53) | (UINT64_C(1) << 52) |
+           ((uint64_t)(dst & 0xffu) << 32) |
+           (UINT64_C(4) << 27) | /* src2 = imm 0 */
+           (UINT64_C(2) << 11) | (cidx & 0x7ffu);
+}
+
+static uint64_t enc_cat5_bindless_sp(unsigned op, unsigned type, unsigned wrmask,
+                                     unsigned dst, unsigned desc_mode,
+                                     unsigned base_slot, unsigned src3,
+                                     unsigned src1, unsigned src2, bool full)
+{
+    return (UINT64_C(5) << 61) |
+           ((uint64_t)(op & 0x1fu) << 54) |
+           (UINT64_C(1) << 51) |
+           ((uint64_t)(base_slot & 1u) << 47) |
+           ((uint64_t)(type & 7u) << 44) |
+           ((uint64_t)(wrmask & 0xfu) << 40) |
+           ((uint64_t)(dst & 0xffu) << 32) |
+           ((uint64_t)(desc_mode & 7u) << 29) |
+           ((uint64_t)(src3 & 0xffu) << 21) |
+           ((uint64_t)((base_slot >> 1) & 3u) << 19) |
+           ((uint64_t)(src2 & 0xffu) << 9) |
+           ((uint64_t)(src1 & 0xffu) << 1) |
+           (full ? 1u : 0u);
+}
+
+static uint64_t enc_cat5_direct_sp(unsigned op, unsigned type, unsigned wrmask,
+                                   unsigned dst, unsigned tex_id,
+                                   unsigned samp_id, unsigned src1,
+                                   unsigned src2, bool full)
+{
+    return (UINT64_C(5) << 61) |
+           ((uint64_t)(op & 0x1fu) << 54) |
+           ((uint64_t)(type & 7u) << 44) |
+           ((uint64_t)(wrmask & 0xfu) << 40) |
+           ((uint64_t)(dst & 0xffu) << 32) |
+           ((uint64_t)(tex_id & 0xfu) << 25) |
+           ((uint64_t)(samp_id & 0xfu) << 21) |
+           ((uint64_t)(src2 & 0xffu) << 9) |
+           ((uint64_t)(src1 & 0xffu) << 1) |
+           (full ? 1u : 0u);
+}
+
+static uint64_t enc_cat6_ibo_sp(unsigned opc, unsigned base_slot, unsigned dims,
+                                bool typed, unsigned count, unsigned coord_reg,
+                                unsigned data_reg, unsigned uav_idx,
+                                unsigned type)
+{
+    return (UINT64_C(6) << 61) |
+           (UINT64_C(2) << 52) |
+           ((uint64_t)(type & 7u) << 49) |
+           ((uint64_t)(uav_idx & 0xffu) << 41) |
+           ((uint64_t)(data_reg & 0xffu) << 32) |
+           ((uint64_t)(coord_reg & 0xffu) << 24) |
+           (UINT64_C(6) << 20) |
+           ((uint64_t)(opc & 0x3fu) << 14) |
+           ((uint64_t)((count - 1u) & 3u) << 12) |
+           ((uint64_t)(typed ? 1u : 0u) << 11) |
+           ((uint64_t)((dims - 1u) & 3u) << 9) |
+           (UINT64_C(1) << 8) | /* bindless imm */
+           ((uint64_t)(base_slot & 7u) << 1);
+}
+
+static void compute_preamble_ubo_and_uniform_shared(void)
+{
+    /*
+     * Preamble runs ldc.4.k (64B) on a 16B UBO (robust zero-fill past end!),
+     * plus ldc + stc into c[1], then main body skips preamble, computes a
+     * wave-uniform shared register (shr.b r53.y, c16.x, 16) in >64-lane
+     * uniform_shared mode, and copies c[16], c[20] (zero-filled), c[1], r53.y
+     * into r1.x..r1.w.
+     */
+    const uint64_t code[] = {
+        W64(03820000, 00000007), /* 0: shps #7 */
+        W64(02820000, 00000006), /* 1: getone #6 */
+        W64(204880f5, 00000010), /* 2: mova1 a1.x, 16 */
+        W64(c0360403, 00c78100), /* 3: ldc.4.k.imm.base0 c[a1.x], 0, 2 */
+        W64(c02604c0, 00c78900), /* 4: ldc.u.offset0.1.imm.base0 r48.x, 0, 2 */
+        W64(c7060001, 01800180), /* 5: stc.u32 c[1], r48.x, 1 */
+        W64(14021000, 00000000), /* 6: shpe */
+        /* 7: shr.b r53.y (213), c16.x (16), 16 */
+        (UINT64_C(2) << 61) | (UINT64_C(55) << 53) | (UINT64_C(1) << 52) |
+            (UINT64_C(213) << 32) | (UINT64_C(4) << 27) | (UINT64_C(16) << 16) |
+            (UINT64_C(2) << 11) | 16u,
+        /* 8: r1.x = c16.x */
+        enc_mov_u32_const(4, 16),
+        /* 9: r1.y = c20.x (beyond 16B UBO -> robust zero) */
+        enc_mov_u32_const(5, 20),
+        /* 10: r1.z = c1.x (from stc) */
+        enc_mov_u32_const(6, 1),
+        /* 11: add.u r1.w (7), r53.y (213), 0 */
+        (UINT64_C(2) << 61) | (UINT64_C(16) << 53) | (UINT64_C(1) << 52) |
+            (UINT64_C(7) << 32) | (UINT64_C(4) << 27) | 213u,
+        END,
+    };
+
+    /* Test both DESC_SIZE=3 (64B) and DESC_SIZE=1 (16B) bindless UBO bases. */
+    for (unsigned mode = 0; mode < 2; mode++) {
+        ExtFixture *f = ext_fixture(65, 1, 2, 1);
+        uint64_t stride = mode == 0 ? 64u : 16u;
+        uint32_t desc_bits = mode == 0 ? 3u : 1u;
+        uint64_t table_va = EXT_DATA_VA;
+        uint64_t ubo_va = EXT_DATA_VA + 512u;
+        /* Limit mapped memory right at ubo_va + 16 so over-reads would fault! */
+        f->mem_limit = 512u + 16u;
+        ext_wr64(f, ADRENO_SP_CS_BINDLESS_BASE, table_va | desc_bits);
+        ext_wr64(f, ADRENO_SP_HLSQ_CS_BINDLESS_BASE, table_va | desc_bits);
+        /* Descriptor index 2: 1 vec4 (16 bytes) at ubo_va */
+        uint8_t *desc = f->mem + 2 * stride;
+        ext_u32(desc, (uint32_t)ubo_va);
+        ext_u32(desc + 4, (uint32_t)((ubo_va >> 32) & 0x1ffffu) | (1u << 17));
+        ext_u32(f->mem + 512u, 0xabcd1234u);
+        ext_u32(f->mem + 516u, 0xdeadbeefu);
+        ext_program(f, code, sizeof(code) / sizeof(code[0]));
+
+        AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+        limits.uniform_shared = true;
+        AdrenoSPResult r;
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
+              ADRENO_SP_COMPLETE);
+        CHECK(r.groups_completed == 2 && r.invocations_completed == 130);
+        CHECK(f->fibers[0].r[4] == 0xabcd1234u);
+        CHECK(f->fibers[0].r[5] == 0u);
+        CHECK(f->fibers[0].r[6] == 0xabcd1234u);
+        CHECK(f->fibers[0].r[7] == 0xabcdu);
+        CHECK(f->fibers[64].r[7] == 0xabcdu);
+        CHECK(r.global_loads == 2 && r.global_bytes_read == 20);
+        /* A skipped word is not a zero-filled UBO tail. */
+        const uint64_t missing[] = {
+            W64(03820000, 00000002), W64(14021000, 00000000),
+            enc_mov_u32_const(4, 2), END,
+        };
+        ext_program(f, missing, sizeof(missing) / sizeof(missing[0]));
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
+              ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_BAD_CONSTANT && r.fault_pc == 2);
+        ext_wr(f, ADRENO_SP_CS_CTRL1, 0x61u);
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
+              ADRENO_SP_UNSUPPORTED_CONFIG);
+        free(f);
+    }
+
+    /* Fail-closed checks: missing BINDLESS_UBO, HLSQ mirror mismatch, bad DESC_SIZE=2, unmapped desc. */
+    for (unsigned neg = 0; neg < 4; neg++) {
+        ExtFixture *f = ext_fixture(1, 1, 1, 1);
+        uint64_t table_va = EXT_DATA_VA;
+        ext_wr64(f, ADRENO_SP_CS_BINDLESS_BASE, table_va | 3u);
+        ext_wr64(f, ADRENO_SP_HLSQ_CS_BINDLESS_BASE, table_va | 3u);
+        if (neg == 0) {
+            ext_wr(f, ADRENO_SP_CS_CONFIG, 0x107u); /* no BINDLESS_UBO */
+        } else if (neg == 1) {
+            ext_wr64(f, ADRENO_SP_HLSQ_CS_BINDLESS_BASE, (table_va + 64u) | 3u);
+        } else if (neg == 2) {
+            ext_wr64(f, ADRENO_SP_CS_BINDLESS_BASE, table_va | 2u);
+            ext_wr64(f, ADRENO_SP_HLSQ_CS_BINDLESS_BASE, table_va | 2u);
+        } else {
+            f->mem_limit = 64u; /* index 2 at +128 is unmapped */
+        }
+        ext_program(f, code, sizeof(code) / sizeof(code[0]));
+        AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+        limits.uniform_shared = true;
+        AdrenoSPResult r;
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
+              ADRENO_SP_IR3_FAULT);
+        if (neg < 3) {
+            CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);
+            if (neg == 1) {
+                CHECK(r.fault_register == ADRENO_SP_HLSQ_CS_BINDLESS_BASE);
+            }
+        } else {
+            CHECK(r.ir3_status == ADRENO_IR3_GLOBAL_FAULT);
+            CHECK(r.fault_address == table_va + 128u);
+        }
+        free(f);
+    }
+    passed++;
+}
+
+static void compute_texture_sampling_and_fail_closed(void)
+{
+    /*
+     * Bindless GETSIZE + SAM (RGBA8 0x30) + ISAM (RGBA16_UNORM 0x60 + OOB zero)
+     * plus direct non-bindless compute texture sampling.
+     */
+    const uint64_t bindless_code[] = {
+        enc_mov_f32_imm(4, 0.25f),  /* r1.x = u */
+        enc_mov_f32_imm(5, 0.25f),  /* r1.y = v */
+        enc_mov_u32_imm(6, 0),      /* r1.z = ix = 0 */
+        enc_mov_u32_imm(7, 0),      /* r1.w = iy = 0 */
+        enc_mov_u32_imm(20, 99),    /* r5.x = oob x */
+        enc_mov_u32_imm(21, 99),    /* r5.y = oob y */
+        /* r2.xyzw (8) = sam.b.f32 (desc_mode=6 imm, base=0, samp=0, tex=1) */
+        enc_cat5_bindless_sp(ADRENO_IR3_TEX_SAM, 1, 0xf, 8, 6, 0,
+                             (1u << 4) | 0u, 4, 0, true),
+        /* r3.xyzw (12) = isam.b.f32 (tex=2, RGBA16_UNORM) */
+        enc_cat5_bindless_sp(ADRENO_IR3_TEX_ISAM, 1, 0xf, 12, 6, 0,
+                             (2u << 4) | 0u, 6, 0, true),
+        /* r4.xyzw (16) = getsize.b.u32 (tex=1) */
+        enc_cat5_bindless_sp(ADRENO_IR3_TEX_GETSIZE, 3, 0xf, 16, 6, 0,
+                             (1u << 4) | 0u, 6, 0, true),
+        /* r6.xyzw (24) = isam.b.f32 OOB -> robust zeros */
+        enc_cat5_bindless_sp(ADRENO_IR3_TEX_ISAM, 1, 0xf, 24, 6, 0,
+                             (2u << 4) | 0u, 20, 0, true),
+        END,
+    };
+
+    ExtFixture *f = ext_fixture(1, 1, 1, 1);
+    uint64_t table_va = EXT_DATA_VA;
+    uint64_t tex1_va = EXT_DATA_VA + 512u;
+    uint64_t tex2_va = EXT_DATA_VA + 1024u;
+    ext_wr64(f, ADRENO_SP_CS_BINDLESS_BASE, table_va | 3u);
+    ext_wr64(f, ADRENO_SP_HLSQ_CS_BINDLESS_BASE, table_va | 3u);
+
+    /* Slot 0: NEAREST CLAMP_TO_EDGE sampler */
+    ext_u32(f->mem + 0, (1u << 5) | (1u << 8));
+    /* Slot 1: 2x2 RGBA8 (0x30), linear pitch=64 */
+    uint8_t *t1 = f->mem + 64u;
+    ext_u32(t1 + 0, (0x30u << 22) | (0u << 4) | (1u << 7) | (2u << 10) | (3u << 13));
+    ext_u32(t1 + 4, 2u | (2u << 15));
+    ext_u32(t1 + 8, (1u << 29) | (64u << 7));
+    ext_u32(t1 + 16, (uint32_t)(tex1_va & ~UINT64_C(0x1f)));
+    ext_u32(t1 + 20, (uint32_t)((tex1_va >> 32) & 0x1ffffu) | (1u << 17));
+    f->mem[512] = 255; f->mem[513] = 0; f->mem[514] = 128; f->mem[515] = 255;
+
+    /* Slot 2: 2x2 RGBA16_UNORM (0x60), linear pitch=64 */
+    uint8_t *t2 = f->mem + 128u;
+    ext_u32(t2 + 0, (0x60u << 22) | (0u << 4) | (1u << 7) | (2u << 10) | (3u << 13));
+    ext_u32(t2 + 4, 2u | (2u << 15));
+    ext_u32(t2 + 8, (1u << 29) | (64u << 7));
+    ext_u32(t2 + 16, (uint32_t)(tex2_va & ~UINT64_C(0x1f)));
+    ext_u32(t2 + 20, (uint32_t)((tex2_va >> 32) & 0x1ffffu) | (1u << 17));
+    ext_u32(f->mem + 1024, 0x0000ffffu); /* R=1.0, G=0.0 */
+    ext_u32(f->mem + 1028, 0xffff8000u); /* B=~0.5, A=1.0 */
+
+    ext_program(f, bindless_code, sizeof(bindless_code) / sizeof(bindless_code[0]));
+    AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+    AdrenoSPResult r;
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(r.texture_samples == 4);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[8]) - 1.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[9]) - 0.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[10]) - (128.0f / 255.0f)) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[11]) - 1.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[12]) - 1.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[13]) - 0.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[14]) - (32768.0f / 65535.0f)) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[15]) - 1.0f) < 1e-4f);
+    CHECK(f->fibers[0].r[16] == 2u && f->fibers[0].r[17] == 2u &&
+          f->fibers[0].r[18] == 1u && f->fibers[0].r[19] == 1u);
+    CHECK(f->fibers[0].r[24] == 0u && f->fibers[0].r[25] == 0u &&
+          f->fibers[0].r[26] == 0u && f->fibers[0].r[27] == 0u);
+
+    /* Bindless SAML.O (LOD + texel offset +1 in X -> reads texel (1, 0) = green) */
+    f->mem[516] = 0; f->mem[517] = 255; f->mem[518] = 0; f->mem[519] = 255;
+    const uint64_t samlo_code[] = {
+        enc_mov_f32_imm(4, 0.25f),  /* r1.x = u */
+        enc_mov_f32_imm(5, 0.25f),  /* r1.y = v */
+        enc_mov_u32_imm(12, 1),     /* r3.x = off_x = +1 */
+        enc_mov_u32_imm(13, 0),     /* r3.y = off_y = 0 */
+        enc_mov_f32_imm(14, 0.0f),  /* r3.z = lod = 0.0 */
+        /* saml.o.b.f32 r2.xyzw (8), r1.xy (4), r3.xyz (12), imm(tex=1, samp=0) */
+        enc_cat5_bindless_sp(ADRENO_IR3_TEX_SAML, 1, 0xf, 8, 6, 0,
+                             (1u << 4) | 0u, 4, 12, true) | (UINT64_C(1) << 52),
+        END,
+    };
+    ext_program(f, samlo_code, sizeof(samlo_code) / sizeof(samlo_code[0]));
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[8]) - 0.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[9]) - 1.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[10]) - 0.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[11]) - 1.0f) < 1e-4f);
+
+    /* Direct non-bindless compute texture (SP_CS_TEXMEMOBJ_BASE / SAMPLER_BASE) */
+    const uint64_t direct_code[] = {
+        enc_mov_f32_imm(4, 0.25f),
+        enc_mov_f32_imm(5, 0.25f),
+        enc_cat5_direct_sp(ADRENO_IR3_TEX_SAM, 1, 0xf, 8, 0, 0, 4, 0, true),
+        END,
+    };
+    ext_wr(f, ADRENO_SP_CS_CONFIG, 0x100u | (1u << 9) | (1u << 17));
+    ext_wr64(f, ADRENO_SP_CS_SAMPLER_BASE, table_va);
+    ext_wr64(f, ADRENO_SP_CS_TEXMEMOBJ_BASE, table_va + 64u);
+    ext_program(f, direct_code, sizeof(direct_code) / sizeof(direct_code[0]));
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[8]) - 1.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[10]) - (128.0f / 255.0f)) < 1e-4f);
+
+    /* Fail-closed: unsupported format (0x7f), missing BINDLESS_SAMP, missing BINDLESS_TEX, unmapped desc. */
+    ext_program(f, bindless_code, sizeof(bindless_code) / sizeof(bindless_code[0]));
+    ext_wr(f, ADRENO_SP_CS_CONFIG, 0x10fu);
+    ext_u32(t1 + 0, (0x7fu << 22) | (0u << 4) | (1u << 7) | (2u << 10) | (3u << 13));
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);
+
+    ext_u32(t1 + 0, (0x30u << 22) | (0u << 4) | (1u << 7) | (2u << 10) | (3u << 13));
+    ext_wr(f, ADRENO_SP_CS_CONFIG, 0x10du); /* no BINDLESS_SAMP */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_BAD_MEMORY);
+
+    ext_wr(f, ADRENO_SP_CS_CONFIG, 0x10eu); /* no BINDLESS_TEX */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);
+
+    ext_wr(f, ADRENO_SP_CS_CONFIG, 0x10fu);
+    f->mem_limit = 64u; /* slot 1 at +64 unmapped */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_GLOBAL_FAULT && r.fault_address == table_va + 64u);
+    free(f);
+    passed++;
+}
+
+static void compute_typed_2d_image_store_load_and_resinfo(void)
+{
+    /*
+     * RESINFO.B + STIB.B.typed.2d.f32.4 (in-bounds & OOB no-op) +
+     * LDIB.B.typed.2d.f32.4 (round-trip & OOB zero) on BGRA8 linear (swap=1).
+     */
+    const uint64_t code[] = {
+        enc_mov_u32_imm(4, 1),       /* r1.x = x = 1 */
+        enc_mov_u32_imm(5, 0),       /* r1.y = y = 0 */
+        enc_mov_u32_imm(6, 9),       /* r1.z = oob x */
+        enc_mov_u32_imm(7, 9),       /* r1.w = oob y */
+        enc_mov_f32_imm(8, 1.0f),    /* r2.x = R */
+        enc_mov_f32_imm(9, 0.5f),    /* r2.y = G */
+        enc_mov_f32_imm(10, 0.0f),   /* r2.z = B */
+        enc_mov_f32_imm(11, 1.0f),   /* r2.w = A */
+        /* resinfo.b.untyped.2d.u32 r3.xyz (12), uav 0 */
+        enc_cat6_ibo_sp(0x0f, 0, 2, false, 1, 0, 12, 0, 3),
+        /* stib.b.typed.2d.f32.4 r2.xyzw (8), r1.xy (4), uav 0 */
+        enc_cat6_ibo_sp(0x1d, 0, 2, true, 4, 4, 8, 0, 1),
+        /* stib.b.typed.2d.f32.4 OOB r2.xyzw (8), r1.zw (6), uav 0 -> silent no-op */
+        enc_cat6_ibo_sp(0x1d, 0, 2, true, 4, 6, 8, 0, 1),
+        /* ldib.b.typed.2d.f32.4 r4.xyzw (16), r1.xy (4), uav 0 */
+        enc_cat6_ibo_sp(0x06, 0, 2, true, 4, 4, 16, 0, 1),
+        /* ldib.b.typed.2d.f32.4 OOB r5.xyzw (20), r1.zw (6), uav 0 -> robust zeros */
+        enc_cat6_ibo_sp(0x06, 0, 2, true, 4, 6, 20, 0, 1),
+        END,
+    };
+
+    ExtFixture *f = ext_fixture(1, 1, 1, 1);
+    uint64_t table_va = EXT_DATA_VA;
+    uint64_t img_va = EXT_DATA_VA + 512u;
+    ext_wr64(f, ADRENO_SP_CS_BINDLESS_BASE, table_va | 3u);
+    ext_wr64(f, ADRENO_SP_HLSQ_CS_BINDLESS_BASE, table_va | 3u);
+
+    /* UAV 0: 4x2 BGRA8 (fmt=0x30, swap=1), linear pitch=64 */
+    ext_u32(f->mem + 0, (1u << 30) | (0x30u << 22) | (0u << 4) | (1u << 7) |
+                        (2u << 10) | (3u << 13));
+    ext_u32(f->mem + 4, 4u | (2u << 15));
+    ext_u32(f->mem + 8, (1u << 29) | (64u << 7));
+    ext_u32(f->mem + 16, (uint32_t)(img_va & ~UINT64_C(0x1f)));
+    ext_u32(f->mem + 20, (uint32_t)((img_va >> 32) & 0x1ffffu) | (1u << 17));
+
+    ext_program(f, code, sizeof(code) / sizeof(code[0]));
+    AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+    AdrenoSPResult r;
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    /* RESINFO returned (4, 2, 1) */
+    CHECK(f->fibers[0].r[12] == 4u && f->fibers[0].r[13] == 2u &&
+          f->fibers[0].r[14] == 1u);
+    /* Stored pixel (1, 0) in BGRA8 memory: [B=0, G=128, R=255, A=255] */
+    const uint8_t *px = f->mem + 512u + 4u;
+    CHECK(px[0] == 0 && px[1] == 128 && px[2] == 255 && px[3] == 255);
+    /* Round-trip LDIB read back RGBA(1.0, 128/255, 0.0, 1.0) */
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[16]) - 1.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[17]) - (128.0f / 255.0f)) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[18]) - 0.0f) < 1e-4f);
+    CHECK(fabsf(ext_bits_f32(f->fibers[0].r[19]) - 1.0f) < 1e-4f);
+    /* OOB LDIB returned zeros */
+    CHECK(f->fibers[0].r[20] == 0u && f->fibers[0].r[21] == 0u &&
+          f->fibers[0].r[22] == 0u && f->fibers[0].r[23] == 0u);
+    CHECK(r.global_bytes_written == 4);
+    /* A float store into an integer image must leave memory untouched. */
+    ext_u32(f->mem, (0x83u << 22) | (0x688u << 4));
+    memset(f->mem + 512u, 0xa5, 64);
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && !r.global_bytes_written);
+    for (unsigned i = 0; i < 64; i++) {
+        CHECK(f->mem[512u + i] == 0xa5);
+    }
+
+    /* Fail-closed: unsupported format 0x7f, missing BINDLESS_UAV */
+    ext_u32(f->mem + 0, (0x7fu << 22) | (0u << 4) | (1u << 7) |
+                        (2u << 10) | (3u << 13));
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);
+
+    ext_u32(f->mem + 0, (1u << 30) | (0x30u << 22) | (0u << 4) | (1u << 7) |
+                        (2u << 10) | (3u << 13));
+    ext_wr(f, ADRENO_SP_CS_CONFIG, 0x10bu); /* no BINDLESS_UAV */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);
+    free(f);
+    passed++;
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 1 || argc == 2);
@@ -692,6 +1276,9 @@ int main(int argc, char **argv)
     single_wave_scalar_dispatch();
     scalar_scope_and_budget_faults();
     register_footprint_dispatch();
+    compute_preamble_ubo_and_uniform_shared();
+    compute_texture_sampling_and_fail_closed();
+    compute_typed_2d_image_store_load_and_resinfo();
     if (argc == 2) {
         original_zap(argv[1]);
     }
