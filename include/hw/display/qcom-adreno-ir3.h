@@ -281,8 +281,9 @@ bool adreno_ir3_configure_shared(AdrenoIR3State *fiber, uint32_t sp_cs_ctrl_reg1
 bool adreno_ir3_release_barrier(AdrenoIR3State *fiber);
 /*
  * A single THREAD64 wave, or an opted-in group, must all wait at the same
- * full32 integer cat2 shared-register instruction. Inputs must be shared,
- * constant or immediate; no relative addressing or vector-to-scalar moves.
+ * shared-register instruction. Cat1 U16/U32 moves take constants or immediates.
+ * Full32 integer cat2 issues also accept shared sources. Neither supports
+ * relative addressing or vector-to-scalar moves.
  * Evaluate once against a staged bank, then commit and advance every fiber.
  * Failure changes no bank, register, PC or execution counter. The owner must
  * reject partial/divergent rendezvous (not all bound active fibers arrived)
@@ -321,7 +322,7 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status);
  * until all explicitly bound workgroup fibers arrive; the caller drives this
  * single-threaded scheduler interface. Texture instructions require tex_ops.
  * No atomics, arbitrary shared writes, rasterization or draw completion is
- * supplied here. Supported scalar cat2 operations yield WAIT_SCALAR without
+ * supplied here. Supported scalar operations yield WAIT_SCALAR without
  * advancing until the bound owner releases them.
  * STL validates its whole vector before writing caller-owned local storage.
  * Global stores retain real DMA side effects on failure. Failed global loads

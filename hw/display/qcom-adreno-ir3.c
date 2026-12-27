@@ -1130,7 +1130,7 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
 static bool shared_destination(uint64_t word)
 {
     unsigned dst = field(word, 32, 8);
-    return word >> 61 == 2 && dst >= ADRENO_IR3_SHARED_BASE &&
+    return (word >> 61 == 1 || word >> 61 == 2) && dst >= ADRENO_IR3_SHARED_BASE &&
            dst < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS;
 }
 
@@ -1169,6 +1169,7 @@ static bool wave_waits(const AdrenoIR3State *fibers, size_t count,
             s->pc != first->pc || s->scalar_instruction != word ||
             s->shared_registers != shared_registers ||
             s->shared_register_dwords != shared_dwords ||
+            s->half_constants != first->half_constants ||
             s->constants != first->constants ||
             s->constant_dwords != first->constant_dwords ||
             s->constant_valid != first->constant_valid ||
@@ -1244,6 +1245,32 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
                                              shared_dwords) ?
             ADRENO_IR3_UNSUPPORTED : release_shuffle(fibers, count, word);
         if (status == ADRENO_IR3_RUNNING) {
+            wave_advance(fibers, count);
+        }
+        return status;
+    }
+    if (word >> 61 == 1) {
+        /* Direct MOV only. Never broadcast a lane's GPR or address. */
+        unsigned type = field(word, 46, 3), form = field(word, 53, 2);
+        unsigned last = dst - ADRENO_IR3_SHARED_BASE + repeat;
+        if (!shared_destination(word) || field(word, 57, 2) ||
+            field(word, 49, 1) || (form != 1 && form != 2) ||
+            (type != U16 && type != U32) || field(word, 50, 3) != type ||
+            last >= ADRENO_IR3_SHARED_DWORDS ||
+            (type == U16 ? last / 2 : last) >= shared_dwords ||
+            !wave_waits(fibers, count, shared_registers, shared_dwords)) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        /* Reuse CAT1's constant checks and packed half writes. Publish only
+         * after every component of a repeated move has succeeded. */
+        AdrenoIR3State next = *first;
+        next.uniform_shared = true;
+        next.undo = NULL;
+        size_t bytes = shared_dwords * sizeof(*shared_registers);
+        memcpy(next.preamble.shared, shared_registers, bytes);
+        AdrenoIR3Status status = cat1(&next, word);
+        if (status == ADRENO_IR3_RUNNING) {
+            memcpy(shared_registers, next.preamble.shared, bytes);
             wave_advance(fibers, count);
         }
         return status;
@@ -2742,7 +2769,7 @@ static inline AdrenoIR3Status adreno_ir3_step_checked(AdrenoIR3State *s,
     } else {
         switch (category) {
         case 0: status = cat0(s, instruction, instruction_count); break;
-        case 1: status = cat1(s, instruction); break;
+        case 1:
         case 2:
             if (shared_destination(instruction) &&
                 !owns_shared(s)) {
@@ -2756,7 +2783,7 @@ static inline AdrenoIR3Status adreno_ir3_step_checked(AdrenoIR3State *s,
                     return s->status;
                 }
             } else {
-                status = cat2(s, instruction, NULL);
+                status = category == 1 ? cat1(s, instruction) : cat2(s, instruction, NULL);
             }
             break;
         case 3: status = cat3(s, instruction); break;

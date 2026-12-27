@@ -802,6 +802,7 @@ static bool ext_acquire(void *opaque, const AdrenoSPConfig *c,
         .fiber_capacity = 128,
         .local_memory = f->ram,
         .local_capacity = SHARED,
+        .half_constants = ADRENO_IR3_HALF_CONST_PACKED,
         .shared_registers = f->shared,
         .shared_register_capacity = ADRENO_IR3_SHARED_DWORDS,
     };
@@ -960,6 +961,9 @@ static void compute_preamble_ubo_and_group_scalar(void)
         /* 11: add.u r1.w (7), r53.y (213), 0 */
         (UINT64_C(2) << 61) | (UINT64_C(16) << 53) | (UINT64_C(1) << 52) |
             (UINT64_C(7) << 32) | (UINT64_C(4) << 27) | 213u,
+        W64(204cc0c0, 5151eeee), /* mov.u32u32 r48.x, immediate */
+        W64(202880c0, 00000021), /* mov.u16u16 hr48.x, hc[33] */
+        W64(200cc008, 000000c0), /* read both halves in each lane */
         END,
     };
 
@@ -988,7 +992,9 @@ static void compute_preamble_ubo_and_group_scalar(void)
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
               ADRENO_SP_COMPLETE);
         CHECK(r.groups_completed == 2 && r.invocations_completed == 130);
-        CHECK(r.scalar_instructions == 2 && f->shared[21] == 0xabcdu);
+        CHECK(r.scalar_instructions == 6 && f->shared[21] == 0xabcdu);
+        CHECK(f->fibers[0].r[8] == 0x5151abcdu);
+        CHECK(f->fibers[64].r[8] == 0x5151abcdu);
         CHECK(f->fibers[0].r[4] == 0xabcd1234u);
         CHECK(f->fibers[0].r[5] == 0u);
         CHECK(f->fibers[0].r[6] == 0xabcd1234u);
@@ -1004,6 +1010,18 @@ static void compute_preamble_ubo_and_group_scalar(void)
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
               ADRENO_SP_IR3_FAULT);
         CHECK(r.ir3_status == ADRENO_IR3_BAD_CONSTANT && r.fault_pc == 2);
+        const uint64_t partial[] = {
+            W64(03820000, 00000005), W64(02820000, 00000004),
+            W64(c02604c0, 00c78900), W64(c7060001, 01800180),
+            W64(14021000, 00000000),
+            W64(202889c0, 00000003), /* hc[3] valid, hc[4] missing */
+            END,
+        };
+        ext_program(f, partial, sizeof(partial) / sizeof(partial[0]));
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
+              ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_BAD_CONSTANT && r.fault_pc == 5);
+        CHECK(!f->shared[0] && !r.scalar_instructions);
         ext_wr(f, ADRENO_SP_CS_CTRL1, 0x61u);
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
               ADRENO_SP_UNSUPPORTED_CONFIG);
@@ -1068,6 +1086,11 @@ static void compute_group_scalar_scope(void)
             ext_wr(f, ADRENO_SP_HLSQ_CS_CNTL1, 0x2fcu);
         }
         ext_program(f, local_id, 2);
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 0);
+        CHECK(!r.scalar_instructions && !f->shared[0]);
+        const uint64_t lane_mov[] = { W64(200cc0c0, 00000000), END };
+        ext_program(f, lane_mov, 2);
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
         CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 0);
         CHECK(!r.scalar_instructions && !f->shared[0]);
