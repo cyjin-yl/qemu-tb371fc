@@ -12,6 +12,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from model_only import validate_command
+from usb_hid_model_only import validate_qmp
 
 
 def launcher_checks():
@@ -26,6 +27,17 @@ def launcher_checks():
                                                 "filename": str(raw)}),
                        "-blockdev", "driver=raw,node-name=d,file=f",
                        "-device", "ufs-lu,bus=ufs0,drive=d,lun=0"]
+        usb = dict(driver='usb-kbd', id='peripheral', bus='usb-bus.0', port='1')
+        for command, args in [('device_add', dict(usb, driver='usb-host')),
+                              ('device_add', dict(usb, hostbus=1)),
+                              ('device_add', dict(usb, bus='usb-bus.1')),
+                              ('device_del', {'id': 'other'}),
+                              ('human-monitor-command', {'command-line': 'info usb'})]:
+            try:
+                validate_qmp(command, args)
+            except ValueError:
+                continue
+            raise AssertionError(('prohibited USB QMP command accepted', command, args))
         validate_command(good)
         assert "-no-user-config" in good and "-nodefaults" in good
         validate_command(base + ["-qmp", "tcp:[::1]:4444,server=on"])
