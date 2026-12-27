@@ -426,6 +426,14 @@ static void undo_registers(AdrenoIR3State *s, const AdrenoIR3Undo *undo)
     }
 }
 
+static inline void write_component(uint32_t *word, unsigned index, bool half,
+                                   uint32_t value)
+{
+    unsigned shift = 16 * (index & 1);
+    *word = half ? (*word & ~(0xffffU << shift)) |
+                   (value & 0xffff) << shift : value;
+}
+
 static inline bool ir3_reg_write_fast(AdrenoIR3State *s, unsigned reg,
                           bool half, uint32_t value)
 {
@@ -451,14 +459,12 @@ static inline bool ir3_reg_write_fast(AdrenoIR3State *s, unsigned reg,
     if (reg >= ADRENO_IR3_SHARED_BASE &&
         reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS && owns_shared(s)) {
         unsigned index = reg - ADRENO_IR3_SHARED_BASE;
-        unsigned shift = 16 * (index & 1);
         uint32_t *word = &s->preamble.shared[half ? index / 2 : index];
 
         if (!undo_note(s, word, 4)) {
             return false;
         }
-        *word = half ? (*word & ~(0xffffU << shift)) |
-                       (value & 0xffff) << shift : value;
+        write_component(word, index, half, value);
         return true;
     }
     if (reg >= 248 && reg < 252 && value <= 1 &&
@@ -1119,7 +1125,9 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
         unsigned dst = field(word, 32, 8) + i;
         if (scalar_destination) {
             /* Only release_scalar() supplies this staged, validated bank. */
-            scalar_destination[dst - ADRENO_IR3_SHARED_BASE] = result;
+            unsigned index = dst - ADRENO_IR3_SHARED_BASE;
+            write_component(&scalar_destination[dst_half ? index / 2 : index],
+                            index, dst_half, result);
         } else if (!ir3_reg_write_fast(s, dst, dst_half, result)) {
             return ADRENO_IR3_BAD_REGISTER;
         }
@@ -1249,15 +1257,19 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         }
         return status;
     }
-    if (word >> 61 == 1) {
+    bool mov = word >> 61 == 1;
+    bool half = mov ? type_half(field(word, 46, 3)) : !field(word, 52, 1);
+    unsigned last = dst - ADRENO_IR3_SHARED_BASE + repeat;
+    if (!shared_destination(word) || last >= ADRENO_IR3_SHARED_DWORDS ||
+        (half ? last / 2 : last) >= shared_dwords) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (mov) {
         /* Direct MOV only. Never broadcast a lane's GPR or address. */
         unsigned type = field(word, 46, 3), form = field(word, 53, 2);
-        unsigned last = dst - ADRENO_IR3_SHARED_BASE + repeat;
-        if (!shared_destination(word) || field(word, 57, 2) ||
+        if (field(word, 57, 2) ||
             field(word, 49, 1) || (form != 1 && form != 2) ||
             (type != U16 && type != U32) || field(word, 50, 3) != type ||
-            last >= ADRENO_IR3_SHARED_DWORDS ||
-            (type == U16 ? last / 2 : last) >= shared_dwords ||
             !wave_waits(fibers, count, shared_registers, shared_dwords)) {
             return ADRENO_IR3_UNSUPPORTED;
         }
@@ -1275,9 +1287,7 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         }
         return status;
     }
-    if (!shared_destination(word) || !field(word, 52, 1) ||
-        field(word, 46, 1) || op < 16 || op == 57 ||
-        dst - ADRENO_IR3_SHARED_BASE + repeat >= shared_dwords) {
+    if (field(word, 46, 1) || op < 16 || op == 57) {
         return ADRENO_IR3_UNSUPPORTED;
     }
     for (unsigned i = 0; i <= repeat; i++) {

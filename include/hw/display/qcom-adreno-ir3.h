@@ -282,7 +282,7 @@ bool adreno_ir3_release_barrier(AdrenoIR3State *fiber);
 /*
  * A single THREAD64 wave, or an opted-in group, must all wait at the same
  * shared-register instruction. Cat1 U16/U32 moves take constants or immediates.
- * Full32 integer cat2 issues also accept shared sources. Neither supports
+ * Same-width 16/32-bit integer cat2 also accepts shared sources. Neither supports
  * relative addressing or vector-to-scalar moves.
  * Evaluate once against a staged bank, then commit and advance every fiber.
  * Failure changes no bank, register, PC or execution counter. The owner must
