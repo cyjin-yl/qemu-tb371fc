@@ -5,3 +5,6 @@ CONFIG_REIMS_GRAPHICS_PCI=n
 # QEMU's edu test device: tb371fc-paravirt-pcie-test raises an MSI and INTx
 # from it on the paravirt-pcie=on lane.
 CONFIG_EDU=y
+# Emulated peripherals for the opt-in DWC3 host on the minimal build.
+CONFIG_USB_HID=y
+CONFIG_USB_HUB=y

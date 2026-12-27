@@ -17,6 +17,30 @@ documented GCC parentless gate reference. It requires the reference SPMI map.
 The default board profile remains unchanged. Machine, SPMI, PMIC and controller
 configuration identities are checked during migration.
 
+## Emulated USB keyboard, mouse and hub
+
+The minimal board build includes usb-kbd, usb-mouse and usb-hub. It still
+starts with no USB devices attached. Run from the repository root with
+an empty build directory and the usual board build dependencies:
+
+~~~sh
+export BUILD_DIR="$PWD/build-tb371fc"
+JOBS=2 sh tb371fc/scripts/build.sh
+python3 -B tb371fc/tests/test_usb_hid.py --qemu "$BUILD_DIR/qemu-system-aarch64"
+~~~
+
+The test powers the primary controller and USB2 PHY, then hotplugs one
+emulated peripheral at a time on usb-bus.0 connector 1 (USB2 root port 2).
+It checks the hub interface and enumerates each HID twice on the same
+running controller. F8 and left-button press and release must each yield
+the expected interrupt IN data, a matching transfer event and an IRQ that
+clears on acknowledgement. Each unplug must report a port status change.
+The guarded launcher validates a diskless TCG command with model_only.py.
+The CPU runs a WFI loop. QTest observes MMIO and IRQs while the QMP policy
+permits only the three emulated USB models on the fixed connector for hotplug.
+No host USB forwarding, firmware or guest OS is needed.
+It does not exercise a downstream hub path or Windows driver binding.
+
 ## PR86 donor integration on the public R7 baseline
 
 The USB/PMIC controller implementations, PHY table and existing tests are
