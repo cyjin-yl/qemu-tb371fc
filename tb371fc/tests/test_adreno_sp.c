@@ -1094,6 +1094,25 @@ static void compute_group_scalar_scope(void)
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
         CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 0);
         CHECK(!r.scalar_instructions && !f->shared[0]);
+        const uint64_t narrow[] = {
+            enc_mov_u32_imm(4, 0x13572468),
+            W64(200c80c1, 00000004), /* mov.u32u16 hr48.y, r1.x */
+            W64(200cc008, 000000c0), END,
+        };
+        ext_program(f, narrow, 4);
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+        CHECK(r.scalar_instructions == 1 && f->shared[0] == 0x24680000);
+        CHECK(f->fibers[n == 1 ? 64 : 1].r[8] == 0x24680000);
+        const uint64_t diverging_repeat[] = {
+            enc_mov_u32_imm(4, 7),
+            W64(200cc005, 00000000), /* r1.y = local_id.x */
+            W64(200c89c0, 00000004), /* second component differs */
+            END,
+        };
+        ext_program(f, diverging_repeat, 4);
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 2);
+        CHECK(!r.scalar_instructions && !f->shared[0]);
         ext_program(f, divergent, 4);
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
         CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 2);

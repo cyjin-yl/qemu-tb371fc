@@ -1223,6 +1223,36 @@ static AdrenoIR3Status release_shuffle(AdrenoIR3State *fibers, size_t count,
     return ADRENO_IR3_RUNNING;
 }
 
+/* A vector-to-shared MOV may issue only when every bound lane supplies the
+ * same input. Check the source before narrowing, including each repeat. */
+static AdrenoIR3Status uniform_mov_source(const AdrenoIR3State *fibers,
+                                          size_t count, uint64_t word)
+{
+    uint32_t src = word;
+    unsigned repeat = field(word, 43, 1) ? field(word, 40, 2) : 0;
+    bool half = type_half(field(word, 50, 3));
+
+    if (src >= ADRENO_IR3_GPRS - repeat) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    for (unsigned j = 0; j <= repeat; j++) {
+        uint32_t reference;
+        if (!ir3_reg_read_fast(fibers, src + j, half, &reference)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+        for (size_t i = 1; i < count; i++) {
+            uint32_t value;
+            if (!ir3_reg_read_fast(&fibers[i], src + j, half, &value)) {
+                return ADRENO_IR3_BAD_REGISTER;
+            }
+            if (value != reference) {
+                return ADRENO_IR3_UNSUPPORTED;
+            }
+        }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static void wave_advance(AdrenoIR3State *fibers, size_t count)
 {
     for (size_t i = 0; i < count; i++) {
@@ -1265,13 +1295,18 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         return ADRENO_IR3_UNSUPPORTED;
     }
     if (mov) {
-        /* Direct MOV only. Never broadcast a lane's GPR or address. */
-        unsigned type = field(word, 46, 3), form = field(word, 53, 2);
-        if (field(word, 57, 2) ||
-            field(word, 49, 1) || (form != 1 && form != 2) ||
-            (type != U16 && type != U32) || field(word, 50, 3) != type ||
+        unsigned to = field(word, 46, 3), from = field(word, 50, 3);
+        unsigned form = field(word, 53, 2);
+        if (field(word, 57, 2) || field(word, 49, 1) || form == 3 ||
+            (to != U16 && to != U32) || (from != U16 && from != U32) ||
             !wave_waits(fibers, count, shared_registers, shared_dwords)) {
             return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (!form) {
+            AdrenoIR3Status source = uniform_mov_source(fibers, count, word);
+            if (source != ADRENO_IR3_RUNNING) {
+                return source;
+            }
         }
         /* Reuse CAT1's constant checks and packed half writes. Publish only
          * after every component of a repeated move has succeeded. */
