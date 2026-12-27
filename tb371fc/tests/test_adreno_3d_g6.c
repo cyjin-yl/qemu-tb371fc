@@ -92,6 +92,114 @@ static void preamble(void)
     CHECK(run(&skip, code, N(code)) == ADRENO_IR3_END && skip.executed == 2);
 }
 
+
+static uint64_t bound_ubo_va;
+static uint64_t bound_ubo_bytes;
+static uint64_t bound_read_limit;
+static unsigned bound_read_calls;
+
+static bool bound_ubo_read(void *opaque, uint64_t va, void *data, size_t bytes)
+{
+    (void)opaque;
+    bound_read_calls++;
+    CHECK(va >= bound_ubo_va && bytes <= bound_read_limit &&
+          va - bound_ubo_va <= bound_read_limit - bytes);
+    memcpy(data, (uint8_t *)ubo + (va - bound_ubo_va), bytes);
+    return true;
+}
+
+static AdrenoIR3Status bound_resolve(void *opaque, unsigned base, unsigned index,
+                                     uint64_t *va, uint64_t *bytes)
+{
+    CHECK(opaque == ubo && base == 0 && index == 2);
+    *va = bound_ubo_va;
+    *bytes = bound_ubo_bytes;
+    return ADRENO_IR3_RUNNING;
+}
+
+/*
+ * Adreno A6xx bounds-checks ldc / ldc.k against the UBO descriptor size and
+ * zero-fills past the end without reading beyond va + bytes (Mesa preamble
+ * UBO copies intentionally round up to 4-vec4 / 64-byte blocks).
+ */
+static void ldc_ubo_bounds(void)
+{
+    static const AdrenoIR3GlobalOps strict_mem = { .read = bound_ubo_read };
+    static const uint64_t code[] = {
+        W(03820000, 00000007), /* shps #l7 */
+        W(02820000, 00000006), /* getone #l7 */
+        W(204880f5, 00000010), /* mova1 a1.x, 16 */
+        W(c0360403, 00c78100), /* ldc.4.k.imm.base0 c[a1.x], 0, 2 (64B) */
+        W(c02604c0, 01c78b00), /* ldc.u.offset1.1.imm.base0 r48.x, 1, 2 (at +16B) */
+        W(c7060001, 01800180), /* stc.u32 c[1], r48.x, 1 */
+        W(14021000, 00000000), /* shpe */
+        W(03000000, 00000000), /* end */
+    };
+    static const uint64_t partial_ldc[] = {
+        /* ldc.u.4.imm.base0 r0.x, 0, 2 (16B from 8B UBO) */
+        W(c0260400, 00c7b100),
+        W(03000000, 00000000),
+    };
+    uint32_t constants[32];
+    uint8_t valid[32];
+    AdrenoIR3State s;
+    uint32_t v;
+
+    for (unsigned i = 0; i < N(ubo); i++) {
+        ubo[i] = 0x2000 + i;
+    }
+
+    /* 16-byte UBO: ldc.4.k reads 16B and zero-fills 48B; ldc.u at +16B reads 0B. */
+    memset(constants, 0xaa, sizeof(constants));
+    memset(valid, 0, sizeof(valid));
+    bound_ubo_va = UBO_VA;
+    bound_ubo_bytes = 16;
+    bound_read_limit = 16;
+    bound_read_calls = 0;
+    adreno_ir3_init(&s, constants, 32, true);
+    s.constant_valid = valid;
+    s.global_ops = &strict_mem;
+    s.preamble = (AdrenoIR3Preamble) {
+        .mode = ADRENO_IR3_PREAMBLE_RUN, .constants = constants,
+        .constant_valid = valid, .constant_dwords = 32,
+        .resolve_ubo = bound_resolve, .opaque = ubo,
+    };
+    CHECK(run(&s, code, N(code)) == ADRENO_IR3_END);
+    CHECK(bound_read_calls == 1 && s.global_bytes_read == 16);
+    for (unsigned i = 0; i < 4; i++) {
+        CHECK(valid[16 + i] && constants[16 + i] == ubo[i]);
+    }
+    for (unsigned i = 4; i < 16; i++) {
+        CHECK(valid[16 + i] && constants[16 + i] == 0);
+    }
+    CHECK(valid[1] && constants[1] == 0);
+
+    /* 8-byte UBO with 4-dword ldc.u: 2 dwords copied, 2 dwords zero-filled. */
+    bound_ubo_bytes = 8;
+    bound_read_limit = 8;
+    bound_read_calls = 0;
+    adreno_ir3_init(&s, NULL, 0, true);
+    s.global_ops = &strict_mem;
+    s.preamble.resolve_ubo = bound_resolve;
+    s.preamble.opaque = ubo;
+    CHECK(run(&s, partial_ldc, N(partial_ldc)) == ADRENO_IR3_END);
+    CHECK(bound_read_calls == 1 && s.global_bytes_read == 8);
+    CHECK(adreno_ir3_reg_read(&s, 0, false, &v) && v == ubo[0]);
+    CHECK(adreno_ir3_reg_read(&s, 1, false, &v) && v == ubo[1]);
+    CHECK(adreno_ir3_reg_read(&s, 2, false, &v) && v == 0);
+    CHECK(adreno_ir3_reg_read(&s, 3, false, &v) && v == 0);
+
+    /* Address overflow past UINT64_MAX still fails closed as BAD_MEMORY. */
+    bound_ubo_va = UINT64_MAX - 7;
+    bound_ubo_bytes = 16;
+    bound_read_limit = 0;
+    adreno_ir3_init(&s, NULL, 0, true);
+    s.global_ops = &strict_mem;
+    s.preamble.resolve_ubo = bound_resolve;
+    s.preamble.opaque = ubo;
+    CHECK(run(&s, partial_ldc, N(partial_ldc)) == ADRENO_IR3_BAD_MEMORY);
+}
+
 static uint32_t half_mul(bool ftz, uint32_t a, uint32_t b, AdrenoIR3Status expect)
 {
     /* mul.f hr1.x, hr0.x, hr0.y; end */
@@ -388,6 +496,14 @@ static void ubwc_fill(void)
     CHECK(flags[0] == 0xfe && flags[65] == 0 && flags[64] == 0xfe);
     CHECK(!memcmp(color + 256, "\1\0\2\0\3\0\4\0\1\0\2\0\3\0\4\0\0\x3c", 18));
     CHECK(color[255] == 0xaa && color[512] == 0xaa);
+
+    /* RGBA16_UNORM (0x60): 0xfe fast-clear fills 8 bytes of 0xff (1.0). */
+    uint8_t unorm_fc[16];
+    memset(unorm_fc, 0x55, sizeof(unorm_fc));
+    CHECK(adreno_ubwc_fast_clear(unorm_fc, 0x60, 0xfe));
+    for (unsigned i = 0; i < 8; i++) {
+        CHECK(unorm_fc[i] == 0xff);
+    }
 }
 
 /* 4x2 BGRA8 texels to 2x1 RGBA8, bilinear: means of 2x2 texels. */
@@ -440,6 +556,7 @@ int main(void)
     predication();
     derivatives();
     preamble();
+    ldc_ubo_bounds();
     float_controls();
     bindless_a1();
     ubwc_fill();
