@@ -1001,6 +1001,18 @@ static void compute_preamble_ubo_and_group_scalar(void)
         CHECK(f->fibers[0].r[7] == 0xabcdu);
         CHECK(f->fibers[64].r[7] == 0xabcdu);
         CHECK(r.global_loads == 2 && r.global_bytes_read == 20);
+        /* The same packed half constant remains available after lane 0 exits. */
+        const uint64_t early[] = {
+            code[0], code[1], code[2], code[3], code[4], code[5], code[6],
+            W64(429400f8, 20000000), W64(00800000, 00000003),
+            W64(202880c0, 00000021), W64(200cc008, 000000c0), END,
+        };
+        ext_program(f, early, sizeof(early) / sizeof(early[0]));
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
+              ADRENO_SP_COMPLETE);
+        CHECK(r.scalar_instructions == 2 && r.invocations_completed == 130);
+        CHECK(!f->fibers[0].r[8] && f->fibers[64].r[8] == 0xabcd);
+
         /* A skipped word is not a zero-filled UBO tail. */
         const uint64_t missing[] = {
             W64(03820000, 00000002), W64(14021000, 00000000),
@@ -1061,6 +1073,59 @@ static void compute_preamble_ubo_and_group_scalar(void)
         }
         free(f);
     }
+    passed++;
+}
+
+static void retired_group_lanes(void)
+{
+    /* The first lane of each row exits. Its r1.x stays zero while the
+     * remaining lanes move a common value and increment it once. */
+    uint64_t code[] = {
+        W64(429400f8, 20000000), /* cmps.u.eq p0.x, r0.x, 0 */
+        W64(00800000, 00000005), /* br p0.x, +5 */
+        enc_mov_u32_imm(4, 41),
+        W64(200cc0c0, 00000004), /* mov.u32u32 r48.x, r1.x */
+        W64(421000c1, 200100c0), /* add.u r48.y, r48.x, 1 */
+        W64(200cc008, 000000c1),
+        END,
+    };
+    ExtFixture *f = ext_fixture(4, 32, 1, 1);
+    AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+    AdrenoSPResult r;
+    limits.group_scalar = true;
+    limits.instruction_budget = 32 * 3 + 96 * 7;
+    ext_program(f, code, 7);
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(r.instructions == limits.instruction_budget && r.scalar_instructions == 2);
+    CHECK(r.invocations_completed == 128 && f->shared[1] == 42);
+    for (unsigned i = 0; i < 128; i++) {
+        CHECK(f->fibers[i].executed == (i % 4 ? 7 : 3));
+        CHECK(f->fibers[i].r[8] == (i % 4 ? 42 : 0));
+    }
+
+    limits.instruction_budget = 128 * 3 + 95;
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_RESOURCE_LIMIT);
+    CHECK(r.instructions == 384 && !r.scalar_instructions && !f->shared[0]);
+    CHECK(r.fault_fiber == 1 && r.fault_pc == 3 && r.ir3_status == ADRENO_IR3_BUDGET);
+
+    limits.instruction_budget = 1000;
+    code[3] = W64(200cc0c0, 00000000); /* Local IDs disagree among live lanes. */
+    ext_program(f, code, 7);
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && !f->shared[0]);
+
+    code[2] = W64(429400f8, 20010000); /* Split the remaining lanes at x=1. */
+    code[3] = W64(00800000, 00000002);
+    code[4] = enc_mov_u32_imm(192, 1);
+    code[5] = enc_mov_u32_imm(192, 1);
+    ext_program(f, code, 7);
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(!r.scalar_instructions && !f->shared[0]);
+    code[4] = W64(f0420000, 00000000); /* A waiting barrier is not END. */
+    ext_program(f, code, 7);
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(!r.barriers && !r.scalar_instructions && !f->shared[0]);
+    free(f);
     passed++;
 }
 
@@ -1126,9 +1191,17 @@ static void compute_group_scalar_scope(void)
         CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 2);
         CHECK(!r.scalar_instructions && !f->shared[0]);
         ext_program(f, divergent, 4);
-        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
-        CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 2);
-        CHECK(!r.scalar_instructions && !f->shared[0]);
+        if (n == 0) { /* Single THREAD64 wave still requires all lanes. */
+            CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
+                  ADRENO_SP_IR3_FAULT);
+            CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 2);
+            CHECK(!r.scalar_instructions && !f->shared[0]);
+        } else {
+            CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) ==
+                  ADRENO_SP_COMPLETE);
+            CHECK(r.scalar_instructions == 1 && f->shared[0] == 2);
+            CHECK(r.instructions == (n == 1 ? 65 : 2) * 4 - 1);
+        }
         free(f);
     }
     passed++;
@@ -1389,6 +1462,7 @@ int main(int argc, char **argv)
     scalar_scope_and_budget_faults();
     register_footprint_dispatch();
     compute_preamble_ubo_and_group_scalar();
+    retired_group_lanes();
     compute_group_scalar_scope();
     compute_texture_sampling_and_fail_closed();
     compute_typed_2d_image_store_load_and_resinfo();

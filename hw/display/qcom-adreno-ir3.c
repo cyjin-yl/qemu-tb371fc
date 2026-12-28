@@ -1184,31 +1184,39 @@ static bool scalar_source(uint16_t encoded, unsigned increment)
 static bool memory_source(const AdrenoIR3State *s, unsigned reg,
                           bool half, uint32_t *value);
 
-/* Every fiber of the wave waits at the same instruction, in the same state. */
-static bool wave_waits(const AdrenoIR3State *fibers, size_t count,
-                       const uint32_t *shared_registers, size_t shared_dwords)
+/* END is terminal. In group mode a retired fiber still belongs to this
+ * binding, but can neither observe a later issue nor supply its operands. */
+static const AdrenoIR3State *scalar_leader(const AdrenoIR3State *fibers,
+    size_t count, const uint32_t *shared_registers, size_t shared_dwords)
 {
-    const AdrenoIR3State *first = &fibers[0];
-    uint64_t word = first->scalar_instruction;
+    const AdrenoIR3State *first = NULL;
 
     for (size_t i = 0; i < count; i++) {
         const AdrenoIR3State *s = &fibers[i];
-        if (!s->enable_scalar_alu || s->status != ADRENO_IR3_WAIT_SCALAR ||
-            s->group_scalar != first->group_scalar ||
+        if (!s->enable_scalar_alu || s->group_scalar != fibers->group_scalar ||
             s->workgroup != fibers || s->workgroup_fibers != count ||
-            s->pc != first->pc || s->scalar_instruction != word ||
             s->shared_registers != shared_registers ||
             s->shared_register_dwords != shared_dwords ||
+            s->barrier_generation != fibers->barrier_generation) {
+            return NULL;
+        }
+        if (s->group_scalar && s->status == ADRENO_IR3_END) {
+            continue;
+        }
+        if (!first) {
+            first = s;
+        }
+        if (s->status != ADRENO_IR3_WAIT_SCALAR || s->pc != first->pc ||
+            s->scalar_instruction != first->scalar_instruction ||
             s->half_constants != first->half_constants ||
             s->constants != first->constants ||
             s->constant_dwords != first->constant_dwords ||
             s->constant_valid != first->constant_valid ||
-            s->barrier_generation != first->barrier_generation ||
             s->pc == UINT64_MAX || s->executed == UINT64_MAX) {
-            return false;
+            return NULL;
         }
     }
-    return true;
+    return first;
 }
 
 /* SHFL.XOR.{u16,u32} with an immediate; the other modes are not modelled. */
@@ -1254,7 +1262,7 @@ static AdrenoIR3Status uniform_mov_source(const AdrenoIR3State *fibers,
     unsigned repeat = field(word, 43, 1) ? field(word, 40, 2) : 0;
     bool half = type_half(field(word, 50, 3));
 
-    /* wave_waits has established a single bank. Bound the entire read
+    /* scalar_leader has established a single bank. Bound the entire read
      * before cat1 switches to the full-sized staging array. */
     if (src >= ADRENO_IR3_SHARED_BASE) {
         unsigned index = src - ADRENO_IR3_SHARED_BASE;
@@ -1275,6 +1283,9 @@ static AdrenoIR3Status uniform_mov_source(const AdrenoIR3State *fibers,
         }
         for (size_t i = 1; i < count; i++) {
             uint32_t value;
+            if (fibers[i].status == ADRENO_IR3_END) {
+                continue;
+            }
             if (!ir3_reg_read_fast(&fibers[i], src + j, half, &value)) {
                 return ADRENO_IR3_BAD_REGISTER;
             }
@@ -1289,6 +1300,9 @@ static AdrenoIR3Status uniform_mov_source(const AdrenoIR3State *fibers,
 static void wave_advance(AdrenoIR3State *fibers, size_t count)
 {
     for (size_t i = 0; i < count; i++) {
+        if (fibers[i].status == ADRENO_IR3_END) {
+            continue;
+        }
         fibers[i].pc++;
         fibers[i].executed++;
         fibers[i].status = ADRENO_IR3_RUNNING;
@@ -1304,7 +1318,11 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         shared_dwords > ADRENO_IR3_SHARED_DWORDS) {
         return ADRENO_IR3_UNSUPPORTED;
     }
-    const AdrenoIR3State *first = &fibers[0];
+    const AdrenoIR3State *first = scalar_leader(fibers, count, shared_registers,
+                                                shared_dwords);
+    if (!first) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
     uint64_t word = first->scalar_instruction;
     unsigned op = field(word, 53, 6), repeat = field(word, 40, 2);
     unsigned dst = field(word, 32, 8);
@@ -1312,9 +1330,7 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         if (first->group_scalar) {
             return ADRENO_IR3_UNSUPPORTED;
         }
-        AdrenoIR3Status status = !wave_waits(fibers, count, shared_registers,
-                                             shared_dwords) ?
-            ADRENO_IR3_UNSUPPORTED : release_shuffle(fibers, count, word);
+        AdrenoIR3Status status = release_shuffle(fibers, count, word);
         if (status == ADRENO_IR3_RUNNING) {
             wave_advance(fibers, count);
         }
@@ -1331,12 +1347,12 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         unsigned to = field(word, 46, 3), from = field(word, 50, 3);
         unsigned form = field(word, 53, 2);
         if (field(word, 57, 2) || field(word, 49, 1) || form == 3 ||
-            (to != U16 && to != U32) || (from != U16 && from != U32) ||
-            !wave_waits(fibers, count, shared_registers, shared_dwords)) {
+            (to != U16 && to != U32) || (from != U16 && from != U32)) {
             return ADRENO_IR3_UNSUPPORTED;
         }
         if (!form) {
-            AdrenoIR3Status source = uniform_mov_source(fibers, count, word);
+            AdrenoIR3Status source = uniform_mov_source(first,
+                count - (first - fibers), word);
             if (source != ADRENO_IR3_RUNNING) {
                 return source;
             }
@@ -1364,9 +1380,6 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
              !scalar_source(word >> 16, field(word, 51, 1) ? i : 0))) {
             return ADRENO_IR3_UNSUPPORTED;
         }
-    }
-    if (!wave_waits(fibers, count, shared_registers, shared_dwords)) {
-        return ADRENO_IR3_UNSUPPORTED;
     }
     if (fegetround() != FE_TONEAREST) {
         return ADRENO_IR3_NUMERIC_RANGE;

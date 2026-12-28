@@ -609,8 +609,8 @@ static AdrenoSPStatus prepare_group(const AdrenoSPConfig *c,
                                     ADRENO_IR3_SHARED_DWORDS ?
                                     storage->shared_register_capacity :
                                     ADRENO_IR3_SHARED_DWORDS;
-        /* All waves start with identical system values. Require every lane
-         * to rendezvous for each scalar issue, including on THREAD128. */
+        /* Only the opted-in group path can retire lanes before a scalar
+         * issue. Shuffles still require a complete single wave. */
         bool single_wave = c->local_invocations <= 64 &&
                            !(c->sp_ctrl0 & (1U << 20));
         s->group_scalar = group_scalar && !single_wave;
@@ -684,9 +684,10 @@ static AdrenoSPStatus execute_group(const AdrenoSPConfig *c,
         }
         if (scalar) {
             AdrenoIR3Status status = ADRENO_IR3_UNSUPPORTED;
-            if (scalar == c->local_invocations) {
+            if (!waiting && (!ended || storage->fibers->group_scalar)) {
                 status = *budget < scalar ? ADRENO_IR3_BUDGET :
-                    adreno_ir3_release_scalar(storage->fibers, scalar,
+                    adreno_ir3_release_scalar(storage->fibers,
+                        c->local_invocations,
                         storage->shared_registers,
                         storage->shared_register_capacity < ADRENO_IR3_SHARED_DWORDS ?
                         storage->shared_register_capacity : ADRENO_IR3_SHARED_DWORDS);
