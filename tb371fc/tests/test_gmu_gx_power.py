@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 
-from test_gmu_rpmh_config import BANKS, DEVICE, GMU, TABLE
+from test_gmu_rpmh_config import BANKS, DEVICE, GMU, TABLE, file_channels
 from test_gpu_gx_gdsc import (COLLAPSE, GX_CONFIG, GX_DOMAIN, GX_GDSCR, GX_PATH,
                               POWER_DOWN_COMPLETE, POWER_UP_COMPLETE, PWR_ON,
                               UNKNOWN_PARENT, sha256_file)
@@ -41,13 +41,17 @@ GPU_SET = 1 << 30  # a6xx_gmu.c, non-legacy OOB GPU_SET. ACK would be bit 31.
 GX_GMU_CLK = 0x03d91064
 GMU_CMD, GMU_CFG = 0x03d91120, 0x03d91124
 WAIT_FIELDS = 0x00282000
+GX_POWER_OFF = 1 << 6
+GX_CLOCK_OFF = 1 << 7
 
 
 class PowerRig(Rig):
     """Use the shared QMP/QTest protocol with a guarded, diskless TCG board."""
 
-    def __init__(self, qemu, out, sockets, profile):
+    def __init__(self, qemu, out, sockets, profile, *, diagnostic=False, gdsc=True):
         self.irq, self.events, self.connections = {}, [], []
+        self.refusals = 0
+        self.writes_refused = 0
         self.trace = out / 'qemu.log'
         idle = out / 'idle.bin'
         idle.write_bytes(struct.pack('<II', 0xd503207f, 0x17ffffff))  # wfi, b -4
@@ -55,13 +59,15 @@ class PowerRig(Rig):
                     '-accel', 'tcg,thread=single', '-m', '128M', '-smp', '8', '-S',
                     '-display', 'none', '-serial', 'null', '-monitor', 'none',
                     '-global', 'qcom-adreno-a650.sp-backend=cpu',
-                    '-global', 'qcom-gdsc.enabled-reference=on',
+                    '-global', 'qcom-gdsc.enabled-reference=' + ('on' if gdsc else 'off'),
                     '-global', 'qcom-sm8250-gpucc.enabled-reference=on',
                     '-device', f'loader,file={idle},addr=0x80200000,cpu-num=0,force-raw=on',
                     '-qtest', f'unix:{sockets}/t,server=on,wait=off',
                     '-qtest-log', str(out / 'qtest.log'),
                     '-qmp', f'unix:{sockets}/m,server=on,wait=off',
                     '-d', 'unimp,guest_errors', '-D', str(self.trace)]
+        if diagnostic:
+            self.cmd += ['-global', 'tb371fc-gmu.sptprac-diagnostic=on']
         validate_command(self.cmd)
         self.log = (out / 'qemu.stderr').open('wb')
         try:
@@ -106,18 +112,36 @@ class PowerRig(Rig):
         if resource == 'gfx.lvl':
             assert self.prop(GX_PATH, 'parent-on') is bool(level)
 
-    def gmu(self, pending=0):
+    def drive(self, pin, high):
+        self.command(f'set_irq_in {GMU} sptprac-input {pin} {int(high)}')
+
+    def observe(self, low, clock_off):
+        for pin in range(6):
+            self.drive(pin, (low >> pin) & 1)
+        self.drive(6, clock_off)
+
+    def status(self, mask, value):
+        assert self.prop(GMU, 'sptprac-known-mask') == mask
+        assert self.prop(GMU, 'sptprac-value') == value
+        # QTest discards MemTxResult. Check the counter before using data.
+        result = self.r(SPTPRAC)
+        if mask != 0xff:
+            self.refusals += 1
+        assert self.prop(GMU, 'unknown-reads') == self.refusals
+        if mask == 0xff:
+            assert result == value, (result, value)
+            return result
+        return None
+
+    def gmu(self, pending=0, *, mask=0, value=0):
         state = dict(reset=self.r(CM3_RESET), fw_init=self.r(FW_INIT),
                      hfi=self.r(HFI_CTRL), to_host=self.r(TO_HOST),
                      pending=self.r(HOST_PENDING), releases=self.prop(GMU, 'reset-releases'),
                      publications=self.prop(GMU, 'firmware-status-writes'))
         assert state == dict(reset=1, fw_init=0, hfi=0, to_host=0, pending=pending,
                              releases=0, publications=0), state
-        # QTest discards MemTxResult. Never decode error bytes as GX_HM[7:6].
-        before = self.prop(GMU, 'unknown-reads')
-        self.r(SPTPRAC)
-        assert self.prop(GMU, 'unknown-reads') == before + 1
-        state['rejected_sptprac_reads'] = before + 1
+        state.update(sptprac=self.status(mask, value), known_mask=mask,
+                     known_value=value, rejected_sptprac_reads=self.refusals)
         return state
 
 
@@ -125,7 +149,8 @@ def reference(r, rows):
     def sample(label, control, powered, clock, pending=0):
         row = dict(stage=label, gdscr=r.r(GX_GDSCR), cfg=r.r(GX_CONFIG),
                    domain=r.r(GX_DOMAIN), gx_gmu_clk=r.r(GX_GMU_CLK),
-                   gmu=r.gmu(pending))
+                   gmu=r.gmu(pending, mask=GX_POWER_OFF,
+                             value=0 if powered else GX_POWER_OFF))
         rows.append(row)
         assert row['gdscr'] == control | (PWR_ON if powered else 0), row
         assert row['cfg'] == (POWER_UP_COMPLETE if powered else POWER_DOWN_COMPLETE), row
@@ -137,6 +162,8 @@ def reference(r, rows):
     collapsed = WAIT_FIELDS | COLLAPSE
     r.w(GX_GDSCR, collapsed)
     r.vote('gfx.lvl', 2)
+    # Even explicit test inputs are ignored outside diagnostic mode.
+    r.observe(0x14, True)
     sample('gfx vote only', collapsed, False, False)
     r.w(GMU_CFG, 0x100001)  # XO, HID=1
     r.w(GMU_CMD, 3)  # ROOT_EN | UPDATE
@@ -182,7 +209,61 @@ def configuration(r, rows):
     for address in (GX_GDSCR, GX_CONFIG):
         r.r(address)  # Unknown feedback, never use the returned bytes.
     assert r.trace.read_text().count(UNKNOWN_PARENT) == 2
+    r.observe(0x14, True)
     rows.append(dict(stage='RSCC/PDC configuration only', config=config, gmu=r.gmu()))
+
+
+def disabled(r, rows):
+    r.observe(0x14, True)
+    rows.append(dict(stage='GDSC disabled', gmu=r.gmu()))
+
+
+def observations(r, rows):
+    # Synthetic input vectors exercise the XML fields, not silicon defaults.
+    r.w(GX_GDSCR, COLLAPSE)
+    r.vote('gfx.lvl', 2)
+    r.w(HOST_SET, GPU_SET)
+    r.drive(6, True)
+    r.status(0xc0, 0xc0)  # The firmware mask alone cannot satisfy a word read.
+    for pin in range(5):
+        r.drive(pin, (0x14 >> pin) & 1)
+    r.status(0xdf, 0xd4)
+    r.drive(5, False)
+    rows.append(dict(stage='observed off', gmu=r.gmu(GPU_SET, mask=0xff, value=0xd4)))
+
+    # A new power state needs fresh inputs, including the independent HM clock.
+    r.w(GX_GDSCR, 0)
+    r.status(GX_POWER_OFF, 0)
+    for pin in range(6):
+        r.drive(pin, (0x28 >> pin) & 1)
+    r.status(0x7f, 0x28)
+    r.drive(6, True)
+    r.status(0xff, GX_CLOCK_OFF | 0x28)
+    r.drive(6, False)
+    rows.append(dict(stage='observed clock running',
+                     gmu=r.gmu(GPU_SET, mask=0xff, value=0x28)))
+    r.w(SPTPRAC, 0xffffffff)
+    r.writes_refused += 1
+    assert r.prop(GMU, 'unknown-writes') == r.writes_refused
+    r.status(0xff, 0x28)
+    r.vote('gfx.lvl', 0)
+    r.status(GX_POWER_OFF, GX_POWER_OFF)
+    r.observe(0x14, True)
+    r.status(0xff, 0xd4)
+    try:
+        r.monitor('migrate', file_channels(r.trace.parent / 'blocked.mig'))
+    except AssertionError as exc:
+        assert 'external SPTPRAC observations cannot be migrated' in str(exc), exc
+    else:
+        raise AssertionError('external observations were migratable')
+    first = len(r.events)
+    r.monitor('system_reset')
+    end = time.monotonic() + 5
+    while not any(event['event'] == 'RESET' for event in r.events[first:]):
+        if time.monotonic() >= end:
+            raise TimeoutError('no RESET event')
+        r.monitor('query-status')
+    rows.append(dict(stage='reset', gmu=r.gmu(mask=GX_POWER_OFF, value=GX_POWER_OFF)))
 
 
 def main():
@@ -195,21 +276,24 @@ def main():
     result = dict(passed=False, qemu_sha256=sha256_file(qemu),
                   test_sha256=sha256_file(__file__), cases=[])
     try:
-        for test, profile in ((reference, 'rpmh-profile=reference'),
-                              (configuration, 'rpmh-profile=off,gmu-rpmh-config-reference=on')):
+        for test, profile, options in (
+                (reference, 'rpmh-profile=reference', {}),
+                (configuration, 'rpmh-profile=off,gmu-rpmh-config-reference=on',
+                 dict(diagnostic=True)),
+                (disabled, 'rpmh-profile=reference', dict(diagnostic=True, gdsc=False)),
+                (observations, 'rpmh-profile=reference', dict(diagnostic=True))):
             directory = out / test.__name__
             directory.mkdir()
             with tempfile.TemporaryDirectory() as sockets:
-                r = PowerRig(qemu, directory, Path(sockets), profile)
+                r = PowerRig(qemu, directory, Path(sockets), profile, **options)
                 case = dict(command=r.cmd, samples=[])
                 result['cases'].append(case)
                 try:
                     test(r, case['samples'])
                     diagnostic = 'tb371fc-gmu: unsupported host read reg=0x1f8d0 host=0x3d7e340 '
-                    count = len(case['samples'])
-                    assert r.trace.read_text().count(diagnostic) == count
-                    assert r.prop(GMU, 'unknown-reads') == count
-                    assert r.prop(GMU, 'unknown-writes') == 0
+                    assert r.trace.read_text().count(diagnostic) == r.refusals
+                    assert r.prop(GMU, 'unknown-reads') == r.refusals
+                    assert r.prop(GMU, 'unknown-writes') == r.writes_refused
                 finally:
                     r.close()
                 assert r.p.returncode == 0, r.p.returncode

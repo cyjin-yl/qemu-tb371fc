@@ -25,6 +25,7 @@
 #include "migration/blocker.h"
 #include "qapi/error.h"
 #include "qemu/atomic.h"
+#include "qemu/bitops.h"
 #include "qemu/host-utils.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
@@ -75,6 +76,9 @@
 #define GMU_CM3_CFG                  0x1f82d
 #define GMU_ALWAYS_ON_COUNTER_L      0x1f888
 #define GMU_ALWAYS_ON_COUNTER_H      0x1f889
+#define GMU_SPTPRAC_PWR_CLK_STATUS   0x1f8d0
+#define GX_HM_GDSC_POWER_OFF         BIT(6)
+#define GX_HM_CLK_OFF                BIT(7)
 /* Local descriptive names: the public A6xx map leaves this LM group unnamed. */
 #define GMU_LM_CONFIG_FIRST         0x1f966
 #define GMU_LM_CONFIG_LAST          0x1f96b
@@ -145,7 +149,11 @@ struct TB371FCGMUState {
     uint8_t cx_irq_setup;
     /* Board-only configuration; never part of the legacy v2 wire payload. */
     bool rpmh_config_reference;
-    Error *rpmh_migration_blocker;
+    Error *migration_blocker;
+    bool sptprac_diagnostic;
+    bool gx_power_on;
+    uint8_t sptprac_known;
+    uint8_t sptprac_value;
     uint8_t lm_config_valid;
 };
 
@@ -336,6 +344,54 @@ static MemTxResult gmu_unknown(TB371FCGMUState *s, uint32_t reg,
     return MEMTX_ERROR;
 }
 
+/*
+ * A6xx GMU_SPTPRAC_PWR_CLK_STATUS, a6xx_gmu.xml. Only bit 6 has a
+ * board provider. GDSC drives power before asserting validity and drops
+ * validity before withdrawing power. Never reuse other observations
+ * across a rail transition, loss of validity or machine reset.
+ */
+static void gmu_gx_feedback(TB371FCGMUState *s, bool known)
+{
+    s->sptprac_known = known ? GX_HM_GDSC_POWER_OFF : 0;
+    s->sptprac_value = known && !s->gx_power_on ? GX_HM_GDSC_POWER_OFF : 0;
+}
+
+static void gmu_gx_power(void *opaque, int n, int level)
+{
+    TB371FCGMUState *s = opaque;
+
+    if (s->gx_power_on != !!level) {
+        s->gx_power_on = !!level;
+        gmu_gx_feedback(s, s->sptprac_known & GX_HM_GDSC_POWER_OFF);
+    }
+}
+
+static void gmu_gx_known(void *opaque, int n, int level)
+{
+    TB371FCGMUState *s = opaque;
+
+    if (!!(s->sptprac_known & GX_HM_GDSC_POWER_OFF) != !!level) {
+        gmu_gx_feedback(s, level);
+    }
+}
+
+/*
+ * Unconnected on the board. Diagnostic lines 0..5 supply the low fields,
+ * line 6 supplies GX_HM_CLK_OFF, never the GPUCC GX GMU branch. Even a
+ * low input must be explicitly driven. No line overrides GDSC feedback.
+ */
+static void gmu_sptprac_input(void *opaque, int n, int level)
+{
+    TB371FCGMUState *s = opaque;
+    uint8_t bit = n == 6 ? GX_HM_CLK_OFF : BIT(n);
+
+    if (!s->sptprac_diagnostic || !(s->sptprac_known & GX_HM_GDSC_POWER_OFF)) {
+        return;
+    }
+    s->sptprac_value = (s->sptprac_value & ~bit) | (level ? bit : 0);
+    s->sptprac_known |= bit;
+}
+
 static MemTxResult gmu_read(void *opaque, hwaddr offset, uint64_t *value,
                             unsigned int size, MemTxAttrs attrs)
 {
@@ -343,6 +399,11 @@ static MemTxResult gmu_read(void *opaque, hwaddr offset, uint64_t *value,
     TB371FCGMUState *s = w->gmu;
     uint32_t reg = w->first_reg + offset / 4;
 
+    /* Read-only. Keep this out of the writable shared register bank. */
+    if (reg == GMU_SPTPRAC_PWR_CLK_STATUS && s->sptprac_known == UINT8_MAX) {
+        *value = s->sptprac_value;
+        return MEMTX_OK;
+    }
     if (!gmu_shared_register(reg)) {
         *value = 0;
         return gmu_unknown(s, reg, false, 0);
@@ -714,6 +775,7 @@ static void gmu_reset(DeviceState *dev)
     TB371FCGMUState *s = TB371FC_GMU(dev);
 
     memset(s->regs, 0, sizeof(s->regs));
+    gmu_gx_feedback(s, s->sptprac_known & GX_HM_GDSC_POWER_OFF);
     s->lm_config_valid = 0;
     /*
      * This model starts with the GPU AHB bus powered and unfenced. It is
@@ -768,6 +830,11 @@ static bool gmu_migration_allowed(void *opaque, Error **errp)
         error_setg(errp, TYPE_TB371FC_GMU
                    ": gmu-rpmh-config-reference has no migration "
                    "or snapshot contract");
+        return false;
+    }
+    if (s->sptprac_diagnostic) {
+        error_setg(errp, TYPE_TB371FC_GMU
+                   ": external SPTPRAC observations cannot be migrated");
         return false;
     }
     return true;
@@ -872,9 +939,8 @@ static void gmu_realize(DeviceState *dev, Error **errp)
         error_setg(errp, "tb371fc-gmu requires the GPU Arm SMMUv2 link");
         return;
     }
-    if (s->rpmh_config_reference) {
-        gmu_migration_allowed(s, &s->rpmh_migration_blocker);
-        if (migrate_add_blocker(&s->rpmh_migration_blocker, errp) < 0) {
+    if (!gmu_migration_allowed(s, &s->migration_blocker)) {
+        if (migrate_add_blocker(&s->migration_blocker, errp) < 0) {
             return;
         }
     }
@@ -960,6 +1026,13 @@ static void gmu_init(Object *obj)
     sysbus_init_irq(sbd, &s->ao_irq);
     qdev_init_gpio_in_named(DEVICE(obj), gmu_cpu_sysresetreq, "sysresetreq", 1);
     qdev_init_gpio_in_named(DEVICE(obj), gmu_gpu_busy, "gpu-busy", 1);
+    qdev_init_gpio_in_named(DEVICE(obj), gmu_gx_power, "gx-power-on", 1);
+    qdev_init_gpio_in_named(DEVICE(obj), gmu_gx_known, "gx-state-known", 1);
+    qdev_init_gpio_in_named(DEVICE(obj), gmu_sptprac_input, "sptprac-input", 7);
+    object_property_add_uint8_ptr(obj, "sptprac-known-mask", &s->sptprac_known,
+                                  OBJ_PROP_FLAG_READ);
+    object_property_add_uint8_ptr(obj, "sptprac-value", &s->sptprac_value,
+                                  OBJ_PROP_FLAG_READ);
     s->cpuclk = clock_new(obj, "cpu-clock");
     s->refclk = clock_new(obj, "reference-clock");
     clock_set_hz(s->cpuclk, 200000000);
@@ -983,8 +1056,8 @@ static void gmu_unrealize(DeviceState *dev)
 {
     TB371FCGMUState *s = TB371FC_GMU(dev);
 
-    if (s->rpmh_migration_blocker) {
-        migrate_del_blocker(&s->rpmh_migration_blocker);
+    if (s->migration_blocker) {
+        migrate_del_blocker(&s->migration_blocker);
     }
 }
 
@@ -993,13 +1066,15 @@ static void gmu_finalize(Object *obj)
     TB371FCGMUState *s = TB371FC_GMU(obj);
 
     /* Also release a blocker if realization failed after registration. */
-    if (s->rpmh_migration_blocker) {
-        migrate_del_blocker(&s->rpmh_migration_blocker);
+    if (s->migration_blocker) {
+        migrate_del_blocker(&s->migration_blocker);
     }
     timer_free(s->watchdog);
 }
 
 static const Property gmu_properties[] = {
+    DEFINE_PROP_BOOL("sptprac-diagnostic", TB371FCGMUState,
+                     sptprac_diagnostic, false),
     DEFINE_PROP_LINK("smmu", TB371FCGMUState, smmu, TYPE_ARM_SMMUV2,
                      DeviceState *),
 };

@@ -41,6 +41,12 @@ typedef struct AdrenoIR3GlobalOps {
                   size_t *bytes_completed);
 } AdrenoIR3GlobalOps;
 
+typedef enum AdrenoIR3ImageOp {
+    ADRENO_IR3_IMAGE_LOAD,
+    ADRENO_IR3_IMAGE_STORE,
+    ADRENO_IR3_IMAGE_SIZE,
+} AdrenoIR3ImageOp;
+
 typedef struct AdrenoIR3IboOps {
     /*
      * Resolve a bindless, untyped buffer access through a real descriptor.
@@ -55,6 +61,15 @@ typedef struct AdrenoIR3IboOps {
         unsigned descriptor_index, uint64_t byte_offset,
         size_t component_bytes, size_t bytes,
         uint64_t *address, bool *data_access);
+    /*
+     * Optional A6xx bindless typed image access (LDIB.B.typed / STIB.B.typed)
+     * and RESINFO.B. NULL fails closed with ADRENO_IR3_UNSUPPORTED.
+     */
+    AdrenoIR3Status (*image_access)(void *opaque, AdrenoIR3ImageOp op,
+        unsigned base_slot, unsigned descriptor_index,
+        unsigned dims, unsigned type, unsigned count,
+        const uint32_t coord[3], uint32_t data[4], uint64_t *fault_address,
+        size_t *bytes_completed, bool *fault_write, size_t *bytes_transferred);
 } AdrenoIR3IboOps;
 
 /* What SHPS, GETONE and SHPE do. The hardware runs a preamble once, before the waves. */
@@ -199,6 +214,7 @@ typedef struct AdrenoIR3State {
     bool enable_cat0_kill;
     bool enable_cat5_bindless;
     bool enable_scalar_alu;
+    bool group_scalar; /* Whole-group uniform issue, no lane shuffle. */
     uint64_t scalar_instruction;
     bool killed;
     /* The fiber has neighbours: DSXPP, DSYPP and textures with levels stop
@@ -264,15 +280,17 @@ bool adreno_ir3_configure_shared(AdrenoIR3State *fiber, uint32_t sp_cs_ctrl_reg1
 /* Returns false until every bound fiber reaches the same barrier generation. */
 bool adreno_ir3_release_barrier(AdrenoIR3State *fiber);
 /*
- * A single THREAD64 wave only, with all bound fibers waiting at the same
- * full32 integer cat2 shared-register instruction. Inputs must be shared,
- * constant or immediate; no relative addressing or vector-to-scalar moves.
+ * A single THREAD64 wave, or an opted-in group, must all wait at the same
+ * shared-register instruction. U16/U32 cat1 moves take shared registers,
+ * constants, immediates or direct GPRs proven identical across all fibers.
+ * Same-width integer cat2 takes shared, constant or immediate sources.
+ * Neither uses relative addressing.
  * Evaluate once against a staged bank, then commit and advance every fiber.
  * Failure changes no bank, register, PC or execution counter. The owner must
  * reject partial/divergent rendezvous (not all bound active fibers arrived)
- * and account for count logical instructions. A wave may contain 1..64 fibers.
- * SHFL.XOR with an immediate waits here too; it moves vector registers between
- * the fibers and needs an active partner for each.
+ * and account for count logical instructions. Groups may have up to 1024
+ * fibers. SHFL.XOR needs a single THREAD64 wave and an active partner for
+ * each fiber.
  */
 AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
     uint32_t *shared_registers, size_t shared_dwords);
@@ -299,14 +317,14 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status);
  * components; 16/32-bit loads and 8/16/32-bit stores). Bindless immediate-index
  * STIB.B untyped 1D U32 stores resolve through ibo_ops and use the same real
  * global write callback. LDC.K with immediates copies a bindless UBO to the
- * constant file, only in a preamble. Typed/image, indirect-index and immediate-offset
- * STIB forms remain unsupported. U8/U8_32 load extension
+ * constant file, only in a preamble. Optional image callbacks implement
+ * immediate-index 2D typed LDIB/STIB and RESINFO. U8/U8_32 load extension
  * remains unsupported. BAR.G yields
  * until all explicitly bound workgroup fibers arrive; the caller drives this
- * single-threaded scheduler interface. No texture/atomic instructions,
- * arbitrary shared-register writes, rasterization or draw completion is
- * supplied here. Supported scalar cat2 operations yield WAIT_SCALAR without
- * advancing; only the explicitly bound single-wave owner can release them.
+ * single-threaded scheduler interface. Texture instructions require tex_ops.
+ * No atomics, arbitrary shared writes, rasterization or draw completion is
+ * supplied here. Supported scalar operations yield WAIT_SCALAR without
+ * advancing until the bound owner releases them.
  * STL validates its whole vector before writing caller-owned local storage.
  * Global stores retain real DMA side effects on failure. Failed global loads
  * leave all destination registers unchanged; global_fault_address identifies

@@ -105,6 +105,7 @@ def main() -> int:
         "hw/display/qcom-adreno-ir3.c", "hw/display/qcom-adreno-sp.c",
         "include/hw/display/qcom-adreno-ir3.h",
         "include/hw/display/qcom-adreno-sp.h",
+        "include/hw/display/qcom-adreno-tex.h",
         "tb371fc/tests/test_adreno_ir3.c",
         "tb371fc/tests/test_adreno_ir3_register_limits.c",
         "tb371fc/tests/test_adreno_sp.c",
