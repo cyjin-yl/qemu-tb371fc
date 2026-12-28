@@ -323,6 +323,8 @@ def rx_partial_word_irq(r):
     r.write(M_CLEAR, RX_LAST)
     r.assert_irq(False)
     assert r.read(0x914) == 7
+    # Keep testing the same active receiver and its cumulative count.
+    rx_stable_partial_word(r)
 
 
 def rx_underflow(r):
@@ -337,8 +339,7 @@ def rx_underflow(r):
 
 def rx_stable_partial_word(r):
     """New input after a length sample must not extend the last word."""
-    r.write(S_CMD, START)
-    total = 0
+    total = r.read(0x914)
     for n in (1, 2, 3):
         first = b'abcd' + b'xyz'[:n]
         r.serial.sendall(first)
@@ -422,7 +423,7 @@ def reset_clears_state(r):
 
 TESTS = [idle_watermark_restarts_tty_transfers, identity, exact_tx_and_padding, latched_masked_w1c_irq, global_gate,
          watermark_reassertion, enable_aliases, cancel_abort_overrun,
-         rx_partial_word_irq, rx_underflow, rx_stable_partial_word, rx_backpressure, rx_abort,
+         rx_partial_word_irq, rx_underflow, rx_backpressure, rx_abort,
          unsupported_commands, reset_clears_state]
 
 
