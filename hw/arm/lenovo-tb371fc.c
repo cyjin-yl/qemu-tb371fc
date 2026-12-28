@@ -2055,13 +2055,17 @@ static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
 static void tb371fc_create_dpu_linear(TB371FCMachineState *s,
                                       DeviceState *mdss, DeviceState *dispcc)
 {
-    DeviceState *dev = qdev_new(QCOM_DPU_LINEAR_TYPE);
+    DeviceState *dev;
     static const char *const inputs[] = { "iface", "core", "pixel0", "pixel1" };
     static const char *const outputs[] = {
         "disp_cc_mdss_ahb_clk", "disp_cc_mdss_mdp_clk",
         "disp_cc_mdss_pclk0_clk", "disp_cc_mdss_pclk1_clk",
     };
 
+    /* Batch the sparse MDP windows, but finish before DMA address-space init. */
+    memory_region_transaction_begin();
+    dev = qdev_new(QCOM_DPU_LINEAR_TYPE);
+    memory_region_transaction_commit();
     s->dpu_linear = dev;
     dev->id = g_strdup("dpu-linear");
     object_property_add_child(OBJECT(s), "dpu-linear", OBJECT(dev));
@@ -4380,7 +4384,14 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_videocc(s);
     tb371fc_create_npu_gdsc(s);
     tb371fc_create_npu_smp2p(s);
+    /*
+     * Publish each sparse device once. Its instance init also adds many
+     * subregions to private containers before mapping them on the bus.
+     * Keep the device boundaries so later consumers see the full map.
+     */
+    memory_region_transaction_begin();
     tb371fc_create_noc_qos(s);
+    memory_region_transaction_commit();
     tb371fc_create_gpu_cx_gdsc(s);
     tb371fc_create_gpu_gx_gdsc(s);
     mdss = tb371fc_create_mdss_and_video_gdsc(s,
@@ -4390,8 +4401,12 @@ static void tb371fc_init(MachineState *ms)
      * stale GPIO outputs; it must finish before incoming DSI/DP qualification
      * is restored. DISPCC then restores its saved physical input periods.
      */
+    memory_region_transaction_begin();
     tb371fc_create_dsi_pll(s);
+    memory_region_transaction_commit();
+    memory_region_transaction_begin();
     tb371fc_create_dp_pll(s, mdss);
+    memory_region_transaction_commit();
     dispcc = tb371fc_create_dispcc(s);
     tb371fc_create_mdss_ubwc(s, mdss, dispcc);
     tb371fc_create_mdss_rsc(s, mdss, dispcc);
@@ -4406,7 +4421,9 @@ static void tb371fc_init(MachineState *ms)
     }
 #endif
     tb371fc_connect_display_power(s, mdss);
+    memory_region_transaction_begin();
     tb371fc_create_llcc(s);
+    memory_region_transaction_commit();
     tb371fc_create_bwmon(s);
     tb371fc_realize_usb(s);
     tb371fc_realize_pcie(s);
