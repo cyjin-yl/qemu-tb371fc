@@ -43,6 +43,14 @@ The following values or behaviors are **not measured TB371FC register values**:
 
 Only 8-bit characters packed four per 32-bit FIFO word are implemented. Changing
 packing or character format does not create the corresponding serial behavior.
+
+On the ordinary console, if a stale packet ends in a partial word, the
+chardev holds later input until the guest drains that word. This keeps the
+reported valid-byte count stable between the FIFO status and data reads.
+Word-aligned packets can refill the FIFO immediately while there is space.
+The optional HS profile retains its byte stream behavior, including appending
+queued destination input to unread migrated data before the first FIFO read.
+
 DMA, GSI, firmware program RAM, hardware register reset fidelity, UART clock
 selection, pinmux, physical RTS/CTS, break/parity error generation, and silicon
 performance are not implemented. Unsupported accesses are logged with QEMU's
