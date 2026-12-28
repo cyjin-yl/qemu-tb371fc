@@ -349,6 +349,19 @@ def irq_bits_and_w1c_are_independent(r):
     r.input(7, 1)
     bank = r.bank(TEST_APID, False)
     assert r.get(bank + IRQ_STATUS) == 0x81
+    # QTest can read zero even on a bus error. Check the rejection log too.
+    assert r.get(bank + IRQ_CLEAR) == 0
+    assert "unsupported read" not in r.log_path.read_text()
+    for apid, offset, width in ((0, 0, 4), (5, 0, 4), (511, 0, 4),
+                                (TEST_APID, 1, 4), (TEST_APID, 0, 1),
+                                (TEST_APID, 0, 2), (TEST_APID, 0, 8)):
+        addr = r.bank(apid, False) + IRQ_CLEAR + offset
+        r.get(addr, width)
+        assert (f"unsupported read region 1 offset {addr - RW:#x} size {width}"
+                in r.log_path.read_text())
+    assert r.get(bank + IRQ_STATUS) == 0x81
+    assert r.read_bytes(0x18) == b"\x81"
+    r.irq_level(True)
     r.ack(mask=1)
     assert r.get(bank + IRQ_STATUS) == 0x80
     assert r.read_bytes(0x18) == b"\x80"
@@ -404,6 +417,8 @@ def execution_environment_one_has_separate_ownership(args, directory):
         r.irq_level(True)
         assert r.get(INTR) == 0
         assert r.get(INTR + 0x10000) == 1 << 5
+        assert r.get(r.bank(5, False) + IRQ_CLEAR) == 0
+        assert "unsupported read" not in r.log_path.read_text()
         r.ack(apid=5)
         r.irq_level(False)
         return {"execution_environment": 1, "irq_owner_apid": 5}

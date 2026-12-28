@@ -681,6 +681,14 @@ static MemTxResult spmi_read(void *opaque, hwaddr offset, uint64_t *value,
         *value = reg == ARB_ACC_ENABLE ? s->access_enable[apid] :
                                          s->irq_pending[apid];
         break;
+    case ARB_IRQ_CLEAR:
+        entry = spmi_entry(s, apid);
+        if (w->index != QCOM_SPMI_PMIC_ARB_CHNLS || !entry ||
+            !entry->irq_owner || entry->owner != s->execution_environment) {
+            return spmi_bad_access(w, offset, size, false);
+        }
+        /* Read as zero so a read-modify-write cannot ACK unrelated IRQs. */
+        break;
     default:
         return spmi_bad_access(w, offset, size, false);
     }
