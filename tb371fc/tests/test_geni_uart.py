@@ -335,6 +335,32 @@ def rx_underflow(r):
     r.assert_irq(False)
 
 
+def rx_stable_partial_word(r):
+    """New input after a length sample must not extend the last word."""
+    r.write(S_CMD, START)
+    total = 0
+    for n in (1, 2, 3):
+        first = b'abcd' + b'xyz'[:n]
+        r.serial.sendall(first)
+        total += len(first)
+        r.wait_for(lambda: r.read(0x914) == total, 'initial RX packet')
+        assert r.read(RX_STATUS) == 0x80000002 | (n << 28)
+        r.serial.sendall(b'!')
+        # Give the backend a chance to deliver the second packet while
+        # the guest still holds the length sampled above.
+        until = time.monotonic() + 0.05
+        while time.monotonic() < until:
+            assert r.read(0x914) == total
+        assert r.read(RX_FIFO) == 0x64636261
+        assert r.read(RX_STATUS) == 0x80000001 | (n << 28)
+        assert r.read(RX_FIFO) == int.from_bytes(first[4:], 'little')
+        total += 1
+        r.wait_for(lambda: r.read(0x914) == total, 'RX resumed after tail')
+        assert r.read(RX_STATUS) == 0x90000001
+        assert r.read(RX_FIFO) == ord('!')
+        assert r.read(RX_STATUS) == 0
+
+
 def rx_backpressure(r):
     r.write(S_CMD, START)
     data = bytes(range(80))
@@ -396,7 +422,7 @@ def reset_clears_state(r):
 
 TESTS = [idle_watermark_restarts_tty_transfers, identity, exact_tx_and_padding, latched_masked_w1c_irq, global_gate,
          watermark_reassertion, enable_aliases, cancel_abort_overrun,
-         rx_partial_word_irq, rx_underflow, rx_backpressure, rx_abort,
+         rx_partial_word_irq, rx_underflow, rx_stable_partial_word, rx_backpressure, rx_abort,
          unsupported_commands, reset_clears_state]
 
 

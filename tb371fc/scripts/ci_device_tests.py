@@ -202,7 +202,7 @@ def plan(args, runtime):
             ("--qemu", qemu, "--output", "@DATA@/result.json",
              "--dtb-output", "@DATA@/generated.dtb"), result="file")
         device("geni-registers", "test_geni_uart.py",
-               verdict="success", count=14)
+               verdict="success", count=15)
         device("geni-migration", "test_geni_migration.py",
                verdict="success", count=6)
         device("geni-hs-sm8250-reference", "test_geni_hs_sm8250.py",

@@ -248,6 +248,15 @@ static int geni_can_receive(void *opaque)
         R(s, GENI_DMA_MODE)) {
         return 0;
     }
+    /*
+     * Every input chunk ends an RX_LAST packet in this model. Do not pack
+     * a later chunk into its partial word: the driver may already have
+     * sampled RX_LAST_BYTE_VALID and would discard those new bytes. The
+     * FIFO read path resumes the chardev once the tail has been consumed.
+     */
+    if (s->rx_count % 4) {
+        return 0;
+    }
     return QCOM_GENI_UART_FIFO_SIZE - s->rx_count;
 }
 
