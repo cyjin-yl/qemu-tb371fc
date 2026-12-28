@@ -379,6 +379,16 @@ static uint8_t pmic_charge_state(QcomPM8150USBState *s, bool terminated)
            !(s->regs[P_USB][0x40] & 1) ? 5 : 0;
 }
 
+static void pmic_update_charge_state(QcomPM8150USBState *s, bool terminated)
+{
+    uint8_t state = pmic_charge_state(s, terminated);
+
+    if (state != s->regs[P_CHGR][6]) {
+        s->regs[P_CHGR][6] = state;
+        pmic_pulse(s, P_CHGR, 1u << 1); /* chg-state-change */
+    }
+}
+
 /* External digital pins: VBUS, attached CC, peer-source, orientation,
  * battery-presence, DC-presence. PD GoodCRC and hard-reset are events.
  */
@@ -406,7 +416,7 @@ static void pmic_inputs(QcomPM8150USBState *s)
     s->regs[P_DCDC][0xb] = (suspended ? 0x40 : 0) |
                           (vbus && !suspended ? 0x11 : 0) |
                           ((s->pins & 0x20) ? 9 : 0);
-    s->regs[P_CHGR][6] = pmic_charge_state(s, s->regs[P_CHGR][6] == 5);
+    pmic_update_charge_state(s, s->regs[P_CHGR][6] == 5);
     if (old_attach != attached) {
         pmic_pulse(s, P_TYPEC, 0x24);
     }
@@ -430,7 +440,7 @@ static void pmic_termination_event(void *opaque, int line, int level)
 {
     QcomPM8150USBState *s = opaque;
 
-    s->regs[P_CHGR][6] = pmic_charge_state(s, level);
+    pmic_update_charge_state(s, level);
 }
 
 static void pmic_test_pin(void *opaque, int line, int level)
