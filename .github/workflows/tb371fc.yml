@@ -1258,6 +1258,9 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/usb-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-reference.log"
+          python3 -B tb371fc/tests/test_usb_hid.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-hid.log"
       - name: Check integrated boot devices and migration profiles
         run: |
           set -euo pipefail
@@ -1291,6 +1294,9 @@ jobs:
             --qemu "$TB371FC_INTEGRATION_QEMU" \
             --out "$TB371FC_INTEGRATION_OUT/pcie-rc0" \
             2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-rc0.log"
+          python3 -B tb371fc/tests/test_pcie_usb_watchdog.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-usb-watchdog.log"
           python3 -B tb371fc/tests/test_pcie_empty_reference.py \
             --qemu "$TB371FC_INTEGRATION_QEMU" \
             --out "$TB371FC_INTEGRATION_OUT/pcie-empty" \

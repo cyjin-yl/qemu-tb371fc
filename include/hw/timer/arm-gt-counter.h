@@ -5,7 +5,6 @@
 #ifndef HW_TIMER_ARM_GT_COUNTER_H
 #define HW_TIMER_ARM_GT_COUNTER_H
 
-#include "qemu/host-utils.h"
 #include "qemu/timer.h"
 
 /*
@@ -17,7 +16,15 @@ static inline uint64_t arm_gt_ns_to_ticks(uint64_t ns, uint64_t frequency,
                                          bool exact)
 {
     if (exact) {
-        return muldiv64(ns, frequency, NANOSECONDS_PER_SECOND);
+        uint64_t seconds = ns / NANOSECONDS_PER_SECOND;
+        uint64_t subsec = ns % NANOSECONDS_PER_SECOND;
+
+        /*
+         * Split off whole seconds to keep the division native-width.
+         * The fractional product is below 10^18 and the count is <= ns.
+         */
+        return seconds * frequency +
+               subsec * frequency / NANOSECONDS_PER_SECOND;
     }
     return ns / (NANOSECONDS_PER_SECOND > frequency ?
                  NANOSECONDS_PER_SECOND / frequency : 1);
@@ -27,25 +34,30 @@ static inline uint64_t arm_gt_ns_to_ticks(uint64_t ns, uint64_t frequency,
  * First virtual nanosecond at which the count reaches ticks. Rounding up
  * is essential: a rounded-down expiry may repeatedly re-arm in the past.
  * A deadline beyond QEMUTimer's signed range is saturated, as in the
- * legacy Arm CPU timer. Intermediate products use muldiv64's wide math.
+ * legacy Arm CPU timer.
  */
 static inline int64_t arm_gt_ticks_to_ns(uint64_t ticks, uint64_t frequency,
                                          bool exact)
 {
-    uint64_t ns, max_ticks, remainder;
+    uint64_t seconds, remainder, ns;
+
     if (!exact) {
         uint64_t period = NANOSECONDS_PER_SECOND > frequency ?
                           NANOSECONDS_PER_SECOND / frequency : 1;
         return ticks > INT64_MAX / period ? INT64_MAX : ticks * period;
     }
-    max_ticks = muldiv64(INT64_MAX, frequency, NANOSECONDS_PER_SECOND);
-    if (ticks > max_ticks) {
+    seconds = ticks / frequency;
+    if (seconds > INT64_MAX / NANOSECONDS_PER_SECOND) {
         return INT64_MAX;
     }
-    ns = muldiv64(ticks, NANOSECONDS_PER_SECOND, frequency);
-    /* frequency <= 1 GHz, so this remainder multiplication cannot overflow. */
-    remainder = ((ticks % frequency) * NANOSECONDS_PER_SECOND) % frequency;
-    return ns + (remainder != 0);
+    /*
+     * The rounded numerator fits in 10^18. The last partial second can
+     * exceed INT64_MAX by at most 1 s, so clamp after unsigned addition.
+     */
+    remainder = ticks % frequency;
+    ns = seconds * NANOSECONDS_PER_SECOND +
+         DIV_ROUND_UP(remainder * NANOSECONDS_PER_SECOND, frequency);
+    return MIN(ns, (uint64_t)INT64_MAX);
 }
 
 #endif
