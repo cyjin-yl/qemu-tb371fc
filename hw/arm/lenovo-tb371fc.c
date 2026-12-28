@@ -87,6 +87,7 @@
 #include "hw/misc/qcom-aoss-stats.h"
 #include "hw/pci-host/qcom-sm8250-pcie.h"
 #include "hw/sd/qcom-sm8250-sdhci.h"
+#include "hw/sd/sd.h"
 #include "hw/ssi/qcom-sm8250-geni-spi.h"
 #include "hw/ssi/ssi.h"
 #include "hw/misc/arm-coresight-tmc.h"
@@ -278,6 +279,7 @@ struct TB371FCMachineState {
     uint32_t pcie_profile;
     bool pcie_perst_latch, pcie_perst_oe;
     bool sdcc2_reference;
+    char *sdcc2_drive;
     uint32_t sdcc2_profile;
     bool spss_absent_reference;
     uint32_t spss_profile;
@@ -4109,6 +4111,10 @@ static void tb371fc_create_sdcc2(TB371FCMachineState *s)
 
     s->sdcc2_profile = s->sdcc2_reference;
     if (!s->sdcc2_reference) {
+        if (s->sdcc2_drive) {
+            error_report("sdcc2-drive requires sdcc2-reference=on");
+            exit(1);
+        }
         return;
     }
     vmstate_register(NULL, 0, &vmstate_tb371fc_sdcc2_config, s);
@@ -4131,6 +4137,16 @@ static void tb371fc_create_sdcc2(TB371FCMachineState *s)
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x08804100);
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 204));
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
+
+    if (s->sdcc2_drive) {
+        DeviceState *card = qdev_new(TYPE_SD_CARD);
+
+        /* The drive property resolves an existing backend, never a path. */
+        object_property_set_str(OBJECT(card), "drive", s->sdcc2_drive,
+                                &error_fatal);
+        qdev_realize_and_unref(card, qdev_get_child_bus(dev, "sd-bus"),
+                               &error_fatal);
+    }
 }
 
 static void tb371fc_secure_reset(void *opaque)
@@ -4996,6 +5012,25 @@ static void tb371fc_set_sdcc2_reference(Object *obj, bool value, Error **errp)
         return;
     }
     s->sdcc2_reference = value;
+}
+
+static char *tb371fc_get_sdcc2_drive(Object *obj, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    return g_strdup(s->sdcc2_drive ? s->sdcc2_drive : "");
+}
+
+static void tb371fc_set_sdcc2_drive(Object *obj, const char *value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "sdcc2-drive is fixed after creation");
+        return;
+    }
+    g_free(s->sdcc2_drive);
+    s->sdcc2_drive = *value ? g_strdup(value) : NULL;
 }
 
 static bool tb371fc_get_pcie_reference(Object *obj, Error **errp)
@@ -6225,6 +6260,7 @@ static void tb371fc_instance_finalize(Object *obj)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
     g_free(s->rpmh_profile);
+    g_free(s->sdcc2_drive);
     g_free(s->rpmh_cmd_db);
     g_free(s->spmi_profile);
     g_free(s->spmi_debug_fuse_word);
@@ -6446,7 +6482,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "sdcc2-reference",
         tb371fc_get_sdcc2_reference, tb371fc_set_sdcc2_reference);
     object_class_property_set_description(oc, "sdcc2-reference",
-        "Opt-in source-bound SDCC2 host controller with no attached card");
+        "Opt-in source-bound SDCC2 host controller (empty by default)");
+    object_class_property_add_str(oc, "sdcc2-drive",
+        tb371fc_get_sdcc2_drive, tb371fc_set_sdcc2_drive);
+    object_class_property_set_description(oc, "sdcc2-drive",
+        "Existing SD card block node or drive ID (requires sdcc2-reference)");
     object_class_property_add_str(oc, "spss-emulation-reference",
         tb371fc_get_spss_emulation_reference,
         tb371fc_set_spss_emulation_reference);
