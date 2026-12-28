@@ -46,6 +46,12 @@ controllers. `/machine/geni-i2c-se3` owns the actual `i2c` bus and
 `/machine/mm8013` is the endpoint. The GI22 identity replaces GI21 only for this
 controller. Default-off does not create an I2CBus or add its migration section.
 
+On SE3 only, the model returns zero for an aligned 32-bit read of
+`SE_GENI_M_IRQ_CLEAR` (`0x618`) or `SE_GENI_TX_FIFOn` at `0x700` when the
+bus is available. Firmware can read either field before writing it without
+copying pending bits into a W1C acknowledgement or changing the FIFO, byte
+progress or interrupt state. Writes to a full TX FIFO still fail.
+
 Control register 0 accepts only a complete write-word value `0x0008`, after
 which its read returns `0x0000` (UNKNOWN). It does not pretend to identify a
 SWD/FMT/LINDE battery. Other control subcommands and the disabled vendor block

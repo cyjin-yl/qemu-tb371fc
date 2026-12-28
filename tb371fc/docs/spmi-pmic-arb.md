@@ -183,6 +183,12 @@ Arbiter access enable, pending status and W1C are at each write channel's
 intr + 0x10000 * EE + 4 * (APID / 32). The output is gated by the peripheral
 enable, arbiter access enable and the configured IRQ owner's EE.
 
+In the reference model an aligned 32-bit read of CHNLS IRQ_CLEAR (+0x108)
+returns zero for an interrupt-capable APID owned by the current EE. This lets
+firmware read the field before a W1C write without copying pending bits into
+the acknowledgement. Reads leave both latches and the IRQ output untouched.
+Other widths, unaligned reads and unowned channels remain invalid.
+
 Peripheral and arbiter latches are separate. The tests use Linux's actual
 ordering: write arbiter IRQ_CLEAR, then perform an SPMI LATCHED_CLR write.
 An edge disappears after both acknowledgements. An asserted level relatches

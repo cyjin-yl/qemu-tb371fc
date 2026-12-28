@@ -718,15 +718,23 @@ static MemTxResult geni_i2c_read(void *opaque, hwaddr offset,
                                 MemTxAttrs attrs)
 {
     QcomGeniI2CState *s = opaque;
+    bool se3_write_port = s->instance_id == 3 &&
+                          (offset == 0x618 || offset == 0x700);
     int index;
 
     *value = 0;
-    geni_i2c_data_observe(s);
+    /* SE3 M_IRQ_CLEAR and TX_FIFO pre-reads must not advance a transfer. */
+    if (!se3_write_port) {
+        geni_i2c_data_observe(s);
+    }
     if (size != 4 || (offset & 3)) {
         return geni_i2c_reject(s, offset, size, false, "access-shape");
     }
     if (!geni_i2c_bus_available(s)) {
         return geni_i2c_reject(s, offset, size, false, "bus-unavailable");
+    }
+    if (se3_write_port) {
+        return MEMTX_OK;
     }
     index = geni_i2c_register_index(offset);
     if (index >= 0) {
