@@ -5,8 +5,10 @@ reference around QEMU's existing generic SDHCI controller, with no attached SD
 card by default. It does not assert analog DLL lock, tuned sampling, a card response, data
 transfer completion, or successful power acknowledgement.
 
-An explicit `-device sd-card,bus=sd-bus,drive=sd0` can populate the slot.
-For a protected synthetic card use a raw `sd0` block node with `read-only=on`
+Set `-M tb371fc,sdcc2-reference=on,sdcc2-drive=sd` to populate the slot
+with an existing `-blockdev` node named `sd`. The drive property resolves
+only a backend ID. The canonical launcher validates the block graph.
+For a protected synthetic card use a raw `sd` block node with `read-only=on`
 on both raw and file nodes. The socket reports write protection and CMD24,
 CMD25 and CMD38 return R1 WP_VIOLATION even if a host ignores the switch.
 The backend grants only consistent read access. SPI and eMMC still require

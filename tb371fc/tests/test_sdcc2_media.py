@@ -42,17 +42,10 @@ def read_sector(r, command, arg=0):
 
 
 def exercise(qemu, directory, protected):
-    image = directory / "disk.raw"
-    sentinel = bytes(range(256)) * 2
-    with image.open("xb") as f:
-        f.write(sentinel)
-        f.truncate(64 << 20)
-    args = ["-blockdev", json.dumps({"driver": "raw", "node-name": "sd0",
-            "read-only": protected, "file": {"driver": "file",
-            "filename": str(image), "read-only": protected}}),
-            "-device", "sd-card,bus=sd-bus,drive=sd0"]
-    r = StorageRig(qemu, directory, extra_args=args)
-    try:
+    from model_only import regular_file
+
+    def check_card(image, sentinel, protected):
+        assert r.monitor("query-block")[0]["inserted"]["ro"] is protected
         cmd = select_card(r)
         assert r.h(0x24) & 0x10000 and r.r(GPIO14 + 4) & 1
         assert bool(r.h(0x24) & (1 << 19)) != protected
@@ -72,10 +65,38 @@ def exercise(qemu, directory, protected):
             for _ in range(128):
                 r.put(0x20, 0xabababab)
             assert read_sector(r, cmd) == b"\xab" * 512
+        with image.open("rb") as f:
+            assert f.read(512) == (sentinel if protected else b"\xab" * 512)
+
+    def disk(name, sentinel):
+        image = directory / name
+        with image.open("xb") as f:
+            f.write(sentinel)
+            f.truncate(64 << 20)
+        return regular_file(image)
+
+    sentinel = bytes(range(256)) * 2
+    image = disk("disk.raw", sentinel)
+    args = ["-blockdev", json.dumps({"driver": "raw", "node-name": "sd",
+            "read-only": protected, "file": {"driver": "file",
+            "filename": str(image), "read-only": protected}})]
+    r = StorageRig(qemu, directory, extra_args=args)
+    try:
+        check_card(image, sentinel, protected)
+        qdev = r.monitor("query-block")[0]["qdev"]
+        # Exercise both immediate insertion and the delayed insert timer.
+        for i, mode in enumerate((not protected, protected)):
+            sentinel = bytes([i + 1]) * 512
+            image = disk(f"swap{i}.raw", sentinel)
+            r.put(0x34, 0xffffffff if i else 0)
+            r.monitor("blockdev-change-medium", {
+                "id": qdev, "filename": str(image), "format": "raw",
+                "read-only-mode": "read-only" if mode else "read-write"})
+            r.put(0x30, 0xffffffff)
+            r.wait(lambda: r.h(0x24) & 0x10000, "card insertion")
+            check_card(image, sentinel, mode)
     finally:
         r.close()
-    with image.open("rb") as f:
-        assert f.read(512) == (sentinel if protected else b"\xab" * 512)
 
 
 if __name__ == "__main__":

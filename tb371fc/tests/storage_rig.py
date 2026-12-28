@@ -27,7 +27,7 @@ class StorageRig(SdccRig, UFSRig):
         try:
             idle = run / "idle.bin"
             idle.write_bytes(struct.pack("<II", 0xd503207f, 0x17ffffff))  # wfi, b -4
-            machine = "tb371fc,sdcc2-reference=on"
+            machine = "tb371fc,sdcc2-reference=on,sdcc2-drive=sd"
             if not ufs:
                 machine += ",ufs-enabled=off,gcc-boot-configured=off"
             self.cmd = [str(qemu), "-M", machine, "-accel", "tcg,thread=single",
