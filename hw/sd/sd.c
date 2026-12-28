@@ -968,25 +968,40 @@ static bool sd_get_readonly(SDState *sd)
     return sd->wp_switch;
 }
 
+static bool sd_acquire_media(SDState *sd, Error **errp)
+{
+    uint64_t perm = BLK_PERM_CONSISTENT_READ;
+
+    if (blk_supports_write_perm(sd->blk)) {
+        perm |= BLK_PERM_WRITE;
+    } else if (sd_is_emmc(sd) || sd_is_spi(sd)) {
+        error_setg(errp, "Cannot use read-only drive as SD card");
+        return false;
+    }
+    return blk_set_perm(sd->blk, perm, BLK_PERM_ALL, errp) == 0;
+}
+
 static void sd_cardchange(void *opaque, bool load, Error **errp)
 {
     SDState *sd = opaque;
     DeviceState *dev = DEVICE(sd);
-    SDBus *sdbus;
-    bool inserted = sd_get_inserted(sd);
-    bool readonly = sd_get_readonly(sd);
+    SDBus *sdbus = SD_BUS(qdev_get_parent_bus(dev));
 
-    if (inserted) {
-        trace_sdcard_inserted(readonly);
+    if (load) {
+        if (!sd_acquire_media(sd, errp)) {
+            return;
+        }
         sd_reset(dev);
+        trace_sdcard_inserted(sd_get_readonly(sd));
     } else {
+        /* blk_insert_bs() inherits permissions before the next load. */
+        blk_set_perm(sd->blk, 0, BLK_PERM_ALL, &error_abort);
         trace_sdcard_ejected();
     }
 
-    sdbus = SD_BUS(qdev_get_parent_bus(dev));
-    sdbus_set_inserted(sdbus, inserted);
-    if (inserted) {
-        sdbus_set_readonly(sdbus, readonly);
+    sdbus_set_inserted(sdbus, load);
+    if (load) {
+        sdbus_set_readonly(sdbus, sd_get_readonly(sd));
     }
 }
 
@@ -3116,7 +3131,6 @@ static void sd_blk_size_error(SDState *sd, int64_t blk_size,
 static void sd_realize(DeviceState *dev, Error **errp)
 {
     SDState *sd = SDMMC_COMMON(dev);
-    int ret;
 
     switch (sd->spec_version) {
     case SD_PHY_SPECv2_00_VERS
@@ -3128,13 +3142,6 @@ static void sd_realize(DeviceState *dev, Error **errp)
     }
 
     if (sd->blk) {
-        bool writable = blk_supports_write_perm(sd->blk);
-
-        if (!writable && (sd_is_emmc(sd) || sd_is_spi(sd))) {
-            error_setg(errp, "Cannot use read-only drive as SD card");
-            return;
-        }
-
         int64_t blk_size = blk_getlength(sd->blk);
         if (blk_size >= 0) {
             blk_size -= sd->boot_part_size * 2 + sd->rpmb_part_size;
@@ -3163,14 +3170,11 @@ static void sd_realize(DeviceState *dev, Error **errp)
             }
         }
 
-        ret = blk_set_perm(sd->blk, BLK_PERM_CONSISTENT_READ |
-                           (writable ? BLK_PERM_WRITE : 0),
-                           BLK_PERM_ALL, errp);
-        if (ret < 0) {
+        if (!sd_acquire_media(sd, errp)) {
             return;
         }
         /* The host may sample write protection before the first card reset. */
-        sd->wp_switch = !writable;
+        sd->wp_switch = !blk_is_writable(sd->blk);
         blk_set_dev_ops(sd->blk, &sd_block_ops, sd);
     }
     if (!QEMU_IS_ALIGNED(sd->boot_part_size, 128 * KiB) ||

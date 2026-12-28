@@ -227,6 +227,8 @@ static bool sdhci_update_irq(SDHCIState *s)
     return pending;
 }
 
+static void sdhci_set_readonly(DeviceState *dev, bool level);
+
 static void sdhci_raise_insertion_irq(void *opaque)
 {
     SDHCIState *s = (SDHCIState *)opaque;
@@ -236,6 +238,8 @@ static void sdhci_raise_insertion_irq(void *opaque)
                 qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + SDHC_INSERTION_DELAY);
     } else {
         s->prnsts = 0x1ff0000;
+        /* Delayed insertion runs after the card published its WP switch. */
+        sdhci_set_readonly(DEVICE(s), sdbus_get_readonly(&s->sdbus));
         if (s->norintstsen & SDHC_NISEN_INSERT) {
             s->norintsts |= SDHC_NIS_INSERT;
         }
@@ -259,6 +263,7 @@ static void sdhci_set_inserted(DeviceState *dev, bool level)
                 s->norintsts |= SDHC_NIS_INSERT;
             }
         } else {
+            timer_del(s->insert_timer);
             s->prnsts = 0x1fa0000;
             s->pwrcon &= ~SDHC_POWER_ON;
             s->clkcon &= ~SDHC_CLOCK_SDCLK_EN;

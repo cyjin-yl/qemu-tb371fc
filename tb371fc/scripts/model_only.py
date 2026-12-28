@@ -132,6 +132,7 @@ def validate_command(command):
               "-device", "-blockdev", "-drive", "-global", "-incoming",
               "-icount", "-rtc", "-name"}
     machine, known = False, set()
+    sdcc2 = False
     at = 1
     while at < len(command):
         opt = command[at]
@@ -158,6 +159,7 @@ def validate_command(command):
                     regular_file(props[key])
             if "dumpdtb" in props:
                 regular_file(props["dumpdtb"], output=True)
+            sdcc2 = props.get("sdcc2-reference") == "on"
             machine = True
         elif opt == "-accel" and option_parts(value)[0] != "tcg":
             raise ValueError("only TCG is allowed")
@@ -213,9 +215,13 @@ def validate_command(command):
         elif opt == "-device":
             parts = option_parts(value)
             name, rest = parts[0], parts[1:]
-            if name not in ("loader", "ufs-lu", "edu"):
+            if name not in ("loader", "ufs-lu", "edu", "sd-card"):
                 raise ValueError("host/unknown device attachment is prohibited: " + name)
             props = options_from_parts(rest) if rest else {}
+            if name == "sd-card":
+                if (not sdcc2 or set(props) != {"bus", "drive"} or
+                        props["bus"] != "sd-bus" or props["drive"] not in known):
+                    raise ValueError("SDCC2 requires an explicit SD bus and validated image node")
             if name == "loader" and "file" in props:
                 regular_file(props["file"])
             if name == "ufs-lu" and props.get("drive") not in known:

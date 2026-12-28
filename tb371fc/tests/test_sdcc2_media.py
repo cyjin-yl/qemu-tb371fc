@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 import tempfile
 
-from test_sdhci_sm8250 import SdccRig, clocks_on, GPIO14
+from storage_rig import StorageRig
+from test_sdhci_sm8250 import clocks_on, GPIO14
 
 
 def select_card(r):
@@ -50,7 +51,7 @@ def exercise(qemu, directory, protected):
             "read-only": protected, "file": {"driver": "file",
             "filename": str(image), "read-only": protected}}),
             "-device", "sd-card,bus=sd-bus,drive=sd0"]
-    r = SdccRig(qemu, directory, extra_args=args)
+    r = StorageRig(qemu, directory, extra_args=args)
     try:
         cmd = select_card(r)
         assert r.h(0x24) & 0x10000 and r.r(GPIO14 + 4) & 1

@@ -10,9 +10,12 @@ For a protected synthetic card use a raw `sd0` block node with `read-only=on`
 on both raw and file nodes. The socket reports write protection and CMD24,
 CMD25 and CMD38 return R1 WP_VIOLATION even if a host ignores the switch.
 The backend grants only consistent read access. SPI and eMMC still require
-writable drives. Run `python3 tb371fc/tests/test_sdcc2_media.py --qemu
-/absolute/new/qemu-system-aarch64` to exercise both protected and writable
-media on the board via QTest. This does not exercise a guest driver.
+writable drives. Ejection drops the old permissions. Insertion negotiates
+permissions for the new medium before publishing the socket switch, including
+when the host defers insertion until the removal interrupt is acknowledged.
+Run `python3 tb371fc/tests/test_sdcc2_media.py --qemu /absolute/new/qemu-system-aarch64`
+to exercise both modes under guarded TCG with local QTest observations.
+This does not exercise a guest driver.
 
 ## Source and wiring
 
