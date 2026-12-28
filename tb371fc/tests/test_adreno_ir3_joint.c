@@ -18,6 +18,7 @@
     fprintf(stderr, "%s:%d: %s\n",__func__,__LINE__,#c); exit(1); \
 } } while(0)
 #define BARY3 UINT64_C(0x47300a0200002004)
+#define BARY3_HALF (BARY3 | (UINT64_C(1) << 46))
 #define BARY_EI UINT64_C(0x4730800000002007)
 static uint32_t bits(float v) { uint32_t b;memcpy(&b,&v,4);return b; }
 static float fp(uint32_t b) { float v;memcpy(&v,&b,4);return v; }
@@ -124,6 +125,60 @@ static void replay(const JointCase *c,int merged)
     if(case_error>maximum_error)maximum_error=case_error;
     printf("{\"case\":\"%s\",\"merged\":%d,\"covered_pixels\":%u,\"rgba8_exact\":true,\"float_word_differences\":%u,\"max_float_error\":%.9g}\n",c->name,merged,covered,case_differences,case_error);
 }
+
+/* Mesa ir3-cat2.xml defines DST_CONV on a full BARY.F as a half result. */
+static void half_destinations(void)
+{
+    AdrenoIR3Varying varying[8] = {0};
+    const uint8_t valid[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+    const uint64_t end_inputs = BARY3_HALF | (UINT64_C(1) << 47);
+    AdrenoIR3State s;
+
+    for (unsigned merged = 0; merged < 2; merged++) {
+        for (unsigned i = 4; i <= 6; i++) {
+            for (unsigned j = 0; j < 3; j++) {
+                varying[i].vertex[j] = bits(i + j);
+            }
+        }
+        adreno_ir3_init(&s, NULL, 0, merged);
+        CHECK(adreno_ir3_bind_varyings(&s, varying, valid, 8));
+        s.r[0] = bits(merged ? .25f : 0.0f);
+        s.r[1] = bits(merged ? .5f : 0.0f);
+        s.r[2] = 0xdeadbeef;
+        AdrenoIR3State before = s;
+
+        /*
+         * Zero weights yield 4, 5, 6. In merged mode, hr0.zw and hr1.x
+         * receive 5.25, 6.25, 7.25 despite the first write aliasing the
+         * still-needed J coordinate in r0.y.
+         */
+        CHECK(adreno_ir3_step(&s, BARY3_HALF, 2) == ADRENO_IR3_RUNNING);
+        CHECK(s.pc == 1 && s.executed == 1);
+        CHECK(s.varying_components_read == 3 && !s.varying_inputs_released);
+        if (merged) {
+            CHECK(s.r[1] == 0x46404540 && s.r[2] == 0xdead4740);
+            CHECK(!memcmp(s.h, before.h, sizeof(s.h)));
+        } else {
+            CHECK(s.h[2] == 0x4400 && s.h[3] == 0x4500 && s.h[4] == 0x4600);
+            CHECK(!memcmp(s.r, before.r, sizeof(s.r)));
+        }
+
+        /*
+         * The last value fits F32 but overflows F16. Roll back both
+         * preceding writes, the component count and the EI release.
+         */
+        s = before;
+        for (unsigned j = 0; j < 3; j++) {
+            varying[6].vertex[j] = bits(65536.0f);
+        }
+        CHECK(adreno_ir3_step(&s, end_inputs, 2) == ADRENO_IR3_NUMERIC_RANGE);
+        CHECK(s.fault_instruction == end_inputs && !s.pc && !s.executed);
+        CHECK(!s.varying_components_read && !s.varying_inputs_released);
+        CHECK(!memcmp(s.r, before.r, sizeof(s.r)));
+        CHECK(!memcmp(s.h, before.h, sizeof(s.h)));
+    }
+}
+
 static void negatives(void)
 {
     AdrenoIR3Varying varying[8]={0};
@@ -167,7 +222,12 @@ static void negatives(void)
     s.r[0]=bits(.25f);s.r[1]=bits(.5f);
     CHECK(adreno_ir3_step(&s,BARY3|(UINT64_C(1)<<42),2)==ADRENO_IR3_RUNNING);
     CHECK(s.r[2]==bits(5.25f)); /* SAT is ignored by A6xx BARY.F. */
-    const uint64_t unsupported[]={BARY3&~(UINT64_C(1)<<52),BARY3|(UINT64_C(1)<<46),BARY3|(UINT64_C(1)<<50),BARY3|(UINT64_C(1)<<51)};
+    const uint64_t unsupported[] = {
+        BARY3 & ~(UINT64_C(1) << 52),
+        BARY3_HALF & ~(UINT64_C(1) << 52),
+        BARY3 | (UINT64_C(1) << 50),
+        BARY3 | (UINT64_C(1) << 51),
+    };
     for(unsigned i=0;i<sizeof unsupported/sizeof unsupported[0];i++) {
         adreno_ir3_init(&s,NULL,0,false);
         CHECK(adreno_ir3_bind_varyings(&s,varying,valid,8));
@@ -193,6 +253,7 @@ int main(void)
 {
     for(int mode=0;mode<2;mode++)
         for(unsigned i=0;i<sizeof joint_cases/sizeof joint_cases[0];i++)replay(&joint_cases[i],mode);
+    half_destinations();
     negatives();
     printf("{\"passed\":true,\"vs_vertices\":%u,\"fs_invocations\":%u,\"physical_float_word_differences\":%u,\"max_float_error\":%.9g,\"scope\":\"captured native VS -> geometric perspective weights -> BARY.F -> native FS; no MMIO raster or Android boot claim\"}\n",vertices_run,fragments_run,float_word_differences,maximum_error);
     return 0;
