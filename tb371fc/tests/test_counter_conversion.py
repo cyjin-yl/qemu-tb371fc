@@ -22,6 +22,8 @@ def main():
     p.add_argument('--build-config', type=Path, required=True)
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--cc', default='cc')
+    p.add_argument('--extended', action='store_true',
+                   help='also exercise UINT64_MAX timestamps and final seconds')
     args = p.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -39,11 +41,19 @@ def main():
     subprocess.run(command, check=True)
     cases = []
     randomizer = random.Random(0x371fc)
-    for freq in (1, 32768, 19200000, 24000000, 62500000, 1000000000):
+    # The component runner pins the original matrix and its exact case count.
+    frequencies = (1, 32768, 19200000, 24000000, 62500000, NS)
+    if args.extended:
+        frequencies += (NS - 1,)
+    for freq in frequencies:
         max_tick = (MAX * freq) // NS
         stamps = (0, 1, 51, 52, 53, NS - 1, NS, MAX - 1, MAX)
         ticks = (0, 1, 2, freq - 1, freq, freq + 1,
                  max_tick - 1, max_tick, max_tick + 1, UMAX)
+        if args.extended:
+            next_second = (MAX // NS + 1) * freq
+            stamps += (NS + 1, UMAX)
+            ticks += (next_second - 1, next_second)
         for exact in (0, 1):
             cases += [(ns, tick, freq, exact) for ns in stamps for tick in ticks]
             cases += [(randomizer.randrange(MAX + 1),
@@ -75,10 +85,13 @@ def main():
         'cases': len(cases), 'passed': not errors, 'errors': errors,
         'reference': 'Python Fraction and arbitrary-precision integers',
         'covers': ['fractional-period ceil', 'floor', 'INT64_MAX saturation',
-                   'UINT64_MAX tick input', 'legacy integer-period compatibility'],
+                   'UINT64_MAX tick input',
+                   'legacy integer-period compatibility'],
         'source_sha256': sha(source), 'header_sha256': sha(header),
         'elf_sha256': sha(elf), 'compile_command': command,
     }
+    if args.extended:
+        report['covers'] += ['UINT64_MAX nanoseconds', 'final whole second']
     (out / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))
     return 0 if report['passed'] else 1
