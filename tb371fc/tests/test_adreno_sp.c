@@ -1243,9 +1243,32 @@ static void compute_texture_sampling_and_fail_closed(void)
     CHECK(fabsf(ext_bits_f32(f->fibers[0].r[8]) - 1.0f) < 1e-4f);
     CHECK(fabsf(ext_bits_f32(f->fibers[0].r[10]) - (128.0f / 255.0f)) < 1e-4f);
 
-    /* Fail-closed: unsupported format (0x7f), missing BINDLESS_SAMP, missing BINDLESS_TEX, unmapped desc. */
+    /* A green 1x1 mip follows both 64-byte rows of the base level. */
+    t1[2] |= 1u;
+    ext_u32(f->mem + 512 + 128, 0xff00ff00u);
+    ext_u32(f->mem + 4, (256u << 20) | (256u << 8)); /* min = max = 1 */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(f->fibers[0].r[8] == 0 && f->fibers[0].r[9] == ext_f32_bits(1.0f));
+    ext_u32(f->mem + 4, 256u << 20); /* min > max */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);
+
     ext_program(f, bindless_code, sizeof(bindless_code) / sizeof(bindless_code[0]));
     ext_wr(f, ADRENO_SP_CS_CONFIG, 0x10fu);
+    ext_u32(f->mem + 4, 256u << 8);
+    ext_u32(t1 + 24, 256u); /* texture minimum LOD = 1 */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(f->fibers[0].r[8] == 0 && f->fibers[0].r[9] == ext_f32_bits(1.0f));
+    ext_u32(t1 + 24, 128u);
+    f->mem[0] |= 1u; /* linear mip interpolation at LOD 0.5 */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(f->fibers[0].r[8] == ext_f32_bits(0.5f));
+    CHECK(f->fibers[0].r[9] == ext_f32_bits(0.5f));
+    f->mem[0] &= ~1u;
+    ext_u32(f->mem + 4, 0);
+    ext_u32(t1 + 24, 0);
+
+    /* Fail-closed: unsupported format (0x7f), missing BINDLESS_SAMP, missing BINDLESS_TEX, unmapped desc. */
     ext_u32(t1 + 0, (0x7fu << 22) | (0u << 4) | (1u << 7) | (2u << 10) | (3u << 13));
     CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
     CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);

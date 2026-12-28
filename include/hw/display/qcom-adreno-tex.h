@@ -751,7 +751,12 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
         .miplvls = miplvls, .pitchalign = pitchalign,
         .wrap_s = wrap_s, .wrap_t = wrap_t, .mip_linear = mip_linear,
     };
-    if (implicit || (op == ADRENO_IR3_TEX_SAML && miplvls > 0 && r->allow_g5_mip)) {
+    /* SAM outside a fragment starts at LOD zero. Apply sampler and texture
+     * clamps without requiring derivatives or waiting for a quad. */
+    bool default_lod = op == ADRENO_IR3_TEX_SAM && !r->is_fragment_stage &&
+                       r->allow_g5_mip && (miplvls || xy_mag != xy_min);
+    if (implicit || default_lod ||
+        (op == ADRENO_IR3_TEX_SAML && miplvls > 0 && r->allow_g5_mip)) {
         double lod = op == ADRENO_IR3_TEX_SAM ? 0 : adreno_tex_bits_float(lod_or_layer);
         double axis[2] = { 0, 0 };
         unsigned taps = 1;
@@ -791,7 +796,7 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
         lod += bias / 256.0;
         if (lod < min_lod) { lod = min_lod; }
         if (lod > max_lod) { lod = max_lod; }
-        if (implicit) {
+        if (implicit || default_lod) {
             filter = lod > 0 ? xy_min : xy_mag;
         }
         if (lod < min_lod_clamp) { lod = min_lod_clamp; }
