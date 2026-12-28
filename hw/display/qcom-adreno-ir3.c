@@ -738,6 +738,7 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
     unsigned from = field(word, 50, 3), to = field(word, 46, 3);
     unsigned form = field(word, 53, 2), repeat = field(word, 40, 2);
     unsigned round = field(word, 55, 2);
+    unsigned dst = field(word, 32, 8), inc = field(word, 43, 1);
     uint32_t source = word;
 
     if (field(word, 57, 2) == 2) {
@@ -749,11 +750,32 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
         (to == U8 && from != U32 && from != U16 && from != S16)) {
         return ADRENO_IR3_UNSUPPORTED;
     }
+    /*
+     * A full-width same-type MOV copies raw bits. For direct moves, check
+     * both contiguous ranges up front. A validated move cannot fault and
+     * needs no undo entries. Repeats must still see previous writes.
+     */
+    if (from == to && !type_half(from) && !field(word, 49, 1) &&
+        gpr_available(s, dst + repeat, false)) {
+        if (form == 2) {
+            for (unsigned i = 0; i <= repeat; i++) {
+                s->r[dst + i] = source;
+            }
+            return ADRENO_IR3_RUNNING;
+        }
+        if (!form && source < ADRENO_IR3_GPRS &&
+            gpr_available(s, source + inc * repeat, false)) {
+            for (unsigned i = 0; i <= repeat; i++) {
+                s->r[dst + i] = s->r[source + inc * i];
+            }
+            return ADRENO_IR3_RUNNING;
+        }
+    }
     for (unsigned i = 0; i <= repeat; i++) {
         uint32_t value, result;
         int64_t index;
         AdrenoIR3Status status = ADRENO_IR3_RUNNING;
-        unsigned increment = field(word, 43, 1) ? i : 0;
+        unsigned increment = inc * i;
         if (form == 2) {
             value = source;
         } else if (form == 1) {
@@ -784,7 +806,7 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
         if (status != ADRENO_IR3_RUNNING) {
             return status;
         }
-        index = field(word, 32, 8) + i;
+        index = dst + i;
         if (field(word, 49, 1)) {
             index += signed_value(s->address[0], 16);
         }
