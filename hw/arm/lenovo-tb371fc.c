@@ -1409,7 +1409,7 @@ static void tb371fc_create_gpu_cx_gdsc(TB371FCMachineState *s)
     }
 }
 
-static void tb371fc_create_gpu_gx_gdsc(TB371FCMachineState *s)
+static DeviceState *tb371fc_create_gpu_gx_gdsc(TB371FCMachineState *s)
 {
     DeviceState *gdsc = qdev_new(TYPE_QCOM_GDSC);
 
@@ -1431,6 +1431,7 @@ static void tb371fc_create_gpu_gx_gdsc(TB371FCMachineState *s)
             object_property_get_uint(OBJECT(s->rpmh), "res.gfx.lvl.present",
                                      &error_fatal) != 0);
     }
+    return gdsc;
 }
 
 
@@ -3007,7 +3008,7 @@ static void tb371fc_create_adreno(TB371FCMachineState *s)
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 300));
 }
 
-static void tb371fc_create_gmu(TB371FCMachineState *s)
+static void tb371fc_create_gmu(TB371FCMachineState *s, DeviceState *gx)
 {
     DeviceState *dev = qdev_new(TYPE_TB371FC_GMU);
 
@@ -3023,6 +3024,10 @@ static void tb371fc_create_gmu(TB371FCMachineState *s)
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 305));
     qdev_connect_gpio_out_named(s->adreno, "busy", 0,
                                 qdev_get_gpio_in_named(dev, "gpu-busy", 0));
+    qdev_connect_gpio_out_named(gx, "power-on", 0,
+                                qdev_get_gpio_in_named(dev, "gx-power-on", 0));
+    qdev_connect_gpio_out_named(gx, "state-known", 0,
+                                qdev_get_gpio_in_named(dev, "gx-state-known", 0));
 
     if (s->gmu_rpmh_config_reference) {
         /* One owner also serves the existing M3 RSCC aliases. No sequencer. */
@@ -4217,6 +4222,7 @@ static void tb371fc_init(MachineState *ms)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
     MemoryRegion *sysmem = get_system_memory();
+    DeviceState *gx;
     DeviceState *mdss;
     DeviceState *dispcc;
     SysBusDevice *uart;
@@ -4393,7 +4399,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_noc_qos(s);
     memory_region_transaction_commit();
     tb371fc_create_gpu_cx_gdsc(s);
-    tb371fc_create_gpu_gx_gdsc(s);
+    gx = tb371fc_create_gpu_gx_gdsc(s);
     mdss = tb371fc_create_mdss_and_video_gdsc(s,
                                             tb371fc_create_camera_gdsc(s));
     /*
@@ -4521,7 +4527,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_fdt(s);
     arm_load_kernel(s->cpu[0], ms, &s->bootinfo);
     /* The embedded M3 must not inherit the A-profile boot/reset hooks. */
-    tb371fc_create_gmu(s);
+    tb371fc_create_gmu(s, gx);
 }
 
 static bool tb371fc_get_ufs(Object *obj, Error **errp)
