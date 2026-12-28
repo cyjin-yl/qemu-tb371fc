@@ -200,6 +200,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(TB371FCMachineState, TB371FC_MACHINE)
 
 #define TB371FC_MEMORY_NODE "/memory@80000000"
 #define TB371FC_GCC_NODE "/soc/clock-controller@100000"
+#define TB371FC_SDCC2_NODE "/soc/sdhci@8804000"
 #define TB371FC_UFS_NODE "/soc/ufshc@1d84000"
 #define TB371FC_UFS_PHY_NODE "/soc/phy@1d87000"
 #define TB371FC_WATCHDOG_NODE "/soc/watchdog@17c10000"
@@ -1112,6 +1113,15 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
                            gcc_phandle, TB371FC_GCC_UART_CLK);
     qemu_fdt_setprop_cell(fdt, TB371FC_UART_NODE, "current-speed", 115200);
     qemu_fdt_setprop_string(fdt, TB371FC_UART_NODE, "status", "okay");
+
+    if (s->sdcc2_reference) {
+        qemu_fdt_add_subnode(fdt, TB371FC_SDCC2_NODE);
+        qemu_fdt_setprop_string(fdt, TB371FC_SDCC2_NODE, "compatible",
+                                "qcom,sdhci-msm-v5");
+        qemu_fdt_setprop_sized_cells(fdt, TB371FC_SDCC2_NODE, "reg",
+                                     2, QCOM_SM8250_SDCC2_BASE,
+                                     2, QCOM_SM8250_SDCC2_SIZE);
+    }
 
     if (s->ufs) {
         tb371fc_add_ufs_fdt(s, fdt, gcc_phandle, xo_clock, apps_smmu,
