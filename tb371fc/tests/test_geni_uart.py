@@ -323,6 +323,8 @@ def rx_partial_word_irq(r):
     r.write(M_CLEAR, RX_LAST)
     r.assert_irq(False)
     assert r.read(0x914) == 7
+    # Keep testing the same active receiver and its cumulative count.
+    rx_stable_partial_word(r)
 
 
 def rx_underflow(r):
@@ -333,6 +335,31 @@ def rx_underflow(r):
     r.assert_irq(True)
     r.write(S_CLEAR, RX_READ_ERR)
     r.assert_irq(False)
+
+
+def rx_stable_partial_word(r):
+    """New input after a length sample must not extend the last word."""
+    total = r.read(0x914)
+    for n in (1, 2, 3):
+        first = b'abcd' + b'xyz'[:n]
+        r.serial.sendall(first)
+        total += len(first)
+        r.wait_for(lambda: r.read(0x914) == total, 'initial RX packet')
+        assert r.read(RX_STATUS) == 0x80000002 | (n << 28)
+        r.serial.sendall(b'!')
+        # Give the backend a chance to deliver the second packet while
+        # the guest still holds the length sampled above.
+        until = time.monotonic() + 0.05
+        while time.monotonic() < until:
+            assert r.read(0x914) == total
+        assert r.read(RX_FIFO) == 0x64636261
+        assert r.read(RX_STATUS) == 0x80000001 | (n << 28)
+        assert r.read(RX_FIFO) == int.from_bytes(first[4:], 'little')
+        total += 1
+        r.wait_for(lambda: r.read(0x914) == total, 'RX resumed after tail')
+        assert r.read(RX_STATUS) == 0x90000001
+        assert r.read(RX_FIFO) == ord('!')
+        assert r.read(RX_STATUS) == 0
 
 
 def rx_backpressure(r):

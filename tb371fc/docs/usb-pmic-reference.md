@@ -186,6 +186,16 @@ USB input, Type-C and battery-presence status derives from explicit digital
 pins. Charge states represent disabled, paused or inhibited operation; there
 is no electrochemistry, measured charge current or fabricated charge completion.
 
+With `-global qcom-pm8150-usb.test-pins=on`, QTest can explicitly deliver
+`set_irq_in /machine/spmi/usb charge-terminated 0 1` (0 to revoke). Only a
+present battery with VBUS and enabled, unpaused charging on an unsuspended
+USB input accepts this event. STATUS1 then reads 5 until revoked, reset or
+any prerequisite goes away. Restoring power requires a fresh event. This
+test stimulus is independent of gauge samples and does not imply a full cell.
+Each change of STATUS1 pulses CHGR interrupt bit 1 (`chg-state-change`),
+including revocation and loss of a prerequisite. Repeating an event without
+a state change does not pulse the interrupt again.
+
 APSD produces a result only when an explicit bc12-result fixture is enabled
 with test-pins. AICL without an analog input reports its defined failure event.
 The watchdog uses virtual-time snarl/bark/bite deadlines and its enable controls.
