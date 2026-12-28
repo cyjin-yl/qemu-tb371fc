@@ -281,9 +281,10 @@ bool adreno_ir3_configure_shared(AdrenoIR3State *fiber, uint32_t sp_cs_ctrl_reg1
 bool adreno_ir3_release_barrier(AdrenoIR3State *fiber);
 /*
  * A single THREAD64 wave, or an opted-in group, must all wait at the same
- * shared-register instruction. U16/U32 cat1 moves take constants, immediates
- * or direct GPRs proven identical across all fibers. Same-width integer cat2
- * takes shared, constant or immediate sources. Neither uses relative addressing.
+ * shared-register instruction. U16/U32 cat1 moves take shared registers,
+ * constants, immediates or direct GPRs proven identical across all fibers.
+ * Same-width integer cat2 takes shared, constant or immediate sources.
+ * Neither uses relative addressing.
  * Evaluate once against a staged bank, then commit and advance every fiber.
  * Failure changes no bank, register, PC or execution counter. The owner must
  * reject partial/divergent rendezvous (not all bound active fibers arrived)

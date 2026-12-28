@@ -1254,6 +1254,17 @@ static AdrenoIR3Status uniform_mov_source(const AdrenoIR3State *fibers,
     unsigned repeat = field(word, 43, 1) ? field(word, 40, 2) : 0;
     bool half = type_half(field(word, 50, 3));
 
+    /* wave_waits has established a single bank. Bound the entire read
+     * before cat1 switches to the full-sized staging array. */
+    if (src >= ADRENO_IR3_SHARED_BASE) {
+        unsigned index = src - ADRENO_IR3_SHARED_BASE;
+        if (index >= ADRENO_IR3_SHARED_DWORDS - repeat) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        unsigned last = index + repeat;
+        return (half ? last / 2 : last) < fibers->shared_register_dwords ?
+            ADRENO_IR3_RUNNING : ADRENO_IR3_UNSUPPORTED;
+    }
     if (src >= ADRENO_IR3_GPRS - repeat) {
         return ADRENO_IR3_UNSUPPORTED;
     }

@@ -583,6 +583,9 @@ static void scalar_fault_atomicity(void)
         UINT64_C(0x46d000c020060000), /* Shared destination, per-lane r0.x source. */
         UINT64_C(0x46c040c0200600c0), /* Unsupported scalar destination conversion. */
         UINT64_C(0x46d001df200600c0), /* Repeat crosses r55.w. */
+        UINT64_C(0x200cc9c0000000df), /* MOV source repeat crosses r55.w. */
+        UINT64_C(0x200880c0000000f4), /* Address register. */
+        UINT64_C(0x200cc0c0ffffffff), /* Malformed source must not wrap. */
     };
     for (unsigned i = 0; i < sizeof(denied) / sizeof(denied[0]); i++) {
         memset(shared, 0xa5, sizeof(shared));
@@ -617,6 +620,17 @@ static void scalar_fault_atomicity(void)
           ADRENO_IR3_WAIT_SCALAR);
     CHECK(adreno_ir3_release_scalar(&s, 1, shared, 1) == ADRENO_IR3_UNSUPPORTED);
     CHECK(shared[0] == 0x0003d5c0 && s.pc == 2 && s.executed == 2);
+    /* Only the first word is bound. Both halves are readable, but an
+     * incrementing repeat from the high half must fail atomically. */
+    init(&s);
+    s.shared_registers = shared;
+    s.shared_register_dwords = 1;
+    adreno_ir3_set_scalar_alu(&s, true);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x200889c0000000c1), 1) ==
+          ADRENO_IR3_WAIT_SCALAR);
+    CHECK(adreno_ir3_release_scalar(&s, 1, shared, 1) == ADRENO_IR3_UNSUPPORTED);
+    CHECK(shared[0] == 0x0003d5c0 && !s.pc && !s.executed);
+
     shared[0] = 0xa5a5a5a5;
     /* The first repeat result is staged; c512.x is outside the bound constants. */
     init(&s);

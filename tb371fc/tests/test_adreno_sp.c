@@ -1103,6 +1103,18 @@ static void compute_group_scalar_scope(void)
         CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
         CHECK(r.scalar_instructions == 1 && f->shared[0] == 0x24680000);
         CHECK(f->fibers[n == 1 ? 64 : 1].r[8] == 0x24680000);
+        const uint64_t shared_mov[] = {
+            enc_mov_u32_imm(192, 0x12345678),
+            enc_mov_u32_imm(195, 0x8765abcd),
+            W64(200cc0c1, 000000c3), /* mov.u32u32 r48.y, r48.w */
+            W64(200880c0, 000000c2), /* mov.u16u16 hr48.x, hr48.z */
+            W64(200cc008, 000000c0), END,
+        };
+        ext_program(f, shared_mov, 6);
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+        CHECK(r.scalar_instructions == 4 && f->shared[0] == 0x1234abcd);
+        CHECK(f->shared[1] == 0x8765abcd);
+        CHECK(f->fibers[n == 1 ? 64 : 1].r[8] == 0x1234abcd);
         const uint64_t diverging_repeat[] = {
             enc_mov_u32_imm(4, 7),
             W64(200cc005, 00000000), /* r1.y = local_id.x */

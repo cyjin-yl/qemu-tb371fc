@@ -67,7 +67,7 @@ typedef struct AdrenoSPGroupStorage {
     size_t fiber_capacity;
     uint8_t *local_memory;
     size_t local_capacity;
-    /* HLSQ input bank; writable scalar ALU requires a single THREAD64 wave. */
+    /* HLSQ input bank shared by every invocation in the group. */
     uint32_t *shared_registers;
     size_t shared_register_capacity;
     const uint32_t *constants;
@@ -182,8 +182,9 @@ typedef struct AdrenoSPResult {
  * COMPLETE requires every invocation to reach END. Unsupported instructions,
  * divergent barriers, DMA faults and exhausted budgets never report completion.
  * No firmware files, PIL authentication or SETSECURE policy are handled here.
- * Writable shared registers currently require THREAD64, no scalar-thread
- * mode, <=64 invocations and converged full32 integer cat2 instructions.
+ * Shared writes require converged scalar issue with scalar-thread mode off.
+ * A single THREAD64 wave is the default. G6 can opt into whole-group
+ * rendezvous for the integer cat1 and cat2 subset in adreno_ir3_release_scalar.
  * Other shared writes fail explicitly; this is not a general SIMT scheduler.
  * LDIB and STIB support immediate bindless 1D U16/U32 access through plain R16/R32_UINT
  * BUFFER descriptors; descriptor/data reads and writes use the owner's DMA.
