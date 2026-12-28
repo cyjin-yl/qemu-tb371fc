@@ -22,7 +22,30 @@ Clean-room register and interface comparison between QEMU `tb371fc` and upstream
 
 The [A6xx register map](https://github.com/torvalds/linux/blob/a79543c10b2022bbe6bc557a4c2f945f3b959e9e/drivers/gpu/drm/msm/registers/adreno/a6xx_gmu.xml) uses GPU-relative DWORD offsets. With the GMU aperture at `0x03d6a000`, `0x1f8d0` maps to GMU byte offset `0x14340` (`0x03d7e340`). Offset `0x14220` maps to the always-on counter (`0x1f888`).
 
-Run `python3 tb371fc/tests/test_gmu_gx_power.py --qemu /path/to/qemu-system-aarch64 --out /fresh/directory` with the dedicated build. The test compares GX feedback, the GX GMU branch and a pending GPU_SET request while CM3 stays in reset. A separate profile exercises the RSCC/PDC configuration latches with no GFX parent. Neither profile establishes physical timing or firmware startup.
+The GMU exposes partial feedback through read-only QOM properties
+`sptprac-known-mask` and `sptprac-value`. Interpret only indicated bits.
+Bit 6 is the inverse of GX GDSC power while its state is known. A disabled
+reference or a request with an unknown parent cannot supply it. The
+[provider notes](../tests/results/gmu-lm-config-20261130/power-clock-frontier/README.md)
+explain why the GX GMU branch cannot supply bit 7 and why neither CM3
+reset nor the legacy SPTPRAC control sequence supplies bits 0–5.
+
+For component tests only, `-global tb371fc-gmu.sptprac-diagnostic=on`
+accepts explicit observations on GPIO `sptprac-input` lines 0–5 for the
+corresponding low fields and line 6 for bit 7. These pins have no board
+driver. Supply each level, including zero, after GX power becomes known.
+A power change, lost validity or machine reset discards the observations.
+This mode disallows migration and snapshots. An incomplete word still
+faults. Writes always fault. A complete sample does not publish firmware
+status, start HFI, acknowledge GPU_SET or release the clamp.
+
+Run `python3 tb371fc/tests/test_gmu_gx_power.py --qemu /path/to/qemu-system-aarch64 --out /fresh/directory`
+with the dedicated build. The test holds CM3 in reset, compares GX and
+clock feedback with GPU_SET pending, and exercises missing providers and
+synthetic observations. The Phase 2I board probe checks APPS DRV2 for
+`0x00020000` before sampling GMU status. The [RPMh reference](rpmh-sm8250.md)
+returns `0x00020700`, so the original image exits before that read.
+Neither the component test nor this exit demonstrates firmware execution.
 
 ## 3. SDCC2 (`0x08804000`) Interface & Reproducible Test Procedure
 
