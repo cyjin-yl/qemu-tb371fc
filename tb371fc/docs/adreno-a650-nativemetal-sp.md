@@ -34,20 +34,26 @@ full footprint, with four full and eight merged half registers per invocation.
 
 ## Supported shared/scalar execution
 
-Supported scalar writes are converged, full-precision integer cat2 operations
-whose destination is in the `r48`–`r55` shared bank. Their inputs must be shared
-registers, constants or immediates. This slice requires a single THREAD64 wave,
-with 1–64 active invocations and no scalar-thread mode. It does not add a general
-SIMT scheduler or writable banks for multiple waves in a workgroup.
+Supported scalar writes include integer cat1 moves and same-width integer cat2
+operations with a destination in the `r48`–`r55` shared bank. Cat2 inputs must
+be shared registers, constants or immediates. The default path requires a
+single THREAD64 wave with 1–64 invocations. All bound fibers must participate
+and scalar-thread mode must be off.
 
 An individual fiber yields `WAIT_SCALAR` without advancing its PC or changing
 the bank. The SP waits for every bound active fiber to reach the same instruction
 and PC. It validates the execution budget, evaluates the operation against a
-temporary bank, and commits once. Only then does it advance every fiber. A
+temporary bank, and commits once. Only then does it advance waiting fibers. A
 failure during a repeated operation cannot publish a partially updated bank.
 
-Per-lane sources, half destinations, relative inputs, mismatched rendezvous,
-mixed END/barrier states and unsupported wave configurations fail explicitly.
+The G6 group-scalar option also supports integer moves and arithmetic across
+larger groups or THREAD128. Fibers that reached END stay retired. All other
+fibers must agree on the PC and instruction. A direct register move requires
+identical inputs from every remaining fiber. The issue consumes one logical
+instruction per waiting fiber. Barriers still require the entire bound group.
+
+Relative inputs, mismatched rendezvous, mixed END/barrier states and
+unsupported wave configurations fail explicitly.
 Existing multiwave programs that only read shared system inputs retain their
 previous execution path. `instructions` counts logical lane executions;
 `scalar_instructions` counts committed shared issues. Neither is a cycle model.
