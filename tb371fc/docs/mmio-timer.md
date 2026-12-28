@@ -124,10 +124,11 @@ The explicit CPU property `cntfrq-exact` and MMIO property
 - event deadline = ceil(target physical tick * 1e9 / configured frequency).
 
 Both use [the shared conversion helper](../../include/hw/timer/arm-gt-counter.h).
-The conversion uses wide intermediate arithmetic and saturates deadlines
-outside QEMUTimer's signed range. Rounding a future deadline up prevents
-expiry before the count reaches its compare value or repeated scheduling
-in the past.
+Splitting off whole seconds keeps the fractional product below 10^18 for
+all supported rates up to 1 GHz. The helper saturates deadlines outside
+QEMUTimer's signed range, including those in the last partial second.
+Rounding a future deadline up prevents expiry before the count reaches
+its compare value or repeated scheduling in the past.
 
 The machine's `counter-exact` setting controls both sides together.
 The generic properties default to false, preserving other machines' existing
@@ -216,7 +217,7 @@ overflow tests. Use a new output directory for each run:
 
 ```sh
 python3 /src/tb371fc/tests/test_counter_conversion.py \
-  --build-config /work/build-next --out /work/timer-check/math
+  --build-config /work/build-next --out /work/timer-check/math --extended
 python3 /src/tb371fc/tests/test_mmio_timer.py \
   --qemu /path/to/qemu-system-aarch64 --out /work/timer-check/mmio
 python3 /src/tb371fc/tests/test_mmio_timer_cpu.py \
