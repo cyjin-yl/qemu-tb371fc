@@ -581,8 +581,11 @@ static void scalar_fault_atomicity(void)
     uint32_t shared[ADRENO_IR3_SHARED_DWORDS];
     const uint64_t denied[] = {
         UINT64_C(0x46d000c020060000), /* Shared destination, per-lane r0.x source. */
-        UINT64_C(0x46c000c0200600c0), /* Half-register scalar ALU not implemented. */
+        UINT64_C(0x46c040c0200600c0), /* Unsupported scalar destination conversion. */
         UINT64_C(0x46d001df200600c0), /* Repeat crosses r55.w. */
+        UINT64_C(0x200cc9c0000000df), /* MOV source repeat crosses r55.w. */
+        UINT64_C(0x200880c0000000f4), /* Address register. */
+        UINT64_C(0x200cc0c0ffffffff), /* Malformed source must not wrap. */
     };
     for (unsigned i = 0; i < sizeof(denied) / sizeof(denied[0]); i++) {
         memset(shared, 0xa5, sizeof(shared));
@@ -596,6 +599,39 @@ static void scalar_fault_atomicity(void)
         CHECK(shared[0] == 0xa5a5a5a5 && shared[31] == 0xa5a5a5a5);
         CHECK(!s.pc && !s.executed);
     }
+    /* The high half aliases the same shared dword. An overflowing add must
+     * neither carry into another component nor clobber its low neighbour. */
+    init(&s);
+    s.shared_registers = shared;
+    s.shared_register_dwords = 1;
+    s.half_constants = ADRENO_IR3_HALF_CONST_PACKED;
+    constants[3] = 0x00050013;
+    shared[0] = 0xfffe1357;
+    adreno_ir3_set_scalar_alu(&s, true);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x420000c1100700c1), 3) ==
+          ADRENO_IR3_WAIT_SCALAR);
+    CHECK(adreno_ir3_release_scalar(&s, 1, shared, 1) == ADRENO_IR3_RUNNING);
+    CHECK(shared[0] == 0x00031357 && shared[1] == 0xa5a5a5a5);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x46c000c0200600c0), 3) ==
+          ADRENO_IR3_WAIT_SCALAR);
+    CHECK(adreno_ir3_release_scalar(&s, 1, shared, 1) == ADRENO_IR3_RUNNING);
+    CHECK(shared[0] == 0x0003d5c0);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x420001c1100700c1), 3) ==
+          ADRENO_IR3_WAIT_SCALAR);
+    CHECK(adreno_ir3_release_scalar(&s, 1, shared, 1) == ADRENO_IR3_UNSUPPORTED);
+    CHECK(shared[0] == 0x0003d5c0 && s.pc == 2 && s.executed == 2);
+    /* Only the first word is bound. Both halves are readable, but an
+     * incrementing repeat from the high half must fail atomically. */
+    init(&s);
+    s.shared_registers = shared;
+    s.shared_register_dwords = 1;
+    adreno_ir3_set_scalar_alu(&s, true);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x200889c0000000c1), 1) ==
+          ADRENO_IR3_WAIT_SCALAR);
+    CHECK(adreno_ir3_release_scalar(&s, 1, shared, 1) == ADRENO_IR3_UNSUPPORTED);
+    CHECK(shared[0] == 0x0003d5c0 && !s.pc && !s.executed);
+
+    shared[0] = 0xa5a5a5a5;
     /* The first repeat result is staged; c512.x is outside the bound constants. */
     init(&s);
     constants[2047] = 3;
