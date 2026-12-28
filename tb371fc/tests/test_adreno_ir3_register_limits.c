@@ -69,6 +69,42 @@ static void scalar_limits(void)
     CHECK(adreno_ir3_reg_read(&s, 248, false, &value) && value == 1);
 }
 
+static void direct_full_moves(void)
+{
+    AdrenoIR3State s;
+    adreno_ir3_init(&s, NULL, 0, true);
+    CHECK(adreno_ir3_configure_registers(&s, 2, 0));
+
+    /* (rpt3)mov.f32f32 r0.y,(r)r0.x observes each preceding write. */
+    s.r[0] = 0x7fc01234;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x20044b0100000000), 3) ==
+          ADRENO_IR3_RUNNING);
+    for (unsigned i = 1; i <= 4; i++) {
+        CHECK(s.r[i] == 0x7fc01234);
+    }
+
+    /* Immediate to the last vec4, then broadcast its last register. */
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x2055430480000001), 3) ==
+          ADRENO_IR3_RUNNING);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x200cc30000000007), 3) ==
+          ADRENO_IR3_RUNNING);
+    CHECK(s.pc == 3 && s.executed == 3);
+    for (unsigned i = 0; i < 8; i++) {
+        CHECK(s.r[i] == 0x80000001);
+    }
+
+    /* A direct immediate crossing the allocation must commit no writes. */
+    adreno_ir3_init(&s, NULL, 0, false);
+    CHECK(adreno_ir3_configure_registers(&s, 1, 0));
+    fault_without_register_commit(&s, UINT64_C(0x204cc30211223344),
+                                   ADRENO_IR3_BAD_REGISTER);
+
+    /* A malformed source cannot wrap into the GPR range on a repeat. */
+    adreno_ir3_init(&s, NULL, 0, false);
+    fault_without_register_commit(&s, UINT64_C(0x20044b00ffffffff),
+                                   ADRENO_IR3_BAD_ENCODING);
+}
+
 static void repeated_and_indirect_limits(void)
 {
     const uint32_t constants[] = { 1, 2, 3, 4 };
@@ -186,9 +222,10 @@ static void sparse_constants(void)
 int main(void)
 {
     scalar_limits();
+    direct_full_moves();
     repeated_and_indirect_limits();
     vector_load_limits();
     sparse_constants();
-    puts("IR3 register limits and sparse constants: 4 groups passed");
+    puts("IR3 register limits and sparse constants: 5 groups passed");
     return 0;
 }
