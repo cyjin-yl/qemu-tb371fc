@@ -39,11 +39,12 @@ def main():
     subprocess.run(command, check=True)
     cases = []
     randomizer = random.Random(0x371fc)
-    for freq in (1, 32768, 19200000, 24000000, 62500000, 1000000000):
+    for freq in (1, 32768, 19200000, 24000000, 62500000, NS, NS - 1):
         max_tick = (MAX * freq) // NS
-        stamps = (0, 1, 51, 52, 53, NS - 1, NS, MAX - 1, MAX)
+        stamps = (0, 1, 51, 52, 53, NS - 1, NS, NS + 1, MAX - 1, MAX, UMAX)
         ticks = (0, 1, 2, freq - 1, freq, freq + 1,
-                 max_tick - 1, max_tick, max_tick + 1, UMAX)
+                 max_tick - 1, max_tick, max_tick + 1,
+                 (MAX // NS + 1) * freq - 1, (MAX // NS + 1) * freq, UMAX)
         for exact in (0, 1):
             cases += [(ns, tick, freq, exact) for ns in stamps for tick in ticks]
             cases += [(randomizer.randrange(MAX + 1),
@@ -75,7 +76,8 @@ def main():
         'cases': len(cases), 'passed': not errors, 'errors': errors,
         'reference': 'Python Fraction and arbitrary-precision integers',
         'covers': ['fractional-period ceil', 'floor', 'INT64_MAX saturation',
-                   'UINT64_MAX tick input', 'legacy integer-period compatibility'],
+                   'UINT64_MAX nanosecond and tick inputs',
+                   'legacy integer-period compatibility'],
         'source_sha256': sha(source), 'header_sha256': sha(header),
         'elf_sha256': sha(elf), 'compile_command': command,
     }
