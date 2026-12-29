@@ -1041,8 +1041,9 @@ static bool configure(RasterRun *run)
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
-        /* FMT6_16_16_16_16_FLOAT, and FMT6_8_UNORM, this one linear only */
-        if ((color_fmt == 0x62 || (color_fmt == 0x03 && !color_tile)) &&
+        /* RG16F, RGBA16F and linear R8_UNORM. */
+        if ((color_fmt == 0x45 || color_fmt == 0x62 ||
+             (color_fmt == 0x03 && !color_tile)) &&
             (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
             fmt_ok = true;
         }
@@ -1064,8 +1065,7 @@ static bool configure(RasterRun *run)
         if (target->blend_enable && color_fmt == 0x83) {
             return state_fault(run, rb, value); /* Integer RT cannot blend. */
         }
-        target->pixel_bytes = color_fmt == 0x30 ? 4 : color_fmt == 0x62 ? 8 :
-                              color_fmt == 0x03 ? 1 : 16;
+        target->pixel_bytes = adreno_tex_pixel_bytes(color_fmt);
         READ(0xa996 + i, value);
         uint32_t export_format = target->format |
                                  (target->format == 0x83 ? 0x200 : 0);
@@ -2601,6 +2601,8 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             run->r->ubwc_blocks_written++;
         }
         uint8_t dst_raw[16] = { 0 };
+        unsigned channels = target->format == 0x03 ? 1 :
+                            target->format == 0x45 ? 2 : 4;
         if (target->blend_enable || target->write_mask != 0xfu) {
             if (!data_read(run, va, dst_raw, target->pixel_bytes)) {
                 run->r->fault_address = va;
@@ -2624,8 +2626,10 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     dst_f[i] = i == 3; /* as a texture: r, 0, 0, 1 */
                 }
                 dst_f[0] = dst_raw[0] / 255.0;
-            } else if (target->format == 0x62) {
-                for (unsigned i = 0; i < 4; i++) {
+            } else if (target->format == 0x45 || target->format == 0x62) {
+                dst_f[2] = 0.0;
+                dst_f[3] = 1.0;
+                for (unsigned i = 0; i < channels; i++) {
                     dst_f[i] = half_float(dst_raw[i * 2] | dst_raw[i * 2 + 1] << 8);
                 }
             } else {
@@ -2643,10 +2647,10 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 out_f[i] = blend_combine(rgb_op, src_f[i], sf[i], dst_f[i], df[i]);
             }
             out_f[3] = blend_combine(a_op, src_f[3], sf[3], dst_f[3], df[3]);
-            for (unsigned i = 0; i < 4; i++) {
+            for (unsigned i = 0; i < channels; i++) {
                 if (target->format == 0x30 || target->format == 0x03) {
                     pixel[i] = f32_to_unorm8(out_f[i]);
-                } else if (target->format == 0x62) {
+                } else if (target->format == 0x45 || target->format == 0x62) {
                     uint32_t h = half_narrow(out_f[i]);
                     pixel[i * 2] = h;
                     pixel[i * 2 + 1] = h >> 8;
@@ -2663,8 +2667,8 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             for (unsigned i = 0; i < 4; i++) {
                 pixel[i] = f32_to_unorm8(src_f[i]);
             }
-        } else if (target->format == 0x62) {
-            for (unsigned i = 0; i < 4; i++) {
+        } else if (target->format == 0x45 || target->format == 0x62) {
+            for (unsigned i = 0; i < channels; i++) {
                 uint32_t h = half_narrow(src_f[i]);
                 pixel[i * 2] = h;
                 pixel[i * 2 + 1] = h >> 8;
@@ -2677,7 +2681,6 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             }
         }
         if (target->write_mask != 0xfu) {
-            unsigned channels = target->format == 0x03 ? 1 : 4;
             unsigned ch_bytes = target->pixel_bytes / channels;
             for (unsigned i = 0; i < channels; i++) {
                 if (!(target->write_mask & (1u << i))) {

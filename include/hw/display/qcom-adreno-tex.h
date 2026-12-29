@@ -146,6 +146,24 @@ static inline bool adreno_tex_surface_pixel_offset(unsigned tile_mode,
     return true;
 }
 
+static inline unsigned adreno_tex_pixel_bytes(unsigned fmt)
+{
+    switch (fmt) {
+    case 0x02: case 0x03:
+        return 1;
+    case 0x0f:
+        return 2;
+    case 0x30: case 0x45: /* RGBA8, RG16F */
+        return 4;
+    case 0x60: case 0x62:
+        return 8;
+    case 0x82: case 0x83:
+        return 16;
+    default:
+        return 0;
+    }
+}
+
 static inline bool adreno_tex_ubwc_fast_clear(uint8_t out[16],
                                               unsigned fmt, uint8_t flag)
 {
@@ -158,8 +176,8 @@ static inline bool adreno_tex_ubwc_fast_clear(uint8_t out[16],
             memset(out, 0xff, 4);
         } else if (fmt == 0x60) {
             memset(out, 0xff, 8);
-        } else if (fmt == 0x62) {
-            for (unsigned c = 0; c < 4; c++) { /* 1.0 */
+        } else if (fmt == 0x45 || fmt == 0x62) {
+            for (unsigned c = 0; c < (fmt == 0x45 ? 2u : 4u); c++) { /* 1.0 */
                 out[c * 2] = 0;
                 out[c * 2 + 1] = 0x3c;
             }
@@ -237,9 +255,7 @@ static inline AdrenoIR3Status adreno_tex_fetch_texel(const AdrenoTexReader *r,
                                                      uint32_t u_out[4],
                                                      bool is_int)
 {
-    unsigned bpp = ts->fmt == 0x30 ? 4 : ts->fmt == 0x82 || ts->fmt == 0x83 ? 16 :
-                   ts->fmt == 0x02 || ts->fmt == 0x03 ? 1 :
-                   (ts->fmt == 0x60 || ts->fmt == 0x62) ? 8 : 2;
+    unsigned bpp = adreno_tex_pixel_bytes(ts->fmt);
     uint8_t raw[16] = { 0 };
     if (ts->ubwc) {
         unsigned bw, bh;
@@ -324,8 +340,10 @@ decode:
             uint32_t v = raw[c * 2] | ((uint32_t)raw[c * 2 + 1] << 8);
             f_out[c] = v / 65535.0;
         }
-    } else if (ts->fmt == 0x62) {
-        for (unsigned c = 0; c < 4; c++) {
+    } else if (ts->fmt == 0x45 || ts->fmt == 0x62) {
+        f_out[2] = 0.0;
+        f_out[3] = 1.0;
+        for (unsigned c = 0; c < bpp / 2; c++) {
             f_out[c] = adreno_tex_half_float(raw[c * 2] |
                                              ((uint32_t)raw[c * 2 + 1] << 8));
         }
@@ -570,10 +588,9 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
     uint64_t flag_base = ((uint64_t)(dw[8] & 0x1ffffu) << 32) | (dw[7] & ~UINT32_C(0x1f));
     uint32_t flag_pitch = (dw[10] & 0x7fu) << 6;
     unsigned ubwc_bw = 0, ubwc_bh = 0;
+    unsigned bpp = adreno_tex_pixel_bytes(fmt);
     if (ubwc) {
-        adreno_tex_ubwc_block_dims(
-            fmt == 0x30 ? 4u : (fmt == 0x60 || fmt == 0x62) ? 8u : 16u,
-            &ubwc_bw, &ubwc_bh);
+        adreno_tex_ubwc_block_dims(bpp, &ubwc_bw, &ubwc_bh);
     }
 
     /* A buffer: WIDTH and HEIGHT are one element count, the layout is linear. */
@@ -612,9 +629,7 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
     }
 
     bool tile_ok = (tile_mode == 0) ||
-                   (r->allow_ubwc && tile_mode == 3 &&
-                    (fmt == 0x30 || fmt == 0x60 || fmt == 0x62 ||
-                     fmt == 0x82 || fmt == 0x83));
+                   (r->allow_ubwc && tile_mode == 3 && bpp >= 4);
     /* SWAP=WXYZ is BGRA. A tiled surface has no component order of its own. */
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode && r->allow_driver_state;
     if (!tile_ok || samples != 0 || (swap != 0 && !bgra) ||
@@ -624,7 +639,11 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
         !width || !height || !pitch ||
         (ubwc && (!r->allow_ubwc || tile_mode != 3 || !flag_pitch ||
                   flag_pitch < ((uint64_t)width + ubwc_bw - 1) / ubwc_bw)) ||
+        (fmt == 0x45 && (!r->allow_driver_state || srgb || pitch < width * bpp ||
+                         (dst_type >= 2 && op != ADRENO_IR3_TEX_GETSIZE &&
+                          op != ADRENO_IR3_TEX_GETINFO))) ||
         (fmt != 0x30 && fmt != 0x82 && fmt != 0x83 && fmt != 0x03 && fmt != 0x0f &&
+         fmt != 0x45 &&
          /* FMT6_A8_UNORM, FMT6_16_16_16_16_UNORM and FMT6_16_16_16_16_FLOAT */
          ((fmt != 0x60 && fmt != 0x62 && fmt != 0x02) ||
           !r->allow_driver_state || dst_type >= 2))) {
@@ -991,17 +1010,12 @@ static inline AdrenoIR3Status adreno_tex_image_access(
     }
 
     unsigned ubwc_bw = 0, ubwc_bh = 0;
-    unsigned bpp = fmt == 0x30 ? 4u : (fmt == 0x82 || fmt == 0x83) ? 16u :
-                   (fmt == 0x02 || fmt == 0x03) ? 1u :
-                   (fmt == 0x60 || fmt == 0x62) ? 8u :
-                   fmt == 0x0f ? 2u : 0u;
+    unsigned bpp = adreno_tex_pixel_bytes(fmt);
     if (ubwc && bpp) {
         adreno_tex_ubwc_block_dims(bpp, &ubwc_bw, &ubwc_bh);
     }
     bool tile_ok = (tile_mode == 0) ||
-                   (r->allow_ubwc && tile_mode == 3 &&
-                    (fmt == 0x30 || fmt == 0x60 || fmt == 0x62 ||
-                     fmt == 0x82 || fmt == 0x83));
+                   (r->allow_ubwc && tile_mode == 3 && bpp >= 4);
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode && r->allow_driver_state;
     if (dims != 2 || tex_type != 1 || !bpp || !tile_ok || samples != 0 ||
         (srgb && fmt != 0x30) || pitch < width * bpp ||
@@ -1029,7 +1043,7 @@ static inline AdrenoIR3Status adreno_tex_image_access(
     /* Never decode an integer payload as normalized or floating point. */
     if (is_int != (fmt == 0x83) || (is_int && type != 3) ||
         (op == ADRENO_IR3_IMAGE_STORE &&
-         count < (bpp >= 4 ? 4u : bpp))) {
+         count < (fmt == 0x45 ? 2u : bpp >= 4 ? 4u : bpp))) {
         return ADRENO_IR3_UNSUPPORTED;
     }
 
@@ -1097,8 +1111,8 @@ static inline AdrenoIR3Status adreno_tex_image_access(
             raw[c * 2] = (uint8_t)(v & 0xffu);
             raw[c * 2 + 1] = (uint8_t)(v >> 8);
         }
-    } else if (fmt == 0x62) {
-        for (unsigned c = 0; c < 4; c++) {
+    } else if (fmt == 0x45 || fmt == 0x62) {
+        for (unsigned c = 0; c < bpp / 2; c++) {
             uint32_t h = adreno_tex_half_narrow(f_in[c]);
             raw[c * 2] = (uint8_t)(h & 0xffu);
             raw[c * 2 + 1] = (uint8_t)(h >> 8);

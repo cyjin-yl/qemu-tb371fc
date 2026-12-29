@@ -497,6 +497,27 @@ static void ubwc_fill(void)
     CHECK(!memcmp(color + 256, "\1\0\2\0\3\0\4\0\1\0\2\0\3\0\4\0\0\x3c", 18));
     CHECK(color[255] == 0xaa && color[512] == 0xaa);
 
+    /* RG16F: x=15..16 crosses 16x4 blocks, the second at physical block 7. */
+    memset(color, 0xaa, sizeof(color));
+    memset(flags, 0xfe, sizeof(flags));
+    regs[0x8c00] = regs[0x8400] = 0x03f00080 | 69 << 8;
+    regs[0xacc0] = 69 << 3 | 15 << 12;
+    regs[0x8c17] = 69 | 3 << 8 | 1 << 12;
+    regs[0x8405] = 15;
+    regs[0x8406] = 16;
+    regs[0x8c2c] = 0xb800;
+    regs[0x8c2d] = 0x3400;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
+    CHECK(flags[0] == 0 && flags[1] == 0 && flags[2] == 0xfe);
+    CHECK(!memcmp(color + 53 * 4, "\0\xb8\0\x34", 4));
+    CHECK(!memcmp(color + 7 * 256, "\0\xb8\0\x34\0\x3c\0\x3c", 8));
+    CHECK(color[256] == 0xaa && color[8 * 256] == 0xaa);
+    flags[0] = 0x05;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_MEMORY_FAULT);
+    CHECK(!r.pixels && !r.bytes_written && flags[0] == 0x05);
+    regs[0x8c17] |= 1 << 10;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE);
+
     /* RGBA16_UNORM (0x60): 0xfe fast-clear fills 8 bytes of 0xff (1.0). */
     uint8_t unorm_fc[16];
     memset(unorm_fc, 0x55, sizeof(unorm_fc));
