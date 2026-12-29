@@ -450,6 +450,52 @@ static bool gpu_write(void *opaque, uint64_t va, const void *data, size_t bytes,
     return p;
 }
 
+static void tiled_r8(void)
+{
+    static const AdrenoSPOps ops = {
+        .read_reg = reg_read, .read_gpu = gpu_read, .write_gpu = gpu_write,
+    };
+    AdrenoA2DResult r;
+    uint64_t off, block;
+
+    memset(regs, 0, sizeof(regs));
+    memset(color, 0xcc, sizeof(color));
+    regs[0x8c00] = regs[0x8400] = 0x05f00080 | 5 << 8; /* R8_UINT */
+    regs[0xacc0] = 5 << 3 | 15 << 12;
+    regs[0x8c17] = 5 | 3 << 8;
+    regs[0x8c18] = COLOR_VA;
+    regs[0x8c1a] = 2;
+    regs[0x8c2c] = 0x59;
+    regs[0x8405] = 31 | 31 << 16;
+    regs[0x8406] = 32 | 32 << 16;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE);
+    CHECK(r.pixels == 4 && r.bytes_written == 4);
+    /* Across a 32x8 tile and a 128x32 macrotile boundary. */
+    for (unsigned i = 0; i < sizeof(color); i++) {
+        bool hit = i == 5 * 256 + 255 || i == 2 * 256 + 138 ||
+                   i == 4096 + 117 || i == 4096 + 7 * 256;
+        CHECK(color[i] == (hit ? 0x59 : 0xcc));
+    }
+    regs[0x8c1a] = 1;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0x8c1a && !r.bytes_written);
+    regs[0x8c1a] = 2;
+    regs[0x8c17] |= 1 << 12;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0x8c17 && !r.bytes_written);
+
+    CHECK(adreno_surface_pixel_offset(3, 256, sizeof(color), 1, 128, 32,
+                                      &off, &block));
+    CHECK(block == 12288 && off == block);
+    CHECK(!adreno_surface_pixel_offset(3, 128, sizeof(color), 1, 128, 0,
+                                       &off, NULL));
+    CHECK(!adreno_surface_pixel_offset(3, 128, 4096 + 255, 1, 0, 32,
+                                       &off, NULL));
+    CHECK(!adreno_surface_pixel_offset(3, 256, sizeof(color), 2, 0, 0,
+                                       &off, NULL));
+    memset(regs, 0, sizeof(regs));
+}
+
 static void ubwc_fill(void)
 {
     static const AdrenoSPOps ops = {
@@ -580,6 +626,7 @@ int main(void)
     ldc_ubo_bounds();
     float_controls();
     bindless_a1();
+    tiled_r8();
     ubwc_fill();
     puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC, also RGBA16F, filtered 2D copy");
     return 0;
