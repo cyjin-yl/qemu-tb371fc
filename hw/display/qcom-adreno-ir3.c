@@ -2788,6 +2788,31 @@ static inline uint64_t read_le64(const uint8_t *p)
 #endif
 }
 
+bool adreno_ir3_has_preamble(const uint8_t *code_le, size_t code_bytes)
+{
+    for (size_t i = 0; i < code_bytes / 8; i++) {
+        uint64_t word = read_le64(code_le + 8 * i);
+        uint32_t hi = word >> 32;
+        unsigned type = field(word, 50, 3);
+
+        if ((hi & ~UINT32_C(0x18001000)) == 0x03820000) { /* SHPS, any SY/JP/SS */
+            return true;
+        }
+        /*
+         * Direct full-width immediate MOVs can initialize private GPRs
+         * before SHPS. They need no lane inputs and are safe to replay.
+         * Stop at any other instruction, including branches and stores.
+         */
+        if (word >> 61 != 1 || field(word, 57, 2) || field(word, 53, 2) != 2 ||
+            field(word, 49, 1) || field(word, 42, 1) || type_half(type) ||
+            type > S32 || type != field(word, 46, 3) ||
+            field(word, 32, 8) + field(word, 40, 2) >= ADRENO_IR3_GPRS) {
+            return false;
+        }
+    }
+    return false;
+}
+
 /*
  * Fast-path eligibility: single-iteration cat2/cat3/cat4 instructions (repeat==0,
  * not cat2 bary.f/flat.b opcode 57, not shared scalar ALU) validate all inputs

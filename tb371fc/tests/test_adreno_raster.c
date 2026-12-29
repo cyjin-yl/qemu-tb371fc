@@ -210,6 +210,34 @@ static void check_pixels(Fixture *f, unsigned dx, const uint8_t color[4])
     }
 }
 
+static void fragment_initialization_before_shps(void)
+{
+    Fixture *f = fixture();
+    const AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    const uint64_t fs[] = {
+        UINT64_C(0x204440113f800000), /* mov.f32f32 r4.y, 1.0 */
+        UINT64_C(0x0382000000000003), /* shps +3 */
+        UINT64_C(0x2044401100000000), /* private to the preamble */
+        UINT64_C(0x1402100000000000), /* shpe */
+        UINT64_C(0x204440123e800000), /* mov.f32f32 r4.z, 0.25 */
+        UINT64_C(0x2044401300000000), /* mov.f32f32 r4.w, 0.0 */
+        UINT64_C(0x204440143f800000), /* mov.f32f32 r5.x, 1.0 */
+        END,
+    };
+    const uint8_t orange[] = { 255, 64, 0, 255 };
+
+    words(f->fs, fs, sizeof(fs) / sizeof(fs[0]));
+    draw(f, ADRENO_RASTER_IR3_FAULT, &r);
+    CHECK(r.fault_pc == 1 && !f->writes);
+    CHECK(adreno_raster_draw_caps(&ops, f, &limits, ADRENO_RASTER_CAP_DRIVER_STATE,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    CHECK(r.instructions == 3 * 2 + 4 + 4 * 6);
+    check_pixels(f, 0, orange);
+    free(f);
+    passed++;
+}
+
 static void native_pixels_and_program_changes(void)
 {
     Fixture *f = fixture();
@@ -472,6 +500,7 @@ static void physical_unorm8_conversion(void)
 int main(void)
 {
     native_pixels_and_program_changes();
+    fragment_initialization_before_shps();
     real_dma_failures();
     unsupported_pipeline_and_shader();
     strict_geometry_and_limits();

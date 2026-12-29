@@ -1001,6 +1001,30 @@ static void compute_preamble_ubo_and_group_scalar(void)
         CHECK(f->fibers[0].r[7] == 0xabcdu);
         CHECK(f->fibers[64].r[7] == 0xabcdu);
         CHECK(r.global_loads == 2 && r.global_bytes_read == 20);
+
+        /* Both the preamble and all lanes consume private initializers. */
+        const uint64_t initialized[] = {
+            enc_mov_u32_imm(9, 0x11223344), enc_mov_u32_imm(10, 0xa5a5),
+            W64(13821000, 00000004), /* (sy)(ss)shps +4 */
+            W64(02820000, 00000003), /* getone +3 */
+            W64(c7060001, 01800012), /* stc.u32 c[1], r2.y, 1 */
+            W64(14021000, 00000000), /* shpe */
+            enc_mov_u32_const(4, 1), END,
+        };
+        ext_program(f, initialized, sizeof(initialized) / sizeof(initialized[0]));
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+        CHECK(r.instructions == 6 + 130 * 5);
+        CHECK(f->fibers[0].r[4] == 0x11223344 && f->fibers[64].r[10] == 0xa5a5);
+
+        /* A lane-dependent MOV must not enable preamble execution. */
+        const uint64_t dependent[] = {
+            W64(200cc009, 00000000), /* mov.u32u32 r2.y, r0.x */
+            W64(03820000, 00000002), W64(14021000, 00000000), END,
+        };
+        ext_program(f, dependent, sizeof(dependent) / sizeof(dependent[0]));
+        CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+        CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && r.fault_pc == 1);
+
         /* The same packed half constant remains available after lane 0 exits. */
         const uint64_t early[] = {
             code[0], code[1], code[2], code[3], code[4], code[5], code[6],

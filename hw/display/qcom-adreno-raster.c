@@ -1755,19 +1755,17 @@ static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stag
 }
 
 /*
- * A shader that starts with SHPS has a preamble. It runs once for a draw and
- * writes the stage's constants. The copy ends with the draw: a next draw with
- * the same shader runs the preamble again.
+ * The preamble writes a draw-local copy of the stage's constants once.
+ * A subsequent draw with the same shader runs the preamble again.
  */
 static bool shader_preamble(RasterRun *run, AdrenoRasterStage stage)
 {
     Shader *shader = &run->config.shader[stage];
     AdrenoIR3State s;
-    uint32_t hi = little_u32(shader->code + 4);
     size_t n = shader->constant_dwords;
 
     if (!(run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE) ||
-        (hi & ~UINT32_C(0x18001000)) != 0x03820000) { /* any SY, JP, SS */
+        !adreno_ir3_has_preamble(shader->code, shader->bytes)) {
         return true;
     }
     shader->preamble_constants = calloc(n + 1, sizeof(uint32_t));
