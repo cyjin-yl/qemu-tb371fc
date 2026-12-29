@@ -939,6 +939,38 @@ static void test_g6_a8(void)
                                   &r) == ADRENO_RASTER_COMPLETE);
     CHECK(f->color[0] == 0 && f->color[1] == 0 && f->color[2] == 0 &&
           f->color[3] == 85);
+
+    /* A 4x4 draw samples the centres of 8x8 squares in a 32x32 texture.
+     * (4,4) is byte 144, (4,28) is in physical tile 5. */
+    memset(f->mip_data, 0, sizeof(f->mip_data));
+    f->mip_data[144] = 17;
+    f->mip_data[176] = 29;
+    f->mip_data[5 * 256 + 144] = 93;
+    u32_le(tc, 3u | (0x688u << 4) | (0x02u << 22));
+    u32_le(tc + 4, 32u | (32u << 15));
+    u32_le(tc + 8, 1u | (128u << 7) | (1u << 29));
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    CHECK(f->color[3] == 17 && f->color[7] == 29 && f->color[3 * 64 + 3] == 93);
+
+    /* The same bytes as R8, rendered into a tiled R8 target. */
+    u32_le(tc, 3u | (0x688u << 4) | (0x03u << 22));
+    f->reg[0x8822] = 0x303;
+    f->reg[0xa996] = 3;
+    f->reg[0x8823] = 2;
+    f->reg[0x8824] = 64;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL,
+                                  &r) == ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    CHECK(f->color[0] == 17 && f->color[1] == 29 && f->color[10] == 93);
+    f->reg[0x8801] = 1;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_UNSUPPORTED_STATE);
+    f->reg[0x8801] = 0;
+    u32_le(tc + 12, 1u << 28);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_IR3_FAULT);
     free(f);
     printf("PASS test_g6_a8\n");
 }

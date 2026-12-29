@@ -116,16 +116,22 @@ static inline bool adreno_tex_surface_pixel_offset(unsigned tile_mode,
         }
         return true;
     }
-    /* TILE6_3: 4 KiB macrotiles (4x4 UBWC blocks of 256B each; 64x16 RGBA8,
-     * 32x16 RGBA16 or 16x16 RGBA32). */
-    if (tile_mode != 3 || (cpp != 4 && cpp != 8 && cpp != 16) ||
-        !pitch || (pitch & 255u)) {
+    /* Mesa fd6_tiled_memcpy.cc: 4x4 storage tiles per 4 KiB macrotile.
+     * One-byte pixels use 32x8 tiles, distinct from compression blocks.
+     * The two-byte layouts (including split R8G8) remain unsupported. */
+    if (tile_mode != 3 || (cpp != 1 && cpp != 4 && cpp != 8 && cpp != 16) ||
+        !pitch || (pitch & (cpp == 1 ? 127u : 255u))) {
         return false;
     }
     unsigned bw, bh;
-    adreno_tex_ubwc_block_dims(cpp, &bw, &bh);
+    if (cpp == 1) {
+        bw = 32;
+        bh = 8;
+    } else {
+        adreno_tex_ubwc_block_dims(cpp, &bw, &bh);
+    }
     unsigned mt_w = bw * 4u, mt_h = bh * 4u;
-    uint32_t mt_stride = pitch / 256u;
+    uint32_t mt_stride = pitch / (cpp == 1 ? 128u : 256u);
     uint32_t mt_x = x / mt_w, mt_y = y / mt_h;
     if (mt_x >= mt_stride) {
         return false;
@@ -628,8 +634,12 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
         return ADRENO_IR3_RUNNING;
     }
 
+    /* G6 byte textures have no UBWC flags or tiled mip chain here. */
+    bool byte_tile = bpp == 1 && r->allow_driver_state && !ubwc && !srgb &&
+                     tex_type == 1 && !miplvls && pitch >= width &&
+                     !(pitch & 127u);
     bool tile_ok = (tile_mode == 0) ||
-                   (r->allow_ubwc && tile_mode == 3 && bpp >= 4);
+                   (r->allow_ubwc && tile_mode == 3 && (bpp >= 4 || byte_tile));
     /* SWAP=WXYZ is BGRA. A tiled surface has no component order of its own. */
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode && r->allow_driver_state;
     if (!tile_ok || samples != 0 || (swap != 0 && !bgra) ||

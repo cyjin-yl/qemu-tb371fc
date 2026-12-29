@@ -1041,9 +1041,8 @@ static bool configure(RasterRun *run)
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
-        /* RG16F, RGBA16F and linear R8_UNORM. */
-        if ((color_fmt == 0x45 || color_fmt == 0x62 ||
-             (color_fmt == 0x03 && !color_tile)) &&
+        /* RG16F, RGBA16F and R8_UNORM. */
+        if ((color_fmt == 0x45 || color_fmt == 0x62 || color_fmt == 0x03) &&
             (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
             fmt_ok = true;
         }
@@ -1059,7 +1058,7 @@ static bool configure(RasterRun *run)
         target->format = color_fmt;
         target->tile_mode = color_tile;
         target->ubwc_enabled = ((rb_flag_mrts >> i) & 1u) != 0;
-        if (target->ubwc_enabled && target->tile_mode != 3) {
+        if (target->ubwc_enabled && (target->tile_mode != 3 || color_fmt == 0x03)) {
             return state_fault(run, rb + 2, value);
         }
         if (target->blend_enable && color_fmt == 0x83) {
@@ -1099,7 +1098,8 @@ static bool configure(RasterRun *run)
             return state_fault(run, rb + 4, value);
         }
         if (target->tile_mode == 3 &&
-            ((target->pitch & 255u) || (target->array_pitch & 4095u))) {
+            ((target->pitch & (target->pixel_bytes == 1 ? 127u : 255u)) ||
+             (target->array_pitch & 4095u))) {
             return state_fault(run, rb + 3, target->pitch >> 6);
         }
         if (target->ubwc_enabled) {
