@@ -268,6 +268,7 @@ typedef struct ColorTarget {
     uint64_t base, array_pitch;
     uint32_t pitch;
     unsigned reg, pixel_bytes, format, tile_mode;
+    uint8_t channels, export_mask;
     bool half; /* the shader's output is binary16 */
     bool swap_rb; /* color swap WXYZ: blue is the first byte in memory */
     bool enabled;
@@ -411,6 +412,11 @@ static void swap_bytes(uint8_t *a, uint8_t *b)
 }
 
 static bool blend_control_valid(uint32_t bc);
+
+static bool factor_uses_src_alpha(unsigned factor)
+{
+    return factor == 6 || factor == 7 || factor == 16;
+}
 
 static bool configure(RasterRun *run)
 {
@@ -1077,7 +1083,21 @@ static bool configure(RasterRun *run)
             target->half = true;
             target->reg &= ~0x100;
         }
-        if (target->reg > ADRENO_IR3_GPRS - 4) {
+        /* R8 and RG16F can end at the last allocated scalar. RGB blending
+         * may also consume source alpha at base + 3, even on these targets.
+         * MIN and MAX ignore both source factors. */
+        target->channels = color_fmt == 0x03 ? 1 : color_fmt == 0x45 ? 2 : 4;
+        target->export_mask = (1u << target->channels) - 1;
+        if (target->blend_enable) {
+            uint32_t bc = target->blend_control;
+            if (((bc >> 5) & 7) < 3 &&
+                (factor_uses_src_alpha(bc & 31u) ||
+                 factor_uses_src_alpha((bc >> 8) & 31u))) {
+                target->export_mask |= 8u;
+            }
+        }
+        unsigned span = target->export_mask & 8u ? 4u : target->channels;
+        if (target->reg > ADRENO_IR3_GPRS - span) {
             return state_fault(run, 0xa98e + i, target->reg);
         }
         if (!read_va(run, rb + 5, &target->base)) {
@@ -2520,9 +2540,13 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         if (!target->enabled) {
             continue;
         }
+        unsigned channels = target->channels;
         uint32_t raw_bits[4];
         double src_f[4] = { 0 };
         for (unsigned i = 0; i < 4; i++) {
+            if (!(target->export_mask & (1u << i))) {
+                continue;
+            }
             if (!adreno_ir3_reg_read(s, target->reg + i, target->half,
                                      &raw_bits[i])) {
                 return register_fault(run);
@@ -2601,8 +2625,6 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             run->r->ubwc_blocks_written++;
         }
         uint8_t dst_raw[16] = { 0 };
-        unsigned channels = target->format == 0x03 ? 1 :
-                            target->format == 0x45 ? 2 : 4;
         if (target->blend_enable || target->write_mask != 0xfu) {
             if (!data_read(run, va, dst_raw, target->pixel_bytes)) {
                 run->r->fault_address = va;
@@ -2664,7 +2686,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 }
             }
         } else if (target->format == 0x30 || target->format == 0x03) {
-            for (unsigned i = 0; i < 4; i++) {
+            for (unsigned i = 0; i < channels; i++) {
                 pixel[i] = f32_to_unorm8(src_f[i]);
             }
         } else if (target->format == 0x45 || target->format == 0x62) {
