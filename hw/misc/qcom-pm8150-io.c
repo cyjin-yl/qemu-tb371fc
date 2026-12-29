@@ -79,6 +79,7 @@ struct QcomPM8150IOState {
     QEMUTimer *timer;
     bool pon_pshold_reference;
     bool volume_up_handoff_reference;
+    bool captured_slice_reference;
     bool retain_soft_rb_spare;
     uint32_t migrated_profile_id;
     uint8_t pshold_level;
@@ -92,7 +93,8 @@ static uint32_t io_expected_profile_id(const QcomPM8150IOState *s)
 {
     return QCOM_PM8150_IO_PROFILE_BASE |
            (s->pon_pshold_reference ? 1u : 0u) |
-           (s->volume_up_handoff_reference ? 2u : 0u);
+           (s->volume_up_handoff_reference ? 2u : 0u) |
+           (s->captured_slice_reference ? 4u : 0u);
 }
 
 static uint8_t io_irq_mask(unsigned index)
@@ -348,7 +350,13 @@ bool qcom_pm8150_io_read(QcomPM8150IOState *s, unsigned index,
     }
     p = &s->irq[index];
     switch (offset) {
-    case 0x10: *value = p->raw; return true;
+    case 0x10:
+        *value = p->raw;
+        if (s->captured_slice_reference && index == P_PON_A) {
+            /* Measured handover RT_STS 0x04; key bits 0/1 stay live. */
+            *value |= 0x04;
+        }
+        return true;
     case 0x11: *value = p->type; return true;
     case 0x12: *value = p->high; return true;
     case 0x13: *value = p->low; return true;
@@ -361,11 +369,21 @@ bool qcom_pm8150_io_read(QcomPM8150IOState *s, unsigned index,
     }
     if (index < QCOM_PM8150_IO_GPIOS && (offset == 4 || offset == 5)) {
         *value = offset == 4 ? 0x10 : 0x11; /* GPIO, reference MV subtype. */
+    } else if (s->captured_slice_reference &&
+               index == QCOM_PM8150_IO_GPIO6_INDEX &&
+               (offset == 0 || offset == 1)) {
+        /* Measured GPIO6 revision bytes 0x02 / 0x01. */
+        *value = offset == 0 ? 0x02 : 0x01;
     } else if (index == P_PON_A || index == P_PON_D) {
-        if (offset == 1) {
-            *value = 1;
+        if (offset == 0 && s->captured_slice_reference &&
+            index == P_PON_A) {
+            *value = 0x00; /* Measured PON REV1. */
+        } else if (offset == 1) {
+            *value = (s->captured_slice_reference && index == P_PON_A) ?
+                     0x11 : 1;
         } else if (offset == 4) {
-            *value = 8;
+            *value = (s->captured_slice_reference && index == P_PON_A) ?
+                     0x01 : 8;
         } else if (offset == 5) {
             *value = index == P_PON_A ? 4 : 5;
         } else if (io_reg_writable(index, offset, 0)) {
@@ -453,7 +471,8 @@ static void io_reset(Object *obj, ResetType type)
         s->retain_soft_rb_spare = false;
     }
     for (unsigned i = 0; i < QCOM_PM8150_IO_GPIOS; i++) {
-        if (s->volume_up_handoff_reference &&
+        if ((s->volume_up_handoff_reference ||
+             s->captured_slice_reference) &&
             i == QCOM_PM8150_IO_GPIO6_INDEX) {
             /*
              * TB371FC DT key_vol_up_default on PM8150 gpio6 (PPID 0x0c5):
@@ -712,6 +731,8 @@ static const Property io_properties[] = {
                      pon_pshold_reference, false),
     DEFINE_PROP_BOOL("volume-up-handoff-reference", QcomPM8150IOState,
                      volume_up_handoff_reference, false),
+    DEFINE_PROP_BOOL("captured-slice-reference", QcomPM8150IOState,
+                     captured_slice_reference, false),
 };
 
 static void io_class_init(ObjectClass *klass, const void *data)
