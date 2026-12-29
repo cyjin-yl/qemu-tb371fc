@@ -1118,6 +1118,10 @@ struct ArchCPU {
     uint64_t pmceid0;
     uint64_t pmceid1;
     uint64_t mp_affinity; /* MP ID without feature bits */
+    /* MPIDR_EL1.MT (bit 24): the lowest affinity level is described as
+     * multithreaded-style. Kept out of mp_affinity so DT reg and PSCI
+     * targets continue to use the bare affinity value. */
+    bool mpidr_mt;
     /* The elements of this array are the CCSIDR values for each cache,
      * in the order L1DCache, L1ICache, L2DCache, L2ICache, etc.
      */

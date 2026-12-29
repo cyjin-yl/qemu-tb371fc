@@ -247,6 +247,9 @@ static void aarch64_a55_initfn(Object *obj)
     SET_IDREG(isar, ID_PFR2, 0x00000011);
     cpu->midr = 0x412FD050;          /* r2p0 */
     cpu->revidr = 0;
+    /* Cortex-A55 and its Kryo 585 Silver derivative report MPIDR_EL1.MT=1;
+     * the raw CPU0 value measured on TB371FC is 0x81000000. */
+    cpu->mpidr_mt = true;
 
     /* From B2.23 CCSIDR_EL1 */
     /* 32KB L1 dcache */
@@ -544,6 +547,7 @@ static void aarch64_a77_initfn(Object *obj)
     /* TRM 13.93: Arm implementer, variant 1, part 0xd0d, revision 0. */
     cpu->midr = 0x411fd0d0; /* r1p0, as observed on TB371FC CPU4-7. */
     cpu->revidr = 0;      /* Board may supply its observed ECO revision. */
+    cpu->mpidr_mt = true; /* TRM 13.94: MT is 1. */
 
     /* TRM 13.23-13.24, 13.42-13.43.  Default: 512 KiB L2, no DSU L3. */
     SET_IDREG(isar, CLIDR, 0x82000023);
@@ -580,12 +584,15 @@ static void aarch64_a77_initfn(Object *obj)
  * Qualcomm Kryo 585 Silver: the SM8250 small cores (TB371FC CPU0-3).
  * Qualcomm builds them from Arm's Cortex-A55, and every ID register the
  * tablet's kernel shows EL0 (ISAR0/1, PFR0/1, MMFR0-2, DFR0, CTR, DCZID)
- * already equals the A55 configuration above. What differs and is measured
- * is the identity: MIDR_EL1 0x51df805e (implementer Qualcomm, part 0x805),
- * which Linux names Kryo 4xx Silver for its errata and Spectre lists.
- * The raw EL1 ID values, IMPLEMENTATION DEFINED registers, PMU identity and
- * cache geometry of the Qualcomm core have not been read on the tablet;
- * they stay at the A55's documented values.
+ * already equals the A55 configuration above. A raw EL1 read of CPU0
+ * (TB371FC 2026-12-16) also matches: MMFR0 0x101122, ISAR0 0x100010211120,
+ * ISAR1 0x100001, PFR0 0x11112222, PFR1 0x10 and MPIDR 0x81000000 (MT=1).
+ * What differs and is measured is the identity: MIDR_EL1 0x51df805e
+ * (implementer Qualcomm, part 0x805), which Linux names Kryo 4xx Silver
+ * for its errata and Spectre lists.
+ * IMPLEMENTATION DEFINED registers, PMU identity and cache geometry of the
+ * Qualcomm core have not been read on the tablet; they stay at the A55's
+ * documented values. Raw EL1 registers of CPU4-7 have not been read either.
  */
 static void aarch64_kryo585_silver_initfn(Object *obj)
 {
