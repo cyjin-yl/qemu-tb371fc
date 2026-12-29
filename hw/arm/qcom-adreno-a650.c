@@ -1787,7 +1787,7 @@ static int adreno_sp_dispatch(QcomAdrenoA650State *s)
 
 static int adreno_raster_dispatch(QcomAdrenoA650State *s)
 {
-    static const AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
     AdrenoRasterStatus status;
     g_autofree char *message = NULL;
 
@@ -1797,6 +1797,10 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
     if (s->fs_tex_va && (s->regs[SP_PS_CONFIG] >> 9 & 0xff) &&
         s->fs_tex_va != adreno_pair(s, SP_PS_TEXMEMOBJ_BASE)) {
         return adreno_unknown(s, SP_PS_TEXMEMOBJ_BASE, false, s->fs_tex_va);
+    }
+    if (s->extended_3d_g6) {
+        /* Allow a 1024 x 1024 draw averaging 8192 instructions per pixel. */
+        limits.instruction_budget = UINT64_C(8192) * 1024 * 1024;
     }
     adreno_busy(s, true);
     status = adreno_raster_draw_caps(&adreno_sp_ops, s, &limits,
