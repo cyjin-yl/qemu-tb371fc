@@ -187,6 +187,22 @@ Results apply to the recorded binary hash and functional subset. They do not
 establish native wakeup, touchscreen/pen operation, complete Android support,
 or full TB371FC equivalence.
 
+## Pin-map audit and full-map sweep
+
+[tlmm-pin-map-audit.md](tlmm-pin-map-audit.md) compares the 180 pin offsets,
+the dedicated pads, the per-pin fields and mux positions, the generated node
+and the board wiring with the vendor source and the real-device device tree,
+and lists the remaining gaps.
+
+`tb371fc/tests/test_tlmm_pinmap_sweep.py` sweeps every mapped pin, both output
+wire groups, the dedicated pads and every unmapped page of the window with the
+offsets parsed from the generated header:
+
+~~~sh
+python3 tb371fc/tests/test_tlmm_pinmap_sweep.py \
+  --qemu /path/to/qemu-system-aarch64 --out /work/tlmm-pinmap-sweep
+~~~
+
 ## Recorded validation
 
 Frozen 7 passed 25/25 C QTests and 15/15 migration checks. The map parser passed 9/9 tests and the generated header matched pinned source. [Results and exact hashes](../evidence/tlmm-20261123/README.md) retain the earlier startup failure separately. [Vendor crosscheck](../evidence/tlmm-20261123/vendor-crosscheck.json) confirms all ordinary pin offsets and identifies unimplemented EGPIO, wake and I3C fields. The current virtual control register reports no EGPIO capability; this is not a measurement that those silicon bits are absent.
