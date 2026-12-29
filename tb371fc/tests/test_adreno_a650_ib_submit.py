@@ -74,17 +74,22 @@ def descriptor():
     return [0x4b << 22 | 0xa880, 128, 4 << 29 | start << 16 | 1 << 4, 0, base] + [0] * 11
 
 
-def job(*, load=True, hlsq_base=TABLE_VA | 3):
+def job(*, load=True, hlsq_base=TABLE_VA | 3, shader_va=SHADER_VA,
+        length_units=None, load_units=None, extra_before=(), extra_after=()):
     """fd6_compute.cc order; registers and fields from Mesa a6xx.xml."""
+    length_units = len(SHADER) // 128 if length_units is None else length_units
+    load_units = length_units if load_units is None else load_units
     words = (pkt7(0x65, 8) +                     # CP_SET_MARKER RM6_COMPUTE
              pkt4(0xbb08, 0xff) +                # SP_UPDATE_CNTL: programs, UAVs
              pkt4(0xb987, 0x100) + pkt4(0xa9bb, 0x104) +
              pkt4(0xb997, 0x00fcfcc0, 0xfc) + pkt4(0xa9b0, 0x80000080) +
-             pkt4(0xa9b3, 0, SHADER_VA, 0) +
+             pkt4(0xa9b3, 0, shader_va, 0) +
              pkt4(0xa9b6, 0, 0, 0, 0x80000000, 0) +
-             pkt4(0xa9bc, len(SHADER) // 128) + pkt4(0xa9bd, 0) + pkt4(0xaa00, 0))
+             pkt4(0xa9bc, length_units) + pkt4(0xa9bd, 0) + pkt4(0xaa00, 0))
+    words += extra_before
     if load:                                     # CP_LOAD_STATE6_FRAG CS_SHADER
-        words += pkt7(0x34, len(SHADER) // 128 << 22 | 13 << 18 | 2 << 16, SHADER_VA, 0)
+        words += pkt7(0x34, load_units << 22 | 13 << 18 | 2 << 16, shader_va, 0)
+    words += extra_after
     return (words + pkt4(0xbb08, 0x3e00) +       # SP_UPDATE_CNTL: CS bindless
             pkt4(0xa9e8, TABLE_VA | 3, 0) + pkt4(0xb9c0, hlsq_base, 0) +
             pkt4(0xa9b1, 1) + pkt4(0xb990, 0xff, 128, 0, 1, 0, 1, 0) +
@@ -97,10 +102,14 @@ def frame(body, seqno):
             pkt4(0x885, seqno) + pkt7(0x46, 0x80000004, FENCE_VA + 4, 0, seqno))
 
 
-def output_page(bias):
+def words_page(words):
     page = bytearray([FILL]) * PAGE
-    struct.pack_into('<128I', page, SSBO_VA - OUT_VA, *(3 * i + bias for i in range(128)))
+    struct.pack_into('<128I', page, SSBO_VA - OUT_VA, *words)
     return bytes(page)
+
+
+def output_page(bias):
+    return words_page(3 * i + bias for i in range(128))
 
 
 def shader(bias):
@@ -109,6 +118,32 @@ def shader(bias):
     assert struct.unpack_from('<I', code, 24)[0] == 0x20070003
     struct.pack_into('<I', code, 24, 0x20000003 | bias << 16)
     return bytes(code)
+
+
+def enc_mov_u32_const(dst, cidx):
+    """`add.u dst, c[cidx], 0` from the IR3 fixture encoding."""
+    return ((2 << 61) | (16 << 53) | (1 << 52) | ((dst & 0xff) << 32) |
+            (4 << 27) | (2 << 11) | (cidx & 0x7ff))
+
+
+def shared_shader(cidx=2016):
+    """The fixture reading one shared constant into r0.w instead of 3*i+7."""
+    code = bytearray(SHADER)
+    struct.pack_into('<Q', code, 24, enc_mov_u32_const(3, cidx))
+    return bytes(code)
+
+
+def bindless_prefetch(st, block, offset=0, base=0, units=1):
+    """Mesa emit_load_state(): SS6_BINDLESS, DST_OFF 0, qword offset|base<<28."""
+    command = st << 14 | 1 << 16 | block << 18 | units << 22
+    return pkt7(0x34, command, offset | base << 28, 0)
+
+
+def shared_upload(value, *, enable=True, offset=0, units=1):
+    """Mesa tu6_emit_shared_consts(): ST6_UBO, SS6_DIRECT, SB6_UAV, dwords."""
+    command = offset | 2 << 14 | 0 << 16 | 14 << 18 | units << 22
+    header = pkt4(0xbb11, 1) + pkt4(0xab00, 0xd) if enable else []
+    return header + pkt7(0x34, command, 0, 0, *([value] * units))
 
 
 class Rig:
@@ -191,9 +226,10 @@ class Rig:
                 return
         raise AssertionError('neither a fence nor a CP fault')
 
-    def completed(self, seqno, bias):
+    def completed(self, seqno, bias=None, expected=None):
         assert self.fence()[1] == seqno, self.stop()
-        assert self.output() == output_page(bias)
+        assert expected is not None or bias is not None
+        assert self.output() == (expected if expected is not None else output_page(bias))
         assert self.read(0x201) == CP_CACHE_FLUSH_TS and self.r.irq.get(0)
         assert self.read(0x823) == 0 and self.prop('dma-faults') == 0
         self.r.step(100000)
@@ -244,6 +280,56 @@ def three_jobs(start):
         rig.submit(frame(indirect(IB1_VA, job(load=False)), 43), 43)
         rig.completed(43, 11)
         assert rig.prop('sp-dispatches') == rig.prop('event-ts-writes') == 3
+    finally:
+        rig.r.close()
+
+
+BIG_VA = 0x28000
+BIG_PAGES = {BIG_VA + i * PAGE: RO for i in range(4)}
+SHARED_VALUE = 0x11223344
+
+
+def partial_preload(start):
+    """A 128-unit program preloaded as 127 cache units still executes fully."""
+    rig = start(pages=BIG_PAGES)
+    try:
+        rig.r.write(MEMORY + BIG_VA, SHADER + bytes(128 * 128 - len(SHADER)))
+        words = job(shader_va=BIG_VA, length_units=128, load_units=127)
+        rig.words(IB1_VA, words)
+        rig.submit(ME_INIT + frame(indirect(IB1_VA, words), 41), 41)
+        rig.completed(41, 7)
+        assert rig.prop('sp-dispatches') == 1 and rig.prop('sp-faults') == 0
+    finally:
+        rig.r.close()
+
+
+def bindless_prefetch_job(start):
+    """Mesa pipeline-bind descriptor prefetches leave the program dispatchable."""
+    rig = start()
+    try:
+        prefetch = (bindless_prefetch(2, 13, 0x10, 2) +
+                    bindless_prefetch(3, 13, 0x20, 3) +
+                    bindless_prefetch(0, 5, 0x30, 4) +
+                    bindless_prefetch(1, 5, 0x40, 0))
+        words = job(extra_after=prefetch)
+        rig.words(IB1_VA, words)
+        rig.submit(ME_INIT + frame(indirect(IB1_VA, words), 41), 41)
+        rig.completed(41, 7)
+        assert rig.prop('sp-dispatches') == 1 and rig.prop('sp-faults') == 0
+    finally:
+        rig.r.close()
+
+
+def shared_consts_job(start):
+    """Shared push constants reach c504..c511, read by a real IR3 program."""
+    rig = start()
+    try:
+        rig.r.write(MEMORY + SHADER_VA, shared_shader(2016))
+        words = job(extra_before=shared_upload(SHARED_VALUE))
+        rig.words(IB1_VA, words)
+        rig.submit(ME_INIT + frame(indirect(IB1_VA, words), 41), 41)
+        rig.completed(41, expected=words_page([SHARED_VALUE] * 128))
+        assert rig.prop('sp-dispatches') == 1 and rig.prop('sp-faults') == 0
     finally:
         rig.r.close()
 
@@ -300,6 +386,9 @@ def migration(qemu, out):
 
 CASES = {
     'three-jobs': three_jobs,
+    'partial-preload': partial_preload,
+    'bindless-prefetch': bindless_prefetch_job,
+    'shared-consts': shared_consts_job,
     'policy-off': one_failure(UCODE_ERROR, 'unimplemented hardware control write 0xad',
                               policies=POLICIES[:1]),
     'unknown-ib-flag': one_failure(UCODE_ERROR, 'unimplemented hardware control write 0xad',
@@ -310,6 +399,15 @@ CASES = {
                                     pages={OUT_VA: RO}),
     'hlsq-base-missing': one_failure(HW_FAULT | UCODE_ERROR, 'SP ir3-fault: reg=0xb9c0',
                                      hlsq_base=0),
+    'bindless-prefetch-invalid-base': one_failure(
+        UCODE_ERROR, 'GPU register write fault at DWORD 0xb9a0',
+        extra_after=bindless_prefetch(2, 13, 0, 5)),
+    'bindless-prefetch-zero-units': one_failure(
+        UCODE_ERROR, 'GPU register write fault at DWORD 0xb9a0',
+        extra_after=bindless_prefetch(2, 13, 0, 0, units=0)),
+    'shared-consts-disabled': one_failure(
+        UCODE_ERROR, 'GPU register write fault at DWORD 0xb9a0',
+        extra_before=shared_upload(SHARED_VALUE, enable=False)),
 }
 
 

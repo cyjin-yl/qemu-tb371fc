@@ -386,6 +386,8 @@ static AdrenoSPStatus configuration(const AdrenoSPOps *ops, void *opaque,
     c->local_id_reg = ids >> 24;
     c->linear_local_id_reg = c->hlsq_ctrl1;
     c->shared_bytes = (c->sp_ctrl1 & 31) ? ((c->sp_ctrl1 & 31) + 1) * 1024 : 32768;
+    c->shared_consts = ops->shared_consts_enabled &&
+                       ops->shared_consts_enabled(opaque);
     /* CONSTLEN is encoded in groups of four vec4 constants. */
     c->constant_dwords = (c->hlsq_ctrl & 255) * 16;
 
@@ -451,6 +453,14 @@ static AdrenoSPStatus configuration(const AdrenoSPOps *ops, void *opaque,
     c->shader_bytes = (size_t)length * 128;
     if (c->shader_va > UINT64_MAX - c->shader_bytes) {
         return ADRENO_SP_BAD_CONFIG;
+    }
+    if (c->shared_consts) {
+        /* c504..c511 are in the separate shared pool, not CONSTLEN. */
+        size_t shared_end = ADRENO_SP_SHARED_CONST_BASE_DWORD +
+                            ADRENO_SP_SHARED_CONST_DWORDS;
+        if (c->constant_dwords < shared_end) {
+            c->constant_dwords = shared_end;
+        }
     }
     return ADRENO_SP_COMPLETE;
 }

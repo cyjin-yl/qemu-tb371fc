@@ -516,14 +516,19 @@ static uint32_t adreno_raster_caps(const QcomAdrenoA650State *s)
  * using the feature consumes: the interpreter has no private-memory, sampler
  * or non-bindless UAV instructions and faults on them. Bits outside Mesa's
  * a6xx.xml fields, and the features with no such instruction to fault on
- * (boolean branch mask, shared constants), are refused when written.
+ * (boolean branch mask), are refused when written.
  */
 static bool adreno_compute_state_mask(uint32_t reg, uint32_t *mask)
 {
     switch (reg) {
     case SP_CS_BOOLEAN_CF_MASK:
-    case HLSQ_SHARED_CONSTS:
         *mask = 0;
+        return true;
+    case SP_MODE_CNTL: /* demotion, ISAM mode, shared constants enable */
+        *mask = 0xf;
+        return true;
+    case HLSQ_SHARED_CONSTS: /* shared constants enable in c504..c511 */
+        *mask = 1;
         return true;
     case SP_CS_PVT_MEM_PARAM: /* MEMSIZEPERITEM, HWSTACKSIZEPERTHREAD */
         *mask = 0xff0000ff;
@@ -919,7 +924,7 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
         /*
          * Drops queued CP_LOAD_STATE6 loads. The only load this model keeps
          * is the compute program, which adreno_sp_dispatch() checks against
-         * SP_CS_BASE but does not execute.
+         * SP_CS_BASE before executing.
          * Constants are not in Mesa's list of affected state, and bindless
          * descriptors are read from memory on every use. A load whose data
          * words are still arriving has no defined result.
@@ -1366,14 +1371,19 @@ static bool adreno_sp_read_gpu(void *opaque, uint64_t address, void *data,
      * LOAD_STATE fills real instruction storage. Revalidate the current DMA
      * mapping before execution; the SMMU does not yet expose an XN intent.
      * Self-modified cached programs require a cache protocol not implemented
-     * here. Reject the mismatch instead of executing stale or unchecked code.
+     * here. Reject changes within the loaded prefix; bytes beyond a shorter
+     * preload (a cache preload may cover less than SP_CS_INSTR_SIZE) come
+     * from this fetch. Executing stale or unchecked code is never allowed.
      */
     if (intent == ADRENO_SP_SHADER_FETCH && s->sp_shader &&
-        address == s->sp_shader_va &&
-        (bytes > s->sp_shader_bytes || memcmp(data, s->sp_shader, bytes))) {
-        qemu_log_mask(LOG_GUEST_ERROR,
-                      "adreno-a650: shader changed after LOAD_STATE\n");
-        return false;
+        address == s->sp_shader_va) {
+        size_t loaded = MIN(bytes, s->sp_shader_bytes);
+
+        if (memcmp(data, s->sp_shader, loaded)) {
+            qemu_log_mask(LOG_GUEST_ERROR,
+                          "adreno-a650: shader changed after LOAD_STATE\n");
+            return false;
+        }
     }
     return true;
 }
@@ -1545,7 +1555,7 @@ static bool adreno_sp_acquire(void *opaque, const AdrenoSPConfig *config,
         storage->constant_dwords = A650_STAGE_CONSTANT_DWORDS;
         storage->constant_valid = c->valid;
     }
-    if (s->extended_3d_g6) {
+    if (s->extended_3d_g6 || s->regs[SP_MODE_CNTL]) {
         storage->half_constants = s->regs[SP_MODE_CNTL] & 1 ?
             ADRENO_IR3_HALF_CONST_DEMOTED : ADRENO_IR3_HALF_CONST_PACKED;
     }
@@ -1577,8 +1587,16 @@ static bool adreno_shader_constants(void *opaque, unsigned state_block,
     return true;
 }
 
+static bool adreno_sp_shared_consts_enabled(void *opaque)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    return s->regs[HLSQ_SHARED_CONSTS] & 1;
+}
+
 static const AdrenoSPOps adreno_sp_ops = {
     .read_reg = adreno_sp_read_reg,
+    .shared_consts_enabled = adreno_sp_shared_consts_enabled,
     .read_gpu = adreno_sp_read_gpu,
     .write_gpu = adreno_sp_write_gpu,
     .acquire_workgroup = adreno_sp_acquire,
@@ -1624,6 +1642,27 @@ static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
         s->stage_constants[0].remaining)) {
         return adreno_unknown(s, reg, true, command);
     }
+    /*
+     * SS6_BINDLESS is the descriptor-cache prefetch Mesa emits in pipeline
+     * bind state. This model has no descriptor cache: descriptors are read
+     * from guest memory on every use, so the prefetch changes no descriptor
+     * or result. Validate the request (existing block, DST_OFF 0, a set index
+     * in the five bindless bases) and record it as consumed state.
+     */
+    if (stage && source == 1) {
+        unsigned dst_off = command & 0x3fff;
+        unsigned units = command >> 22;
+        unsigned base = (address >> 28) & 0xf;
+
+        if (block == 6 || block == 7 || dst_off || !units ||
+            (address >> 32) || base >= 5) {
+            return adreno_unknown(s, reg, true, command);
+        }
+        s->regs[reg] = command;
+        s->sp_state_used = true;
+        adreno_busy(s, true);
+        return 0;
+    }
     if (stage && type == 0) {
         return adreno_sp_load_shader(s, command);
     }
@@ -1644,6 +1683,28 @@ static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
         s->fs_tex_va = address;
         s->sp_state_used = true;
         s->regs[reg] = command;
+        return 0;
+    }
+    /*
+     * HLSQ_SHARED_CONSTS maps the separate shared constant pool to
+     * c504..c511. Mesa fills it through CP_LOAD_STATE6_FRAG with SS6_DIRECT,
+     * SB6_UAV and ST6_UBO/ST6_UAV; DST_OFF and NUM_UNIT count DWORDs.
+     */
+    if (stage && source == 0 && block == 14 &&
+        (type == 2 || type == 3) && (s->regs[HLSQ_SHARED_CONSTS] & 1)) {
+        unsigned offset = command & 0x3fff;
+        unsigned units = command >> 22;
+
+        if (!units || offset > ADRENO_SP_SHARED_CONST_DWORDS ||
+            units > ADRENO_SP_SHARED_CONST_DWORDS - offset) {
+            return adreno_unknown(s, reg, true, command);
+        }
+        c = &s->stage_constants[2];
+        c->next = ADRENO_SP_SHARED_CONST_BASE_DWORD + offset;
+        c->remaining = units;
+        s->regs[reg] = command;
+        s->sp_state_used = true;
+        adreno_busy(s, true);
         return 0;
     }
     /* Mesa adreno_pm4.xml: ST6_CONSTANTS, direct/indirect VS, FS or CS vec4s. */
