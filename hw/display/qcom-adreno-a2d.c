@@ -313,7 +313,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         REFUSE(RB_DEST_INFO, dinfo);
     }
     unsigned ifmt = blt >> 24 & 7, cpp = format_bytes(f);
-    if (!!(dinfo & 0x2000) != (ifmt == IFMT_UNORM8_SRGB)) {
+    if (!!(dinfo & SRGB) != (ifmt == IFMT_UNORM8_SRGB) ||
+        (f->id == 69 && (dinfo & SRGB))) {
         REFUSE(RB_DEST_INFO, dinfo);
     }
     READ(SP_OUTPUT_INFO, v);
@@ -329,7 +330,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         if ((info) & FLAGS) { \
             /* Fast-clear texels are known for these formats without swap. */ \
             if ((surface).tile != 3 || ((info) >> 10 & 3) || \
-                (f->id != 48 && f->id != 98 && f->id != 130 && f->id != 131)) { \
+                (f->id != 48 && f->id != 69 && f->id != 98 && \
+                 f->id != 130 && f->id != 131)) { \
                 REFUSE((info_reg), (info)); \
             } \
             READ((first), lo); \

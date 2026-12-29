@@ -595,8 +595,34 @@ static void test_ubwc_rgba32f_fast_clear(void)
     printf("PASS test_ubwc_rgba32f_fast_clear\n");
 }
 
+static void test_rg16f_masked_clear(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_pass1_fixture();
+    const uint64_t fs[] = {
+        mov_f32_imm(0, -0.5f), mov_f32_imm(1, 0.25f),
+        mov_f32_imm(2, 0.0f), mov_f32_imm(3, 1.0f), END,
+    };
+    pack_words(f->fs, fs, 5);
+    f->reg[0x8822] = 0x345;
+    f->reg[0xa996] = 0x45;
+    f->reg[0x8820] = 1u << 7; /* R only, retain G from the fast clear. */
+    memset(f->ubwc_flag, 0xfe, sizeof(f->ubwc_flag));
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(r.fragments_completed == 36 && r.ubwc_fast_clears == 2);
+    CHECK(rd_u32(f->ubwc_data + 18 * 4) == 0x3c00b800u);
+    CHECK(rd_u32(f->ubwc_data + 7 * 256 + 6 * 4) == 0x3c00b800u);
+    CHECK(rd_u32(f->ubwc_data) == 0x3c003c00u && f->ubwc_flag[2] == 0xfe);
+    free(f);
+}
+
 int main(void)
 {
+    test_rg16f_masked_clear();
     test_g4_guards();
     test_ubwc_flag_pitch_guard();
     test_ubwc_render_and_sample_roundtrip();

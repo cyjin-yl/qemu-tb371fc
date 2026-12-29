@@ -1305,6 +1305,18 @@ static void compute_texture_sampling_and_fail_closed(void)
     CHECK(f->fibers[0].r[24] == 0u && f->fibers[0].r[25] == 0u &&
           f->fibers[0].r[26] == 0u && f->fibers[0].r[27] == 0u);
 
+    /* RG16F fills missing B/A before swizzling. Negative R survives ISAM. */
+    ext_u32(t2, (0x45u << 22) | (0x688u << 4));
+    ext_u32(f->mem + 1024, 0x3400b800u);
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(f->fibers[0].r[12] == ext_f32_bits(-0.5f));
+    CHECK(f->fibers[0].r[13] == ext_f32_bits(0.25f));
+    CHECK(f->fibers[0].r[14] == 0 && f->fibers[0].r[15] == ext_f32_bits(1.0f));
+    t2[0] |= 4; /* sRGB is not defined for RG16F. */
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);
+    ext_u32(t2, (0x60u << 22) | (0x688u << 4));
+
     /* Bindless SAML.O (LOD + texel offset +1 in X -> reads texel (1, 0) = green) */
     f->mem[516] = 0; f->mem[517] = 255; f->mem[518] = 0; f->mem[519] = 255;
     const uint64_t samlo_code[] = {
@@ -1448,6 +1460,24 @@ static void compute_typed_2d_image_store_load_and_resinfo(void)
     CHECK(f->fibers[0].r[20] == 0u && f->fibers[0].r[21] == 0u &&
           f->fibers[0].r[22] == 0u && f->fibers[0].r[23] == 0u);
     CHECK(r.global_bytes_written == 4);
+
+    /* A two-component store must update both 16-bit channels and no neighbour. */
+    const uint64_t rg_code[] = {
+        enc_mov_u32_imm(4, 1), enc_mov_u32_imm(5, 0),
+        enc_mov_f32_imm(8, -0.5f), enc_mov_f32_imm(9, 0.25f),
+        enc_cat6_ibo_sp(0x1d, 0, 2, true, 2, 4, 8, 0, 1),
+        enc_cat6_ibo_sp(0x06, 0, 2, true, 4, 4, 16, 0, 1), END,
+    };
+    ext_u32(f->mem, (0x45u << 22) | (0x688u << 4));
+    memset(f->mem + 512, 0xa5, 64);
+    ext_program(f, rg_code, sizeof(rg_code) / sizeof(rg_code[0]));
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(!memcmp(px, "\0\xb8\0\x34", 4) && px[-1] == 0xa5 && px[4] == 0xa5);
+    CHECK(f->fibers[0].r[16] == ext_f32_bits(-0.5f));
+    CHECK(f->fibers[0].r[17] == ext_f32_bits(0.25f));
+    CHECK(f->fibers[0].r[18] == 0 && f->fibers[0].r[19] == ext_f32_bits(1.0f));
+    ext_program(f, code, sizeof(code) / sizeof(code[0]));
+
     /* A float store into an integer image must leave memory untouched. */
     ext_u32(f->mem, (0x83u << 22) | (0x688u << 4));
     memset(f->mem + 512u, 0xa5, 64);
