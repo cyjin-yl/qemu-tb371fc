@@ -300,6 +300,8 @@ bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
                           bool half, uint32_t value);
 AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
                                size_t instruction_count);
+/* Both the preamble and the main program still start at PC zero. */
+bool adreno_ir3_has_preamble(const uint8_t *code_le, size_t code_bytes);
 AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
                               size_t code_bytes, uint64_t instruction_budget);
 /*

@@ -766,8 +766,8 @@ AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
         free(shader);
         return r->status;
     }
-    bool has_preamble = !ops->execute_workgroup && c->shader_bytes >= 8 &&
-        (adreno_tex_little_u32(shader + 4) & ~UINT32_C(0x18001000)) == 0x03820000u;
+    bool has_preamble = !ops->execute_workgroup &&
+                        adreno_ir3_has_preamble(shader, c->shader_bytes);
     uint32_t *preamble_constants = NULL;
     uint8_t *preamble_valid = NULL;
     uint64_t budget = limits->instruction_budget;
