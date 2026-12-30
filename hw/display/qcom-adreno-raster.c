@@ -1047,8 +1047,9 @@ static bool configure(RasterRun *run)
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
-        /* RG16F, RGBA16F and R8_UNORM. */
-        if ((color_fmt == 0x45 || color_fmt == 0x62 || color_fmt == 0x03) &&
+        /* R16F, RG16F, RGBA16F and R8_UNORM. */
+        if ((color_fmt == 0x17 || color_fmt == 0x45 || color_fmt == 0x62 ||
+             color_fmt == 0x03) &&
             (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
             fmt_ok = true;
         }
@@ -1083,10 +1084,11 @@ static bool configure(RasterRun *run)
             target->half = true;
             target->reg &= ~0x100;
         }
-        /* R8 and RG16F can end at the last allocated scalar. RGB blending
+        /* Narrow exports can end at the last allocated scalar. RGB blending
          * may also consume source alpha at base + 3, even on these targets.
          * MIN and MAX ignore both source factors. */
-        target->channels = color_fmt == 0x03 ? 1 : color_fmt == 0x45 ? 2 : 4;
+        target->channels = color_fmt == 0x03 || color_fmt == 0x17 ? 1 :
+                           color_fmt == 0x45 ? 2 : 4;
         target->export_mask = (1u << target->channels) - 1;
         if (target->blend_enable) {
             uint32_t bc = target->blend_control;
@@ -2598,13 +2600,17 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 /* Materialize fast-clear UBWC block before partial pixel update. */
                 uint8_t fill_px[16] = { 0 };
                 uint8_t block_buf[256];
+                /* R16F packs two independently flagged 16x4 blocks in a
+                 * 32x4 storage tile. Only expand the selected half. */
+                unsigned bytes = bw * bh * target->pixel_bytes;
+                block_off += (offset - block_off) / bytes * bytes;
                 adreno_ubwc_fast_clear(fill_px, target->format, flag);
-                for (unsigned p = 0; p < 256u; p += target->pixel_bytes) {
+                for (unsigned p = 0; p < bytes; p += target->pixel_bytes) {
                     memcpy(block_buf + p, fill_px, target->pixel_bytes);
                 }
                 size_t done = 0;
-                if (!data_write(run, target->base + block_off, block_buf, 256u, &done) ||
-                    done != 256u) {
+                if (!data_write(run, target->base + block_off, block_buf, bytes, &done) ||
+                    done != bytes) {
                     run->r->fault_address = target->base + block_off + done;
                     run->r->fault_write = true;
                     run->r->fault_bytes_completed = done;
@@ -2648,7 +2654,9 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     dst_f[i] = i == 3; /* as a texture: r, 0, 0, 1 */
                 }
                 dst_f[0] = dst_raw[0] / 255.0;
-            } else if (target->format == 0x45 || target->format == 0x62) {
+            } else if (target->format == 0x17 || target->format == 0x45 ||
+                       target->format == 0x62) {
+                dst_f[1] = 0.0;
                 dst_f[2] = 0.0;
                 dst_f[3] = 1.0;
                 for (unsigned i = 0; i < channels; i++) {
@@ -2672,7 +2680,8 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             for (unsigned i = 0; i < channels; i++) {
                 if (target->format == 0x30 || target->format == 0x03) {
                     pixel[i] = f32_to_unorm8(out_f[i]);
-                } else if (target->format == 0x45 || target->format == 0x62) {
+                } else if (target->format == 0x17 || target->format == 0x45 ||
+                           target->format == 0x62) {
                     uint32_t h = half_narrow(out_f[i]);
                     pixel[i * 2] = h;
                     pixel[i * 2 + 1] = h >> 8;
@@ -2689,7 +2698,8 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             for (unsigned i = 0; i < channels; i++) {
                 pixel[i] = f32_to_unorm8(src_f[i]);
             }
-        } else if (target->format == 0x45 || target->format == 0x62) {
+        } else if (target->format == 0x17 || target->format == 0x45 ||
+                   target->format == 0x62) {
             for (unsigned i = 0; i < channels; i++) {
                 uint32_t h = half_narrow(src_f[i]);
                 pixel[i * 2] = h;
