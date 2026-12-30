@@ -32,8 +32,9 @@ GPIO56 at `0x538000`, GPIO68 at `0x944000`, relative to `0x0f000000`.
 The implementation accepts page commands `ff, address>>15, address>>7` only
 after all three bytes and CS release. Read commands discard exactly one dummy
 byte after the command. Sequential transfers do not wrap across the 8 MiB
-address boundary. The fixed ROM trim `ff ff ff 32 65 03` survives the driver's
-pre-probe zero write. The single-chip selection bit is one.
+address boundary. The fixed ROM trim `20 00 00 32 65 03` survives the driver's
+pre-probe zero write. The single-chip selection bit is zero:
+the tablet has two chips in cascade. Both values were read on a tablet on 2026-12-31.
 
 A full report has a coherent snapshot at read start, a contact record and
 pressure in the vendor layout, and the vendor checksum. A short read leaves

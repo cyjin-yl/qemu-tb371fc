@@ -174,11 +174,11 @@ def main():
         smmu(r)
         check("reset-floating-does-not-hold", not r.touch_prop("reset-held"))
         check("driver-identification", r.nread(0x1fb104, 6) ==
-              bytes.fromhex("ffffff326503"))
+              bytes.fromhex("200000326503"))
         r.nwrite(0x1fb104, bytes(6))
         check("driver-zero-write-cannot-overwrite-rom", r.nread(0x1fb104, 6) ==
-              bytes.fromhex("ffffff326503"))
-        check("single-chip-selector", r.nread(0x1fb12c, 1) == b"\x01")
+              bytes.fromhex("200000326503"))
+        check("cascade-selector", r.nread(0x1fb12c, 1) == b"\x00")
         r.nwrite(0x100080, SRAM_DATA)
         check("sram-write-readback", r.nread(0x100080, len(SRAM_DATA)) == SRAM_DATA)
         r.nwrite(0x1fb50d, b"\x01")
@@ -276,7 +276,7 @@ def main():
         check("reset-suppresses-input", not r.touch_prop("report-pending"))
         r.w(RESET + 4, 2)
         check("reset-release-restores-identity", not r.touch_prop("reset-held")
-              and r.nread(0x1fb104, 6) == bytes.fromhex("ffffff326503"))
+              and r.nread(0x1fb104, 6) == bytes.fromhex("200000326503"))
         check("reset-clears-the-entire-report", r.report() == bytes(108))
         check("hardware-reset-clears-sram", r.nread(0x100080, len(SRAM_DATA)) == bytes(len(SRAM_DATA)))
         for command in (0x11, 0x13):
