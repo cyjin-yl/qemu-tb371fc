@@ -204,6 +204,25 @@ emulate analog rails, execute Adreno instructions, or connect GPU rendering
 to DPU scanout. Guests must submit a valid GPU-DRV RPMh ``cx.lvl`` ARC write
 and complete the TCS before expecting CX power-on.
 
+QCA6390 on SM8250 PCIe0
+-----------------------
+
+``pcie-reference=on,qca6390=on`` attaches a single PCIe network controller
+at 01:00.0 (17cb:1101, subsystem 17cb:0108, revision 00). Both options
+default off. RC0 still requires GCC, the QMP PHY sequence, GPIO79 PERST#,
+LTSSM, bus numbers and outbound iATU programming. The QEMU-specific DT
+node ``/soc/pcie@1c00000`` describes the firmware contract. The two-bus
+ECAM view at 0x68000000 isolates PCI configuration from native DBI and
+iATU registers. Bus 1 uses the same CFG0 window at 0x60100000.
+
+The fixed identity-mapped outbound window at 0x60400000 covers a 2 MiB
+64-bit BAR0. The model exposes reset-state MHI/BHI registers, 128 channel
+slots and staging registers for ring and image addresses. BAR geometry
+and doorbell offsets are model parameters. Unsupported doorbells return
+transaction errors. There is no firmware execution, DMA, interrupt delivery,
+QMI, RF, networking or migration with this endpoint. Run
+``python3 tb371fc/tests/test_qca6390.py --qemu PATH`` on the dedicated build.
+
 QEMU-only paravirtual PCIe lane
 -------------------------------
 
@@ -211,7 +230,7 @@ QEMU-only paravirtual PCIe lane
   (GPEX) and a GICv2m MSI frame for paravirtual devices such as
   ``reims-graphics-pci``, the Metal reference lane of the Route A macOS
   bring-up. **This is not SM8250 hardware** and the tablet has nothing like
-  it; the SM8250 PCIe0 model keeps its faithful RC0 with no endpoint. The
+  it. The SM8250 PCIe0 model is independent of this lane. The
   lane's FDT nodes carry ``qemu,model-note`` saying so.
 
   - ECAM ``0x6c000000`` (16 MiB, buses 0-15), MSI frame ``0x6fff0000``
