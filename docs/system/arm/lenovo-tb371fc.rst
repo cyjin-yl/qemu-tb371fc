@@ -215,12 +215,20 @@ node ``/soc/pcie@1c00000`` describes the firmware contract. The two-bus
 ECAM view at 0x68000000 isolates PCI configuration from native DBI and
 iATU registers. Bus 1 uses the same CFG0 window at 0x60100000.
 
-The fixed identity-mapped outbound window at 0x60400000 covers a 2 MiB
-64-bit BAR0. The model exposes reset-state MHI/BHI registers, 128 channel
-slots and staging registers for ring and image addresses. BAR geometry
-and doorbell offsets are model parameters. Unsupported doorbells return
-transaction errors. There is no firmware execution, DMA, interrupt delivery,
-QMI, RF, networking or migration with this endpoint. Run
+The outbound aperture at 0x60400000 has 2 MiB; the bridge's memory window and
+one identity-mapped iATU window decide which part of it reaches the 1 MiB
+64-bit BAR0. The endpoint has an MSI capability with 32 vectors. The root
+complex's own receiver (DBI 0x820-0x830) takes them and drives SPI 141.
+
+The model fetches the images that a driver offers through BHI and BHIE with
+the card's own DMA and checks their form. It does not run them and cannot
+check their signature. It then behaves as the started firmware does: MHI goes
+to READY, M0 and AMSS, the command ring and the IPCR channels 20 and 21 work,
+QRTR announces the WLFW service, and that service answers the requests up to
+the start of the WLAN firmware. There is no radio, copy engine or data path,
+so WLAN_MODE gets QMI's error "not supported". Offsets of the BHI, channel
+and event blocks and the memory that the firmware asks for are model
+parameters. There is no migration with this endpoint. Run
 ``python3 tb371fc/tests/test_qca6390.py --qemu PATH`` on the dedicated build.
 
 QEMU-only paravirtual PCIe lane
