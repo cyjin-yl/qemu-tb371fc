@@ -82,6 +82,12 @@ static bool same_texel(unsigned a, unsigned b)
     return a == b || (a == 54 && b == 55);
 }
 
+/* RGBA16F shown as RGBA8: clamped to 0..1 and rounded, an unscaled copy only. */
+static bool narrows(unsigned from, unsigned to)
+{
+    return from == 98 && to == 48;
+}
+
 static unsigned format_bytes(const Format *f)
 {
     return f->bits == 10 ? 4 : f->components * f->bits / 8;
@@ -378,7 +384,9 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         /* Mesa sets UNK20 and UNK22 on every copy. */
         if ((sinfo & ~UINT32_C(0x13fff)) != 0x00500000 ||
             (s.tile && (s.tile != 3 || cpp == 2)) ||
-            !same_texel(sinfo & 0xff, f->id) ||
+            (!same_texel(sinfo & 0xff, f->id) &&
+             (!narrows(sinfo & 0xff, f->id) || s.tile || d.tile ||
+              (sinfo & (FILTER | FLAGS | SRGB)))) ||
             (sinfo & 0x2000) != (dinfo & 0x2000)) {
             REFUSE(TP_SRC_INFO, sinfo);
         }
@@ -426,7 +434,9 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
     bool permute = !(blt & SOLID) && (sinfo >> 10 & 3) != dswap;
     bool filter = !(blt & SOLID) && (sinfo & FILTER);
     bool linear = !d.tile && !s.tile && !filter;
-    unsigned chunk = linear ? sizeof(row) / cpp : 1;
+    bool narrow = !(blt & SOLID) && narrows(sinfo & 0xff, f->id);
+    unsigned scpp = narrow ? 8 : cpp;
+    unsigned chunk = linear ? sizeof(row) / scpp : 1;
     for (uint32_t y = top; y <= bottom; y++) {
         for (uint32_t x = left; x <= right;) {
             unsigned n = right - x + 1 < chunk ? right - x + 1 : chunk;
@@ -452,7 +462,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
                 }
             } else {
                 if (!adreno_surface_pixel_offset(s.tile, s.pitch, s.array_pitch,
-                        cpp, x - x0 + src[0], y - y0 + src[2], &off, NULL)) {
+                        scpp, x - x0 + src[0], y - y0 + src[2], &off, NULL)) {
                     REFUSE(TP_SRC_PITCH, s.pitch);
                 }
                 if (s.flags && !ubwc_block(ops, opaque, &s, f, cpp, x - x0 + src[0],
@@ -462,11 +472,16 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
                 }
                 if (s.flags && s.flag) {
                     memcpy(row, s.clear, cpp);
-                } else if (!ops->read_gpu(opaque, s.base + off, row, n * cpp,
+                } else if (!ops->read_gpu(opaque, s.base + off, row, n * scpp,
                                           ADRENO_SP_DATA_READ, &checked) ||
                            !(checked & ADRENO_SP_CHECKED_READ)) {
                     r->fault_address = s.base + off;
                     return ADRENO_A2D_MEMORY_FAULT;
+                }
+                for (unsigned i = 0; narrow && i < n * 4; i++) {
+                    double h = half_to_double(row[i * 2] | row[i * 2 + 1] << 8);
+
+                    row[i] = h > 0 ? (uint8_t)((h < 1 ? h : 1) * 255 + 0.5) : 0;
                 }
                 for (unsigned i = 0; permute && f->bits == 10 && i < n; i++) {
                     /* WZYX to WXYZ or back: the two outer 10-bit fields. */
