@@ -194,6 +194,33 @@ production firmware assigns non-sequential SPMI APIDs (`0x008` -> APID 13,
 mapping remains an explicit `synthetic-reference` table discovered dynamically
 via `CORE + 0x900 + 4 * apid`.
 
+## Opt-in captured-slice measurements
+
+`-M tb371fc,...` adds a default-off `spmi-captured-slice-reference=on` option
+(requiring `spmi-profile=reference`, `pmic-io-reference=on` and
+`adc5-reference=on`). The default reference identities above remain declared
+assumptions; captured-slice carries the measured clean-room handoff values
+from [`docs/tb371fc-real-silicon-handoff-deltas.md`](../../docs/tb371fc-real-silicon-handoff-deltas.md)
+section 2:
+
+- `P_PON_A` moves to measured APID `13`, revision bytes `0x00.0x11`, type
+  `0x01` (not the reference `0x08`), subtype `0x04`, and measured handover
+  `RT_STS` `0x04`. The model reports that measured bit 2 on PON_A RT_STS
+  while key bits 0 and 1 remain live through `pon-in`; no extra IRQ source is
+  claimed for bit 2. Secondary `P_PON_D` keeps its reference identity/APID.
+- `PM8150 GPIO6` moves to measured APID `25`, revision `0x02.0x01` at
+  byte offsets `0x00/0x01`, with measured handover `mode=0x00`, `en=0x80`
+  and `rt=0x01`. Captured-slice seeds the GPIO6 reset configuration to the
+  same digital input / VIN1 / pull-up state as the volume-up handoff even
+  when `volume-up-handoff-reference` is off; external `gpio-in[5]` still
+  overrides it. Other GPIO pads retain reference revision behavior (offsets
+  `0x00/0x01` fail) and default configuration.
+- The IO child profile id gains bit `2` (`0x4`) in captured mode, and the
+  machine `tb371fc/pmic-io-reference-config` gains bit `4`; reference profile
+  ids and migration streams are unchanged when the option is off. Captured
+  APID collisions/aliases are resolved in
+  [`spmi-pmic-arb.md`](spmi-pmic-arb.md#opt-in-captured-slice-profile).
+
 `vmstate_io` version 2 (`11,408` payload bytes) and machine section
 `tb371fc/pmic-io-reference-config` serialize the profile bits, `PS_HOLD` input
 state and lifecycle counters, rejecting mismatched profiles or 1-bit stream

@@ -95,6 +95,10 @@ enum {
 #define ADC5_CODE_VPH_PWR_3P8V    0x4c44u /* 3,800,085 uV (1:3 VPH_PWR) */
 #define ADC5_CODE_VCOIN_3P0V      0x3c35u /* 2,999,934 uV (1:3 VCOIN) */
 
+/* Measured live EE0 conversions from the clean-room handoff slice. */
+#define ADC5_CAPTURED_CODE_DIE_TEMP 0x251fu /* 9,503 raw */
+#define ADC5_CAPTURED_CODE_VPH_PWR  0x5018u /* 20,504 raw */
+
 typedef struct Adc5ChannelEntry {
     uint8_t channel;
     uint16_t code;
@@ -160,6 +164,7 @@ struct QcomSpmiAdc5State {
     qemu_irq irqs[QCOM_SPMI_ADC5_IRQS];
     QEMUTimer *timer;
     uint32_t profile_id;
+    bool captured_slice_reference;
     uint64_t adc_delay_ns;
     Adc5PeripheralIrq irq[QCOM_SPMI_ADC5_PERIPHERALS];
     uint8_t regs[QCOM_SPMI_ADC5_PERIPHERALS][256];
@@ -199,7 +204,8 @@ static uint8_t adc5_irq_mask(unsigned index)
     return index == ADC5_P_CAL_B ? 0u : 0x01u;
 }
 
-static bool adc5_channel_lookup(unsigned slot, uint8_t channel, uint16_t *code)
+static bool adc5_channel_lookup(const QcomSpmiAdc5State *s, unsigned slot,
+                                uint8_t channel, uint16_t *code)
 {
     const Adc5ChannelEntry *table = NULL;
     size_t count = 0;
@@ -224,7 +230,14 @@ static bool adc5_channel_lookup(unsigned slot, uint8_t channel, uint16_t *code)
     for (size_t i = 0; i < count; i++) {
         if (table[i].channel == channel) {
             if (code) {
-                *code = table[i].code;
+                if (s->captured_slice_reference && channel == 0x06) {
+                    *code = ADC5_CAPTURED_CODE_DIE_TEMP;
+                } else if (s->captured_slice_reference &&
+                           channel == 0x83) {
+                    *code = ADC5_CAPTURED_CODE_VPH_PWR;
+                } else {
+                    *code = table[i].code;
+                }
             }
             return true;
         }
@@ -277,7 +290,7 @@ static void adc5_complete_slot(QcomSpmiAdc5State *s, unsigned slot)
 {
     unsigned index = adc5_index_from_slot(slot);
     uint16_t code = ADC5_USR_DATA_CHECK;
-    bool ok = adc5_channel_lookup(slot, s->adc_channel[slot], &code);
+    bool ok = adc5_channel_lookup(s, slot, s->adc_channel[slot], &code);
 
     g_assert(ok);
     s->adc_pending[slot] = 0;
@@ -315,7 +328,8 @@ static void adc5_timer(void *opaque)
     adc5_schedule(s);
 }
 
-static bool adc5_reg_field_valid(unsigned index, unsigned reg, uint8_t val)
+static bool adc5_reg_field_valid(const QcomSpmiAdc5State *s, unsigned index,
+                                 unsigned reg, uint8_t val)
 {
     int slot = adc5_slot_from_index(index);
     uint8_t mask = adc5_irq_mask(index);
@@ -337,7 +351,7 @@ static bool adc5_reg_field_valid(unsigned index, unsigned reg, uint8_t val)
     case ADC5_USR_FAST_AVG_CTL:
         return !(val & 0x78u) && ((val & 0x7u) <= 4u);
     case ADC5_USR_CH_SEL_CTL:
-        return adc5_channel_lookup((unsigned)slot, val, NULL);
+        return adc5_channel_lookup(s, (unsigned)slot, val, NULL);
     case ADC5_USR_DELAY_CTL:
         return !(val & ~0x0fu);
     case ADC5_USR_EN_CTL1:
@@ -397,16 +411,28 @@ bool qcom_spmi_adc5_read(QcomSpmiAdc5State *s, unsigned index,
     p = &s->irq[index];
     switch (offset) {
     case ADC5_USR_REVISION1:
-        *value = ADC5_DIG_REV_MINOR;
+        if (s->captured_slice_reference) {
+            *value = index == ADC5_P_PM8150B ? 0x00 : 0x01;
+        } else {
+            *value = ADC5_DIG_REV_MINOR;
+        }
         return true;
     case ADC5_USR_REVISION2:
-        *value = ADC5_DIG_REV_MAJOR;
+        if (s->captured_slice_reference) {
+            *value = index == ADC5_P_PM8150B ? 0x01 : 0x02;
+        } else {
+            *value = ADC5_DIG_REV_MAJOR;
+        }
         return true;
     case ADC5_PERPH_TYPE:
         *value = ADC5_TYPE_ADC;
         return true;
     case ADC5_PERPH_SUBTYPE:
-        *value = ADC5_SUBTYPE_ADC5_USR;
+        if (s->captured_slice_reference) {
+            *value = index == ADC5_P_PM8150B ? 0x28 : 0x30;
+        } else {
+            *value = ADC5_SUBTYPE_ADC5_USR;
+        }
         return true;
     case ADC5_USR_STATUS1:
     case ADC5_USR_STATUS2:
@@ -468,7 +494,7 @@ bool qcom_spmi_adc5_can_write(QcomSpmiAdc5State *s, unsigned index,
         return false;
     }
     if (index == ADC5_P_CAL_B) {
-        return length == 1 && adc5_reg_field_valid(index, offset, data[0]);
+        return length == 1 && adc5_reg_field_valid(s, index, offset, data[0]);
     }
     if (slot < 0) {
         return false;
@@ -480,7 +506,7 @@ bool qcom_spmi_adc5_can_write(QcomSpmiAdc5State *s, unsigned index,
         unsigned reg = offset + i;
         uint8_t val = data[i];
 
-        if (!adc5_reg_field_valid(index, reg, val)) {
+        if (!adc5_reg_field_valid(s, index, reg, val)) {
             qemu_log_mask(LOG_UNIMP, TYPE_QCOM_SPMI_ADC5
                           ": rejected write index %u reg 0x%02x val 0x%02x\n",
                           index, reg, val);
@@ -492,7 +518,7 @@ bool qcom_spmi_adc5_can_write(QcomSpmiAdc5State *s, unsigned index,
             eff_en = val;
         } else if (reg == ADC5_USR_CONV_REQ && (val & ADC5_USR_CONV_REQ_REQ) &&
                    (eff_en & ADC5_USR_EN_CTL1_EN) &&
-                   !adc5_channel_lookup((unsigned)slot, eff_ch, NULL)) {
+                   !adc5_channel_lookup(s, (unsigned)slot, eff_ch, NULL)) {
             return false;
         }
     }
@@ -640,18 +666,18 @@ static int adc5_post_load(void *opaque, int version_id)
             (!s->adc_pending[slot] && s->adc_deadline[slot] != -1)) {
             return -EINVAL;
         }
-        if (!adc5_channel_lookup(slot, s->adc_channel[slot], NULL) ||
-            !adc5_reg_field_valid(index, ADC5_USR_DIG_PARAM,
+        if (!adc5_channel_lookup(s, slot, s->adc_channel[slot], NULL) ||
+            !adc5_reg_field_valid(s, index, ADC5_USR_DIG_PARAM,
                                   regs[ADC5_USR_DIG_PARAM]) ||
-            !adc5_reg_field_valid(index, ADC5_USR_FAST_AVG_CTL,
+            !adc5_reg_field_valid(s, index, ADC5_USR_FAST_AVG_CTL,
                                   regs[ADC5_USR_FAST_AVG_CTL]) ||
-            !adc5_reg_field_valid(index, ADC5_USR_CH_SEL_CTL,
+            !adc5_reg_field_valid(s, index, ADC5_USR_CH_SEL_CTL,
                                   regs[ADC5_USR_CH_SEL_CTL]) ||
-            !adc5_reg_field_valid(index, ADC5_USR_DELAY_CTL,
+            !adc5_reg_field_valid(s, index, ADC5_USR_DELAY_CTL,
                                   regs[ADC5_USR_DELAY_CTL]) ||
-            !adc5_reg_field_valid(index, ADC5_USR_EN_CTL1,
+            !adc5_reg_field_valid(s, index, ADC5_USR_EN_CTL1,
                                   regs[ADC5_USR_EN_CTL1]) ||
-            !adc5_reg_field_valid(index, ADC5_USR_CONV_REQ,
+            !adc5_reg_field_valid(s, index, ADC5_USR_CONV_REQ,
                                   regs[ADC5_USR_CONV_REQ])) {
             return -EINVAL;
         }
@@ -737,6 +763,8 @@ static const VMStateDescription vmstate_spmi_adc5 = {
 static const Property adc5_properties[] = {
     DEFINE_PROP_UINT64("adc-delay-ns", QcomSpmiAdc5State,
                        adc_delay_ns, 100000),
+    DEFINE_PROP_BOOL("captured-slice-reference", QcomSpmiAdc5State,
+                     captured_slice_reference, false),
 };
 
 static void adc5_get_profile_id(Object *obj, Visitor *v, const char *name,
@@ -748,16 +776,10 @@ static void adc5_get_profile_id(Object *obj, Visitor *v, const char *name,
     visit_type_uint32(v, name, &value, errp);
 }
 
-static void adc5_get_synthetic_only(Object *obj, Error **errp)
-{
-    (void)obj;
-    (void)errp;
-}
-
 static bool adc5_get_synthetic_bool(Object *obj, Error **errp)
 {
-    adc5_get_synthetic_only(obj, errp);
-    return true;
+    (void)errp;
+    return !QCOM_SPMI_ADC5(obj)->captured_slice_reference;
 }
 
 static void adc5_get_conv_count(Object *obj, Visitor *v, const char *name,
@@ -779,7 +801,9 @@ static void adc5_realize(DeviceState *dev, Error **errp)
                    " requires adc-delay-ns 1..1000000000");
         return;
     }
-    s->profile_id = QCOM_SPMI_ADC5_PROFILE_ID;
+    s->profile_id = s->captured_slice_reference ?
+                    QCOM_SPMI_ADC5_CAPTURED_PROFILE_ID :
+                    QCOM_SPMI_ADC5_PROFILE_ID;
 }
 
 static void adc5_init(Object *obj)
