@@ -455,6 +455,19 @@ def main():
         check("unsupported-format-is-illegal-not-success", r.reg(0x610) & 4 and
               not r.prop("command-active"))
         configure(r)
+        begin(r, 1, 256)
+        r.put(0x618, M_TX_WM)
+        check("watermark-cleared-before-the-fill-is-set-again",
+              bool(r.reg(0x610) & M_TX_WM))
+        feed(r, bytes(16))
+        check("watermark-stays-latched-after-the-fill",
+              bool(r.reg(0x610) & M_TX_WM))
+        r.put(0x618, M_TX_WM)
+        check("watermark-cleared-after-the-fill-is-gone",
+              not r.reg(0x610) & M_TX_WM)
+        r.put(0x604, 2)
+        clear(r)
+        configure(r)
         for i in range(17):
             r.put(0x700, i)
         check("fifo-overflow-retains-sixteen-words", r.reg(0x800) == 16 and
