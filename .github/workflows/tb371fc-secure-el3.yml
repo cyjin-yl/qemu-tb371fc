@@ -62,13 +62,13 @@ jobs:
           python3 - "$RUNNER_TEMP/secure-el3-results/contract/result.json" <<'PY'
           import json, sys
           result = json.load(open(sys.argv[1]))
-          assert result["passed"] == 27
+          assert result["passed"] == 29
           assert result["binary_unchanged"]
           assert len(result["snapshots"]) == 2
           assert result["original_firmware_executed"] is False
           assert result["vendor_handoff_inferred"] is False
           assert result["qsee_service_implemented"] is False
-          print("Passed 27 compiled contract checks, including two real TCG reset cycles")
+          print("Passed 29 compiled contract checks, including two real TCG reset cycles")
           PY
       - name: Upload exact binary and synthetic evidence
         if: always()
