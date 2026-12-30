@@ -1737,7 +1737,8 @@ static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stag
 {
     Shader *shader = &run->config.shader[stage];
     run->r->stage = stage;
-    if (!run->budget) {
+    /* A reused helper already executed the prefix up to a derivative. */
+    if (s->executed >= run->budget) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
     s->global_ops = &global_ops;
@@ -1747,7 +1748,8 @@ static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stag
         s->tex_ops = &raster_tex_ops;
         s->tex_opaque = &tex_ctx;
     }
-    AdrenoIR3Status status = adreno_ir3_run(s, shader->code, shader->bytes, run->budget);
+    AdrenoIR3Status status = adreno_ir3_run(s, shader->code, shader->bytes,
+                                           run->budget - s->executed);
     bool reused = run->quad && s >= run->quad->lane && s < run->quad->lane + 3;
     if (status == ADRENO_IR3_WAIT_QUAD && reused) {
         /* The pixel before it ended without this derivative: other ways. */
@@ -2800,29 +2802,23 @@ static int64_t edge(const Vertex *a, const Vertex *b, int64_t x, int64_t y)
            ((int64_t)b->y - a->y) * (x - a->x);
 }
 
-/* cat6 uses bits 14..19 for bindless operations and 54..58 otherwise.
- * Admit only known loads. This excludes STG, STL, STC, STIB, LDC.K (which
- * populates constants) and unimplemented atomics. Reject backward branches
- * so the shader length bounds each invocation's instruction count. */
+/* A draw runs its preamble once, before any bands. STC and LDC.K can
+ * only write constants in PREAMBLE_RUN and fault if reached by a fragment.
+ * Keep stores to memory and unknown cat6 operations on the ordered path. */
 static bool shader_can_batch(const uint8_t *code, size_t bytes)
 {
     for (size_t off = 0; off + 8 <= bytes; off += 8) {
         uint64_t w = little_u32(code + off) |
                      ((uint64_t)little_u32(code + off + 4) << 32);
         unsigned category = w >> 61;
-        if (category == 0) {
-            unsigned op = ((w >> 55) & 15) | (((w >> 49) & 1) << 4);
-            if ((op == 1 || op == 2 || op == 23) && (int32_t)w <= 0) {
-                return false;
-            }
-        } else if (category == 6) {
+        if (category == 6) {
             unsigned op = (w >> 54) & 31;
             unsigned ibo = (w >> 14) & 63;
             if ((w >> 53) & 1) {
-                if (ibo != 0x06 && !(ibo == 0x1e && ((w >> 52) & 127) == 2)) {
+                if (ibo != 0x06 && !(ibo == 0x1e && op == 0)) {
                     return false;
                 }
-            } else if (op != 0 && op != 1) {
+            } else if (op != 0 && op != 1 && op != 28) {
                 return false;
             }
         }
@@ -2884,7 +2880,8 @@ typedef struct BandWork {
     const Vertex *v;
     int64_t area;
     const bool *inclusive;
-    int32_t xmin, ymin, xmax, ymax, n, first;
+    int32_t xmin, ymin, xmax, ymax, n, first, rows;
+    uint64_t band_budget;
     Band *bands;
 } BandWork;
 
@@ -2892,12 +2889,13 @@ static void triangle_band_fn(void *ctx, unsigned index)
 {
     BandWork *w = ctx;
     Band *b = &w->bands[index];
-    int32_t first = w->first + index * BAND_ROWS;
-    int32_t last = first + BAND_ROWS - w->n;
+    int32_t first = w->first + index * w->rows;
+    int32_t last = first + w->rows - w->n;
     RasterRun local = *w->base;
     Quad quad = { 0 };
 
     local.r = &b->result;
+    local.budget = w->band_budget;
     local.band = &b->memory;
     local.quad = w->base->quad ? &quad : NULL;
     b->ok = triangle_rows(&local, w->v, w->area, w->inclusive,
@@ -3005,29 +3003,35 @@ static bool triangle_bands(RasterRun *run, const Vertex v[3], int64_t area,
     int32_t first = ymin & -n;
     int32_t width = xmax - xmin + 1, height = ymax - ymin + 1;
     uint64_t samples = (uint64_t)width * height;
+    /* Short, wide scissor rectangles still contain many full quads. */
+    int32_t rows = height < 64 ? 4 : BAND_ROWS;
     BandWork work = { .base = run, .v = v, .area = area, .inclusive = inclusive,
                       .xmin = xmin, .ymin = ymin, .xmax = xmax, .ymax = ymax,
-                      .n = n, .first = ymin & ~(int32_t)(BAND_ROWS - 1) };
+                      .n = n, .first = ymin & -rows, .rows = rows };
 
-    /* A sample admits at most one fragment. With no loop the full program
-     * bounds its charged instructions, including any reused helper prefix. */
+    /* A sample admits at most one fragment. */
     if (!run->ops->parallel_for || !run->ops->probe_ram ||
-        height < 64 || width < 64 ||
+        height < 16 || width < 64 || samples < 64 * 64 ||
         samples > run->limits->max_samples - run->r->samples_tested ||
         run->r->fragments_attempted >= run->limits->max_fragments ||
         samples > run->limits->max_fragments - run->r->fragments_attempted ||
-        fs->bytes / 8 > run->budget / samples ||
+        run->budget < samples ||
         !shader_can_batch(fs->code, fs->bytes)) {
         goto serial;
     }
     while (work.first <= ymax) {
-        unsigned count = (ymax - work.first) / BAND_ROWS + 1;
+        unsigned count = (ymax - work.first) / rows + 1;
         if (count > BAND_COUNT) {
             count = BAND_COUNT;
         }
         if (count == 1) {
             break;
         }
+        /* Loops can execute more instructions than the program contains.
+         * Bound the whole speculative batch by the remaining draw budget.
+         * A band exceeding its share discards the batch and retries in order
+         * with the full remaining budget, preserving the first fault. */
+        work.band_budget = run->budget / count;
         BandPage **writers = calloc(2 * BAND_COUNT * BAND_PAGES, sizeof(*writers));
         work.bands = calloc(count, sizeof(*work.bands));
         bool ok = false;
@@ -3055,7 +3059,7 @@ static bool triangle_bands(RasterRun *run, const Vertex v[3], int64_t area,
              * Only the ordinary ordered execution can publish the fault. */
             break;
         }
-        work.first += count * BAND_ROWS;
+        work.first += count * rows;
         first = work.first;
     }
 serial:

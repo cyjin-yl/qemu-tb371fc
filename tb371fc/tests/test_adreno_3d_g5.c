@@ -1504,6 +1504,19 @@ static uint8_t *probe_ram(void *opaque, uint64_t page, bool write,
 static unsigned parallel_for_calls;
 static unsigned parallel_for_last_count;
 
+static bool band_constants(void *opaque, unsigned block, const uint32_t **words,
+                           const uint8_t **valid, size_t *capacity)
+{
+    static const uint32_t initial[16];
+    static const uint8_t defined[16];
+
+    (void)opaque;
+    *words = initial;
+    *valid = defined;
+    *capacity = 16;
+    return block == 12;
+}
+
 static void reverse_parallel_for(void *opaque, unsigned count,
                                  void (*fn)(void *ctx, unsigned index),
                                  void *ctx)
@@ -1637,6 +1650,52 @@ static void test_parallel_bands(void)
         CHECK(!r_par.color_bytes_written && !r_par.shader_bytes_written);
     }
 
+    /* A wide 16-row strip, a preamble STC and a two-iteration loop. A
+     * partially exhausted budget must expose exactly the serial prefix. */
+    const uint64_t loop[] = {
+        UINT64_C(0x0382000000000004), /* shps +4 */
+        mov_f32_imm(0, 0.25f),
+        UINT64_C(0xc706000001800000), /* stc.u32 c[0], r0.x, 1 */
+        UINT64_C(0x1402100000000000), /* shpe */
+        mov_u32_imm(4, 0),
+        UINT64_C(0x4210000420010004), /* add.u r1.x, r1.x, 1 */
+        UINT64_C(0x42b400f820010004), /* cmps.s.eq p0.x, r1.x, 1 */
+        UINT64_C(0x00800000fffffffe), /* br p0.x, -2 */
+        BARY_UV,
+        UINT64_C(0x4210000620001000), /* add.u r1.z, c[0], 0 */
+        mov_f32_imm(7, 1.0f), END,
+    };
+    pack_words(f->fs, loop, sizeof(loop) / sizeof(loop[0]));
+    f->reg[0xbb10] = 0x101;
+    f->reg[0x8823] = 1024 >> 6;
+    f->reg[0x80b1] = f->reg[0x80d1] = f->reg[0x80f1] = 0x000f00ff;
+    f->reg[0x8010] = f->reg[0x8011] = f32_bits(128.0f);
+    f->reg[0x8012] = f->reg[0x8013] = f32_bits(8.0f);
+    AdrenoSPOps serial = g5_ops, parallel = par_ops;
+    serial.shader_constants = parallel.shader_constants = band_constants;
+    for (unsigned tight = 0; tight < 2; tight++) {
+        AdrenoRasterLimits limits = big_limits;
+        limits.instruction_budget = tight ? 20000 : 1000000;
+        parallel_for_calls = 0;
+        for (unsigned pass = 0; pass < 2; pass++) {
+            uint8_t *fb = pass ? par_fb : ref_fb;
+            memset(fb, 0xa5, fb_bytes);
+            f->region[5] = (Region){ COLOR_VA, fb, fb_bytes, true, true };
+            CHECK(adreno_raster_draw_caps(pass ? &parallel : &serial, f, &limits,
+                                          ADRENO_RASTER_CAP_G6_ALL,
+                                          pass ? &r_par : &r_seq) ==
+                  (tight ? ADRENO_RASTER_RESOURCE_LIMIT : ADRENO_RASTER_COMPLETE));
+        }
+        CHECK(parallel_for_calls && !memcmp(&r_seq, &r_par, sizeof(r_seq)));
+        CHECK(!memcmp(ref_fb, par_fb, fb_bytes));
+        if (tight) {
+            CHECK(r_par.instructions == limits.instruction_budget);
+            CHECK(r_par.fragments_completed && r_par.fragments_completed < 4096);
+        } else {
+            CHECK(r_par.fragments_completed == 4096);
+            CHECK(par_fb[2] == 64 && par_fb[fb_bytes - 1] == 255);
+        }
+    }
     free(f);
     free(ref_fb);
     free(par_fb);
