@@ -274,6 +274,7 @@ and the retained live-ISTATUS regression.
 | `gcc-boot-configured` | `on`; explicit GPLL0/UART firmware handoff state, not cold silicon reset |
 | `bootstrap-fabric-hz` | `100000000`; explicit reference for presently unmodeled fabric parents, not a measured rate |
 | `spmi-profile` | `off`; `reference` explicitly enables the bounded v5 arbiter/identity model; it does not enable a complete PMIC or fabricate generated-DT PMIC children |
+| `spmi-captured-slice-reference` | `off`; explicit measured clean-room PMIC slice overlay for the reference profile (requires `pmic-io-reference=on` and `adc5-reference=on`); default reference APIDs/identities remain assumptions |
 | `rpmh-profile` | `off`; `reference` or `file` must be requested explicitly |
 | `rpmh-cmd-db` | External file path for `rpmh-profile=file` |
 | `rpmh-boot-configured` | `on` seeds the explicit DRV2 XO handoff vote when RPMh is enabled |

@@ -1,11 +1,19 @@
 # SPMI PMIC arbiter v5 reference subset
 
 This model implements a bounded SPMI transaction engine and an explicitly enabled reference
-peripheral interrupt path. Its version, APID numbering and ownership table
+peripheral interrupt path. Its default version, APID numbering and ownership table
 are an **explicit reference configuration**. The native TB371FC arbiter
 VERSION and APID/ownership registers have not been captured. Selecting this
 profile does not establish analog PMIC, regulator, charger, GPIO, ADC or RTC
 fidelity.
+
+A separate, default-off `spmi-captured-slice-reference=on` option carries the
+measured real-device PMIC slice from
+[`docs/tb371fc-real-silicon-handoff-deltas.md`](../../docs/tb371fc-real-silicon-handoff-deltas.md)
+section 2 (arbiter v5.1 VERSION, measured PON/GPIO6/ADC5 APIDs, identities and
+live ADC5 codes). The default reference APIDs and identities remain model
+assumptions; the captured-slice values are measured clean-room handoff truth
+for that bounded slice only, not a complete PMIC capture.
 
 The board defaults to `spmi-profile=off`. Select
 `-machine tb371fc,spmi-profile=reference` to instantiate the model. The board
@@ -113,6 +121,74 @@ This boundary matters to guest behavior: a revid driver that asks for an
 unknown byte receives an ordinary failed SPMI transaction, and may decline
 to probe. Passing the arbiter's version probe does not imply successful
 PMIC child-driver probes.
+
+## Opt-in captured-slice profile
+
+The board exposes an immutable, default-off
+`spmi-captured-slice-reference=on` property. It requires
+`spmi-profile=reference`, `pmic-io-reference=on` and `adc5-reference=on`.
+The equivalent lower-level opt-in on the arbiter child is
+`captured-slice-reference=on`, which requires `reference-map=on`,
+`io-reference=on` and `adc5-reference=on`:
+
+```sh
+-M tb371fc,ufs-enabled=off,spmi-profile=reference,\
+pmic-io-reference=on,adc5-reference=on,spmi-captured-slice-reference=on
+```
+
+The measured clean-room handoff (`docs/tb371fc-real-silicon-handoff-deltas.md`
+section 2) reads PMIC Arbiter v5.1 and the following five real-silicon
+peripheral identities. In this profile they are measured truth, not reference
+assumptions. Revision bytes are the two byte reads at offsets `0x00` and
+`0x01` in that order:
+
+| Measured APID | PPID | Owner | Rev `0x00.0x01` | Type `0x04` | Subtype `0x05` | Endpoint |
+| ---: | ---: | --- | --- | ---: | ---: | --- |
+| 13 | 0x008 | EE0 | `0x00.0x11` | `0x01` | `0x04` | PM8150 PON (`P_PON_A`) |
+| 25 | 0x0c5 | EE0 | `0x02.0x01` | `0x10` | `0x11` | PM8150 GPIO6 |
+| 15 | 0x031 | EE0 | `0x01.0x02` | `0x08` | `0x30` | PM8150 ADC5 (SID 0) |
+| 44 | 0x231 | EE0 | `0x00.0x01` | `0x08` | `0x28` | PM8150B ADC5 (SID 2) |
+| 76 | 0x431 | EE0 | `0x01.0x02` | `0x08` | `0x30` | PM8150L ADC5 (SID 4) |
+
+In this profile `ARB_VER` (`core + 0x00`) reports the measured `0x50010000`
+(v5.1) rather than `0x50000000`; `MAX_APIDS` remains `512`. The measured
+PON identity has type `0x01` (not the reference `0x08`), and its captured
+row also records `RT_STS = 0x04`. The captured-slice PON_A RT status read
+preserves that measured bit 2 (`0x04`); key bits 0/1 remain driven by the
+ordinary `pon-in` debounce/IRQ path. No interrupt-source semantics are
+invented for bit 2. Similarly, the captured GPIO6 identity has measured
+revision `0x02.0x01` and handover state `mode=0x00`, `en=0x80`,
+`rt=0x01`; captured-slice seeds its reset configuration to that measured
+input/pull-up state, and the ordinary external `gpio-in[5]` wire still
+overrides it. Other GPIO revisions and unmeasured IO/PON identities remain
+explicit reference assumptions.
+
+The three ADC5 endpoints report the measured subtypes (`0x30` for PM8150 /
+PM8150L, `0x28` for PM8150B) and revisions above instead of the reference
+`0x09` subtype and `5.3` revision. The live EE0 conversion slice records
+`DIE_TEMP(0x06)` raw `0x251f` (9503) and `VPH_PWR(0x83)` raw `0x5018`
+(20504); captured-slice returns those measured raw codes for those two
+channels on all three ADC5 slots (the handoff slice does not attribute the
+conversion to a single SID), while every other channel retains its declared
+synthetic-reference code.
+
+Collision handling is explicit:
+
+- The measured PPIDs are no longer exposed at their old reference APIDs:
+  `16`, `18`, `19` (ADC5 B/A/L), `26` (GPIO6) and `59` (PON_A) are absent.
+- Reference entries at the colliding APIDs `13`, `15`, `25` and `44`
+  (reference USB Type-C, USB PD PHY, GPIO5 and PM8150L GPIO respectively)
+  are replaced by the measured owner. They are not reachable as aliases.
+- Unmeasured reference entries remain at their reference APIDs. This
+  includes the PM8150B ADC calibration control at APID `17` (subtype
+  `0x0a`), secondary PON_D at APID `60`, the base PMIC identities, RTC and
+  USB entries outside the captured APIDs.
+
+The captured profile adds bit 14 to the arbiter `profile_key`, bit 4 to the
+machine `tb371fc/pmic-io-reference-config`, and bit 2 (`0x4`) to the IO
+child profile id; the ADC5 child uses profile id `0xc1444335` and reports
+`synthetic-reference-only=false`. The default reference profile values,
+`profile_key` base and migration streams are unchanged without this option.
 
 ## Transaction behavior
 
@@ -251,6 +327,18 @@ python3 /src/tb371fc/tests/test_spmi_pmic_arb.py \
   --out /work/<new-exclusive-result-directory>
 ```
 
+The [captured-slice acceptance script](../tests/test_spmi_captured_slice.py)
+is a separate three-check QTest suite for the default-off captured profile:
+it verifies admission failures, VERSION `0x50010000`, the measured map /
+owner / identity bytes, measured ADC5 raw codes and scaling, captured
+GPIO6/PON/ADC5 IRQ routes, absence of old reference aliases, and actual
+migration acceptance plus profile-mismatch rejection.
+
+~~~sh
+python3 tb371fc/tests/test_spmi_captured_slice.py \
+  --qemu /path/to/qemu-system-aarch64 --out /new/result/directory
+~~~
+
 The result records binary and test hashes, each individual check, and
 failures without converting them into success. Public receipts may include
 these synthetic QTest JSON/stderr files and source hashes. Private firmware,
@@ -283,11 +371,12 @@ python3 tb371fc/tests/test_spmi_pdc_route.py \
   --qemu /path/to/frozen/qemu-system-aarch64 --out /new/result/directory
 ~~~
 
-The current device accepts only the explicit built-in reference table. It
-does not yet load a captured native APID/ownership profile or expose a
-general external PMIC peripheral-bus API. Those capabilities require future
-implementation and separate evidence; no reference table is silently
-substituted for an absent native capture.
+The current device accepts only the explicit built-in reference table and
+the explicit built-in captured-slice overlay above. It does not yet load an
+external native APID/ownership file or expose a general external PMIC
+peripheral-bus API. Those capabilities require future implementation and
+separate evidence; no reference table is silently substituted for an absent
+native capture and captured-slice remains default-off.
 
 ### Combined USB reference profile
 

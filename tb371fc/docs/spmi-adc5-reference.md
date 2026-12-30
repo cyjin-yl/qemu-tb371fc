@@ -47,6 +47,44 @@ when `vadc@3100` returns uncalibrated `0x8000`). Passing a non-empty
 `-global qcom-pm8150-usb.adc-samples=...` together with `adc5-reference=on` is
 rejected at realize time to prevent ambiguous ownership of `APID 16..19`.
 
+## Opt-in Captured-Slice Profile
+
+`spmi-captured-slice-reference=on` (default off; also requires
+`pmic-io-reference=on` and `adc5-reference=on`) switches the ADC5 model from
+the synthetic-reference identity/codes to the measured clean-room handoff
+slice in
+[`docs/tb371fc-real-silicon-handoff-deltas.md`](../../docs/tb371fc-real-silicon-handoff-deltas.md)
+section 2. The default `adc5-reference=on` profile above is unchanged and
+still uses reference assumptions.
+
+The measured slice uses real APIDs `15` (PM8150 SID 0), `44` (PM8150B SID 2)
+and `76` (PM8150L SID 4), with these measured identity bytes:
+
+| PMIC / SID | Measured APID | PPID | REV1 `0x00` | REV2 `0x01` | TYPE `0x04` | SUBTYPE `0x05` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PM8150 / 0 | 15 | 0x031 | `0x01` | `0x02` | `0x08` | `0x30` |
+| PM8150B / 2 | 44 | 0x231 | `0x00` | `0x01` | `0x08` | `0x28` |
+| PM8150L / 4 | 76 | 0x431 | `0x01` | `0x02` | `0x08` | `0x30` |
+
+The measured live EE0 conversions are `DIE_TEMP(0x06)` raw `0x251f` (9503,
+scaling to `35,122 mdegC`) and `VPH_PWR(0x83)` raw `0x5018` (20504, scaling
+to `3,990,828 uV` at 1:3). The captured-slice profile returns those measured
+codes for channels `0x06` and `0x83` on all three ADC5 slots because the
+handoff slice does not attribute the live conversion to a single SID. All
+other channels keep their declared synthetic-reference codes and remain
+explicitly not measured. The PM8150B calibration-control endpoint at APID
+`17` (`0x237`) is not part of the captured slice and keeps its reference
+identity (REV `0x00.0x01`, subtype `0x0a`). The three old reference ADC5
+APIDs `16`, `18` and `19` are absent in captured-slice mode so the measured
+PPIDs are not exposed twice.
+
+Captured mode is distinguished in migration state: the ADC5 VMState
+`profile_id` becomes `0xc1444335`, `synthetic-reference-only` reads `false`,
+arbiter `profile_key` adds bit `14`, IO child profile id adds bit `2`
+(`0x4`), and machine `tb371fc/pmic-io-reference-config` adds bit `4`. The
+serialized payload size remains `1,110` bytes with the same validation rules;
+a captured stream is rejected by a reference destination and vice versa.
+
 ## Read-Only TB371FC DeviceTree and Mainline 6.12 Alignment
 
 Read-only structural inspection of the `TB371FC` DeviceTree
