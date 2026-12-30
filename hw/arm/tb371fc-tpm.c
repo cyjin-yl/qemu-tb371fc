@@ -16,7 +16,7 @@
 #include "tb371fc-tpm.h"
 
 /* Reference assignments below the paravirtual ECAM and INTx range. */
-#define TPM_BASE 0x6b000000
+#define TB371FC_TPM_BASE 0x6b000000
 #define TPM_SPI 891
 #define TPM_NODE "/soc/tpm@6b000000"
 #define TYPE_TB371FC_TPM "tb371fc-tpm-backend"
@@ -266,7 +266,7 @@ void tb371fc_tpm_create(Object *machine, DeviceState *gic)
     qdev_prop_set_bit(dev, "ppi", false);
     qdev_prop_set_uint32(dev, "irq", TPM_SPI + 32);
     sysbus_realize_and_unref(bus, &error_fatal);
-    sysbus_mmio_map(bus, 0, TPM_BASE);
+    sysbus_mmio_map(bus, 0, TB371FC_TPM_BASE);
     sysbus_connect_irq(bus, 0, qdev_get_gpio_in(gic, TPM_SPI));
     vmstate_register(NULL, 0, &vmstate_tpm, instance);
 }
@@ -286,14 +286,14 @@ void tb371fc_tpm_fdt(void *fdt)
     qemu_fdt_add_subnode(fdt, TPM_NODE);
     qemu_fdt_setprop_string(fdt, TPM_NODE, "compatible", "tcg,tpm-tis-mmio");
     qemu_fdt_setprop_sized_cells(fdt, TPM_NODE, "reg",
-                                 2, TPM_BASE, 2, TPM_TIS_ADDR_SIZE);
+                                 2, TB371FC_TPM_BASE, 2, TPM_TIS_ADDR_SIZE);
     qemu_fdt_setprop_cells(fdt, TPM_NODE, "interrupts", 0, TPM_SPI, 4);
 
     /* Windows firmware consumes the generated FDT before removing it. */
     acpi_table_begin(&ssdt, table->buf);
     aml_append(dev, aml_name_decl("_HID", aml_string("MSFT0101")));
     aml_append(dev, aml_name_decl("_UID", aml_int(1)));
-    aml_append(crs, aml_memory32_fixed(TPM_BASE, TPM_TIS_ADDR_SIZE,
+    aml_append(crs, aml_memory32_fixed(TB371FC_TPM_BASE, TPM_TIS_ADDR_SIZE,
                                        AML_READ_WRITE));
     aml_append(crs, aml_interrupt(AML_CONSUMER, AML_LEVEL, AML_ACTIVE_HIGH,
                                   AML_EXCLUSIVE, &irq, 1));
