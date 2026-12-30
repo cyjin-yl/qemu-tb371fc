@@ -22,6 +22,10 @@ enum AdrenoSPRegister {
     ADRENO_SP_HLSQ_GROUP_X = 0xb999,
 };
 
+/* HLSQ_SHARED_CONSTS reserves c504..c511, DWORDs 2016..2047. */
+#define ADRENO_SP_SHARED_CONST_BASE_DWORD 2016
+#define ADRENO_SP_SHARED_CONST_DWORDS 32
+
 typedef enum AdrenoSPStatus {
     ADRENO_SP_COMPLETE,
     ADRENO_SP_BAD_ARGUMENT,
@@ -58,6 +62,8 @@ typedef struct AdrenoSPConfig {
     uint8_t group_id_reg, group_size_reg, group_offset_reg;
     uint8_t local_id_reg, linear_local_id_reg;
     bool merged_regs;
+    /* HLSQ_SHARED_CONSTS maps c504..c511 to shared constant storage. */
+    bool shared_consts;
     uint64_t workgroups, invocations;
 } AdrenoSPConfig;
 
@@ -82,6 +88,12 @@ struct AdrenoSPResult;
 typedef struct AdrenoSPOps {
     /* Register offsets are DWORD indices, not byte addresses. */
     bool (*read_reg)(void *opaque, uint32_t reg, uint32_t *value);
+    /*
+     * Optional: true when HLSQ_SHARED_CONSTS.ENABLE maps c504..c511 to the
+     * shared constant pool that CP_LOAD_STATE6_FRAG ST6_UBO/ST6_UAV, SB6_UAV
+     * fills. NULL means the feature is disabled.
+     */
+    bool (*shared_consts_enabled)(void *opaque);
     /*
      * Must translate the guest GPU VA and enforce the real DMA read policy.
      * SHADER_FETCH is an intent, not proof of an XN check. Report only checks

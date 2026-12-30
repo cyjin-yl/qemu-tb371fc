@@ -69,10 +69,14 @@ Preemption, context switch and yield are not implemented.
 - `tests/test_adreno_a650_ib_submit.py`: the public SQE runs `CP_ME_INIT` and a
   compute job with the complete Mesa compute state on the TCG board. Three jobs
   in one boot cover IB1, IB1 to IB2, a changed program and a job without
-  `CP_LOAD_STATE6`. Each must write exactly 128 words, then its fence and IRQ.
-  Failures: policy off, size bit 20, unmapped IB, read-only output, HLSQ
-  bindless copy missing, and a policy mismatch on migration. None of them may
-  produce a fence or output.
+  `CP_LOAD_STATE6`. Additional jobs cover a 128-unit program with a 127-unit
+  cache preload, Mesa `SS6_BINDLESS` descriptor prefetches, and shared push
+  constants read from `c2016` after a `ST6_UBO` `SB6_UAV` upload. Each must
+  write exactly 128 words, then its fence and IRQ. Failures: policy off, size
+  bit 20, unmapped IB, read-only output, HLSQ bindless copy missing, invalid
+  bindless prefetch base/units, shared-constant upload with the mapping
+  disabled, and a policy mismatch on migration. None of them may produce a
+  fence or output.
 
 - `tests/test_adreno_a650_driver_job.py`: the job that UniXNU's `a650-pm4`
   encoder wrote, unchanged, from

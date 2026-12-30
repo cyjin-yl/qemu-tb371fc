@@ -203,6 +203,21 @@ void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
     s->workgroup_fibers = 1;
 }
 
+void adreno_ir3_set_shared_constants(AdrenoIR3State *s, size_t base,
+                                     size_t dwords)
+{
+    if (!s) {
+        return;
+    }
+    if (base > 2048 || dwords > 2048 - base) {
+        s->shared_const_base = 0;
+        s->shared_const_dwords = 0;
+        return;
+    }
+    s->shared_const_base = base;
+    s->shared_const_dwords = dwords;
+}
+
 void adreno_ir3_set_cat4_sfu(AdrenoIR3State *s, bool enabled)
 {
     if (s) {
@@ -508,8 +523,11 @@ static inline AdrenoIR3Status read_source(const AdrenoIR3State *s, int64_t index
             shift = index & 1 ? 16 : 0;
             index /= 2;
         }
+        bool in_shared = (uint64_t)index >= s->shared_const_base &&
+                         (uint64_t)index - s->shared_const_base <
+                             s->shared_const_dwords;
         if (!s->constants || index >= 2048 ||
-            (uint64_t)index >= s->constant_dwords ||
+            ((uint64_t)index >= s->constant_dwords && !in_shared) ||
             (s->constant_valid && !s->constant_valid[index])) {
             return ADRENO_IR3_BAD_CONSTANT;
         }
@@ -1211,6 +1229,8 @@ static const AdrenoIR3State *scalar_leader(const AdrenoIR3State *fibers,
             s->half_constants != first->half_constants ||
             s->constants != first->constants ||
             s->constant_dwords != first->constant_dwords ||
+            s->shared_const_base != first->shared_const_base ||
+            s->shared_const_dwords != first->shared_const_dwords ||
             s->constant_valid != first->constant_valid ||
             s->pc == UINT64_MAX || s->executed == UINT64_MAX) {
             return NULL;

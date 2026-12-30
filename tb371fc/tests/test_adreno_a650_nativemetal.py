@@ -212,7 +212,8 @@ def run_case(launcher, shader, name, out):
             # Every bit of the a6xx.xml fields of the per-job compute state.
             expected |= {0xa9b2: 0, 0xa9b6: 0xff0000ff, 0xa9b7: 0xffffffe0,
                          0xa9b8: 0x1ffff, 0xa9b9: 0x8003ffff, 0xa9ba: 0xff,
-                         0xa9bd: 0x7ffff, 0xaa00: 0x7f, 0xbb11: 0}
+                         0xa9bd: 0x7ffff, 0xaa00: 0x7f, 0xab00: 0xf,
+                         0xbb11: 1}
             for reg, value in expected.items():
                 regw(reg, value)
             check("all-five-pairs-have-independent-readback",
@@ -222,7 +223,8 @@ def run_case(launcher, shader, name, out):
             # A bit outside those fields is refused and changes nothing.
             refused = {0xa9b2: 1, 0xa9b6: 0x100, 0xa9b7: 0x10,
                        0xa9b9: 0x40000, 0xa9ba: 0x100, 0xa9bd: 0x80000,
-                       0xaa00: 0x80, 0xbb11: 1, 0xbb08: 0x100000}
+                       0xaa00: 0x80, 0xab00: 0x10, 0xbb11: 2,
+                       0xbb08: 0x100000}
             before = prop("unknown-writes")
             for reg, value in refused.items():
                 regw(reg, value)
