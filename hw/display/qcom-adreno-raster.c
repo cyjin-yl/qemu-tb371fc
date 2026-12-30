@@ -194,7 +194,7 @@ static const struct { uint32_t first, last; } driver_storage[] = {
     { 0xb982, 0xb982 }, { 0xbe00, 0xbe01 }, { 0xbe04, 0xbe04 },
 };
 
-/* Fields that a complete driver fills in although they do nothing here. */
+/* Driver fields ignored by the fixed rules or checked separately in configure(). */
 static uint32_t driver_unused_bits(uint32_t reg, uint32_t value)
 {
     switch (reg) {
@@ -202,7 +202,9 @@ static uint32_t driver_unused_bits(uint32_t reg, uint32_t value)
         return 0x07000000; /* LRZ feedback: GRAS_LRZ_CNTL turns LRZ off. */
     case 0x9104: case 0x9314: /* No shading rate output, as for the others. */
         return ((value >> 16) & 0xff) == 0xff ? 0x00ff0000 : 0;
-    case 0x8005: case 0x8809:
+    case 0x8005:
+        return 0x4c8; /* Also the GRAS copy of FACENESS emitted by Turnip. */
+    case 0x8809:
         return 0xc8; /* IJ_LINEAR_PIXEL and COORD_MASK of x and y, see configure() */
     case 0xb984:
         return 0xff00;
@@ -315,7 +317,8 @@ typedef struct RasterConfig {
     float blend_const[4];
     uint32_t color_count;
     uint32_t index_offset, instance_offset;
-    unsigned fetch_count, attribute_count, varying_count, bary_reg, linear_reg, xy_reg;
+    unsigned fetch_count, attribute_count, varying_count;
+    unsigned bary_reg, linear_reg, xy_reg, face_reg;
     unsigned prefetch_count;
     uint32_t prefetch[4], prefetch_index[4];
     VertexFetch fetch[32];
@@ -481,15 +484,25 @@ static bool configure(RasterRun *run)
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
     uint32_t rb_blend_enable = 0, sp_blend_enable = 0, rb_render_cntl = 0;
-    bool rb_writes_z = false;
+    bool rb_writes_z = false, faceness = false;
+    c->face_reg = 252;
     for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
         const RegisterRule *rule = &rules[i];
         uint32_t mask = rule->mask;
         uint32_t expected = rule->value;
         READ(rule->reg, value);
-        if (rule->reg == 0x8090 && (c->caps & ADRENO_RASTER_CAP_FACE_CULL)) {
-            mask = ~UINT32_C(0x27ff);
+        if (rule->reg == 0x8090) {
+            if (c->caps & ADRENO_RASTER_CAP_FACE_CULL) {
+                mask = ~UINT32_C(0x27ff);
+            }
             c->su_cntl = value & 7u;
+        } else if (rule->reg == 0x880a && (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
+            mask = ~UINT32_C(4); /* RB_PS_INPUT_CNTL.FACENESS */
+            faceness = value & 4;
+        } else if (rule->reg == 0xb983 && faceness) {
+            mask = UINT32_C(0xffffff00); /* SP_REG_PROG_ID_0.FACEREGID */
+            expected &= mask;
+            c->face_reg = value & 255;
         } else if (rule->reg == 0x8801 && (c->caps & ADRENO_RASTER_CAP_UBWC)) {
             /* Allow FLAG_MRTS(16..23) in RB_RENDER_CNTL; depth UBWC stays rejected */
             mask = ~UINT32_C(0x00ff0078);
@@ -888,6 +901,13 @@ static bool configure(RasterRun *run)
     }
     /* I/J at the pixel center: bit 0 with perspective, bit 3 linear on the screen. */
     READ(0x8005, interp_cntl);
+    /* On A650 RB selects the face input and requires IJ_LINEAR_PIXEL for
+     * size. Turnip also mirrors FACENESS in GRAS. Bit 10 in RB_INTERP_CNTL
+     * instead enables varying interpolation, independently of the face. */
+    if (((interp_cntl & 0x400) && !faceness) || (faceness && !(interp_cntl & 8))) {
+        return state_fault(run, 0x8005, interp_cntl);
+    }
+    interp_cntl &= ~UINT32_C(0x400);
     c->xy_reg = 252;
     if ((interp_cntl & 0xc0) == 0xc0) {
         /* COORD_MASK x and y: SV_Position.xy in 1/16 of a pixel. */
@@ -899,10 +919,8 @@ static bool configure(RasterRun *run)
     } else if (interp_cntl & 0xc0) {
         return state_fault(run, 0x8005, interp_cntl);
     }
-    /* Turnip also sets the linear one for the size, when the shader reads the
-     * position (tu_pipeline.cc, need_size). No register gets an I/J then. */
-    bool size_only = (interp_cntl & 0xc8) == 0xc8 &&
-                     (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE);
+    /* Size alone does not require a linear I/J destination. */
+    bool size_only = (interp_cntl & 8) && (faceness || c->xy_reg != 252);
     if (c->varying_count ? !(interp_cntl & 9) :
                            interp_cntl & (size_only ? 1 : 9)) {
         return state_fault(run, 0x8005, interp_cntl);
@@ -916,10 +934,19 @@ static bool configure(RasterRun *run)
     c->linear_reg = (value >> 8) & 255;
     if ((interp_cntl & 1 ? c->bary_reg > ADRENO_IR3_GPRS - 2 :
                            c->bary_reg != 252) ||
-        (interp_cntl & 8 ? c->linear_reg > ADRENO_IR3_GPRS - 2 &&
-                           !(size_only && c->linear_reg == 252) :
-                           c->linear_reg != 252)) {
+        (c->linear_reg == 252 ? (interp_cntl & 8) && !size_only :
+         !(interp_cntl & 8) || !c->varying_count || c->linear_reg > ADRENO_IR3_GPRS - 2)) {
         return state_fault(run, 0xb984, value);
+    }
+    const Shader *fs = &c->shader[ADRENO_RASTER_FRAGMENT];
+    if (faceness) {
+        unsigned halves = fs->merged ? fs->full_vec4 * 8 : fs->half_vec4 * 4;
+        unsigned full = c->face_reg / 2;
+        if (c->face_reg >= ADRENO_IR3_GPRS || c->face_reg >= halves ||
+            (fs->merged && (full - c->bary_reg < 2 || full - c->linear_reg < 2 ||
+                            full - c->xy_reg < 2))) {
+            return state_fault(run, 0xb983, 0xfcfcfc00 | c->face_reg);
+        }
     }
     if (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
         /*
@@ -943,6 +970,14 @@ static bool configure(RasterRun *run)
             if (value >> 29 != 1 || (value & (1u << 27)) || !mask ||
                 src + 1 >= c->varying_count) {
                 return state_fault(run, 0xa99f + i, value);
+            }
+            bool half = value & (1u << 26);
+            if (faceness && (half || fs->merged)) {
+                unsigned reg = half ? c->face_reg : c->face_reg / 2;
+                unsigned slot = reg - ((value >> 16) & 63);
+                if (slot < 4 && (mask & (1u << slot))) {
+                    return state_fault(run, 0xa99f + i, value);
+                }
             }
             c->prefetch[i] = value;
             READ(0xa9a3 + i, c->prefetch_index[i]);
@@ -2329,6 +2364,11 @@ static bool perspective_ij(const Fragment *f, uint32_t x, uint32_t y, double ij[
     return isfinite(ij[0]) && isfinite(ij[1]);
 }
 
+static bool front_facing(const RasterConfig *c, int64_t area)
+{
+    return (area < 0) == !!(c->su_cntl & 4u);
+}
+
 static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
                             bool helper)
 {
@@ -2342,6 +2382,13 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
     }
     s->enable_quad = c->caps & ADRENO_RASTER_CAP_DRIVER_STATE;
     s->helper = helper;
+    /* IR3 load_front_face compares a half scalar against zero. Helpers
+     * belong to the same primitive, even outside its coverage. */
+    if (c->face_reg != 252 &&
+        !adreno_ir3_reg_write(s, c->face_reg, true,
+                              front_facing(c, area) ? 0 : UINT16_MAX)) {
+        return register_fault(run);
+    }
     if (c->varying_count) {
         /* Perspective correction belongs here, once. BARY.F then uses the
          * resulting normalized I/J and the actual linked VS values. */
@@ -2860,8 +2907,7 @@ static bool triangle_rows(RasterRun *run, const Vertex v[3], int64_t area,
             if (outside) {
                 continue;
             }
-            bool is_front = ((area < 0) == ((c->su_cntl & 4u) != 0));
-            if (!fragment(run, x, y, v, area, is_front)) {
+            if (!fragment(run, x, y, v, area, front_facing(c, area))) {
                 return false;
             }
         }
@@ -3127,9 +3173,7 @@ static bool clipped_triangle(RasterRun *run, const Vertex original[3])
         int64_t area = edge(&original[0], &original[1],
                             original[2].x, original[2].y);
         if (area) {
-            bool is_cw = area < 0;
-            bool front_cw = (run->config.su_cntl & 4u) != 0;
-            bool is_front = (is_cw == front_cw);
+            bool is_front = front_facing(&run->config, area);
             if ((is_front && (run->config.su_cntl & 1u)) ||
                 (!is_front && (run->config.su_cntl & 2u))) {
                 run->r->triangles_culled++;
