@@ -347,8 +347,8 @@ decode:
             uint32_t v = raw[c * 2] | ((uint32_t)raw[c * 2 + 1] << 8);
             f_out[c] = v / 65535.0;
         }
-    } else if (ts->fmt == 0x45 || ts->fmt == 0x62) {
-        f_out[2] = 0.0;
+    } else if (ts->fmt == 0x17 || ts->fmt == 0x45 || ts->fmt == 0x62) {
+        f_out[1] = f_out[2] = 0.0;
         f_out[3] = 1.0;
         for (unsigned c = 0; c < bpp / 2; c++) {
             f_out[c] = adreno_tex_half_float(raw[c * 2] |
@@ -639,8 +639,14 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
     bool byte_tile = bpp == 1 && r->allow_driver_state && !ubwc && !srgb &&
                      tex_type == 1 && !miplvls && pitch >= width &&
                      !(pitch & 127u);
+    /* FMT6_16_FLOAT has one plane, unlike split tiled RG8. */
+    bool r16f = fmt == 0x17;
+    if (r16f && (tex_type != 1 || miplvls || (tile_mode && (pitch & 255u)))) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
     bool tile_ok = (tile_mode == 0) ||
-                   (r->allow_ubwc && tile_mode == 3 && (bpp >= 4 || byte_tile));
+                   (r->allow_ubwc && tile_mode == 3 &&
+                    (bpp >= 4 || byte_tile || r16f));
     /* SWAP=WXYZ is BGRA. A tiled surface has no component order of its own. */
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode && r->allow_driver_state;
     if (!tile_ok || samples != 0 || (swap != 0 && !bgra) ||
@@ -650,11 +656,12 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
         !width || !height || !pitch ||
         (ubwc && (!r->allow_ubwc || tile_mode != 3 || !flag_pitch ||
                   flag_pitch < ((uint64_t)width + ubwc_bw - 1) / ubwc_bw)) ||
-        (fmt == 0x45 && (!r->allow_driver_state || srgb || pitch < width * bpp ||
-                         (dst_type >= 2 && op != ADRENO_IR3_TEX_GETSIZE &&
-                          op != ADRENO_IR3_TEX_GETINFO))) ||
+        ((r16f || fmt == 0x45) &&
+         (!r->allow_driver_state || srgb || pitch < width * bpp ||
+          (dst_type >= 2 && op != ADRENO_IR3_TEX_GETSIZE &&
+           op != ADRENO_IR3_TEX_GETINFO))) ||
         (fmt != 0x30 && fmt != 0x82 && fmt != 0x83 && fmt != 0x03 && fmt != 0x0f &&
-         fmt != 0x45 &&
+         !r16f && fmt != 0x45 &&
          /* FMT6_A8_UNORM, FMT6_16_16_16_16_UNORM and FMT6_16_16_16_16_FLOAT */
          ((fmt != 0x60 && fmt != 0x62 && fmt != 0x02) ||
           !r->allow_driver_state || dst_type >= 2))) {

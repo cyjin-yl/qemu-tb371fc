@@ -45,8 +45,10 @@ With `extended-3d-g6=on`, a single-channel `FMT6_16_FLOAT` target uses
 `RB_MRT[i].BUF_INFO = 0x17` for linear storage or `0x317` for `TILE6_3`,
 with matching shader export format `0x17`. Mesa's `fd6_tiled_memcpy.cc`
 uses 32×4 storage tiles, while `fd6_layout.c` gives each 16×4 half its own
-UBWC flag. A fast clear expands only the selected 128 bytes. Split RG8
-surfaces and R16F texture or storage-image operations remain unsupported.
+UBWC flag. A fast clear expands only the selected 128 bytes. Single-level
+2D R16F textures support linear and tiled sampling, including tiled UBWC
+fast clears. The sampler supplies `(R, 0, 0, 1)` before swizzling. Split
+RG8 surfaces and R16F storage-image operations remain unsupported.
 
 Use `-trace adreno_a650_draw_write` to inspect the phase before each draw
 write. The expected order is `PIPE_EVENT_CMD`, `CP_EVENT_START`,
