@@ -13,8 +13,11 @@ All register addresses, bitfields, macrotile dimensions, and UBWC block sizes
 follow Mesa 25.1.9 `a6xx.xml` and `src/freedreno/fdl/fd6_layout.c`:
 
 - **`RB_RENDER_CNTL` (`0x8801`)**: enables `FLAG_MRTS` (bits `23:16`) per-MRT
-  UBWC flag buffers when `adreno-3d-g4=on`. `FLAG_DEPTH` (bit `14`) remains
-  strictly rejected because depth UBWC is not modeled in this slice.
+  UBWC flag buffers when `adreno-3d-g4=on`. For an active UBWC-capable
+  `TILE6_3` target the model rejects a nonzero flag address without the
+  corresponding `FLAG_MRTS` bit. Linear targets ignore leftover flag addresses
+  when their bit is clear. `FLAG_DEPTH` (bit `14`) remains strictly rejected
+  because depth UBWC is not modeled in this slice.
 - **`RB_MRT[i].BUF_INFO` (`0x8822 + 8i`)**: accepts `COLOR_TILE_MODE = TILE6_3 (3)`
   for `RGBA8` (`0x30`), `RGBA32F` (`0x82`), and `RGBA32UI` (`0x83`) with
   256-byte pitch alignment and 4096-byte array-pitch alignment. UBWC requires
