@@ -316,6 +316,7 @@ struct TB371FCMachineState {
     uint32_t usb_profile;
     DeviceState *pcie0;
     bool pcie_reference;
+    bool qca6390;
     uint32_t pcie_profile;
     bool pcie_perst_latch, pcie_perst_oe;
     bool sdcc2_reference;
@@ -1342,6 +1343,20 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
 
     tb371fc_add_mmio_timer_fdt(fdt);
     tb371fc_add_watchdog_fdt(s, fdt);
+    if (s->qca6390) {
+        const char *node = "/soc/pcie@1c00000";
+
+        qemu_fdt_add_subnode(fdt, node);
+        qemu_fdt_setprop_string(fdt, node, "compatible", "qemu,tb371fc-rc0-ecam");
+        qemu_fdt_setprop_string(fdt, node, "status", "okay");
+        qemu_fdt_setprop_sized_cells(fdt, node, "reg",
+            2, QCOM_SM8250_PCIE_PARF_BASE, 2, QCOM_SM8250_PCIE_PARF_SIZE,
+            2, QCOM_SM8250_PCIE_PHY_BASE, 2, QCOM_SM8250_PCIE_PHY_SIZE,
+            2, QCOM_SM8250_PCIE_DBI_BASE, 2, 0x2000,
+            2, QCOM_SM8250_PCIE_CONF_BASE, 2, QCOM_SM8250_PCIE_CONF_SIZE,
+            2, QCOM_SM8250_PCIE_MEM_BASE, 2, QCOM_SM8250_PCIE_MEM_SIZE,
+            2, QCOM_SM8250_PCIE_ECAM_BASE, 2, QCOM_SM8250_PCIE_ECAM_SIZE);
+    }
     if (s->paravirt_pcie) {
         tb371fc_paravirt_pcie_fdt(fdt, gic_phandle);
     }
@@ -2915,6 +2930,10 @@ static const VMStateDescription vmstate_tb371fc_pcie_config = {
 
 static void tb371fc_prepare_pcie(TB371FCMachineState *s)
 {
+    if (s->qca6390 && !s->pcie_reference) {
+        error_report("qca6390 requires pcie-reference=on");
+        exit(EXIT_FAILURE);
+    }
     if (s->pcie_reference && s->pcie_empty_reference) {
         error_report("pcie-reference and pcie-empty-reference are mutually exclusive");
         exit(EXIT_FAILURE);
@@ -2925,6 +2944,7 @@ static void tb371fc_prepare_pcie(TB371FCMachineState *s)
     vmstate_register(NULL, 0, &vmstate_tb371fc_pcie_config, s);
     if (s->pcie_reference) {
         s->pcie0 = qdev_new(TYPE_QCOM_SM8250_PCIE);
+        qdev_prop_set_bit(s->pcie0, "qca6390", s->qca6390);
         object_property_add_child(OBJECT(s), "pcie0", OBJECT(s->pcie0));
         return;
     }
@@ -4128,6 +4148,12 @@ static void tb371fc_realize_pcie_reference(TB371FCMachineState *s)
     sysbus_realize_and_unref(SYS_BUS_DEVICE(pcie), &error_fatal);
     for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
         sysbus_mmio_map(SYS_BUS_DEVICE(pcie), i, bases[i]);
+    }
+    if (s->qca6390) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(pcie), ARRAY_SIZE(bases),
+                        QCOM_SM8250_PCIE_ECAM_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(pcie), ARRAY_SIZE(bases) + 1,
+                        QCOM_SM8250_PCIE_MEM_BASE);
     }
     sysbus_connect_irq(SYS_BUS_DEVICE(pcie), 0,
                         qdev_get_gpio_in(s->gic, 140));
@@ -5372,6 +5398,22 @@ static void tb371fc_set_pcie_reference(Object *obj, bool value, Error **errp)
         return;
     }
     s->pcie_reference = value;
+}
+
+static bool tb371fc_get_qca6390(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->qca6390;
+}
+
+static void tb371fc_set_qca6390(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "qca6390 is fixed after creation");
+        return;
+    }
+    s->qca6390 = value;
 }
 
 static bool tb371fc_get_pcie_empty_reference(Object *obj, Error **errp)
@@ -6896,7 +6938,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
     object_class_property_set_description(oc, "pcie-reference",
         "Opt-in source-bound RC0 control and PHY initialization; "
-        "no endpoint, radio firmware, PCIe packets or physical link is inferred");
+        "no endpoint by default");
+    object_class_property_add_bool(oc, "qca6390",
+        tb371fc_get_qca6390, tb371fc_set_qca6390);
+    object_class_property_set_description(oc, "qca6390",
+        "Attach the QCA6390 enumeration model to pcie-reference (default off)");
     object_class_property_add_bool(oc, "pcie-empty-reference",
         tb371fc_get_pcie_empty_reference, tb371fc_set_pcie_empty_reference);
     object_class_property_set_description(oc, "pcie-empty-reference",
