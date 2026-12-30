@@ -143,7 +143,7 @@ configuration, not all register contents or hardware behavior.
 
 | Component | Address or captured configuration |
 | --- | --- |
-| Identity / affinity | TB371FC, Android platform `kona`, SM8250; MPIDR `0x000` through `0x700` in steps of `0x100` |
+| Identity / affinity | TB371FC, Android platform `kona`, SM8250; DT `reg`/`mp-affinity` `0x000` through `0x700` in steps of `0x100`; raw `MPIDR_EL1` is `0x81000000 \| (i << 8)` (`0x81000000`–`0x81000300` CPU0–3, `0x81000400`–`0x81000700` CPU4–7) |
 | Visible DRAM | `0x80000000 + 0x3bb00000` and `0xc0000000 + 0x1c0000000` |
 | GIC distributor | `0x17a00000`, size `0x10000` |
 | GIC redistributors | `0x17a60000`, size `0x100000`, stride `0x20000` |
@@ -186,18 +186,21 @@ GICD_TYPER. Maintenance uses PPI 9. This machine has no ITS/LPI support.
 
 ### CPU models
 
-QEMU indices 0–3, MPIDRs `0x000`–`0x300`, use `kryo585-silver`. This
+QEMU indices 0–3, DT/QOM MPIDR affinity `0x000`–`0x300` and raw
+`MPIDR_EL1` `0x81000000`–`0x81000300`, use `kryo585-silver`. This
 model carries the physical Qualcomm MIDR `0x51df805e`, the board REVIDR
 `0x1f` and upstream `sm8250.dtsi`'s DT compatible `qcom,kryo485`. Everything else in it is
-QEMU's Cortex-A55, which the tablet's EL0 ID registers match. The
-[CPU contract](cpu.md#kryo-585-silver-small-cores) lists what remains
-unmeasured. Before 2026-12-09 these indices used `cortex-a55`, with Arm's
-MIDR.
+QEMU's Cortex-A55, which the tablet's EL0 and raw CPU0 EL1 ID registers
+match. The [CPU contract](cpu.md#kryo-585-silver-small-cores) lists what
+remains unmeasured. Before 2026-12-09 these indices used `cortex-a55`, with
+Arm's MIDR.
 
 Indices 4–7 now use the newly implemented `cortex-a77` r1p0 model, with
 MIDR `0x411fd0d0` and board REVIDR `3` matching the read-only identity
-evidence. This is an architectural feature/ID/PMU implementation, not a renamed
-A76. The [CPU contract](cpu.md) distinguishes Arm reference behavior, tested
+evidence. Its raw `MPIDR_EL1` values `0x81000400`–`0x81000700` follow Arm's
+TRM MT=1 definition; raw CPU4–7 registers were not measured. This is an
+architectural feature/ID/PMU implementation, not a renamed A76. The
+[CPU contract](cpu.md) distinguishes Arm reference behavior, tested
 instructions, configurable cache descriptions and remaining native uncertainty.
 
 The captured cache topology has private L1/L2 and a shared L3, but DT/sysfs

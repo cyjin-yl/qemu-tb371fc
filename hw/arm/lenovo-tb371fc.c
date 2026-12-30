@@ -3130,11 +3130,14 @@ static void tb371fc_create_coresight_etms(TB371FCMachineState *s)
         g_autofree char *name = g_strdup_printf("etm%u", i);
         uint64_t mpidr = cpu->mp_affinity;
 
-        /* Match target/arm/helper.c:mpidr_read_val(), including M and U. */
+        /* Match target/arm/helper.c:mpidr_read_val(), including M, U and MT. */
         if (arm_feature(&cpu->env, ARM_FEATURE_V7MP)) {
             mpidr |= 1U << 31;
             if (cpu->mp_is_up) {
                 mpidr |= 1U << 30;
+            }
+            if (cpu->mpidr_mt) {
+                mpidr |= 1U << 24;
             }
         }
         object_property_add_child(OBJECT(s), name, OBJECT(dev));

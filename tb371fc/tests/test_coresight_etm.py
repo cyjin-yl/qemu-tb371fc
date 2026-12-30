@@ -122,7 +122,7 @@ def main():
             for i in range(8):
                 cpu_affinity = source.monitor('qom-get', {
                     'path': f'/machine/cpu{i}', 'property': 'mp-affinity'})
-                assert r(AFF0, i) == (cpu_affinity | 0x80000000) & 0xffffffff
+                assert r(AFF0, i) == (cpu_affinity | 0x81000000) & 0xffffffff
                 assert r(AFF1, i) == cpu_affinity >> 32
                 cid = sum(r(0xff0 + j * 4, i) << (j * 8) for j in range(4))
                 pid = sum(r(0xfe0 + j * 4, i) << (j * 8) for j in range(4))
