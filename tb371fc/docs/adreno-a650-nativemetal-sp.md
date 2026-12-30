@@ -97,6 +97,20 @@ interpreter nor the SP rolls those bytes back. END or wait statuses returned by
 a descriptor resolver are invalid and cannot turn into shader completion.
 Dispatch completion requires every invocation to reach the shader's END.
 
+## Shared constants
+
+`HLSQ_SHARED_CONSTS.ENABLE` maps DWORDs 2016..2047 (`c504..c511`) to the CS
+shared constant pool independently of the per-stage `CONSTLEN` range. Ordinary
+constants remain bounded by `CONSTLEN`; only the 32-DWORD shared window is
+authorized in addition. The device's `CP_LOAD_STATE6_FRAG` `SS6_DIRECT`
+`SB6_UAV` `ST6_UBO`/`ST6_UAV` handler fills only that window, counting
+`DST_OFF` and `NUM_UNIT` in DWORDs. The SP configuration exposes the mapping
+through `AdrenoSPOps.shared_consts_enabled`. Both the preamble and the main
+shader fault on unwritten shared constants and on ordinary constants outside
+`CONSTLEN`, even if an earlier job loaded them. `SP_MODE_CNTL` bit 0 selects
+packed or demoted half-constant loads for the IR3 core. The reset value 0 and
+an explicit zero write select packed constants.
+
 ## Running the focused contract
 
 Run in an authorized cloud environment, with an absent or empty output directory
