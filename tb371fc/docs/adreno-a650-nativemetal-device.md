@@ -19,7 +19,7 @@ the `a6xx.xml` fields are refused as an unknown write.
 | `SP_CS_PVT_MEM_*` `0xa9b6..0xa9b9`, `0xa9bd` | stored; private-memory instructions are unsupported and fault |
 | `SP_CS_TSIZE` `0xa9ba`, `SP_CS_USIZE` `0xaa00` | stored; no accepted compute instruction consumes them |
 | `SP_CS_BOOLEAN_CF_MASK` `0xa9b2` | only 0: the feature is not implemented |
-| `SP_MODE_CNTL` `0xab00` | stores demotion, ISAM mode and shared-constants enable bits; bit 0 selects how the IR3 core reads half constants |
+| `SP_MODE_CNTL` `0xab00` | stores demotion, ISAM mode and shared-constants enable bits; bit 0 selects how the IR3 core reads half constants, and its reset value 0 selects packed constants |
 | `HLSQ_SHARED_CONSTS` `0xbb11` | stores enable bit 0; when set, DWORDs 2016..2047 (`c504..c511`) map to the CS shared constant pool |
 | `SP_UPDATE_CNTL` `0xbb08` | write-only. `CS_STATE` drops the program loaded by `CP_LOAD_STATE6`. The model holds no other queued load: descriptors are read on every access, and constant storage remains until overwritten. A write while an inline load still expects data is refused |
 
@@ -43,10 +43,13 @@ set index is in 0..4; other requests fault at `HLSQ_LOAD_STATE_FRAG_CMD`.
 With `HLSQ_SHARED_CONSTS` enabled, `CP_LOAD_STATE6_FRAG` `SS6_DIRECT`
 `SB6_UAV` `ST6_UBO`/`ST6_UAV` fills the CS shared constant pool. `DST_OFF` and
 `NUM_UNIT` count DWORDs, only the 32 DWORDs mapped to `c504..c511` are
-accepted, and only loaded DWORDs become valid constants. A shader reading an
-unloaded shared constant or reading `c504..c511` without the shared mapping
-faults; the shared pool is not part of the per-stage `CONSTLEN` check.
-`SP_MODE_CNTL` bit 0 controls half-constant demotion for the IR3 core.
+accepted, and only loaded DWORDs become valid constants. Ordinary CS uploads
+that overlap this window are refused. Ordinary constants remain bounded by
+the declared `CONSTLEN`. The shared window is authorized separately, even
+when `CONSTLEN` is zero. A shader reading an unloaded shared constant,
+an ordinary constant beyond `CONSTLEN`, or `c504..c511` without the shared
+mapping faults. `SP_MODE_CNTL` bit 0 controls half-constant demotion for the
+IR3 core. Its reset value 0 and an explicit zero write select packed constants.
 
 The register array is defined in pinned Mesa
 [`a6xx.xml`](https://gitlab.freedesktop.org/mesa/mesa/-/blob/85fda3b36405bcaea8bffc64aa4f2651dc90770d/src/freedreno/registers/adreno/a6xx.xml).

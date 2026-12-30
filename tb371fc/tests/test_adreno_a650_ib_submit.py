@@ -126,11 +126,23 @@ def enc_mov_u32_const(dst, cidx):
             (4 << 27) | (2 << 11) | (cidx & 0x7ff))
 
 
-def shared_shader(cidx=2016):
-    """The fixture reading one shared constant into r0.w instead of 3*i+7."""
+def constant_shader(instruction, *, preamble=False):
+    """Read a constant into r0.w, optionally via a preamble STC to c[0]."""
     code = bytearray(SHADER)
-    struct.pack_into('<Q', code, 24, enc_mov_u32_const(3, cidx))
+    struct.pack_into('<Q', code, 24, enc_mov_u32_const(3, 0) if preamble else instruction)
+    if preamble:
+        prefix = struct.pack('<5Q', 0x0382000000000005,  # shps +5
+                             0x0282000000000004,         # getone +4
+                             instruction,
+                             0xc706000001800006,         # stc.u32 c[0], r0.w, 1
+                             0x1402100000000000)         # shpe
+        code = prefix + code[:-len(prefix)]
     return bytes(code)
+
+
+def cs_upload(vec4, value):
+    """One direct ST6_CONSTANTS vec4 in SB6_CS_SHADER."""
+    return pkt7(0x34, 1 << 22 | 13 << 18 | 1 << 14 | vec4, 0, 0, value, 0, 0, 0)
 
 
 def bindless_prefetch(st, block, offset=0, base=0, units=1):
@@ -241,13 +253,13 @@ class Rig:
         return [line for line in self.log.read_text(errors='replace').splitlines()
                 if 'CP fault' in line]
 
-    def failed(self, interrupt, message, smmu=None):
-        """No fence, no output, engine still busy, and exactly this cause."""
+    def failed(self, interrupt, message, smmu=None, *, previous_seqno=0, dispatches=0):
+        """No new fence, no output, engine still busy, and exactly this cause."""
         self.r.step(1000000)
-        assert self.fence() == (0, 0) and self.output() == bytes([FILL]) * PAGE
+        assert self.fence() == (0, previous_seqno) and self.output() == bytes([FILL]) * PAGE
         assert self.read(0x823) == interrupt, hex(self.read(0x823))
         assert self.read(0x201) == CP_HW_ERROR and self.r.irq.get(0)
-        assert self.read(0x210) != 0 and self.prop('sp-dispatches') == 0
+        assert self.read(0x210) != 0 and self.prop('sp-dispatches') == dispatches
         # The first line is the cause; a failed dispatch also stops the SQE.
         assert self.stop() and message in self.stop()[0], self.stop()
         cb = SMMU + 0xa000
@@ -324,12 +336,59 @@ def shared_consts_job(start):
     """Shared push constants reach c504..c511, read by a real IR3 program."""
     rig = start()
     try:
-        rig.r.write(MEMORY + SHADER_VA, shared_shader(2016))
+        rig.r.write(MEMORY + SHADER_VA, constant_shader(enc_mov_u32_const(3, 2016)))
         words = job(extra_before=shared_upload(SHARED_VALUE))
         rig.words(IB1_VA, words)
         rig.submit(ME_INIT + frame(indirect(IB1_VA, words), 41), 41)
         rig.completed(41, expected=words_page([SHARED_VALUE] * 128))
-        assert rig.prop('sp-dispatches') == 1 and rig.prop('sp-faults') == 0
+        rig.clear_output()
+        rig.r.write(MEMORY + SHADER_VA, constant_shader(enc_mov_u32_const(3, 2047), preamble=True))
+        words = job(extra_before=pkt4(0xb987, 0x101) + shared_upload(SHARED_VALUE + 1, offset=31))
+        rig.words(IB1_VA, words)
+        rig.submit(frame(indirect(IB1_VA, words), 42), 42)
+        rig.completed(42, expected=words_page([SHARED_VALUE + 1] * 128))
+        assert rig.prop('sp-dispatches') == 2 and rig.prop('sp-faults') == 0
+    finally:
+        rig.r.close()
+
+
+def constlen_fault(preamble):
+    """DWORD 64 remains loaded but becomes inaccessible when CONSTLEN shrinks."""
+    def case(start):
+        rig = start()
+        try:
+            read = enc_mov_u32_const(3, 64)
+            rig.r.write(MEMORY + SHADER_VA, constant_shader(read, preamble=preamble))
+            words = job(extra_before=pkt4(0xb987, 0x105) + cs_upload(16, SHARED_VALUE))
+            rig.words(IB1_VA, words)
+            rig.submit(ME_INIT + frame(indirect(IB1_VA, words), 41), 41)
+            rig.completed(41, expected=words_page([SHARED_VALUE] * 128))
+            rig.clear_output()
+            words = job(extra_before=pkt4(0xb987, 0x101) + shared_upload(SHARED_VALUE + 1))
+            rig.words(IB1_VA, words)
+            rig.submit(frame(indirect(IB1_VA, words), 42), 42)
+            pc = 2 if preamble else 3
+            rig.failed(HW_FAULT | UCODE_ERROR, f'pc={pc:#x} instruction={read:#x}',
+                       previous_seqno=41, dispatches=1)
+            assert rig.prop('sp-faults') == 1
+        finally:
+            rig.r.close()
+    return case
+
+
+def packed_half_job(start):
+    """mov.u16u32 r0.w, hc[1] reads the high half of DWORD 0 in packed mode."""
+    rig = start()
+    try:
+        rig.r.write(MEMORY + SHADER_VA, constant_shader(0x2028c00300000001))
+        state = pkt4(0xb987, 0x101) + cs_upload(0, SHARED_VALUE)
+        for seqno, mode, expected in ((41, 1, 0), (42, 0, SHARED_VALUE >> 16)):
+            rig.clear_output()
+            words = job(extra_before=state + pkt4(0xab00, mode))
+            rig.words(IB1_VA, words)
+            ring = frame(indirect(IB1_VA, words), seqno)
+            rig.submit(ME_INIT + ring if seqno == 41 else ring, seqno)
+            rig.completed(seqno, expected=words_page([expected] * 128))
     finally:
         rig.r.close()
 
@@ -389,6 +448,9 @@ CASES = {
     'partial-preload': partial_preload,
     'bindless-prefetch': bindless_prefetch_job,
     'shared-consts': shared_consts_job,
+    'constlen-main': constlen_fault(False),
+    'constlen-preamble': constlen_fault(True),
+    'packed-half-zero': packed_half_job,
     'policy-off': one_failure(UCODE_ERROR, 'unimplemented hardware control write 0xad',
                               policies=POLICIES[:1]),
     'unknown-ib-flag': one_failure(UCODE_ERROR, 'unimplemented hardware control write 0xad',
@@ -408,6 +470,9 @@ CASES = {
     'shared-consts-disabled': one_failure(
         UCODE_ERROR, 'GPU register write fault at DWORD 0xb9a0',
         extra_before=shared_upload(SHARED_VALUE, enable=False)),
+    'cs-upload-overlaps-shared': one_failure(
+        UCODE_ERROR, 'GPU register write fault at DWORD 0xb9a0',
+        extra_before=cs_upload(504, SHARED_VALUE)),
 }
 
 

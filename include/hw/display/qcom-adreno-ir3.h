@@ -162,6 +162,12 @@ typedef struct AdrenoIR3State {
     bool predication_mask;
     const uint32_t *constants;
     size_t constant_dwords;
+    /*
+     * Optional shared constant window inside the 2048-DWORD constant file.
+     * It is readable independently of the ordinary constant_dwords bound.
+     */
+    size_t shared_const_base;
+    size_t shared_const_dwords;
     /* NULL: all supplied DWORDs are valid; otherwise one validity byte each. */
     const uint8_t *constant_valid;
     AdrenoIR3HalfConstants half_constants;
@@ -227,6 +233,13 @@ typedef struct AdrenoIR3State {
 
 void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
                      size_t constant_dwords, bool merged_regs);
+/*
+ * Authorize a shared constant window [base, base + dwords) in addition to the
+ * ordinary constant_dwords bound. The window must lie inside the 2048-DWORD
+ * constant file; an out-of-range request authorizes nothing.
+ */
+void adreno_ir3_set_shared_constants(AdrenoIR3State *s, size_t base,
+                                     size_t dwords);
 void adreno_ir3_set_cat4_sfu(AdrenoIR3State *s, bool enabled);
 void adreno_ir3_set_cat0_kill(AdrenoIR3State *s, bool enabled);
 void adreno_ir3_set_cat5_bindless(AdrenoIR3State *s, bool enabled);

@@ -1555,10 +1555,9 @@ static bool adreno_sp_acquire(void *opaque, const AdrenoSPConfig *config,
         storage->constant_dwords = A650_STAGE_CONSTANT_DWORDS;
         storage->constant_valid = c->valid;
     }
-    if (s->extended_3d_g6 || s->regs[SP_MODE_CNTL]) {
-        storage->half_constants = s->regs[SP_MODE_CNTL] & 1 ?
-            ADRENO_IR3_HALF_CONST_DEMOTED : ADRENO_IR3_HALF_CONST_PACKED;
-    }
+    /* SP_MODE_CNTL resets to 0; an explicit zero selects packed constants too. */
+    storage->half_constants = s->regs[SP_MODE_CNTL] & 1 ?
+        ADRENO_IR3_HALF_CONST_DEMOTED : ADRENO_IR3_HALF_CONST_PACKED;
     return true;
 }
 
@@ -1712,6 +1711,10 @@ static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
         (source != 0 && source != 2) || !count ||
         first >= A650_STAGE_CONSTANT_DWORDS ||
         count > A650_STAGE_CONSTANT_DWORDS - first ||
+        /* Ordinary CS uploads must never populate the shared pool. */
+        (compute && first < ADRENO_SP_SHARED_CONST_BASE_DWORD +
+                            ADRENO_SP_SHARED_CONST_DWORDS &&
+         first + count > ADRENO_SP_SHARED_CONST_BASE_DWORD) ||
         /* fd6_const.cc's indirect subset uses four-vec4 aligned ranges. */
         (source == 2 && ((first & 15) || (count & 15) || (address & 15) ||
                         address > UINT64_MAX - (uint64_t)count * 4))) {

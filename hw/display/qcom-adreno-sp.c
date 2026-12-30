@@ -454,14 +454,6 @@ static AdrenoSPStatus configuration(const AdrenoSPOps *ops, void *opaque,
     if (c->shader_va > UINT64_MAX - c->shader_bytes) {
         return ADRENO_SP_BAD_CONFIG;
     }
-    if (c->shared_consts) {
-        /* c504..c511 are in the separate shared pool, not CONSTLEN. */
-        size_t shared_end = ADRENO_SP_SHARED_CONST_BASE_DWORD +
-                            ADRENO_SP_SHARED_CONST_DWORDS;
-        if (c->constant_dwords < shared_end) {
-            c->constant_dwords = shared_end;
-        }
-    }
     return ADRENO_SP_COMPLETE;
 }
 
@@ -469,6 +461,30 @@ static void input_vec3(uint32_t *shared, unsigned reg, const uint32_t values[3])
 {
     if (reg != INVALID_REG) {
         memcpy(shared + reg - ADRENO_IR3_SHARED_BASE, values, 3 * sizeof(*shared));
+    }
+}
+
+static size_t shared_constant_count(const AdrenoSPConfig *c, size_t available)
+{
+    if (!c->shared_consts || available <= ADRENO_SP_SHARED_CONST_BASE_DWORD) {
+        return 0;
+    }
+    size_t tail = available - ADRENO_SP_SHARED_CONST_BASE_DWORD;
+    return tail < ADRENO_SP_SHARED_CONST_DWORDS ? tail : ADRENO_SP_SHARED_CONST_DWORDS;
+}
+
+static void copy_constants(uint32_t *values, uint8_t *valid,
+                           const AdrenoSPGroupStorage *storage,
+                           size_t first, size_t count)
+{
+    if (!count) {
+        return;
+    }
+    memcpy(values + first, storage->constants + first, count * sizeof(*values));
+    if (storage->constant_valid) {
+        memcpy(valid + first, storage->constant_valid + first, count);
+    } else {
+        memset(valid + first, 1, count);
     }
 }
 
@@ -483,7 +499,10 @@ static AdrenoSPStatus run_preamble(const AdrenoSPConfig *c,
     if (!storage->constants && storage->constant_dwords) {
         return ADRENO_SP_STORAGE_FAULT;
     }
-    size_t n = c->constant_dwords;
+    size_t bound = c->constant_dwords;
+    /* The snapshot spans both ranges. Only CONSTLEN is writable by STC/LDC.K. */
+    size_t n = c->shared_consts ? ADRENO_SP_SHARED_CONST_BASE_DWORD +
+                                   ADRENO_SP_SHARED_CONST_DWORDS : bound;
     uint32_t *pconst = calloc(n + 1, sizeof(uint32_t));
     uint8_t *pvalid = calloc(n + 1, 1);
     if (!pconst || !pvalid) {
@@ -491,17 +510,14 @@ static AdrenoSPStatus run_preamble(const AdrenoSPConfig *c,
         free(pvalid);
         return ADRENO_SP_RESOURCE_LIMIT;
     }
-    size_t init_n = storage->constant_dwords < n ? storage->constant_dwords : n;
-    if (init_n) {
-        memcpy(pconst, storage->constants, init_n * sizeof(uint32_t));
-        if (storage->constant_valid) {
-            memcpy(pvalid, storage->constant_valid, init_n);
-        } else {
-            memset(pvalid, 1, init_n);
-        }
-    }
+    size_t init_n = storage->constant_dwords < bound ?
+                    storage->constant_dwords : bound;
+    size_t shared = shared_constant_count(c, storage->constant_dwords);
+    copy_constants(pconst, pvalid, storage, 0, init_n);
+    copy_constants(pconst, pvalid, storage, ADRENO_SP_SHARED_CONST_BASE_DWORD, shared);
     AdrenoIR3State ps;
-    adreno_ir3_init(&ps, pconst, n, c->merged_regs);
+    adreno_ir3_init(&ps, pconst, bound, c->merged_regs);
+    adreno_ir3_set_shared_constants(&ps, ADRENO_SP_SHARED_CONST_BASE_DWORD, shared);
     ps.constant_valid = pvalid;
     ps.half_constants = storage->half_constants;
     ps.float_ftz = true;
@@ -516,7 +532,7 @@ static AdrenoSPStatus run_preamble(const AdrenoSPConfig *c,
     ps.preamble.mode = ADRENO_IR3_PREAMBLE_RUN;
     ps.preamble.constants = pconst;
     ps.preamble.constant_valid = pvalid;
-    ps.preamble.constant_dwords = n;
+    ps.preamble.constant_dwords = bound;
     ps.preamble.resolve_ubo = cs_resolve_ubo;
     ps.preamble.opaque = memory;
     ps.global_ops = &global_ops;
@@ -594,6 +610,9 @@ static AdrenoSPStatus prepare_group(const AdrenoSPConfig *c,
     size_t constants = preamble_constants ? c->constant_dwords :
                        (storage->constant_dwords < c->constant_dwords ?
                         storage->constant_dwords : c->constant_dwords);
+    size_t shared = preamble_constants && c->shared_consts ?
+                    ADRENO_SP_SHARED_CONST_DWORDS :
+                    shared_constant_count(c, storage->constant_dwords);
     for (uint32_t i = 0; i < c->local_invocations; i++) {
         AdrenoIR3State *s = &storage->fibers[i];
         uint32_t full[ADRENO_IR3_GPRS];
@@ -601,6 +620,10 @@ static AdrenoSPStatus prepare_group(const AdrenoSPConfig *c,
         memcpy(full, s->r, sizeof(full));
         memcpy(half, s->h, sizeof(half));
         adreno_ir3_init(s, const_ptr, constants, c->merged_regs);
+        if (shared) {
+            adreno_ir3_set_shared_constants(s, ADRENO_SP_SHARED_CONST_BASE_DWORD,
+                                            shared);
+        }
         s->constant_valid = valid_ptr;
         s->half_constants = storage->half_constants;
         s->float_ftz = true;
@@ -844,6 +867,8 @@ AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
                             s->constants = NULL;
                             s->constant_valid = NULL;
                             s->constant_dwords = 0;
+                            s->shared_const_base = 0;
+                            s->shared_const_dwords = 0;
                         }
                     }
                 }
