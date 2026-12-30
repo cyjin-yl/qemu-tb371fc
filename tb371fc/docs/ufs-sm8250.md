@@ -61,6 +61,16 @@ invalid power modes return defined errors. The local FC/replay/AFC timeout
 attributes retain programmed values; packet-level retransmission machinery
 and its physical timing are not implemented.
 
+The UniPro audit found no definition for `0x155f` in either
+[Lenovo 9d8abebf](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/scsi/ufs/unipro.h)
+or [Linux v6.12](https://github.com/torvalds/linux/blob/v6.12/include/ufs/unipro.h).
+Both define `PA_LOCAL_TX_LCC_ENABLE` at `0x155e` and
+`PA_ACTIVETXDATALANES` at `0x1560`. Keep `0x155f` unsupported. With an
+active link and selector zero, local and peer GET/SET must complete with
+`INVALID_ATTR` (`0x01`), leave argument 3 unchanged and emit one
+`sm8250-ufs: unsupported DME` diagnostic per command under `LOG_UNIMP`.
+The register/DMA gate checks this separately from other unknown MIBs.
+
 Legacy UTRD and UPIU processing uses actual guest-memory DMA. PRDTs feed real
 SCSI commands and block backends. The Qualcomm wrapper calls the transport
 register helpers directly inside its outer MMIO guard; it does not disable

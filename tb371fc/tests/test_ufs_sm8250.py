@@ -156,6 +156,30 @@ class Rig:
         for c in self.connections:c.close()
         self.log.close()
 
+def unknown_dme_errors(r):
+    """Require INVALID_ATTR regardless of logging, and only LOG_UNIMP output."""
+    errors = []
+    result = r.uic(1, 0xbadc)
+    if result[0] != 1:
+        errors.append(("0xbadc", result))
+    with (r.d / "qemu.stderr").open() as log:
+        log.seek(0, 2)
+        for mask in ("guest_errors", "unimp"):
+            reply = r.monitor("human-monitor-command", {"command-line": "log " + mask})
+            assert not reply, reply
+            for cmd, op in enumerate(("get", "set", "get", "set"), 1):
+                value = 0xa500 + cmd
+                result = r.uic(cmd, 0x155f, value)
+                message = (f"sm8250-ufs: unsupported DME {op} id=0x155f "
+                           f"selector=0 peer={int(cmd >= 3)}")
+                expected = [message] if mask == "unimp" else []
+                lines = [line for line in log.read().splitlines() if "id=0x155f" in line]
+                if result != (1, value) or lines != expected:
+                    errors.append(("0x155f", mask, cmd, result, lines))
+    reply = r.monitor("human-monitor-command", {"command-line": "log unimp,guest_errors"})
+    assert not reply, reply
+    return errors
+
 def phy_preclock_controls(r, rows):
     """Check observable state, not MemTxResult (which QTest discards)."""
     by_offset = {entry["offset"]: entry for entry in rows}
@@ -311,7 +335,8 @@ def main():
         r.step()
         check("link_startup",r.uic(0x16)[0]==0 and r.r(HCI+0x30)&7==7)
         check("two_connected_lanes",r.uic(1,0x1561)==(0,2) and r.uic(1,0x1581)==(0,2))
-        check("unknown_dme_rejected",r.uic(1,0xbadc)[0]==1)
+        errors = unknown_dme_errors(r)
+        check("unknown_dme_rejected", not errors, errors)
         check("readonly_dme_rejected",r.uic(2,0x1520,1)[0]==3)
         check("invalid_lane_count_rejected",r.uic(2,0x1560,3)[0]==2)
         check("dme_write_read_retained",r.uic(2,0x9007,12)[0]==0 and r.uic(1,0x9007)==(0,12))
