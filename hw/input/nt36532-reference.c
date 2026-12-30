@@ -94,13 +94,14 @@ static void nt36532_gpio(void *opaque, int n, int level)
 
 static uint8_t nt36532_read(NT36532State *s, uint32_t address)
 {
-    static const uint8_t trim[] = { 0xff, 0xff, 0xff, 0x32, 0x65, 0x03 };
+    /* Read from a tablet on 2026-12-31. */
+    static const uint8_t trim[] = { 0x20, 0x00, 0x00, 0x32, 0x65, 0x03 };
 
     if (address >= TRIM_BASE && address < TRIM_BASE + sizeof(trim)) {
         return trim[address - TRIM_BASE];
     }
     if (address == SINGLE_CHIP) {
-        return 1;
+        return 0;    /* The tablet has two chips in cascade. */
     }
     if (address >= EVENT_BASE && address < EVENT_BASE + EVENT_BYTES) {
         unsigned offset = address - EVENT_BASE;
