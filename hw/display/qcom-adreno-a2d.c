@@ -319,7 +319,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         REFUSE(RB_DEST_INFO, dinfo);
     }
     READ(SP_OUTPUT_INFO, v);
-    if ((v >> 3 & 0xff) != f->id || (v >> 12 & 15) != 15) {
+    /* The shader side of a 10_10_10_2 destination is RGBA16F, as in Mesa. */
+    if ((v >> 3 & 0xff) != (f->id == 55 ? 98 : f->id) || (v >> 12 & 15) != 15) {
         REFUSE(SP_OUTPUT_INFO, v);
     }
     READ(RB_DEST_BASE, lo);
@@ -331,7 +332,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         if ((info) & FLAGS) { \
             /* Fast-clear texels are known for these formats without swap. */ \
             if ((surface).tile != 3 || ((info) >> 10 & 3) || \
-                (f->id != 48 && f->id != 69 && f->id != 98 && \
+                (f->id != 48 && f->id != 55 && f->id != 69 && f->id != 98 && \
                  f->id != 130 && f->id != 131)) { \
                 REFUSE((info_reg), (info)); \
             } \
@@ -381,7 +382,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
             (sinfo & 0x2000) != (dinfo & 0x2000)) {
             REFUSE(TP_SRC_INFO, sinfo);
         }
-        if ((sinfo >> 10 & 3) != dswap && f->bits != 8) {
+        if ((sinfo >> 10 & 3) != dswap && f->bits != 8 &&
+            (f->bits != 10 || (sinfo >> 10 & 3) > 1 || dswap > 1)) {
             REFUSE(TP_SRC_INFO, sinfo);
         }
         if ((sinfo >> 10 & 3) && f->components != 4) {
@@ -466,7 +468,17 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
                     r->fault_address = s.base + off;
                     return ADRENO_A2D_MEMORY_FAULT;
                 }
-                for (unsigned i = 0; permute && i < n; i++) {
+                for (unsigned i = 0; permute && f->bits == 10 && i < n; i++) {
+                    /* WZYX to WXYZ or back: the two outer 10-bit fields. */
+                    uint8_t *p = row + i * 4;
+                    uint32_t t = p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24;
+
+                    t = (t & 0xc00ffc00) | (t >> 20 & 1023) | (t & 1023) << 20;
+                    for (unsigned b = 0; b < 4; b++) {
+                        p[b] = t >> (b * 8);
+                    }
+                }
+                for (unsigned i = 0; permute && f->bits == 8 && i < n; i++) {
                     uint8_t rgba[4];
                     for (unsigned c = 0; c < 4; c++) {
                         rgba[from[c]] = row[i * 4 + c];
