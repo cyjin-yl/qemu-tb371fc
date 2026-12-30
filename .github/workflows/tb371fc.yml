@@ -96,6 +96,13 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             > "$RUNNER_TEMP/tb371fc-results/qemu.sha256"
           git rev-parse HEAD > "$RUNNER_TEMP/tb371fc-results/source-commit.txt"
+      - name: Check RC0 QCA6390 enumeration and reset under TCG
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_qca6390.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qca6390.log"
       - name: Check default-off BWMON counters windows IRQ and migration
         timeout-minutes: 6
         run: |
