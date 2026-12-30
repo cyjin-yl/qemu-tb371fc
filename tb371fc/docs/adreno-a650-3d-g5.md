@@ -16,6 +16,11 @@ the native Adreno 650 IR3 + rasterizer core:
      (`raster-fragments-killed++`).
 2. **`SP_FS_OUTPUT_CNTL0` (`0xa98c`) `DEPTH_REGID` (`gl_FragDepth`)**:
    - `a6xx.xml`: bits `15:8` select a full GPR (`0..191`; `0xfc` = disabled).
+     When `RB_FS_OUTPUT_CNTL0.FRAG_WRITES_Z` (`0x880b` bit 1) is set, the
+     SP source is required and a disabled `0xfc` source is rejected at
+     `0xa98c` before any fragment executes. Turnip sets this bit for
+     `writes_pos` in `tu_shader.cc`. The existing SP-only depth export
+     remains supported with `0x880b = 0`. Other RB output bits are rejected.
    - Feeds the finite fragment-exported depth directly into the late-Z
      `Z16_UNORM` / `Z24_UNORM_S8_UINT` / `Z32_FLOAT` depth test & write
      (`raster-depth-exports++`).
@@ -38,6 +43,33 @@ the native Adreno 650 IR3 + rasterizer core:
      bit 47`), supporting `CAT5_BINDLESS_IMM (6)` and
      `CAT5_BINDLESS_UNIFORM (5)` / `CAT5_BINDLESS_NONUNIFORM (2)` via GPU-VA
      SMMU DMA (`raster-bindless-samples++`).
+
+## Draw, blit and compute registers
+
+The A650 trace field `mrt` shows `RB_MRT[0].BUF_INFO` at `0x8822`.
+For a draw, `0x8822 + 8i` selects storage format in bits 7:0, tile mode in
+9:8 and swap in 14:13. For example, `0x362` is tiled RGBA16F. The model
+checks `SP_FS_MRT[i].REG` (`0xa996 + i`) against the format alone, plus
+bit 9 for RGBA32UI. `SP_FS_OUTPUT[i].REG` (`0xa98e + i`) selects the
+source register and precision. The [G2 blend checks](adreno-a650-3d-g2.md)
+apply independently to each active target.
+
+The G6 2D path dispatches at `PC_2D_EVENT_CMD` (`0x9c00`). In a solid
+clear with `GRAS_2D_BLIT_CNTL` and `RB_2D_BLIT_CNTL` both `0x03f03780`,
+bit 7 selects solid color, bits 15:8 select `0x37` (RGB10A2), bits 23:20
+enable all channels and bits 28:24 select `R2D_FLOAT16`. For this format
+Mesa's `tu_clear_blit.cc` uses `RB_2D_DST_INFO` (`0x8c17`) format `0x37`
+and `SP_2D_DST_FORMAT` (`0xacc0`) value `0xf310`. Its bits 10:3 encode
+`0x62` (RGBA16F) and bits 15:12 encode mask `0xf`. Requiring the two
+format fields to be equal would reject this pair before destination DMA.
+This conversion belongs to the blit path. A 3D RGB10A2 target still
+requires `0x37` at `0xa996 + i` regardless of any previous `0xacc0`.
+
+Compute dispatch reads `SP_CS_CONFIG` (`0xa9bb`) in `qcom-adreno-sp.c`.
+It checks `ENABLED` at bit 8 and reads the texture and sampler counts
+from bits 16:9 and 21:17. Draws use separate `SP_VS_CONFIG` (`0xa823`)
+and `SP_FS_CONFIG` (`0xab04`). A draw trace alone cannot establish the
+compute configuration or the outcome of a compute dispatch.
 
 ## Isolation, Migration & Verification
 
@@ -73,7 +105,9 @@ write still raises a microcode error without starting rasterization.
 - Verified by `tb371fc/tests/test_adreno_3d_g5.c` (UBSan standalone core suite,
   including non-power-of-two pitch, TILE6_3 linear mip fallback, distinct
   `XY_MAG`/`XY_MIN`, LOD bias/clamp, and small-budget all-KILL/all-depth-reject
-  cases) and `tb371fc/tests/test_adreno_a650_3d_g5.py` (12-gate full-QEMU AFUC +
+  cases, plus depth and blend register contract checks for `0x880b`, `0xa98c`,
+  `0x8820` and `0xa996` with stale `0xacc0`) and
+  `tb371fc/tests/test_adreno_a650_3d_g5.py` (12-gate full-QEMU AFUC +
   SMMU CB2 test covering exact default-off KILL rejection, combined KILL +
   bindless trilinear mipmap + `gl_FragDepth`, G5 mismatch rejection, and the
   complete G2/G3 matching/mismatching migration matrix).

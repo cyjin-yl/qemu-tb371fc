@@ -481,6 +481,7 @@ static bool configure(RasterRun *run)
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
     uint32_t rb_blend_enable = 0, sp_blend_enable = 0, rb_render_cntl = 0;
+    bool rb_writes_z = false;
     for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
         const RegisterRule *rule = &rules[i];
         uint32_t mask = rule->mask;
@@ -520,6 +521,9 @@ static bool configure(RasterRun *run)
             c->stencil.fail_bf = (value >> 23) & 7u;
             c->stencil.zpass_bf = (value >> 26) & 7u;
             c->stencil.zfail_bf = (value >> 29) & 7u;
+        } else if (rule->reg == 0x880b && (c->caps & ADRENO_RASTER_CAP_G5_EXT)) {
+            mask = ~UINT32_C(2); /* RB_FS_OUTPUT_CNTL0.FRAG_WRITES_Z */
+            rb_writes_z = value & 2u;
         } else if (rule->reg == 0x8865 && (c->caps & ADRENO_RASTER_CAP_BLEND_MASK)) {
             /* Allow ENABLE_BLEND(0..7) and INDEPENDENT_BLEND(8); reject dual-color/a2c */
             mask = 0xfe00u;
@@ -532,6 +536,10 @@ static bool configure(RasterRun *run)
             mask = UINT32_C(0xffff00ff);
             expected = UINT32_C(0xfcfc0000);
             unsigned dreg = (value >> 8) & 0xffu;
+            /* A declared Z export needs a source. SP selects the scalar. */
+            if (rb_writes_z && dreg == 0xfcu) {
+                return state_fault(run, rule->reg, value);
+            }
             if (dreg != 0xfcu) {
                 if (dreg >= ADRENO_IR3_GPRS) {
                     return state_fault(run, rule->reg, value);
@@ -1017,15 +1025,13 @@ static bool configure(RasterRun *run)
         uint32_t rb = 0x8820 + i * 8;
         READ(rb, value);
         if (c->caps & ADRENO_RASTER_CAP_BLEND_MASK) {
-            /* Allow BLEND(0), BLEND2(1), COMPONENT_ENABLE(7..10); reject ROP(2) */
-            if ((value & ~UINT32_C(0x7fb)) != 0 || (value & 4u)) {
+            /* BLEND and BLEND2 must both match the per-MRT enable. Only
+             * COMPONENT_ENABLE and the inactive ROP_CODE may vary. */
+            target->blend_enable = (rb_blend_enable >> i) & 1u;
+            if ((value & ~UINT32_C(0x7f8)) != (target->blend_enable ? 3u : 0u)) {
                 return state_fault(run, rb, value);
             }
-            target->blend_enable = (value & 1u) != 0;
             target->write_mask = (uint8_t)((value >> 7) & 0xfu);
-            if (target->blend_enable != ((rb_blend_enable >> i) & 1u)) {
-                return state_fault(run, rb, value);
-            }
             if (target->blend_enable) {
                 READ(rb + 1, target->blend_control);
                 if (!blend_control_valid(target->blend_control)) {

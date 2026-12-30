@@ -411,6 +411,86 @@ static void test_fs_depth_export_gl_fragdepth(void)
     printf("PASS test_fs_depth_export_gl_fragdepth\n");
 }
 
+static void expect_output_fault(Fixture *f, uint32_t caps, uint32_t reg)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    uint32_t color = rd_u32(f->color), depth = rd_u32(f->depth);
+
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, caps, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == reg && r.fault_register_value == f->reg[reg]);
+    CHECK(!r.instructions && !r.color_bytes_written && !r.depth_bytes_written);
+    CHECK(rd_u32(f->color) == color && rd_u32(f->depth) == depth);
+}
+
+static void test_depth_control_contract(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.9f);
+    const uint64_t fs[] = {
+        mov_f32_imm(4, 0.25f), mov_f32_imm(8, 0.0f), mov_f32_imm(9, 1.0f),
+        mov_f32_imm(10, 0.0f), mov_f32_imm(11, 1.0f), END,
+    };
+
+    pack_words(f->fs, fs, 6);
+    for (unsigned i = 0; i < sizeof(f->depth); i += 4) {
+        u32_le(f->depth + i, f32_bits(0.5f));
+    }
+    f->reg[0x8114] = 1;
+    f->reg[0x8871] = 7; /* LESS with depth writes. Only the FS depth passes. */
+    f->reg[0x880b] = 2; /* FRAG_WRITES_Z */
+    f->reg[0xa98c] = 0xfcfc0400; /* r1.x */
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    CHECK(r.depth_exports == 16 && r.depth_bytes_written == 64);
+    CHECK(rd_u32(f->depth) == f32_bits(0.25f) && rd_u32(f->color) == 0xff00ff00);
+    f->reg[0xa98c] = 0xfcfcfc00; /* No source for the declared depth. */
+    expect_output_fault(f, ADRENO_RASTER_CAP_G5_ALL, 0xa98c);
+    f->reg[0x880b] = 4; /* Sample-mask export remains unsupported. */
+    expect_output_fault(f, ADRENO_RASTER_CAP_G5_ALL, 0x880b);
+    free(f);
+    printf("PASS test_depth_control_contract\n");
+}
+
+static void test_blend_control_contract(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.5f);
+    const uint64_t fs[] = {
+        mov_f32_imm(8, 1.0f), mov_f32_imm(9, 0.0f),
+        mov_f32_imm(10, 0.0f), mov_f32_imm(11, 1.0f), END,
+    };
+
+    pack_words(f->fs, fs, 5);
+    f->reg[0xacc0] = 0xf310; /* Stale SP_2D_DST_FORMAT must not select FS output. */
+    f->reg[0x8822] = 0x37;
+    f->reg[0xa996] = 0x62;
+    expect_output_fault(f, ADRENO_RASTER_CAP_G6_ALL, 0xa996);
+    f->reg[0xa996] = 0x37;
+    f->reg[0x8820] = 0x782; /* BLEND2 alone, global enables clear. */
+    expect_output_fault(f, ADRENO_RASTER_CAP_G6_ALL, 0x8820);
+    f->reg[0x8820] = 0x780;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    CHECK(r.color_bytes_written == 64 && rd_u32(f->color) == 0xc00003ff);
+
+    f->reg[0x8865] |= 1;
+    f->reg[0xa989] |= 1;
+    f->reg[0x8821] = 0x01010101; /* ONE + ONE */
+    f->reg[0x8820] = 0x781; /* BLEND alone, global enables set. */
+    u32_le(f->color, 1u << 10);
+    expect_output_fault(f, ADRENO_RASTER_CAP_G6_ALL, 0x8820);
+    f->reg[0x8820] = 0x783;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_COMPLETE);
+    CHECK(r.color_bytes_written == 64 && rd_u32(f->color) == 0xc00007ff);
+    free(f);
+    printf("PASS test_blend_control_contract\n");
+}
+
 /* ---------- Check 4: Bindless Descriptor Sets + Mipmaps & Trilinear SAML ---------- */
 static void test_bindless_and_mipmaps_trilinear(void)
 {
@@ -1576,6 +1656,8 @@ int main(void)
     test_g6_r16f();
     test_g6_r16f_sample();
     test_g6_bgra8_swap();
+    test_depth_control_contract();
+    test_blend_control_contract();
     test_g5_guards();
     test_cat0_kill_discard_and_late_z();
     test_fs_depth_export_gl_fragdepth();
