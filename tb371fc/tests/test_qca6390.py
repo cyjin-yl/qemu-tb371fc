@@ -23,7 +23,7 @@ ABSENT = 0xffffffff
 
 
 class WlanRig(PcieRig):
-    def __init__(self, qemu, directory, enabled):
+    def __init__(self, qemu, directory, enabled, *, pcie=True):
         self.irq, self.events, self.connections = {}, [], []
         self.runtime = tempfile.TemporaryDirectory(prefix="qca6390-")
         run = Path(self.runtime.name)
@@ -31,7 +31,8 @@ class WlanRig(PcieRig):
         try:
             idle = run / "idle.bin"
             idle.write_bytes(struct.pack("<II", 0xd503207f, 0x17ffffff))  # WFI, B -4
-            machine = "tb371fc,pcie-reference=on,ufs-enabled=off,gcc-boot-configured=off"
+            machine = "tb371fc,ufs-enabled=off,gcc-boot-configured=off"
+            machine += ",pcie-reference=on" if pcie else ",pcie-reference=off"
             if enabled:
                 machine += ",qca6390=on"
             cmd = [str(qemu), "-M", machine, "-accel", "tcg,thread=single",
@@ -110,6 +111,7 @@ def enumerate_rc0(r, enabled):
     assert r.r(MEM + 0x10) != 128
     r.window(1, 0, MEM, MEM + 0x1fffff, MEM)
     assert r.r(MEM + 0x10) == 128
+
     for reg in (ECAM + 4, WLAN + 4, ECAM + 0x20):
         old = r.r(reg)
         r.w(reg, 0)
@@ -136,6 +138,18 @@ def enumerate_rc0(r, enabled):
     r.w(WLAN + 4, 2)
     assert r.r(MEM + 0x10) == 128 and r.r(bhi + 8) == 0
 
+    # WinPE masks INTx, but this endpoint has no INTx pin or map_irq. Windows
+    # may change the Command bit while all pins are low.
+    assert (r.r(WLAN + 0x3c) >> 8) & 0xff == 0
+    for command in (0x402, 0x002, 0x400, 0, 0x002):
+        r.command(f"writew {WLAN + 4:#x} {command:#x}")
+        config = r.r(WLAN + 4)
+        assert config == r.r(CONF + 4)
+        assert config & 0xffff == command and not config & (1 << 19)
+        assert (r.r(MEM + 0x10) == 128) == bool(command & 2)
+    r.perst(False)
+    assert r.r(WLAN) == ABSENT and r.r(MEM + 0x10) != 128
+
 
 if __name__ == "__main__":
     if not __debug__:
@@ -143,12 +157,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
     args = parser.parse_args()
-    for enabled in (False, True):
+    for pcie, enabled in ((False, False), (True, False), (True, True)):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             try:
-                with closing(WlanRig(args.qemu.resolve(), root, enabled)) as rig:
-                    enumerate_rc0(rig, enabled)
+                with closing(WlanRig(args.qemu.resolve(), root, enabled, pcie=pcie)) as rig:
+                    assert rig.monitor("query-status")["running"]
+                    children = rig.monitor("qom-list", {"path": "/machine"})
+                    assert any(c["name"] == "pcie0" for c in children) == pcie
+                    if pcie:
+                        enumerate_rc0(rig, enabled)
                 assert rig.p.returncode == 0
                 if enabled:
                     log = (root / "qemu.stderr").read_text()
@@ -157,4 +175,4 @@ if __name__ == "__main__":
             except BaseException:
                 print((root / "qemu.stderr").read_text(), file=sys.stderr)
                 raise
-    print("PASS: empty RC0, QCA6390 ECAM/CFG0, BAR0, reset and unsupported doorbells")
+    print("PASS: PCIe off, empty RC0, QCA6390 ECAM/CFG0, INTx masking, BAR0, reset and unsupported doorbells")
