@@ -1,0 +1,78 @@
+--- a/firmware/Windows.c
++++ b/firmware/Windows.c
+@@ -4,13 +4,64 @@
+ #include <Guid/Fdt.h>
+ #include <IndustryStandard/Acpi64.h>
+ #include <IndustryStandard/SmBios.h>
++#include <Library/BaseLib.h>
+ #include <Library/BaseMemoryLib.h>
+ #include <Library/UefiBootServicesTableLib.h>
++#include <Library/UefiLib.h>
+ #include <Protocol/AcpiTable.h>
+ #include <Protocol/Smbios.h>
++#include <libfdt.h>
+ 
+ EFI_STATUS InstallUfs (EFI_ACPI_TABLE_PROTOCOL *Acpi);
+ 
++// Only the generated board FDT is a trusted source of executable AML.
++STATIC
++EFI_STATUS
++InstallTpm (EFI_ACPI_TABLE_PROTOCOL *Acpi)
++{
++  VOID          *Fdt;
++  INT32         Node, Len, SsdtLen, TpmLen;
++  CONST fdt32_t *Reg;
++  CONST UINT8   *Ssdt, *Tpm;
++  UINTN         Key;
++  EFI_STATUS    Status;
++
++  Status = EfiGetSystemConfigurationTable (&gFdtTableGuid, &Fdt);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++  Node = fdt_path_offset (Fdt, "/soc/tpm@6b000000");
++  if (Node == -FDT_ERR_NOTFOUND) {
++    return EFI_SUCCESS;
++  }
++  if ((Node < 0) || (fdt_node_check_compatible (Fdt, 0, "qemu,tb371fc") != 0) ||
++      (fdt_node_check_compatible (Fdt, Node, "tcg,tpm-tis-mmio") != 0)) {
++    return EFI_UNSUPPORTED;
++  }
++  Reg = fdt_getprop (Fdt, Node, "reg", &Len);
++  if ((Reg == NULL) || (Len != 16) || (Reg[0] != 0) || (fdt32_to_cpu (Reg[1]) != 0x6b000000) ||
++      (Reg[2] != 0) || (fdt32_to_cpu (Reg[3]) != 0x5000)) {
++    return EFI_UNSUPPORTED;
++  }
++  // Validate both before publishing either. FDT properties are only 4-byte aligned.
++  Ssdt = fdt_getprop (Fdt, Node, "qemu,acpi-ssdt", &SsdtLen);
++  Tpm  = fdt_getprop (Fdt, Node, "qemu,acpi-tpm2", &TpmLen);
++  if ((Ssdt == NULL) || (SsdtLen <= 36) || (SsdtLen > 4096) ||
++      (CompareMem (Ssdt, "SSDT", 4) != 0) || (CompareMem (Ssdt + 16, "TB37TPM0", 8) != 0) ||
++      (ReadUnaligned32 ((CONST UINT32 *)(Ssdt + 4)) != (UINT32)SsdtLen) ||
++      (CalculateSum8 (Ssdt, SsdtLen) != 0) ||
++      (Tpm == NULL) || (TpmLen != 64) || (CompareMem (Tpm, "TPM2", 4) != 0) ||
++      (ReadUnaligned32 ((CONST UINT32 *)(Tpm + 4)) != 64) || (Tpm[8] != 4) ||
++      (ReadUnaligned32 ((CONST UINT32 *)(Tpm + 48)) != 6) || (CalculateSum8 (Tpm, TpmLen) != 0)) {
++    return EFI_COMPROMISED_DATA;
++  }
++  Status = Acpi->InstallAcpiTable (Acpi, (VOID *)Tpm, TpmLen, &Key);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++  return Acpi->InstallAcpiTable (Acpi, (VOID *)Ssdt, SsdtLen, &Key);
++}
++
+ STATIC UINT8 Dsdt[] = {
+ #include "Dsdt.inc"
+ };
+@@ -188,6 +239,10 @@
+   if (EFI_ERROR (Status)) {
+     return Status;
+   }
++  Status = InstallTpm (Acpi);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
+   Status = InstallSmbios (Smbios);
+   if (EFI_ERROR (Status)) {
+     return Status;

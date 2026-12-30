@@ -48,9 +48,11 @@
 #
 # @emulator: Software Emulator TPM type (since 2.11)
 #
+# @libtpms: Machine-provided in-process TPM 2.0 (since 11.1)
+#
 # Since: 1.5
 ##
-{ 'enum': 'TpmType', 'data': [ 'passthrough', 'emulator' ],
+{ 'enum': 'TpmType', 'data': [ 'passthrough', 'emulator', 'libtpms' ],
   'if': 'CONFIG_TPM' }
 
 ##
@@ -130,6 +132,7 @@
 #       passthrough type
 #     - 'emulator' The configuration options for TPM emulator backend
 #       type
+#     - 'libtpms' The in-process TPM has no external configuration
 #
 # Since: 1.5
 ##

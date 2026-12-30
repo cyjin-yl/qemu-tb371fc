@@ -1,6 +1,6 @@
 arm_common_ss = ss.source_set()
 arm_common_ss.add(when: 'CONFIG_ARM_VIRT', if_true: files('virt.c'))
-arm_common_ss.add(when: 'CONFIG_ACPI', if_true: files('virt-acpi-build.c'))
+arm_common_ss.add(when: ['CONFIG_ARM_VIRT', 'CONFIG_ACPI'], if_true: files('virt-acpi-build.c'))
 arm_common_ss.add(when: 'CONFIG_DIGIC', if_true: files('digic_boards.c'))
 arm_common_ss.add(when: 'CONFIG_EMCRAFT_SF2', if_true: files('msf2-som.c'))
 arm_common_ss.add(when: 'CONFIG_INTEGRATOR', if_true: files('integratorcp.c'))
@@ -118,6 +118,8 @@ arm_common_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files(
   'tb371fc-secure-boot.c', 'qcom-adreno-smmu.c', 'qcom-adreno-a650.c',
   'qcom-adreno-sqe.c', 'tb371fc-gmu.c', 'tb371fc-gmu-harness.c',
   'tb371fc-paravirt-pcie.c'))
+arm_common_ss.add(when: ['CONFIG_LENOVO_TB371FC', tb371fc_libtpms],
+                  if_true: files('tb371fc-tpm.c'))
 
 hw_common_arch += {'arm': arm_common_ss}
 arm_common_ss.add(when: 'CONFIG_ARM_SMMUV2', if_true: files('arm-smmuv2.c'))
