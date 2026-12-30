@@ -7,6 +7,8 @@ kernel and driver tests. Complete stock Android and full-tablet equivalence
 remain unpassed goals.
 
 Implementation lives in [lenovo-tb371fc.c](../../hw/arm/lenovo-tb371fc.c).
+The [generated device-tree comparison](generated-dt-gaps.md) maps stock
+Android nodes to default, profile-dependent and missing guest descriptions.
 
 The [2026-11-29 coherent userspace integration](userspace-integration-20261129.md)
 records the latest executed Linux UFS-root boot, its three timed responses,
