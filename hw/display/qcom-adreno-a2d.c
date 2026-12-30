@@ -313,7 +313,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         REFUSE(RB_DEST_INFO, dinfo);
     }
     unsigned ifmt = blt >> 24 & 7, cpp = format_bytes(f);
-    if (!!(dinfo & SRGB) != (ifmt == IFMT_UNORM8_SRGB) ||
+    /* Two-byte A2D formats include split R8G8, unlike raster R16F. */
+    if ((d.tile && cpp == 2) || !!(dinfo & SRGB) != (ifmt == IFMT_UNORM8_SRGB) ||
         (f->id == 69 && (dinfo & SRGB))) {
         REFUSE(RB_DEST_INFO, dinfo);
     }
@@ -375,7 +376,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         s.tile = sinfo >> 8 & 3;
         /* Mesa sets UNK20 and UNK22 on every copy. */
         if ((sinfo & ~UINT32_C(0x13fff)) != 0x00500000 ||
-            (s.tile && s.tile != 3) || !same_texel(sinfo & 0xff, f->id) ||
+            (s.tile && (s.tile != 3 || cpp == 2)) ||
+            !same_texel(sinfo & 0xff, f->id) ||
             (sinfo & 0x2000) != (dinfo & 0x2000)) {
             REFUSE(TP_SRC_INFO, sinfo);
         }

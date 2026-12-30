@@ -143,7 +143,8 @@ class AdrenoG5Rig(EudRig):
             raise
 
 
-def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
+def run_g5_case(qemu: Path, out: Path, *, g5: bool,
+                skip_hlsq: bool = False) -> dict:
     out.mkdir(parents=True, exist_ok=False)
     payload, _ = prepare(out)
     vm = out / "vm"
@@ -268,8 +269,13 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
         write_va(MIP_DATA_VA, bytes(mip_data))
         write_va(COLOR_VA, bytes([0x22]) * 512)
         write_va(DEPTH_VA, bytes(init_depth))
-        write_va(CODEVA, afuc_draw_program(0x4086 if g5 else 0x4084,
-                                          1, 4 if g5 else 3))
+        program = afuc_draw_program(0x4086 if g5 else 0x4084, 1, 4 if g5 else 3)
+        if skip_hlsq:
+            # Remove the HLSQ_DRAW_CMD write, leaving PC_DRAW_CMD in STARTED.
+            hlsq = struct.pack("<II", 0x881DBB00, 0x881F0000)
+            assert program.count(hlsq) == 1
+            program = program.replace(hlsq, b"")
+        write_va(CODEVA, program)
 
         tables = {(): (TABLES, bytearray(0x1000))}
         for page, pa in sorted(pages.items()):
@@ -365,6 +371,7 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
         r.step(1_000_000)
 
         return {
+            "cp_interrupt": regr(0x823),
             "color": read_va(COLOR_VA, 512),
             "depth": read_va(DEPTH_VA, 512),
             "counters": {
@@ -457,6 +464,14 @@ def run_all(args, out: Path) -> dict:
     # Gate 1: Default profile reaches fragment execution and rejects cat0 KILL.
     res_off = run_g5_case(args.qemu, out / "default-off", g5=False)
     c1 = res_off["counters"]
+    # A raster fault reached PC_DRAW_CMD in order. A missing HLSQ write
+    # instead faults in the SQE, without starting rasterization.
+    assert res_off["cp_interrupt"] == 1 << 2, res_off["cp_interrupt"]
+    early = run_g5_case(args.qemu, out / "early-pc", g5=True, skip_hlsq=True)
+    assert early["cp_interrupt"] == 1 << 1, early["cp_interrupt"]
+    assert early["counters"]["unknown-writes"] == 1, early["counters"]
+    assert not any(early["counters"][k] for k in ("raster-faults", "raster-draws", "raster-instructions"))
+    assert early["color"] == bytes([0x22]) * 512
     assert c1["unknown-writes"] == 0 and c1["raster-draws"] == 0, c1
     # Three vertex END instructions plus BARY.F and CMPS prove execution reached
     # the third fragment instruction, where default-off rejects cat0 KILL.

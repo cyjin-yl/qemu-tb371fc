@@ -1,8 +1,9 @@
 # SM8250 SDCC2 reference controller
 
 `-M tb371fc,sdcc2-reference=on` creates the SDCC2 controller used by the
-unmodified MSM v5 driver. The option defaults to off. The board attaches no
-SD card. A missing card remains absent, commands cannot obtain a response or
+unmodified MSM v5 driver. The option defaults to off. The slot is empty unless
+`sdcc2-drive` names a [card backend](sdcc2-empty-reference.md). With an empty
+slot, commands cannot obtain a response or
 transfer media data, and power requests require the guest's own interrupt
 handler to acknowledge them.
 
@@ -47,6 +48,15 @@ itself establish a subsequent native boot result.
 | Card detection | `card-present` → TLMM input GPIO 14, active high, absent = 0 |
 | Profile identity | Always-present `tb371fc/sdcc2-reference-config` plus device profile `0x82500201` |
 
+The [captured device tree](../evidence/expansion-20261123/android-device-inventory.json)
+records interrupt cells `<0 204 4>, <0 222 4>` for `/soc/sdhci@8804000`.
+The generated node describes the enabled controller
+even when the slot is empty. It lists level-high `hc_irq` and `pwr_irq` in
+that order, the `iface` and `core` GCC clocks, the 19.2 MHz `xo` input and
+the four-bit SD bus with GPIO card detection. The normal
+[GCC firmware handoff](gcc-sm8250.md#cold-state-and-firmware-handoff-are-separate-configurations)
+programs the fixed GPLL9 parent used by the Linux driver's maximum-rate vote.
+
 The card-detect polarity and GPIO 14 are the board's actual input-DT
 configuration. Generic Kona MTP/CDP DTs instead use GPIO 77 active low;
 those board-specific values are not substituted for the delivered board.
@@ -84,7 +94,7 @@ reset and clock qualification. The unused standard gap is not a RAM bank.
 | `0x20c` | Vendor control, reset `0xa1c`, with explicit power-save, DMA, pad, MCLK and selection fields |
 | `0x210` | Reset workaround and MID controls; digital host-reset request self-clears |
 | `0x214`, `0x218` | Read-only generic ADMA error address view; zero without an ADMA error |
-| `0x21c` | Capability override; only source-defined voltage and 64-bit bus changes are accepted, preserving the four-bit reference implementation |
+| `0x21c` | Host capability override for voltages, 64-bit addressing and the 8-bit host flag set by mainline `sdhci_msm_probe`. The removable slot remains wired for four data lines. |
 | `0x224`, `0x250` | Defined DDR control, power-save and FIFO fields |
 | `0x240` | Latched BUS_OFF, BUS_ON, IO_LOW and IO_HIGH requests |
 | `0x244` | Four-bit interrupt mask |

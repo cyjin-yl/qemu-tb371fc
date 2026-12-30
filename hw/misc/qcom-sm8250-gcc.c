@@ -652,6 +652,17 @@ static void gcc_reset(DeviceState *dev)
         s->active_m[0] = 31;
         s->active_n[0] = 0x4000;
         s->pll_locked[0] = clock_get_hz(s->xo) != 0;
+        if (s->sdcc2_reference_profile) {
+            /*
+             * SDCC2's 202 MHz source uses fixed GPLL9 / 4. Program the
+             * nominal 808 MHz multiplier at 19.2 MHz XO, rounding alpha
+             * up as in alpha_pll_round_rate(). Leave the vote to Linux.
+             */
+            REG(s, 0x1c000) = PLL_FSM_EN | PLL_RESET_N;
+            REG(s, 0x1c004) = 42;
+            REG(s, 0x1c040) = 0x1556;
+            REG(s, 0x1c00c) = 7;
+        }
         /* Console at 0xa90000: wrapper 1 SE4, not wrapper 2. */
         REG(s, 0x184d4) = (6 << 8) | (2 << 12) | 1;
         REG(s, 0x184d8) = 384;

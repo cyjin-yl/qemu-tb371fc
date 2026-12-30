@@ -35,13 +35,17 @@ def pkt4(reg, *values):
     return [4 << 28 | parity(reg) << 27 | reg << 8 | parity(n) << 7 | n, *values]
 
 
-def draw_blit(triangle):
+def draw_packet(triangle, target):
     draw = triangle['cp_packet']
     words = []
     for reg, value in triangle['registers_dword']:
         if reg not in draw['argument_registers_dword']:
-            words += pkt4(reg, value)
-    words += packet7(draw['opcode'], draw['payload'])
+            words += pkt4(reg, target.get(reg, value))
+    return words + packet7(draw['opcode'], draw['payload'])
+
+
+def draw_blit(triangle):
+    words = draw_packet(triangle, {})
 
     # Linear RGBA8. Copy source [1..6,1..5] to [3..8,2..6], swapping R/B.
     control = 0xf << 20 | 0x30 << 8
@@ -152,10 +156,34 @@ def run(vm, sqe, triangle):
     expected = {'raster-draws': 1, 'raster-fragments': 4, 'raster-color-bytes': 16,
                 'a2d-blits': 1, 'a2d-pixels': 30, 'event-ts-writes': 2,
                 'sp-dispatches': 0, 'raster-faults': 0, 'a2d-faults': 0, 'dma-faults': 0}
-    counts = {key: vm.monitor('qom-get', {'path': '/machine/adreno-a650', 'property': key})
-              for key in expected}
-    assert counts == expected, counts
-    return {'page_sha256': hashes, 'counts': counts}
+
+    def check_counts():
+        counts = {key: vm.monitor('qom-get', {'path': '/machine/adreno-a650', 'property': key})
+                  for key in expected}
+        assert counts == expected, counts
+        return counts
+
+    check_counts()
+    # Reuse the source page for a tiled R16F draw. The original triangle
+    # exports red = 1.0 at (2,2), (3,2), (4,2), (2,3). Their interleaved
+    # TILE6_3 indices are 12, 13, 24, 14. Everything else must survive.
+    target = {0x8822: 0x317, 0x8823: 4, 0x8824: 64, 0xa996: 0x17}
+    words = draw_packet(triangle, target) + fence_packet(MEMPTRS + 4, 3)
+    end = len(ring) + len(words)
+    assert end * 4 <= PAGE
+    vm.write(MEMORY + RINGVA + 4 * len(ring), struct.pack(f'<{len(words)}I', *words))
+    vm.w(GPU + 0x807 * 4, end)
+    vm.wait(lambda: vm.r(MEMORY + MEMPTRS + 4) == 3 or vm.r(GPU + 0x823 * 4),
+            'R16F draw fence')
+    assert not vm.r(GPU + 0x823 * 4)
+    assert vm.r(GPU + 0x201 * 4) == FENCE_IRQ and vm.irq.get(0)
+    for i in (12, 13, 24, 14):
+        struct.pack_into('<e', source, 2 * i, 1.0)
+    hashes['r16f'] = check_page('r16f', vm.read(src, PAGE), source, 256)
+    assert vm.read(dst, PAGE) == dest
+    expected.update({'raster-draws': 2, 'raster-fragments': 8,
+                     'raster-color-bytes': 24, 'event-ts-writes': 3})
+    return {'page_sha256': hashes, 'counts': check_counts()}
 
 
 def main():

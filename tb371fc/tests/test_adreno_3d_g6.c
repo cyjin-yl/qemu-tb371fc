@@ -491,8 +491,27 @@ static void tiled_r8(void)
                                        &off, NULL));
     CHECK(!adreno_surface_pixel_offset(3, 128, 4096 + 255, 1, 0, 32,
                                        &off, NULL));
-    CHECK(!adreno_surface_pixel_offset(3, 256, sizeof(color), 2, 0, 0,
+    /* R16F, last pixel of the first 32x4 tile and adjacent tiles. */
+    CHECK(adreno_surface_pixel_offset(3, 256, sizeof(color), 2, 31, 3,
+                                      &off, &block));
+    CHECK(block == 0 && off == 254);
+    CHECK(adreno_surface_pixel_offset(3, 256, sizeof(color), 2, 32, 0,
+                                      &off, &block));
+    CHECK(block == 7 * 256 && off == block);
+    CHECK(adreno_surface_pixel_offset(3, 256, sizeof(color), 2, 0, 16,
+                                      &off, &block));
+    CHECK(block == 4096 && off == block);
+    CHECK(!adreno_surface_pixel_offset(3, 128, sizeof(color), 2, 0, 0,
                                        &off, NULL));
+    CHECK(!adreno_surface_pixel_offset(3, 256, sizeof(color), 2, 128, 0,
+                                       &off, NULL));
+    CHECK(!adreno_surface_pixel_offset(3, 256, 4096 + 255, 2, 0, 16,
+                                       &off, NULL));
+    regs[0x8c00] = regs[0x8400] = 0x00f00080 | 15 << 8; /* RG8 */
+    regs[0x8c17] = 15 | 3 << 8;
+    regs[0x8c1a] = 4;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0x8c17 && !r.bytes_written);
     memset(regs, 0, sizeof(regs));
 }
 
