@@ -25,6 +25,7 @@
 #include "hw/pci/pci_host.h"
 #include "migration/blocker.h"
 #include "qapi/error.h"
+#include "qemu/cutils.h"
 #include "qemu/log.h"
 #include "system/qtest.h"
 #include "qemu/module.h"
@@ -106,6 +107,27 @@ static const PcieRegister dbi_registers[] = {
     { 0x8bc, BIT(0), 0 },            /* DBI RO write enable */
 };
 
+/*
+ * What Linux writes and Android's driver leaves alone: the bases of DBI and
+ * iATU, which have to be where they are, and the table that gives a bus
+ * number its stream of the SMMU. The model's endpoint has no SMMU behind it,
+ * so the table is only kept. A second array keeps the migration format.
+ */
+#define PARF_DBI_BASE        0x350
+#define PARF_SID_CONFIG      0x2c00
+#define PARF_SID_TABLE       0x2000
+#define PARF_SID_WORDS       256
+static const struct {
+    uint16_t offset;
+    uint32_t value, reset;         /* the only value other than 0 */
+} parf_bases[] = {
+    { 0x354, 0, 0 },                  /* DBI_BASE_ADDR_HI */
+    { 0x35c, 0x80000000, 0 },         /* SLV_ADDR_SPACE_SIZE_HI */
+    { 0x634, 0x60001000, 0 },         /* ATU_BASE_ADDR */
+    { 0x638, 0, 0 },                  /* ATU_BASE_ADDR_HI */
+    { PARF_SID_CONFIG, 1, 1 },        /* BDF_TO_SID_CFG: bypass */
+};
+
 enum { PARF, PHY, DBI, ELBI, IATU, CONF, ECAM, PCIE_BANKS };
 
 typedef struct PcieBank {
@@ -124,6 +146,8 @@ struct QcomSm8250PcieState {
     uint32_t profile;
     uint32_t parf[ARRAY_SIZE(parf_registers)];
     uint32_t dbi[ARRAY_SIZE(dbi_registers)];
+    uint32_t parf_base[ARRAY_SIZE(parf_bases)];
+    uint32_t sid_table[PARF_SID_WORDS];
     uint32_t iatu[IATU_WINDOWS * IATU_WORDS];
     uint32_t bus_numbers;
     uint32_t msi[MSI_WORDS];
@@ -167,6 +191,48 @@ static int phy_index(hwaddr off)
         }
     }
     return -1;
+}
+
+static uint32_t *parf_extra(QcomSm8250PcieState *s, hwaddr off)
+{
+    if (off >= PARF_SID_TABLE && off < PARF_SID_TABLE + PARF_SID_WORDS * 4 &&
+        !(off & 3)) {
+        return &s->sid_table[(off - PARF_SID_TABLE) / 4];
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        if (parf_bases[i].offset == off) {
+            return &s->parf_base[i];
+        }
+    }
+    return NULL;
+}
+
+static bool parf_extra_valid(hwaddr off, uint32_t v)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        if (parf_bases[i].offset == off) {
+            return v == 0 || v == parf_bases[i].value;
+        }
+    }
+    return true;
+}
+
+static bool parf_extra_is_reset(QcomSm8250PcieState *s)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        if (s->parf_base[i] != parf_bases[i].reset) {
+            return false;
+        }
+    }
+    return buffer_is_zero(s->sid_table, sizeof(s->sid_table));
+}
+
+static void clear_parf_extra(QcomSm8250PcieState *s)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        s->parf_base[i] = parf_bases[i].reset;
+    }
+    memset(s->sid_table, 0, sizeof(s->sid_table));
 }
 
 static uint32_t parf_value(QcomSm8250PcieState *s, hwaddr off)
@@ -405,6 +471,7 @@ static void clear_core(QcomSm8250PcieState *s, bool reset_endpoint)
 {
     s->bus_numbers = 0;
     clear_msi(s);
+    clear_parf_extra(s);
     s->mem_window = 0;
     if (reset_endpoint && s->cfg0_endpoint) {
         pci_device_reset(s->cfg0_endpoint);
@@ -430,7 +497,7 @@ static void clear_phy(QcomSm8250PcieState *s)
 
 static bool core_is_reset(QcomSm8250PcieState *s)
 {
-    if (s->bus_numbers || !msi_is_reset(s)) {
+    if (s->bus_numbers || !msi_is_reset(s) || !parf_extra_is_reset(s)) {
         return false;
     }
     for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
@@ -627,6 +694,10 @@ static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
         v = UINT32_MAX;
         break;
     case PARF:
+        if (parf_extra(s, off)) {
+            v = *parf_extra(s, off);
+            break;
+        }
         i = register_index(parf_registers, ARRAY_SIZE(parf_registers), off);
         if (i < 0) {
             return invalid_access(b, off, false);
@@ -735,6 +806,13 @@ static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
     case -1:
         break;
     case PARF:
+        if (parf_extra(s, off)) {
+            if (!parf_extra_valid(off, v)) {
+                return invalid_access(b, off, true);
+            }
+            *parf_extra(s, off) = v;
+            break;
+        }
         i = register_index(parf_registers, ARRAY_SIZE(parf_registers), off);
         if (i < 0 || !parf_registers[i].writable) {
             return invalid_access(b, off, true);
@@ -751,7 +829,7 @@ static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
         }
         if ((v & ~parf_registers[i].writable) ||
             (off == 0x1000 && v != 0 && v != 4) ||
-            (off == 0x350 && v != 0) ||
+            (off == PARF_DBI_BASE && v != 0 && v != 0x60000000) ||
             (off == 0x358 && v != 0 && v != 0x4000000)) {
             return invalid_access(b, off, true);
         }
@@ -900,6 +978,7 @@ static int pcie_pre_load(void *opaque)
     s->loading = true;
     s->bus_numbers = 0; /* Legacy streams do not carry the extensions. */
     clear_msi(s);
+    clear_parf_extra(s);
     timer_del(s->timer);
     return 0;
 }
@@ -920,7 +999,13 @@ static int pcie_post_load(void *opaque, int version_id)
             return -EINVAL;
         }
     }
-    if (parf_value(s, 0x350) ||
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        if (!parf_extra_valid(parf_bases[i].offset, s->parf_base[i])) {
+            return -EINVAL;
+        }
+    }
+    if ((parf_value(s, PARF_DBI_BASE) &&
+         parf_value(s, PARF_DBI_BASE) != 0x60000000) ||
         (parf_value(s, 0x358) && parf_value(s, 0x358) != 0x4000000) ||
         (parf_value(s, 0x1000) && parf_value(s, 0x1000) != 4) ||
         parf_value(s, 0x228)) {
@@ -999,6 +1084,24 @@ static const VMStateDescription vmstate_pcie_msi = {
     },
 };
 
+static bool pcie_parf_extra_needed(void *opaque)
+{
+    return !parf_extra_is_reset(opaque);
+}
+
+static const VMStateDescription vmstate_pcie_parf_extra = {
+    .name = TYPE_QCOM_SM8250_PCIE "/parf-bases",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = pcie_parf_extra_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_ARRAY(parf_base, QcomSm8250PcieState,
+                             ARRAY_SIZE(parf_bases)),
+        VMSTATE_UINT32_ARRAY(sid_table, QcomSm8250PcieState, PARF_SID_WORDS),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_pcie = {
     .name = TYPE_QCOM_SM8250_PCIE,
     .version_id = 1,
@@ -1031,6 +1134,7 @@ static const VMStateDescription vmstate_pcie = {
     .subsections = (const VMStateDescription * const []) {
         &vmstate_pcie_bus_numbers,
         &vmstate_pcie_msi,
+        &vmstate_pcie_parf_extra,
         NULL,
     },
 };
