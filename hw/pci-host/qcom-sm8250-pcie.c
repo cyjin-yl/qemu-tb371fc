@@ -278,7 +278,8 @@ static bool phy_eligible(QcomSm8250PcieState *s)
         return false;
     }
     for (size_t i = 0; i < ARRAY_SIZE(s->seen); i++) {
-        if (!s->seen[i]) {
+        /* Android's sequence has it, Linux 7.3's has not and links as well. */
+        if (!s->seen[i] && pcie_phy_registers[i].offset != 0x574) {
             return false;
         }
     }
