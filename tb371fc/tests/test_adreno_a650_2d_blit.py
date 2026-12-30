@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """CP_BLIT through the unchanged public A650 SQE into the 2D engine model.
 
-Solid fills, a copy that swaps red and blue, and refused formats. QTest
+Solid fills, a copy that swaps red and blue, a half float copy to BGRA8 as a
+display needs it, and refused formats. QTest
 writes the ring; this is no guest driver and no physical GPU.
 """
 import argparse
 import hashlib
 from pathlib import Path
+import struct
 import tempfile
 
 from test_adreno_a650_ib_submit import (
@@ -32,9 +34,9 @@ def fill(dst, width, height, pitch, color, fmt=0x30, *, ifmt=0, sp_fmt=None):
             pkt4(0x8c2c, *color) + pkt4(0x8405, 0, (height - 1) << 16 | width - 1) + pkt7(0x2c, 3))
 
 
-def copy(src, dst, width, height, src_pitch, dst_pitch, swap):
+def copy(src, dst, width, height, src_pitch, dst_pitch, swap, src_fmt=0x30):
     return (common(0xf << 20 | 0x30 << 8, 0x30, swap, dst, dst_pitch) +
-            pkt4(0xb4c0, 0x500030, height << 15 | width, src, 0, src_pitch // 64 << 9) +
+            pkt4(0xb4c0, 0x500000 | src_fmt, height << 15 | width, src, 0, src_pitch // 64 << 9) +
             pkt4(0x8401, 0, (width - 1) << 8, 0, (height - 1) << 8) +
             pkt4(0x8405, 0, (height - 1) << 16 | width - 1) + pkt7(0x2c, 3))
 
@@ -96,10 +98,21 @@ def main():
             assert rig.r.read(MEMORY + COPY_VA, 512) == row * 4
             assert rig.prop('a2d-blits') == 2 and rig.prop('a2d-pixels') == 128
 
+            # Below 0, 0, a tie, 0.25, 1 and above 1; alpha one half.
+            halves = (0xbc00, 0x0000, 0x3800, 0x3400, 0x3c00, 0x4200)
+            bytes8 = (0, 0, 128, 64, 255, 255)
+            texels = [(halves[i % 6], halves[(i + 1) % 6], halves[(i + 2) % 6], 0x3800) for i in range(8)]
+            rig.r.write(MEMORY + FILL_VA, b''.join(struct.pack('<4H', *t) for t in texels) * 4)
+            rig.submit(frame(copy(FILL_VA, COPY_VA, 8, 4, 64, 64, 1, 0x62), 3), 3)
+            assert rig.fence()[1] == 3, rig.stop()
+            row = b''.join(bytes((bytes8[(i + 2) % 6], bytes8[(i + 1) % 6], bytes8[i % 6], 128)) for i in range(8))
+            for y in range(4):
+                assert rig.r.read(MEMORY + COPY_VA + 64 * y, 32) == row
+
             # Cross two state-ID wraps. Change the pixel on the first blit
             # after each wrap so a skipped dispatch cannot pass on fences alone.
-            completed = 2
-            for seq, target in ((3, 257), (4, 513)):
+            completed = 3
+            for seq, target in ((4, 257), (5, 513)):
                 body = fill(FILL_VA, 1, 1, 64, (0, 0, 0, 0))
                 body += pkt7(0x2c, 3) * (target - completed - 2)
                 body += fill(FILL_VA, 1, 1, 64, (1, 2, 3, seq))
@@ -108,11 +121,11 @@ def main():
                 assert rig.prop('a2d-blits') == target
                 assert rig.r.read(MEMORY + FILL_VA, 4) == bytes((1, 2, 3, seq))
                 completed = target
-            rig.submit(frame(fill(FILL_VA, 16, 4, 64, (1, 2, 3, 4), fmt=0x35), 5), 5)
-            assert rig.fence()[1] == 4 and '2D blit unsupported-state: reg=0x8c17' in rig.stop()[0]
+            rig.submit(frame(fill(FILL_VA, 16, 4, 64, (1, 2, 3, 4), fmt=0x35), 6), 6)
+            assert rig.fence()[1] == 5 and '2D blit unsupported-state: reg=0x8c17' in rig.stop()[0]
         finally:
             rig.r.close()
-    print('PASS: fill, swapped copy, refused format')
+    print('PASS: fill, swapped copy, half float copy, refused format')
 
 
 if __name__ == '__main__':
