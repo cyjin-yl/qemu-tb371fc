@@ -92,4 +92,7 @@ system_ss.add(when: ['CONFIG_USB', 'CONFIG_XEN_BUS', libusb], if_true: files('xe
 
 modules += { 'hw-usb': hw_usb_modules }
 
-system_ss.add(when: 'CONFIG_QCOM_SM8250_USB', if_true: files('qcom-sm8250-usb.c'))
+system_ss.add(when: 'CONFIG_QCOM_SM8250_USB', if_true: files(
+  'qcom-sm8250-usb.c',
+  'qcom-sm8250-usb-computer.c',
+))
