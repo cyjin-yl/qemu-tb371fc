@@ -649,6 +649,17 @@ static void filtered_copy(void)
     regs[0x8402] = 1 << 8;
     CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
     CHECK(!memcmp(color + 1024, color, 8));
+    /* BGR10A2 in memory to a tiled RGB10A2 with flags: red and blue change. */
+    memset(flags, 0xff, sizeof(flags));
+    memcpy(color, "\x01\x08\xf0\xbf\xff\x03\x00\x00", 8); /* 1,2,1023,2; 1023,0,0,0 */
+    regs[0xb4c0] |= 1 << 10;
+    regs[0x8c17] = 55 | 3 << 8 | 1 << 12;
+    regs[0x8c1a] = 256 >> 6;
+    regs[0x8c20] = FLAG_VA;
+    regs[0x8c22] = 1;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
+    CHECK(!memcmp(color + 1024, "\xff\x0b\x10\x80\x00\x00\xf0\x3f\0\0\0\0", 12));
+    CHECK(!flags[0] && flags[1] == 0xff);
     regs[0xacc0] = 55 << 3 | 15 << 12;
     CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE &&
           r.fault_register == 0xacc0);
