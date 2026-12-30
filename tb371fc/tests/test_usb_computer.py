@@ -94,9 +94,8 @@ class Gadget(USBRig):
         if event & 1:
             if event >> 8 & 31 == 1:
                 self.requests.append("reset")
-                if self.phase != "setup":
-                    self.phase = "setup"
-                self.arm_setup()
+                if self.phase != "setup":   # as in Linux and xnu: a waiting SETUP transfer survives
+                    self.arm_setup()
             return
         ep, kind = event >> 1 & 31, event >> 6 & 15
         if ep > 1:

@@ -321,8 +321,10 @@ serial port goes to the character device and a CDC-ECM network card to the
 network backend. It only sends tokens. Each byte needs a transfer that the
 guest's driver started, so a driver that does nothing gets nothing.
 
-With the computer plugged in, the high-speed PHY is ready from the start, as
-the tablet's boot loader leaves it, until the guest resets or programs it. With
+With the computer plugged in, the high-speed PHY and the port's power and clock
+are on from the start, as the tablet's boot loader leaves them: XNU's console
+runs on the tablet without setting them up. The PHY's state ends when the guest
+resets or programs it, the power's when the guest turns the GDSC on. With
 `-global qcom-pm8150-usb.test-pins=on` the charger sees VBUS and the cable too.
 
 Not modeled: SuperSpeed, other functions (NCM, RNDIS, mass storage), interrupt

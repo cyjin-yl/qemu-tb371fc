@@ -23,7 +23,8 @@ typedef void QcomSM8250USBNotify(void *opaque);
 /*
  * Plug the computer in, before the machine's reset. notify runs after the
  * link changed, a transfer started or an endpoint stalled. The high-speed
- * PHY is then as the boot loader leaves it, until the guest resets it.
+ * PHY and the port's power are then as the boot loader leaves them, until the
+ * guest takes them over.
  */
 void qcom_sm8250_usb_plug(QcomSM8250USBState *s, QcomSM8250USBNotify *notify,
                           void *opaque);

@@ -142,7 +142,8 @@ struct QcomSM8250USBState {
     /* Plugged model of a computer, which has no migration support. */
     QcomSM8250USBNotify *notify;
     void *notify_opaque;
-    bool boot_phy;
+    /* What the boot loader left on, until the guest takes it over. */
+    bool boot_phy, boot_power;
 };
 
 static void usb_schedule(QcomSM8250USBState *s);
@@ -173,8 +174,8 @@ static uint32_t ss_auto(QcomSM8250USBState *s)
 
 static bool usb_core_ready(QcomSM8250USBState *s)
 {
-    return s->powered && !(s->reset_inputs & 1) &&
-           clock_get(s->core_clk) != 0;
+    return !(s->reset_inputs & 1) &&
+           (s->boot_power || (s->powered && clock_get(s->core_clk) != 0));
 }
 
 static bool usb_device_mode(QcomSM8250USBState *s)
@@ -1084,6 +1085,10 @@ static const MemoryRegionOps usb_ops = {
 static void usb_power(void *opaque, int line, int level)
 {
     QcomSM8250USBState *s = opaque;
+    if (s->boot_power && !level) {
+        return;     /* the clock controller's idle level, not a change */
+    }
+    s->boot_power = false;
     s->powered = level;
     if (!level) {
         dwc3_device_reset(s);
@@ -1128,7 +1133,12 @@ void qcom_sm8250_usb_bus_reset(QcomSM8250USBState *s)
         return;
     }
     C(s, DCFG) &= ~(0x7fu << 3);
-    for (unsigned i = 0; i < USB_ENDPOINTS; i++) {
+    /*
+     * Endpoint 0 keeps the transfer that waits for the next SETUP packet:
+     * drivers start it once and do not start it again after a reset.
+     */
+    s->ep[0].stalled = s->ep[1].stalled = false;
+    for (unsigned i = 2; i < USB_ENDPOINTS; i++) {
         s->ep[i].active = false;
         s->ep[i].offset = 0;
         s->ep[i].stalled = false;
@@ -1301,7 +1311,7 @@ void qcom_sm8250_usb_plug(QcomSM8250USBState *s, QcomSM8250USBNotify *notify,
 {
     s->notify = notify;
     s->notify_opaque = opaque;
-    s->boot_phy = true;
+    s->boot_phy = s->boot_power = true;
 }
 
 bool qcom_sm8250_usb_connected(QcomSM8250USBState *s)
@@ -1383,7 +1393,7 @@ static void usb_reset(Object *obj, ResetType type)
     s->eud = 0;
     s->host_irq = false;
     s->phy_ready = false;
-    s->boot_phy = s->notify != NULL;
+    s->boot_phy = s->boot_power = s->notify != NULL;
     s->phy_deadline = -1;
     s->hs[0x50 / 4] = 2;
     s->ss[ss_reset(s) / 4] = 1;
