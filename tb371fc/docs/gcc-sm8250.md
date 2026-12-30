@@ -386,9 +386,10 @@ are diagnosed as unsupported rather than assigned guessed wiring.
 
 No analog tuning, lock noise, voltage-dependent instability or calibrated lock
 time is simulated. CONFIG_CTL/TEST_CTL tuning registers have an explicit zero
-model default; nonzero writes are rejected with diagnostics. GPLL4/GPLL9 have
-no invented startup frequency and must be programmed by a firmware/platform
-model or the guest.
+model default; nonzero writes are rejected with diagnostics. GPLL4 and GPLL9
+are not fabricated at reset. The optional SDCC2 firmware handoff below
+programs GPLL9, while the remaining guest-owned sources still need their own
+programming before use.
 
 ### RCGs and branch votes
 
@@ -472,6 +473,15 @@ its documented even divider to 300 MHz, and wrapper 1 SE4 to 7.3728 MHz with
 M=384, N=15625 and HID=1. It enables the UART, M_AHB and S_AHB HLOS votes.
 This is derived from the driver's clock table and the existing console setup;
 it is not a copy of a captured stock bootloader register image.
+
+With both `gcc-boot-configured=on` and `sdcc2-reference=on`, the handoff
+also programs GPLL9 in vote mode. The SM8250 and Kona SDCC2 frequency tables
+select GPLL9 divided by four for 202 MHz. At 19.2 MHz XO the nominal 808 MHz
+parent uses L = 42 and upward-rounded 16-bit alpha `0x1556`, giving a modeled
+808.000195 MHz output. This firmware configuration is derived from the
+driver tables. HLOS vote bit 9 starts clear and the
+normal lock delay still applies after a vote. Cold and SDCC2-off
+configurations leave GPLL9 unprogrammed.
 
 The machine connects the UART to the actual GCC outputs
 `gcc_qupv3_wrap1_s4_clk`, `gcc_qupv3_wrap_1_m_ahb_clk`, and

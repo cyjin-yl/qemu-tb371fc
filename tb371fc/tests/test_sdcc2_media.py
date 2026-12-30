@@ -3,10 +3,35 @@
 import argparse
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 
 from storage_rig import StorageRig
 from test_sdhci_sm8250 import clocks_on, GPIO14
+
+
+def check_generated_dt(qemu, directory):
+    from model_only import validate_command
+
+    dtb = directory / "board.dtb"
+    node = "/soc/sdhci@8804000"
+    for profile in ("", ",sdcc2-reference=off", ",sdcc2-reference=on"):
+        cmd = [str(qemu), "-M", f"tb371fc{profile},dumpdtb={dtb}",
+               "-accel", "tcg", "-display", "none", "-m", "128M"]
+        validate_command(cmd)
+        subprocess.run(cmd, check=True, timeout=30)
+        children = subprocess.check_output(["fdtget", "-l", dtb, "/soc"],
+                                           text=True).split()
+        if not profile.endswith("=on"):
+            assert "sdhci@8804000" not in children
+            continue
+        # Linux requests the host interrupt by index and power by name.
+        for prop, fmt, expected in (("interrupts", "u", "0 204 4 0 222 4"),
+                                    ("interrupt-names", "s", "hc_irq pwr_irq"),
+                                    ("clock-names", "s", "iface core xo")):
+            value = subprocess.check_output(["fdtget", "-t", fmt, dtb, node,
+                                             prop], text=True).strip()
+            assert value == expected, (prop, value)
 
 
 def select_card(r):
@@ -82,6 +107,11 @@ def exercise(qemu, directory, protected):
             "filename": str(image), "read-only": protected}})]
     r = StorageRig(qemu, directory, extra_args=args)
     try:
+        # Mainline sdhci_msm_probe enables VDD_300 and CAN_DO_8BIT on v5.
+        clocks_on(r)
+        caps = r.h(0x40) | (1 << 25) | (1 << 18)
+        r.put(0x21c, caps)
+        assert r.h(0x21c) == r.h(0x40) == caps
         check_card(image, sentinel, protected)
         qdev = r.monitor("query-block")[0]["qdev"]
         # Exercise both immediate insertion and the delayed insert timer.
@@ -105,6 +135,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
     args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        check_generated_dt(args.qemu.resolve(), Path(tmp))
     for protected in (True, False):
         with tempfile.TemporaryDirectory() as tmp:
             try:
