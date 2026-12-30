@@ -119,7 +119,8 @@ class TpmReference(unittest.TestCase):
                 subprocess.run(['iasl', '-d', str(aml)], check=True)
                 asl = aml.with_suffix('.dsl').read_text()
                 self.assertIn('Device (TPM0)', asl)
-                self.assertIn('Name (_HID, "MSFT0101"', asl)
+                # iasl may annotate a known hardware ID inside Name(...).
+                self.assertRegex(asl, r'(?m)^\s*Name \(_HID, "MSFT0101"(?: /\*[^*\n]*\*/)?\)')
                 self.assertRegex(asl, r'(?is)Memory32Fixed\s*\(ReadWrite,\s*0x6b000000,.*?0x00005000')
                 self.assertRegex(asl, r'(?is)Interrupt\s*\(ResourceConsumer, Level, ActiveHigh, Exclusive.*?0x0000039b')
 
