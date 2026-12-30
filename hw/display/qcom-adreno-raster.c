@@ -480,7 +480,7 @@ static bool configure(RasterRun *run)
         (uint64_t)c->instances * c->count > run->limits->max_vertices) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
-    uint32_t rb_blend_enable = 0, sp_blend_enable = 0, rb_flag_mrts = 0;
+    uint32_t rb_blend_enable = 0, sp_blend_enable = 0, rb_render_cntl = 0;
     bool rb_writes_z = false;
     for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
         const RegisterRule *rule = &rules[i];
@@ -493,7 +493,7 @@ static bool configure(RasterRun *run)
         } else if (rule->reg == 0x8801 && (c->caps & ADRENO_RASTER_CAP_UBWC)) {
             /* Allow FLAG_MRTS(16..23) in RB_RENDER_CNTL; depth UBWC stays rejected */
             mask = ~UINT32_C(0x00ff0078);
-            rb_flag_mrts = (value >> 16) & 0xffu;
+            rb_render_cntl = value;
         } else if (rule->reg == 0x9b00 &&
                    (c->caps & ADRENO_RASTER_CAP_PRIMITIVES)) {
             mask = ~UINT32_C(7);
@@ -1070,8 +1070,9 @@ static bool configure(RasterRun *run)
         }
         target->format = color_fmt;
         target->tile_mode = color_tile;
-        target->ubwc_enabled = ((rb_flag_mrts >> i) & 1u) != 0;
-        if (target->ubwc_enabled && (target->tile_mode != 3 || color_fmt == 0x03)) {
+        bool ubwc_capable = color_tile == 3 && color_fmt != 0x03;
+        target->ubwc_enabled = (rb_render_cntl >> (16 + i)) & 1u;
+        if (target->ubwc_enabled && !ubwc_capable) {
             return state_fault(run, rb + 2, value);
         }
         if (target->blend_enable && color_fmt == 0x83) {
@@ -1130,12 +1131,20 @@ static bool configure(RasterRun *run)
              (target->array_pitch & 4095u))) {
             return state_fault(run, rb + 3, target->pitch >> 6);
         }
-        if (target->ubwc_enabled) {
-            uint32_t fb_reg = 0x8903 + i * 3;
-            uint32_t fp;
+        /* Linear and R8 targets do not consume flag registers left by a
+         * previous draw. For UBWC-capable targets, reject a flag buffer
+         * without FLAG_MRTS before writes can leave stale block flags. */
+        uint32_t fb_reg = 0x8903 + i * 3;
+        if (ubwc_capable) {
             if (!read_va(run, fb_reg, &target->flag_base)) {
                 return false;
             }
+            if (target->flag_base && !target->ubwc_enabled) {
+                return state_fault(run, 0x8801, rb_render_cntl);
+            }
+        }
+        if (target->ubwc_enabled) {
+            uint32_t fp;
             if ((target->flag_base & 63u) != 0) {
                 return state_fault(run, fb_reg, (uint32_t)target->flag_base);
             }

@@ -297,6 +297,14 @@ static void test_g4_guards(void)
           ADRENO_RASTER_UNSUPPORTED_STATE);
     CHECK(r.fault_register == 0x8822);
 
+    /* A tiled target with a flag buffer needs its own FLAG_MRTS bit.
+     * Preserve the cache control bits in the fault report. */
+    f->reg[0x8801] = 0x10;
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0x8801 && r.fault_register_value == 0x10);
+    CHECK(!r.color_bytes_written && !r.ubwc_blocks_written);
+
     /* Even with G4 enabled: FLAG_DEPTH (bit 14) is rejected */
     f->reg[0x8801] = 0x00004000;
     CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
@@ -420,7 +428,8 @@ static void test_ubwc_render_and_sample_roundtrip(void)
                          UBWC_DATA_VA, UBWC_FLAG_VA, 64);
     write_tex_samp_nearest(f, 0);
 
-    /* Switch RT0 to linear OUT_COLOR_VA (64B pitch, 512B array, 4x4 viewport) */
+    /* Switch RT0 to linear OUT_COLOR_VA. Leave pass 1's flag address and
+     * pitch in place: only the texture descriptor uses UBWC in pass 2. */
     f->reg[0x8801] = 0;
     f->reg[0x8822] = 0x30;
     f->reg[0x8823] = 1;
@@ -486,6 +495,7 @@ static void test_ubwc_render_and_sample_roundtrip(void)
           ADRENO_RASTER_COMPLETE);
     CHECK(r.fragments_completed == 16);
     CHECK(r.ubwc_blocks_read == 16);
+    CHECK(r.ubwc_blocks_written == 0);
     CHECK(r.ubwc_fast_clears == 14); /* 16 - 2 pixels in materialized blocks (0,0) & (1,0) */
 
     const uint8_t *o00 = f->out_color + 0 * 64 + 0 * 4;
