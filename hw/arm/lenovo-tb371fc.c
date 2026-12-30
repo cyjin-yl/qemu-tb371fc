@@ -217,6 +217,37 @@ OBJECT_DECLARE_SIMPLE_TYPE(TB371FCMachineState, TB371FC_MACHINE)
 #define TB371FC_QUP_NODE "/soc/geniqup@ac0000"
 #define TB371FC_UART_NODE TB371FC_QUP_NODE "/serial@a90000"
 
+/*
+ * Real-device DT identity of the WCD938x split SoundWire codec, taken from
+ * tb371fc/evidence/expansion-20261123/android-device-inventory.json. Only
+ * node paths, compatibles, interrupt numbers and slave reg cells are known;
+ * no LPASS macro, SoundWire master or codec register value was measured.
+ */
+#define TB371FC_WCD938X_APR_NODE "/soc/qcom,msm-audio-apr"
+#define TB371FC_WCD938X_Q6_NODE TB371FC_WCD938X_APR_NODE "/qcom,q6core-audio"
+#define TB371FC_WCD938X_BOLERO_NODE TB371FC_WCD938X_Q6_NODE "/bolero-cdc"
+#define TB371FC_WCD938X_RX_MACRO_NODE \
+    TB371FC_WCD938X_BOLERO_NODE "/rx-macro@3200000"
+#define TB371FC_WCD938X_RX_SWR_NODE \
+    TB371FC_WCD938X_RX_MACRO_NODE "/rx_swr_master"
+#define TB371FC_WCD938X_RX_SLAVE_NODE \
+    TB371FC_WCD938X_RX_SWR_NODE "/wcd938x-rx-slave"
+#define TB371FC_WCD938X_TX_MACRO_NODE \
+    TB371FC_WCD938X_BOLERO_NODE "/tx-macro@3220000"
+#define TB371FC_WCD938X_TX_SWR_NODE \
+    TB371FC_WCD938X_TX_MACRO_NODE "/tx_swr_master"
+#define TB371FC_WCD938X_TX_SLAVE_NODE \
+    TB371FC_WCD938X_TX_SWR_NODE "/wcd938x-tx-slave"
+#define TB371FC_WCD938X_CODEC_NODE TB371FC_WCD938X_BOLERO_NODE "/wcd938x-codec"
+
+#define TB371FC_WCD938X_RX_MACRO_BASE 0x03200000
+#define TB371FC_WCD938X_TX_MACRO_BASE 0x03220000
+#define TB371FC_WCD938X_RX_SWR_SPI    298
+#define TB371FC_WCD938X_TX_SWR_SPI    297
+#define TB371FC_WCD938X_SLAVE_DEVNUM  13
+#define TB371FC_WCD938X_RX_SLAVE_ID   0x01170224
+#define TB371FC_WCD938X_TX_SLAVE_ID   0x01170223
+
 /* IRQ routing is captured in android-device-inventory.json, not sequential. */
 static const unsigned tb371fc_apps_smmu_spis[] = {
     64, 65, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106,
@@ -257,6 +288,8 @@ struct TB371FCMachineState {
     bool ps5169_reference;
     bool ps5169_stock_seq;
     bool tfa9894_reference;
+    bool wcd938x_reference;
+    uint32_t wcd938x_profile;
     bool kbd_hid_reference;
     bool nb7vpq904m_reference;
     bool ctn730_reference;
@@ -945,6 +978,218 @@ static void tb371fc_add_smem_fdt(TB371FCMachineState *s, void *fdt)
                             "no captured SBL, socinfo or remote services");
 }
 
+/*
+ * Enumeration-only QOM view of the WCD938x placeholder. It carries the
+ * real-device DT identity of one endpoint and nothing else: no register,
+ * no SoundWire transfer and no interrupt exists behind it.
+ */
+#define TYPE_TB371FC_WCD938X_REFERENCE "tb371fc-wcd938x-reference"
+OBJECT_DECLARE_SIMPLE_TYPE(TB371FCWcd938xReferenceState,
+                           TB371FC_WCD938X_REFERENCE)
+
+typedef struct TB371FCWcd938xEndpoint {
+    const char *role;
+    const char *dt_path;
+    const char *compatible;
+    uint32_t swr_master_spi;
+    uint32_t device_number;
+    uint32_t slave_id;
+} TB371FCWcd938xEndpoint;
+
+/* The codec node itself is not a SoundWire slave; its three numbers are 0. */
+static const TB371FCWcd938xEndpoint tb371fc_wcd938x_endpoints[] = {
+    { "rx-slave", TB371FC_WCD938X_RX_SLAVE_NODE, "qcom,wcd938x-slave",
+      TB371FC_WCD938X_RX_SWR_SPI, TB371FC_WCD938X_SLAVE_DEVNUM,
+      TB371FC_WCD938X_RX_SLAVE_ID },
+    { "tx-slave", TB371FC_WCD938X_TX_SLAVE_NODE, "qcom,wcd938x-slave",
+      TB371FC_WCD938X_TX_SWR_SPI, TB371FC_WCD938X_SLAVE_DEVNUM,
+      TB371FC_WCD938X_TX_SLAVE_ID },
+    { "codec", TB371FC_WCD938X_CODEC_NODE, "qcom,wcd938x-codec", 0, 0, 0 },
+};
+
+struct TB371FCWcd938xReferenceState {
+    Object parent_obj;
+    const TB371FCWcd938xEndpoint *endpoint;
+};
+
+static char *tb371fc_wcd938x_get_role(Object *obj, Error **errp)
+{
+    (void)errp;
+    return g_strdup(TB371FC_WCD938X_REFERENCE(obj)->endpoint->role);
+}
+
+static char *tb371fc_wcd938x_get_dt_path(Object *obj, Error **errp)
+{
+    (void)errp;
+    return g_strdup(TB371FC_WCD938X_REFERENCE(obj)->endpoint->dt_path);
+}
+
+static char *tb371fc_wcd938x_get_compatible(Object *obj, Error **errp)
+{
+    (void)errp;
+    return g_strdup(TB371FC_WCD938X_REFERENCE(obj)->endpoint->compatible);
+}
+
+#define TB371FC_WCD938X_NUMBER_GETTER(field)                             \
+static void tb371fc_wcd938x_get_##field(Object *obj, Visitor *v,         \
+                                        const char *name, void *opaque,  \
+                                        Error **errp)                    \
+{                                                                        \
+    uint32_t value = TB371FC_WCD938X_REFERENCE(obj)->endpoint->field;    \
+                                                                         \
+    (void)opaque;                                                        \
+    visit_type_uint32(v, name, &value, errp);                            \
+}
+
+TB371FC_WCD938X_NUMBER_GETTER(swr_master_spi)
+TB371FC_WCD938X_NUMBER_GETTER(device_number)
+TB371FC_WCD938X_NUMBER_GETTER(slave_id)
+
+static void tb371fc_wcd938x_reference_init(Object *obj)
+{
+    TB371FCWcd938xReferenceState *s = TB371FC_WCD938X_REFERENCE(obj);
+
+    /*
+     * The machine selects the endpoint before attaching the object. The
+     * codec entry is the safe default because it claims no bus identity.
+     */
+    s->endpoint =
+        &tb371fc_wcd938x_endpoints[ARRAY_SIZE(tb371fc_wcd938x_endpoints) - 1];
+    object_property_add_str(obj, "role", tb371fc_wcd938x_get_role, NULL);
+    object_property_add_str(obj, "dt-path", tb371fc_wcd938x_get_dt_path,
+                            NULL);
+    object_property_add_str(obj, "compatible",
+                            tb371fc_wcd938x_get_compatible, NULL);
+    object_property_add(obj, "swr-master-spi", "uint32",
+                        tb371fc_wcd938x_get_swr_master_spi, NULL, NULL,
+                        NULL);
+    object_property_add(obj, "device-number", "uint32",
+                        tb371fc_wcd938x_get_device_number, NULL, NULL, NULL);
+    object_property_add(obj, "slave-id", "uint32",
+                        tb371fc_wcd938x_get_slave_id, NULL, NULL, NULL);
+}
+
+static const TypeInfo tb371fc_wcd938x_reference_type = {
+    .name = TYPE_TB371FC_WCD938X_REFERENCE,
+    .parent = TYPE_OBJECT,
+    .instance_size = sizeof(TB371FCWcd938xReferenceState),
+    .instance_init = tb371fc_wcd938x_reference_init,
+};
+
+static void tb371fc_wcd938x_reference_register_types(void)
+{
+    type_register_static(&tb371fc_wcd938x_reference_type);
+}
+
+type_init(tb371fc_wcd938x_reference_register_types)
+
+static const VMStateDescription vmstate_tb371fc_wcd938x_config = {
+    .name = "tb371fc/wcd938x-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(wcd938x_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+/*
+ * Declare the captured codec nodes and nothing else. No memory region is
+ * created here: the macro, SoundWire master and codec registers stay
+ * unmapped, so every access to them aborts in the guest.
+ */
+static void tb371fc_add_wcd938x_fdt(void *fdt)
+{
+    static const char *const paths[] = {
+        TB371FC_WCD938X_APR_NODE, TB371FC_WCD938X_Q6_NODE,
+        TB371FC_WCD938X_BOLERO_NODE, TB371FC_WCD938X_RX_MACRO_NODE,
+        TB371FC_WCD938X_RX_SWR_NODE, TB371FC_WCD938X_RX_SLAVE_NODE,
+        TB371FC_WCD938X_TX_MACRO_NODE, TB371FC_WCD938X_TX_SWR_NODE,
+        TB371FC_WCD938X_TX_SLAVE_NODE, TB371FC_WCD938X_CODEC_NODE,
+    };
+
+    for (unsigned i = 0; i < ARRAY_SIZE(paths); i++) {
+        qemu_fdt_add_path(fdt, paths[i]);
+    }
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_APR_NODE, "compatible",
+                            "qcom,msm-audio-apr");
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_APR_NODE,
+                            "qemu,wcd938x-reference-note",
+                            "Enumeration-only WCD938x placeholder from the "
+                            "real-device DT: no LPASS macro, SoundWire "
+                            "master or codec register is mapped, no "
+                            "interrupt is generated and every access to "
+                            "those addresses aborts");
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_Q6_NODE, "compatible",
+                            "qcom,q6core-audio");
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_BOLERO_NODE, "compatible",
+                            "qcom,bolero-codec");
+
+    /* The captured macro reg is one address and a zero size. */
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_RX_MACRO_NODE, "compatible",
+                            "qcom,rx-macro");
+    qemu_fdt_setprop_sized_cells(fdt, TB371FC_WCD938X_RX_MACRO_NODE, "reg",
+                                 2, TB371FC_WCD938X_RX_MACRO_BASE, 2, 0);
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_TX_MACRO_NODE, "compatible",
+                            "qcom,tx-macro");
+    qemu_fdt_setprop_sized_cells(fdt, TB371FC_WCD938X_TX_MACRO_NODE, "reg",
+                                 2, TB371FC_WCD938X_TX_MACRO_BASE, 2, 0);
+
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_RX_SWR_NODE, "compatible",
+                            "qcom,swr-mstr");
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_TX_SWR_NODE, "compatible",
+                            "qcom,swr-mstr");
+    for (unsigned i = 0; i < 2; i++) {
+        const char *swr = i ? TB371FC_WCD938X_TX_SWR_NODE :
+                              TB371FC_WCD938X_RX_SWR_NODE;
+
+        qemu_fdt_setprop_cell(fdt, swr, "#address-cells", 2);
+        qemu_fdt_setprop_cell(fdt, swr, "#size-cells", 0);
+        qemu_fdt_setprop_cells(fdt, swr, "interrupts", 0,
+                               i ? TB371FC_WCD938X_TX_SWR_SPI :
+                                   TB371FC_WCD938X_RX_SWR_SPI, 4);
+        qemu_fdt_setprop_string(fdt, swr, "interrupt-names",
+                                "swr_master_irq");
+    }
+
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_RX_SLAVE_NODE, "compatible",
+                            "qcom,wcd938x-slave");
+    qemu_fdt_setprop_cells(fdt, TB371FC_WCD938X_RX_SLAVE_NODE, "reg",
+                           TB371FC_WCD938X_SLAVE_DEVNUM,
+                           TB371FC_WCD938X_RX_SLAVE_ID);
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_TX_SLAVE_NODE, "compatible",
+                            "qcom,wcd938x-slave");
+    qemu_fdt_setprop_cells(fdt, TB371FC_WCD938X_TX_SLAVE_NODE, "reg",
+                           TB371FC_WCD938X_SLAVE_DEVNUM,
+                           TB371FC_WCD938X_TX_SLAVE_ID);
+
+    qemu_fdt_setprop_string(fdt, TB371FC_WCD938X_CODEC_NODE, "compatible",
+                            "qcom,wcd938x-codec");
+}
+
+static void tb371fc_create_wcd938x_reference(TB371FCMachineState *s)
+{
+    for (unsigned i = 0; i < ARRAY_SIZE(tb371fc_wcd938x_endpoints); i++) {
+        const TB371FCWcd938xEndpoint *e = &tb371fc_wcd938x_endpoints[i];
+        g_autofree char *name = g_strdup_printf("wcd938x-%s", e->role);
+        Object *obj = object_new(TYPE_TB371FC_WCD938X_REFERENCE);
+
+        TB371FC_WCD938X_REFERENCE(obj)->endpoint = e;
+        object_property_add_child(OBJECT(s), name, obj);
+    }
+}
+
+/*
+ * The guest's DTB travels in RAM while the QOM objects do not. Register the
+ * profile in both configurations: a destination with a different setting
+ * must refuse the stream instead of silently restoring the source DTB.
+ */
+static void tb371fc_register_wcd938x_config(TB371FCMachineState *s)
+{
+    s->wcd938x_profile = s->wcd938x_reference ? 1 : 0;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_wcd938x_config, s);
+}
+
 static void tb371fc_create_fdt(TB371FCMachineState *s)
 {
     MachineState *ms = MACHINE(s);
@@ -1154,6 +1399,9 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
     }
 
     tb371fc_add_smem_fdt(s, fdt);
+    if (s->wcd938x_reference) {
+        tb371fc_add_wcd938x_fdt(fdt);
+    }
     tb371fc_fixup_memory(&s->bootinfo, fdt);
 }
 
@@ -4550,6 +4798,10 @@ static void tb371fc_init(MachineState *ms)
     sysbus_mmio_map(uart, 1, qcom_geni_hs_wrapper_version_address());
     sysbus_connect_irq(uart, 0, qdev_get_gpio_in(s->gic, 607));
     tb371fc_realize_geni_i2c(s);
+    if (s->wcd938x_reference) {
+        tb371fc_create_wcd938x_reference(s);
+    }
+    tb371fc_register_wcd938x_config(s);
 
     if (s->secure.enabled) {
         if (!tb371fc_secure_load(&s->secure, OBJECT(s), sysmem, ms->firmware,
@@ -5186,6 +5438,23 @@ static void tb371fc_set_tfa9894_reference(Object *obj, bool value,
         return;
     }
     s->tfa9894_reference = value;
+}
+
+static bool tb371fc_get_wcd938x_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->wcd938x_reference;
+}
+
+static void tb371fc_set_wcd938x_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "wcd938x-reference is fixed after machine creation");
+        return;
+    }
+    s->wcd938x_reference = value;
 }
 
 static bool tb371fc_get_kbd_hid_reference(Object *obj, Error **errp)
@@ -6238,6 +6507,7 @@ static void tb371fc_instance_init(Object *obj)
                                    OBJ_PROP_FLAG_READ);
     s->ps5169_stock_seq = false;
     s->tfa9894_reference = false;
+    s->wcd938x_reference = false;
     s->kbd_hid_reference = false;
     s->nb7vpq904m_reference = false;
     s->ctn730_reference = false;
@@ -6575,6 +6845,14 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "SE15 quad NXP TFA9894 synthetic-reference I2C endpoints at "
         "0x34..0x37 with TLMM reset GPIOs 115/117/118/116 (default off; "
         "no analog audio or CoolFlux DSP firmware execution)");
+    object_class_property_add_bool(oc, "wcd938x-reference",
+        tb371fc_get_wcd938x_reference, tb371fc_set_wcd938x_reference);
+    object_class_property_set_description(oc, "wcd938x-reference",
+        "Enumeration-only WCD938x split SoundWire codec placeholder at the "
+        "real-device DT paths: rx/tx qcom,swr-mstr (SPI 298/297) with their "
+        "qcom,wcd938x-slave children and the qcom,wcd938x-codec node "
+        "(default off; no register is mapped or answered, no interrupt is "
+        "generated and no audio path exists)");
     object_class_property_add_bool(oc, "kbd-hid-reference",
         tb371fc_get_kbd_hid_reference, tb371fc_set_kbd_hid_reference);
     object_class_property_set_description(oc, "kbd-hid-reference",
