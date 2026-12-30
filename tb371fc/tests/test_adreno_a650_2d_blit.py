@@ -2,27 +2,33 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """CP_BLIT through the unchanged public A650 SQE into the 2D engine model.
 
-A solid fill, a copy that swaps red and blue, and one refused format. QTest
+Solid fills, a copy that swaps red and blue, and refused formats. QTest
 writes the ring; this is no guest driver and no physical GPU.
 """
 import argparse
+import hashlib
 from pathlib import Path
 import tempfile
 
-from test_adreno_a650_ib_submit import FIXTURE, MEMORY, POLICIES, RW, Rig, frame, pkt4, pkt7
+from test_adreno_a650_ib_submit import (
+    CP_CACHE_FLUSH_TS, FIXTURE, HW_FAULT, MEMORY, PAGE, POLICIES, RW, Rig,
+    frame, pkt4, pkt7, public)
 
 G6 = POLICIES + tuple(f'extended-3d-g{i}' for i in range(1, 7))
 FILL_VA, COPY_VA = 0x80000, 0x81000
 
 
-def common(control, fmt, swap, dst, pitch):
+def common(control, fmt, swap, dst, pitch, sp_fmt=None):
+    if sp_fmt is None:
+        sp_fmt = fmt
     return (pkt4(0x8c01, 0) + pkt4(0x8c00, control) + pkt4(0x8400, control) +
-            pkt4(0xacc0, 0xf000 | fmt << 3) +
+            pkt4(0xacc0, 0xf000 | sp_fmt << 3) +
             pkt4(0x8c17, fmt | swap << 10, dst, 0, pitch // 64))
 
 
-def fill(dst, width, height, pitch, color, fmt=0x30):
-    return (common(0xf << 20 | fmt << 8 | 1 << 7, fmt, 0, dst, pitch) +
+def fill(dst, width, height, pitch, color, fmt=0x30, *, ifmt=0, sp_fmt=None):
+    control = ifmt << 24 | 0xf << 20 | fmt << 8 | 1 << 7
+    return (common(control, fmt, 0, dst, pitch, sp_fmt) +
             pkt4(0x8c2c, *color) + pkt4(0x8405, 0, (height - 1) << 16 | width - 1) + pkt7(0x2c, 3))
 
 
@@ -33,13 +39,51 @@ def copy(src, dst, width, height, src_pitch, dst_pitch, swap):
             pkt4(0x8405, 0, (height - 1) << 16 | width - 1) + pkt7(0x2c, 3))
 
 
+def rgb10a2_clear(qemu, sqe, work):
+    # RGB10A2 in memory, FLOAT16 internal format, RGBA16F at SP_2D_DST_FORMAT.
+    width, height, pitch = 106, 106, 512
+    pages = {FILL_VA + off: RW for off in range(0, height * pitch, PAGE)}
+    rig = Rig(qemu, sqe, work / 'rgb10a2', policies=G6, pages=pages)
+    try:
+        rig.submit(FIXTURE['ring'], 1)
+        assert rig.fence()[1] == 1, rig.stop()
+        guard = b'\xa5' * (height * pitch)
+        rig.r.write(MEMORY + FILL_VA, guard)
+        clear = fill(FILL_VA, width, height, pitch, (0, 0, 0, 0),
+                     fmt=0x37, ifmt=3, sp_fmt=0x62)
+        rig.submit(frame(clear, 2), 2)
+        assert rig.fence()[1] == 2 and not rig.read(0x823), rig.stop()
+        row = bytes(width * 4) + guard[width * 4:pitch]
+        assert rig.r.read(MEMORY + FILL_VA, len(guard)) == row * height
+        assert rig.prop('a2d-faults') == 0 and not rig.stop()
+        rig.write(0x37, CP_CACHE_FLUSH_TS)
+
+        # Using the RB format at the SP must stop the blit before any store.
+        rig.r.write(MEMORY + FILL_VA, guard)
+        bad = fill(FILL_VA, width, height, pitch, (0, 0, 0, 0),
+                   fmt=0x37, ifmt=3, sp_fmt=0x37)
+        rig.submit(frame(bad, 3), 3)
+        rig.failed(HW_FAULT, '2D blit unsupported-state: reg=0xacc0 value=0xf1b8',
+                   previous_seqno=2)
+        assert len(rig.stop()) == 1 and rig.prop('a2d-faults') == 1, rig.stop()
+        assert rig.prop('a2d-blits') == 1 and rig.prop('a2d-pixels') == width * height
+        assert rig.r.read(MEMORY + FILL_VA, len(guard)) == guard
+    finally:
+        rig.r.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--qemu', type=Path, required=True)
     parser.add_argument('--sqe', type=Path, required=True)
     args = parser.parse_args()
+    sqe = args.sqe.read_bytes()
+    assert hashlib.sha256(sqe).hexdigest() == public.FIRMWARE_SHA256, 'not the pinned public SQE'
     with tempfile.TemporaryDirectory() as directory:
-        rig = Rig(args.qemu.resolve(), args.sqe.read_bytes(), Path(directory) / 'blit',
+        work = Path(directory)
+        qemu = public.guarded_launcher(work, args.qemu.resolve(strict=True))
+        rgb10a2_clear(qemu, sqe, work)
+        rig = Rig(qemu, sqe, work / 'blit',
                   policies=G6, pages={FILL_VA: RW, COPY_VA: RW})
         try:
             rig.submit(FIXTURE['ring'], 1)

@@ -2053,6 +2053,7 @@ static void adreno_run(void *opaque)
     qatomic_set(&s->dma_tlb_gen, s->dma_tlb_gen + 1);
     QcomAdrenoSqeResult result;
     uint64_t raster_faults = s->raster_faults;
+    uint64_t a2d_faults = s->a2d_faults;
 
     if (!adreno_enabled(s) || !s->started || s->faulted) {
         return;
@@ -2065,9 +2066,9 @@ static void adreno_run(void *opaque)
     s->firmware_instruction = qcom_adreno_sqe_instruction(s->sqe);
     switch (result) {
     case QCOM_ADRENO_SQE_FAULT:
-        /* A rejected raster draw already raised its precise CP interrupt.
-         * The SQE stopped at PC_DRAW_CMD because the callback failed. */
-        if (s->raster_faults != raster_faults) {
+        /* A rejected draw or blit already raised its precise CP interrupt.
+         * The failed PC_DRAW_CMD or PC_2D_EVENT_CMD write stops the SQE. */
+        if (s->raster_faults != raster_faults || s->a2d_faults != a2d_faults) {
             return;
         }
         adreno_fault(s, s->dma_faulted ? CP_INT_AHB_ERROR : CP_INT_UCODE_ERROR,
