@@ -41,6 +41,19 @@ the native Adreno 650 IR3 + rasterizer core:
 
 ## Isolation, Migration & Verification
 
+With `extended-3d-g6=on`, a single-channel `FMT6_16_FLOAT` target uses
+`RB_MRT[i].BUF_INFO = 0x17` for linear storage or `0x317` for `TILE6_3`,
+with matching shader export format `0x17`. Mesa's `fd6_tiled_memcpy.cc`
+uses 32×4 storage tiles, while `fd6_layout.c` gives each 16×4 half its own
+UBWC flag. A fast clear expands only the selected 128 bytes. Split RG8
+surfaces and R16F texture or storage-image operations remain unsupported.
+
+Use `-trace adreno_a650_draw_write` to inspect the phase before each draw
+write. The expected order is `PIPE_EVENT_CMD`, `CP_EVENT_START`,
+`HLSQ_DRAW_CMD`, `PC_DRAW_CMD`. A rejected raster operation at the last
+step raises the raster hardware or DMA interrupt once. A premature PC
+write still raises a microcode error without starting rasterization.
+
 - Default `adreno-3d-g5=off` keeps every strict negative test and `VMState`
   stream unchanged. The default-off end-to-end case enables G1..G4, uses an
   always-pass depth test and a baseline triangle list, then reaches fragment

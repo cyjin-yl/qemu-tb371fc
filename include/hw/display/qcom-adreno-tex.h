@@ -117,16 +117,17 @@ static inline bool adreno_tex_surface_pixel_offset(unsigned tile_mode,
         return true;
     }
     /* Mesa fd6_tiled_memcpy.cc: 4x4 storage tiles per 4 KiB macrotile.
-     * One-byte pixels use 32x8 tiles, distinct from compression blocks.
-     * The two-byte layouts (including split R8G8) remain unsupported. */
-    if (tile_mode != 3 || (cpp != 1 && cpp != 4 && cpp != 8 && cpp != 16) ||
+     * R8 uses 32x8 tiles and R16F uses 32x4, distinct from UBWC blocks.
+     * Callers must exclude split R8G8 surfaces. */
+    if (tile_mode != 3 ||
+        (cpp != 1 && cpp != 2 && cpp != 4 && cpp != 8 && cpp != 16) ||
         !pitch || (pitch & (cpp == 1 ? 127u : 255u))) {
         return false;
     }
     unsigned bw, bh;
-    if (cpp == 1) {
+    if (cpp == 1 || cpp == 2) {
         bw = 32;
-        bh = 8;
+        bh = 8 / cpp;
     } else {
         adreno_tex_ubwc_block_dims(cpp, &bw, &bh);
     }
@@ -157,7 +158,7 @@ static inline unsigned adreno_tex_pixel_bytes(unsigned fmt)
     switch (fmt) {
     case 0x02: case 0x03:
         return 1;
-    case 0x0f:
+    case 0x0f: case 0x17: /* RG8, R16F */
         return 2;
     case 0x30: case 0x45: /* RGBA8, RG16F */
         return 4;
@@ -182,8 +183,8 @@ static inline bool adreno_tex_ubwc_fast_clear(uint8_t out[16],
             memset(out, 0xff, 4);
         } else if (fmt == 0x60) {
             memset(out, 0xff, 8);
-        } else if (fmt == 0x45 || fmt == 0x62) {
-            for (unsigned c = 0; c < (fmt == 0x45 ? 2u : 4u); c++) { /* 1.0 */
+        } else if (fmt == 0x17 || fmt == 0x45 || fmt == 0x62) {
+            for (unsigned c = 0; c < adreno_tex_pixel_bytes(fmt) / 2; c++) { /* 1.0 */
                 out[c * 2] = 0;
                 out[c * 2 + 1] = 0x3c;
             }
@@ -1027,7 +1028,7 @@ static inline AdrenoIR3Status adreno_tex_image_access(
     bool tile_ok = (tile_mode == 0) ||
                    (r->allow_ubwc && tile_mode == 3 && bpp >= 4);
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode && r->allow_driver_state;
-    if (dims != 2 || tex_type != 1 || !bpp || !tile_ok || samples != 0 ||
+    if (dims != 2 || tex_type != 1 || !bpp || fmt == 0x17 || !tile_ok || samples != 0 ||
         (srgb && fmt != 0x30) || pitch < width * bpp ||
         (swap != 0 && !bgra) || !width || !height || !pitch ||
         (ubwc && (!r->allow_ubwc || tile_mode != 3 || !flag_pitch ||
