@@ -21,6 +21,12 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomSm8250PcieState, QCOM_SM8250_PCIE)
 #define QCOM_SM8250_PCIE_IATU_SIZE 0x1000
 #define QCOM_SM8250_PCIE_CONF_BASE UINT64_C(0x60100000)
 #define QCOM_SM8250_PCIE_CONF_SIZE 0x100000
+#define QCOM_SM8250_PCIE_MEM_BASE UINT64_C(0x60400000)
+#define QCOM_SM8250_PCIE_MEM_SIZE 0x200000
+/* Model-only ECAM view, separate from the native DBI and iATU registers. */
+#define QCOM_SM8250_PCIE_ECAM_BASE UINT64_C(0x68000000)
+#define QCOM_SM8250_PCIE_ECAM_SIZE 0x200000
+#define TYPE_QCOM_QCA6390 "qcom-qca6390"
 
 /* Matching Clock inputs and the named "gate" GPIO bank use this order. */
 enum {
