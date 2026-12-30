@@ -25,7 +25,8 @@
 #define REFERENCE_CORE_VERSION UINT32_C(0x10000071)
 /* QEMU's implemented v3 ADMA2/SDMA, 64-bit bus, four-bit removable slot. */
 #define REFERENCE_CAPS UINT32_C(0x116834b4)
-#define CAPS_OVERRIDE (BIT(25) | BIT(26) | BIT(28))
+/* sdhci_msm_probe enables host 8-bit capability even on four-bit slots. */
+#define CAPS_OVERRIDE (BIT(18) | BIT(25) | BIT(26) | BIT(28))
 #define BUS_OFF BIT(0)
 #define BUS_ON BIT(1)
 #define IO_LOW BIT(2)
