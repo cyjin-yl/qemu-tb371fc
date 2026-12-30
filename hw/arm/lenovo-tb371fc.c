@@ -144,6 +144,7 @@
 #include "tb371fc-dsu-pmu.h"
 #include "tb371fc-secure-boot.h"
 #include "tb371fc-paravirt-pcie.h"
+#include "tb371fc-tpm.h"
 #include "hw/misc/qcom-sm8250-prng.h"
 
 #define TYPE_TB371FC_MACHINE MACHINE_TYPE_NAME("tb371fc")
@@ -290,6 +291,7 @@ struct TB371FCMachineState {
     bool tfa9894_reference;
     bool wcd938x_reference;
     uint32_t wcd938x_profile;
+    uint32_t tpm_profile;
     bool kbd_hid_reference;
     bool nb7vpq904m_reference;
     bool ctn730_reference;
@@ -1084,6 +1086,16 @@ static void tb371fc_wcd938x_reference_register_types(void)
 
 type_init(tb371fc_wcd938x_reference_register_types)
 
+static const VMStateDescription vmstate_tb371fc_tpm_config = {
+    .name = "tb371fc/tpm-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(tpm_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_tb371fc_wcd938x_config = {
     .name = "tb371fc/wcd938x-reference-config",
     .version_id = 1,
@@ -1400,6 +1412,11 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
     }
 
     tb371fc_add_smem_fdt(s, fdt);
+#ifdef CONFIG_TB371FC_LIBTPMS
+    if (s->tpm_profile) {
+        tb371fc_tpm_fdt(fdt);
+    }
+#endif
     if (s->wcd938x_reference) {
         tb371fc_add_wcd938x_fdt(fdt);
     }
@@ -4819,6 +4836,15 @@ static void tb371fc_init(MachineState *ms)
         tb371fc_create_wcd938x_reference(s);
     }
     tb371fc_register_wcd938x_config(s);
+    vmstate_register(NULL, 0, &vmstate_tb371fc_tpm_config, s);
+    if (s->tpm_profile) {
+#ifdef CONFIG_TB371FC_LIBTPMS
+        tb371fc_tpm_create(OBJECT(s), s->gic);
+#else
+        error_report("tb371fc: tpm-reference requires a build with TPM and libtpms");
+        exit(EXIT_FAILURE);
+#endif
+    }
 
     if (s->secure.enabled) {
         if (!tb371fc_secure_load(&s->secure, OBJECT(s), sysmem, ms->firmware,
@@ -5455,6 +5481,22 @@ static void tb371fc_set_tfa9894_reference(Object *obj, bool value,
         return;
     }
     s->tfa9894_reference = value;
+}
+
+static bool tb371fc_get_tpm_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->tpm_profile;
+}
+
+static void tb371fc_set_tpm_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "tpm-reference is fixed after machine creation");
+        return;
+    }
+    s->tpm_profile = value;
 }
 
 static bool tb371fc_get_wcd938x_reference(Object *obj, Error **errp)
@@ -6892,6 +6934,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "SE15 quad NXP TFA9894 synthetic-reference I2C endpoints at "
         "0x34..0x37 with TLMM reset GPIOs 115/117/118/116 (default off; "
         "no analog audio or CoolFlux DSP firmware execution)");
+    object_class_property_add_bool(oc, "tpm-reference",
+        tb371fc_get_tpm_reference, tb371fc_set_tpm_reference);
+    object_class_property_set_description(oc, "tpm-reference",
+        "In-process TPM 2.0 with volatile backing and TIS firmware handoff "
+        "(default off, requires libtpms)");
     object_class_property_add_bool(oc, "wcd938x-reference",
         tb371fc_get_wcd938x_reference, tb371fc_set_wcd938x_reference);
     object_class_property_set_description(oc, "wcd938x-reference",

@@ -36,7 +36,7 @@ jobs:
           sudo apt-get "${ubuntu_sources[@]}" update
           sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends build-essential git ca-certificates \
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
-            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler libtpms-dev acpica-tools \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
             curl xz-utils bc bison flex libssl-dev libelf-dev util-linux qemu-utils
       - name: Install the pinned Rust 2024 fixture toolchain
@@ -96,6 +96,11 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             > "$RUNNER_TEMP/tb371fc-results/qemu.sha256"
           git rev-parse HEAD > "$RUNNER_TEMP/tb371fc-results/source-commit.txt"
+      - name: Check the opt-in TPM, firmware tables and migration
+        run: |
+          python3 -B tb371fc/tests/test_tpm_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/tpm-reference"
       - name: Check default-off BWMON counters windows IRQ and migration
         timeout-minutes: 6
         run: |

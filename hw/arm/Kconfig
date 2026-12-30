@@ -730,6 +730,8 @@ config ARMSSE
 
 config LENOVO_TB371FC
     bool
+    select TPM_TIS_SYSBUS if TPM
+    select ACPI if TPM
     select TB371FC_FIRMWARE_FB if PIXMAN
     depends on TCG && AARCH64
     select ARM_V7M
