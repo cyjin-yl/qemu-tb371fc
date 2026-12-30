@@ -311,6 +311,25 @@ QSCRATCH retains the driver configuration fields, records suspend transition
 events and implements their masks/W1C clear. GSI address/configuration fields
 can be programmed, but no GSI packet engine or autonomous traffic is claimed.
 
+## A computer at the other end of the cable
+
+`-device qcom-sm8250-usb-computer,chardev=ID,netdev=ID` plugs a model of a USB
+host into the tablet's port (`usb-reference=on`). It resets the bus, reads the
+descriptors, chooses the configuration and then uses two functions, if the
+guest offers them, the way Linux's `cdc_acm` and `cdc_ether` do: a CDC-ACM
+serial port goes to the character device and a CDC-ECM network card to the
+network backend. It only sends tokens. Each byte needs a transfer that the
+guest's driver started, so a driver that does nothing gets nothing.
+
+With the computer plugged in, the high-speed PHY is ready from the start, as
+the tablet's boot loader leaves it, until the guest resets or programs it. With
+`-global qcom-pm8150-usb.test-pins=on` the charger sees VBUS and the cable too.
+
+Not modeled: SuperSpeed, other functions (NCM, RNDIS, mass storage), interrupt
+endpoints, bus timing, signal errors, suspend and migration. The device uses
+no USB hardware of the host. `model_only.py` does not accept it, because a
+network backend reaches outside; board acceptance runs stay without it.
+
 ## Verification
 
 Run the actual compiled-device suite with:
@@ -318,6 +337,8 @@ Run the actual compiled-device suite with:
 ~~~sh
 python3 tb371fc/tests/test_usb_reference.py \
   --qemu build/qemu-system-aarch64 --out /tmp/tb371fc-usb
+python3 tb371fc/tests/test_usb_computer.py \
+  --qemu build/qemu-system-aarch64 --out /tmp/tb371fc-usb-computer
 python3 tb371fc/tests/test_spmi_pmic_arb.py \
   --qemu build/qemu-system-aarch64 --out /tmp/tb371fc-spmi-regression
 ~~~
