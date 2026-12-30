@@ -52,6 +52,7 @@ void hmp_info_tpm(Monitor *mon, const QDict *qdict)
             teo = ti->options->u.emulator.data;
             monitor_printf(mon, ",chardev=%s", teo->chardev);
             break;
+        case TPM_TYPE_LIBTPMS:
         case TPM_TYPE__MAX:
             break;
         }

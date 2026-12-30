@@ -3444,6 +3444,12 @@ foreach target : target_dirs
 endforeach
 target_dirs = actual_target_dirs
 
+tb371fc_libtpms = not_found
+if have_tpm and config_all_devices.has_key('CONFIG_LENOVO_TB371FC')
+  tb371fc_libtpms = dependency('libtpms', required: false, method: 'pkg-config')
+  config_host_data.set('CONFIG_TB371FC_LIBTPMS', tb371fc_libtpms.found())
+endif
+
 target_configs_h = []
 foreach target: target_dirs
   target_configs_h += config_target_h[target]

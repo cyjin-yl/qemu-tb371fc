@@ -271,6 +271,7 @@ and the retained live-ISTATUS regression.
 | `counter-exact` | `on`; exact rational physical/virtual count conversion for this board |
 | `kernel-load-base` | `0` selects the size-dependent allocation policy above |
 | `ufs-enabled` | `on`; use `off` for independent component migration tests |
+| `tpm-reference` | `off` by default. The [TPM 2.0 reference](tpm-reference.md) uses in-process libtpms, QEMU TIS and a generated DT handoff for Windows ACPI. Requires the companion firmware patch for Windows. |
 | `gcc-boot-configured` | `on`; explicit GPLL0/UART firmware handoff state, not cold silicon reset |
 | `bootstrap-fabric-hz` | `100000000`; explicit reference for presently unmodeled fabric parents, not a measured rate |
 | `spmi-profile` | `off`; `reference` explicitly enables the bounded v5 arbiter/identity model; it does not enable a complete PMIC or fabricate generated-DT PMIC children |

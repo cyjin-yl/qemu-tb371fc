@@ -85,6 +85,17 @@ TPMBackend *qemu_find_tpm_be(const char *id)
     return NULL;
 }
 
+void tpm_register_backend(TPMBackend *drv, const char *id, Error **errp)
+{
+    if (!QLIST_EMPTY(&tpm_backends)) {
+        error_setg(errp, "Only one TPM is allowed.");
+        object_unref(OBJECT(drv));
+        return;
+    }
+    drv->id = g_strdup(id);
+    QLIST_INSERT_HEAD(&tpm_backends, drv, list);
+}
+
 static int tpm_init_tpmdev(void *dummy, QemuOpts *opts, Error **errp)
 {
     /*
@@ -138,9 +149,7 @@ static int tpm_init_tpmdev(void *dummy, QemuOpts *opts, Error **errp)
         return 1;
     }
 
-    drv->id = g_strdup(id);
-    QLIST_INSERT_HEAD(&tpm_backends, drv, list);
-
+    tpm_register_backend(drv, id, &error_abort);
     return 0;
 }
 

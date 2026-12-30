@@ -144,6 +144,7 @@
 #include "tb371fc-dsu-pmu.h"
 #include "tb371fc-secure-boot.h"
 #include "tb371fc-paravirt-pcie.h"
+#include "tb371fc-tpm.h"
 #include "hw/misc/qcom-sm8250-prng.h"
 
 #define TYPE_TB371FC_MACHINE MACHINE_TYPE_NAME("tb371fc")
@@ -290,6 +291,7 @@ struct TB371FCMachineState {
     bool tfa9894_reference;
     bool wcd938x_reference;
     uint32_t wcd938x_profile;
+    uint32_t tpm_profile;
     bool kbd_hid_reference;
     bool nb7vpq904m_reference;
     bool ctn730_reference;
@@ -314,6 +316,7 @@ struct TB371FCMachineState {
     uint32_t usb_profile;
     DeviceState *pcie0;
     bool pcie_reference;
+    bool qca6390;
     uint32_t pcie_profile;
     bool pcie_perst_latch, pcie_perst_oe;
     bool sdcc2_reference;
@@ -1084,6 +1087,16 @@ static void tb371fc_wcd938x_reference_register_types(void)
 
 type_init(tb371fc_wcd938x_reference_register_types)
 
+static const VMStateDescription vmstate_tb371fc_tpm_config = {
+    .name = "tb371fc/tpm-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(tpm_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_tb371fc_wcd938x_config = {
     .name = "tb371fc/wcd938x-reference-config",
     .version_id = 1,
@@ -1330,6 +1343,20 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
 
     tb371fc_add_mmio_timer_fdt(fdt);
     tb371fc_add_watchdog_fdt(s, fdt);
+    if (s->qca6390) {
+        const char *node = "/soc/pcie@1c00000";
+
+        qemu_fdt_add_subnode(fdt, node);
+        qemu_fdt_setprop_string(fdt, node, "compatible", "qemu,tb371fc-rc0-ecam");
+        qemu_fdt_setprop_string(fdt, node, "status", "okay");
+        qemu_fdt_setprop_sized_cells(fdt, node, "reg",
+            2, QCOM_SM8250_PCIE_PARF_BASE, 2, QCOM_SM8250_PCIE_PARF_SIZE,
+            2, QCOM_SM8250_PCIE_PHY_BASE, 2, QCOM_SM8250_PCIE_PHY_SIZE,
+            2, QCOM_SM8250_PCIE_DBI_BASE, 2, 0x2000,
+            2, QCOM_SM8250_PCIE_CONF_BASE, 2, QCOM_SM8250_PCIE_CONF_SIZE,
+            2, QCOM_SM8250_PCIE_MEM_BASE, 2, QCOM_SM8250_PCIE_MEM_SIZE,
+            2, QCOM_SM8250_PCIE_ECAM_BASE, 2, QCOM_SM8250_PCIE_ECAM_SIZE);
+    }
     if (s->paravirt_pcie) {
         tb371fc_paravirt_pcie_fdt(fdt, gic_phandle);
     }
@@ -1400,6 +1427,11 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
     }
 
     tb371fc_add_smem_fdt(s, fdt);
+#ifdef CONFIG_TB371FC_LIBTPMS
+    if (s->tpm_profile) {
+        tb371fc_tpm_fdt(fdt);
+    }
+#endif
     if (s->wcd938x_reference) {
         tb371fc_add_wcd938x_fdt(fdt);
     }
@@ -2898,6 +2930,10 @@ static const VMStateDescription vmstate_tb371fc_pcie_config = {
 
 static void tb371fc_prepare_pcie(TB371FCMachineState *s)
 {
+    if (s->qca6390 && !s->pcie_reference) {
+        error_report("qca6390 requires pcie-reference=on");
+        exit(EXIT_FAILURE);
+    }
     if (s->pcie_reference && s->pcie_empty_reference) {
         error_report("pcie-reference and pcie-empty-reference are mutually exclusive");
         exit(EXIT_FAILURE);
@@ -2908,6 +2944,7 @@ static void tb371fc_prepare_pcie(TB371FCMachineState *s)
     vmstate_register(NULL, 0, &vmstate_tb371fc_pcie_config, s);
     if (s->pcie_reference) {
         s->pcie0 = qdev_new(TYPE_QCOM_SM8250_PCIE);
+        qdev_prop_set_bit(s->pcie0, "qca6390", s->qca6390);
         object_property_add_child(OBJECT(s), "pcie0", OBJECT(s->pcie0));
         return;
     }
@@ -4112,6 +4149,12 @@ static void tb371fc_realize_pcie_reference(TB371FCMachineState *s)
     for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
         sysbus_mmio_map(SYS_BUS_DEVICE(pcie), i, bases[i]);
     }
+    if (s->qca6390) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(pcie), ARRAY_SIZE(bases),
+                        QCOM_SM8250_PCIE_ECAM_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(pcie), ARRAY_SIZE(bases) + 1,
+                        QCOM_SM8250_PCIE_MEM_BASE);
+    }
     sysbus_connect_irq(SYS_BUS_DEVICE(pcie), 0,
                         qdev_get_gpio_in(s->gic, 140));
 }
@@ -4819,6 +4862,15 @@ static void tb371fc_init(MachineState *ms)
         tb371fc_create_wcd938x_reference(s);
     }
     tb371fc_register_wcd938x_config(s);
+    vmstate_register(NULL, 0, &vmstate_tb371fc_tpm_config, s);
+    if (s->tpm_profile) {
+#ifdef CONFIG_TB371FC_LIBTPMS
+        tb371fc_tpm_create(OBJECT(s), s->gic);
+#else
+        error_report("tb371fc: tpm-reference requires a build with TPM and libtpms");
+        exit(EXIT_FAILURE);
+#endif
+    }
 
     if (s->secure.enabled) {
         if (!tb371fc_secure_load(&s->secure, OBJECT(s), sysmem, ms->firmware,
@@ -5348,6 +5400,22 @@ static void tb371fc_set_pcie_reference(Object *obj, bool value, Error **errp)
     s->pcie_reference = value;
 }
 
+static bool tb371fc_get_qca6390(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->qca6390;
+}
+
+static void tb371fc_set_qca6390(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "qca6390 is fixed after creation");
+        return;
+    }
+    s->qca6390 = value;
+}
+
 static bool tb371fc_get_pcie_empty_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->pcie_empty_reference;
@@ -5455,6 +5523,22 @@ static void tb371fc_set_tfa9894_reference(Object *obj, bool value,
         return;
     }
     s->tfa9894_reference = value;
+}
+
+static bool tb371fc_get_tpm_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->tpm_profile;
+}
+
+static void tb371fc_set_tpm_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "tpm-reference is fixed after machine creation");
+        return;
+    }
+    s->tpm_profile = value;
 }
 
 static bool tb371fc_get_wcd938x_reference(Object *obj, Error **errp)
@@ -6854,7 +6938,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
     object_class_property_set_description(oc, "pcie-reference",
         "Opt-in source-bound RC0 control and PHY initialization; "
-        "no endpoint, radio firmware, PCIe packets or physical link is inferred");
+        "no endpoint by default");
+    object_class_property_add_bool(oc, "qca6390",
+        tb371fc_get_qca6390, tb371fc_set_qca6390);
+    object_class_property_set_description(oc, "qca6390",
+        "Attach the QCA6390 enumeration model to pcie-reference (default off)");
     object_class_property_add_bool(oc, "pcie-empty-reference",
         tb371fc_get_pcie_empty_reference, tb371fc_set_pcie_empty_reference);
     object_class_property_set_description(oc, "pcie-empty-reference",
@@ -6892,6 +6980,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "SE15 quad NXP TFA9894 synthetic-reference I2C endpoints at "
         "0x34..0x37 with TLMM reset GPIOs 115/117/118/116 (default off; "
         "no analog audio or CoolFlux DSP firmware execution)");
+    object_class_property_add_bool(oc, "tpm-reference",
+        tb371fc_get_tpm_reference, tb371fc_set_tpm_reference);
+    object_class_property_set_description(oc, "tpm-reference",
+        "In-process TPM 2.0 with volatile backing and TIS firmware handoff "
+        "(default off, requires libtpms)");
     object_class_property_add_bool(oc, "wcd938x-reference",
         tb371fc_get_wcd938x_reference, tb371fc_set_wcd938x_reference);
     object_class_property_set_description(oc, "wcd938x-reference",
