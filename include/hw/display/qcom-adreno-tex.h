@@ -161,6 +161,7 @@ static inline unsigned adreno_tex_pixel_bytes(unsigned fmt)
     case 0x0f: case 0x17: /* RG8, R16F */
         return 2;
     case 0x30: case 0x45: /* RGBA8, RG16F */
+    case 0x36: case 0x37: /* 10_10_10_2 as a texture and as a destination */
         return 4;
     case 0x60: case 0x62:
         return 8;
@@ -179,7 +180,8 @@ static inline bool adreno_tex_ubwc_fast_clear(uint8_t out[16],
         return true;
     }
     if (flag == 0xfeu) {
-        if (fmt == 0x30) {
+        if (fmt == 0x30 || fmt == 0x36 || fmt == 0x37) {
+            /* 1.0 in each channel; not measured for 10_10_10_2 */
             memset(out, 0xff, 4);
         } else if (fmt == 0x60) {
             memset(out, 0xff, 8);
@@ -243,6 +245,18 @@ static inline bool adreno_tex_wrap_coord(unsigned mode, int32_t coord,
         *out = coord < 0 ? 0 : (coord >= dim ? dim - 1 : coord);
         return true;
     }
+}
+
+/* 10_10_10_2_UNORM: red is in the low bits, with SWAP=WXYZ it is blue. */
+static inline void adreno_tex_rgb10a2(const uint8_t raw[4], bool swap_rb,
+                                      double out[4])
+{
+    uint32_t v = adreno_tex_little_u32(raw);
+
+    out[swap_rb ? 2 : 0] = (v & 1023u) / 1023.0;
+    out[1] = (v >> 10 & 1023u) / 1023.0;
+    out[swap_rb ? 0 : 2] = (v >> 20 & 1023u) / 1023.0;
+    out[3] = (v >> 30) / 3.0;
 }
 
 static inline float adreno_tex_half_float(uint32_t h)
@@ -313,7 +327,7 @@ static inline AdrenoIR3Status adreno_tex_fetch_texel(const AdrenoTexReader *r,
     if (r->texture_bytes_read) {
         *r->texture_bytes_read += bpp;
     }
-    if (ts->bgra) {
+    if (ts->bgra && ts->fmt == 0x30) {
         adreno_tex_swap_bytes(&raw[0], &raw[2]);
     }
 decode:
@@ -338,6 +352,8 @@ decode:
             double v = raw[c] / 255.0;
             f_out[c] = (ts->srgb && c < 3) ? adreno_tex_srgb_to_linear(v) : v;
         }
+    } else if (ts->fmt == 0x36) {
+        adreno_tex_rgb10a2(raw, ts->bgra, f_out);
     } else if (ts->fmt == 0x82) {
         for (unsigned c = 0; c < 4; c++) {
             f_out[c] = adreno_tex_bits_float(adreno_tex_little_u32(raw + c * 4));
@@ -648,7 +664,8 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
                    (r->allow_ubwc && tile_mode == 3 &&
                     (bpp >= 4 || byte_tile || r16f));
     /* SWAP=WXYZ is BGRA. A tiled surface has no component order of its own. */
-    bool bgra = swap == 1 && fmt == 0x30 && !tile_mode && r->allow_driver_state;
+    bool bgra = swap == 1 && (fmt == 0x30 || fmt == 0x36) && !tile_mode &&
+                r->allow_driver_state;
     if (!tile_ok || samples != 0 || (swap != 0 && !bgra) ||
         /* A6XX_TEX_3D of one level, or A6XX_TEX_2D */
         (op == ADRENO_IR3_TEX_SAM_3D ? tex_type != 3 || miplvls || ubwc || !depth :
@@ -662,8 +679,9 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
            op != ADRENO_IR3_TEX_GETINFO))) ||
         (fmt != 0x30 && fmt != 0x82 && fmt != 0x83 && fmt != 0x03 && fmt != 0x0f &&
          !r16f && fmt != 0x45 &&
-         /* FMT6_A8_UNORM, FMT6_16_16_16_16_UNORM and FMT6_16_16_16_16_FLOAT */
-         ((fmt != 0x60 && fmt != 0x62 && fmt != 0x02) ||
+         /* FMT6_A8_UNORM, FMT6_10_10_10_2_UNORM, FMT6_16_16_16_16_UNORM and
+          * FMT6_16_16_16_16_FLOAT */
+         ((fmt != 0x60 && fmt != 0x62 && fmt != 0x02 && (fmt != 0x36 || srgb)) ||
           !r->allow_driver_state || dst_type >= 2))) {
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -1035,7 +1053,8 @@ static inline AdrenoIR3Status adreno_tex_image_access(
     bool tile_ok = (tile_mode == 0) ||
                    (r->allow_ubwc && tile_mode == 3 && bpp >= 4);
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode && r->allow_driver_state;
-    if (dims != 2 || tex_type != 1 || !bpp || fmt == 0x17 || !tile_ok || samples != 0 ||
+    if (dims != 2 || tex_type != 1 || !bpp || fmt == 0x17 || fmt == 0x36 ||
+        fmt == 0x37 || !tile_ok || samples != 0 ||
         (srgb && fmt != 0x30) || pitch < width * bpp ||
         (swap != 0 && !bgra) || !width || !height || !pitch ||
         (ubwc && (!r->allow_ubwc || tile_mode != 3 || !flag_pitch ||

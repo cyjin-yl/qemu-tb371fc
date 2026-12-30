@@ -1047,14 +1047,14 @@ static bool configure(RasterRun *run)
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
-        /* R16F, RG16F, RGBA16F and R8_UNORM. */
+        /* R16F, RG16F, RGBA16F, R8_UNORM and RGB10A2_UNORM. */
         if ((color_fmt == 0x17 || color_fmt == 0x45 || color_fmt == 0x62 ||
-             color_fmt == 0x03) &&
+             color_fmt == 0x03 || color_fmt == 0x37) &&
             (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
             fmt_ok = true;
         }
         target->swap_rb = (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
-                          color_fmt == 0x30 && !color_tile &&
+                          (color_fmt == 0x30 || color_fmt == 0x37) && !color_tile &&
                           ((value >> 13) & 3u) == 1;
         if (target->swap_rb) {
             value &= ~(UINT32_C(3) << 13);
@@ -2031,6 +2031,32 @@ static uint8_t f32_to_unorm8(double value)
     return (uint8_t)floor(value / 0x1.0101p-8 + 0.5);
 }
 
+/* Rounded to the nearest; the hardware's own rounding is not measured. */
+static uint32_t unorm_bits(double value, unsigned bits)
+{
+    return (uint32_t)floor(clamp01(value) * ((1u << bits) - 1) + 0.5);
+}
+
+/* 10_10_10_2_UNORM, only the channels in MASK; the others stay as in OLD. */
+static void store_rgb10a2(uint8_t out[4], const uint8_t old[4],
+                          const double value[4], bool swap_rb, unsigned mask)
+{
+    uint32_t v = little_u32(old);
+
+    for (unsigned i = 0; i < 4; i++) {
+        unsigned shift = 10 * (swap_rb && i < 3 ? 2 - i : i);
+        uint32_t field = i == 3 ? 3 : 1023;
+
+        if (mask & (1u << i)) {
+            v = (v & ~(field << shift)) |
+                (unorm_bits(value[i], i == 3 ? 2 : 10) << shift);
+        }
+    }
+    for (unsigned b = 0; b < 4; b++) {
+        out[b] = v >> (b * 8);
+    }
+}
+
 static void blend_factor_eval(unsigned factor, const double src[4],
                               const double dst[4], const float bc[4],
                               bool alpha_only, double out[4])
@@ -2560,7 +2586,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 src_f[i] = bits_float(raw_bits[i]);
                 if (!isfinite(src_f[i]) &&
                     (target->format == 0x30 || target->format == 0x03 ||
-                     target->blend_enable)) {
+                     target->format == 0x37 || target->blend_enable)) {
                     return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
                 }
             }
@@ -2637,7 +2663,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 run->r->fault_write = false;
                 return fail(run, ADRENO_RASTER_MEMORY_FAULT);
             }
-            if (target->swap_rb) {
+            if (target->swap_rb && target->format == 0x30) {
                 swap_bytes(&dst_raw[0], &dst_raw[2]);
             }
         }
@@ -2648,6 +2674,11 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     src_f[i] = clamp01(src_f[i]);
                     dst_f[i] = dst_raw[i] / 255.0;
                 }
+            } else if (target->format == 0x37) {
+                for (unsigned i = 0; i < 4; i++) {
+                    src_f[i] = clamp01(src_f[i]);
+                }
+                adreno_tex_rgb10a2(dst_raw, target->swap_rb, dst_f);
             } else if (target->format == 0x03) {
                 for (unsigned i = 0; i < 4; i++) {
                     src_f[i] = clamp01(src_f[i]);
@@ -2677,7 +2708,11 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 out_f[i] = blend_combine(rgb_op, src_f[i], sf[i], dst_f[i], df[i]);
             }
             out_f[3] = blend_combine(a_op, src_f[3], sf[3], dst_f[3], df[3]);
-            for (unsigned i = 0; i < channels; i++) {
+            if (target->format == 0x37) {
+                store_rgb10a2(pixel, dst_raw, out_f, target->swap_rb,
+                              target->write_mask);
+            }
+            for (unsigned i = 0; target->format != 0x37 && i < channels; i++) {
                 if (target->format == 0x30 || target->format == 0x03) {
                     pixel[i] = f32_to_unorm8(out_f[i]);
                 } else if (target->format == 0x17 || target->format == 0x45 ||
@@ -2694,6 +2729,9 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     }
                 }
             }
+        } else if (target->format == 0x37) {
+            store_rgb10a2(pixel, dst_raw, src_f, target->swap_rb,
+                          target->write_mask);
         } else if (target->format == 0x30 || target->format == 0x03) {
             for (unsigned i = 0; i < channels; i++) {
                 pixel[i] = f32_to_unorm8(src_f[i]);
@@ -2712,7 +2750,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 }
             }
         }
-        if (target->write_mask != 0xfu) {
+        if (target->write_mask != 0xfu && target->format != 0x37) {
             unsigned ch_bytes = target->pixel_bytes / channels;
             for (unsigned i = 0; i < channels; i++) {
                 if (!(target->write_mask & (1u << i))) {
@@ -2720,7 +2758,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 }
             }
         }
-        if (target->swap_rb) {
+        if (target->swap_rb && target->format == 0x30) {
             swap_bytes(&pixel[0], &pixel[2]);
         }
         size_t completed = 0;
