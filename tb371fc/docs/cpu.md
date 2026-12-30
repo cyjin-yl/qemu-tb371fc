@@ -21,12 +21,38 @@ The read-only capture on 2026-11-23 reports:
 | CPU0-3, Qualcomm Kryo | `0x51df805e` | `0x1f` |
 | CPU4-7, Cortex-A77 r1p0 | `0x411fd0d0` | `0x3` |
 
-The live tree identifies all cores as `qcom,kryo`, with MPIDRs `0x000`
-through `0x700` in steps of `0x100`. Both sysfs and the tree show private
-L1 instruction/data and L2 caches, plus shared L3. Neither source exposes
+The live tree identifies all cores as `qcom,kryo`, with DT `reg` values
+`0x000` through `0x700` in steps of `0x100`. Those match the board's QOM
+`mp-affinity` and PSCI target values. Raw `MPIDR_EL1` (measured as
+`0x81000000` on CPU0; A77 TRM fixes MT=1) also carries RES1 bit 31, MT bit
+24 and the bare affinity `i << 8`, so the model returns
+`0x81000000 | (i << 8)`: `0x81000000`–`0x81000300` on CPU0–3 and
+`0x81000400`–`0x81000700` on CPU4–7. Linux masks bit 24 when it builds its
+logical map, which is why DT `reg` omits it. Both sysfs and the tree show private L1
+instruction/data and L2 caches, plus shared L3. Neither source exposes
 capacities, line sizes or associativity on this tablet. The capture confirms
 presence and sharing, not cache geometry. See the
 [expansion inventory](../evidence/expansion-20261123/).
+
+A direct-ABL run on 2026-12-16 read raw EL1 registers on CPU0 for the first
+time (fact `cpu.boot-core-id` in the
+[shared hardware facts](https://github.com/cyjin-yl/TB371FC-6.12/blob/a45ed63f0772f17c51e3e78f7909137f8260cadf/docs/evidence/2026-12-16-direct-abl-hardware-facts.json)).
+Every observed ID register equals the `kryo585-silver`/Cortex-A55 model:
+
+| Register | Raw CPU0 | Model |
+| --- | --- | --- |
+| `MIDR_EL1` | `0x51df805e` | `0x51df805e` |
+| `MPIDR_EL1` | `0x81000000` (MT=1) | `0x81000000` (MT=1) |
+| `ID_AA64MMFR0_EL1` | `0x101122` | `0x101122` |
+| `ID_AA64ISAR0_EL1` | `0x100010211120` | `0x100010211120` |
+| `ID_AA64ISAR1_EL1` | `0x100001` | `0x100001` |
+| `ID_AA64PFR0_EL1` | `0x11112222` | `0x11112222` with the GIC field |
+| `ID_AA64PFR1_EL1` | `0x10` | `0x10` |
+| `CNTFRQ_EL0` | `19200000` | `19200000` (board) |
+
+Only CPU0 was read. CPU1-3 and the CPU4-7 A77 cluster have no raw EL1
+register capture; the A77 model values come from Arm's TRM, while its
+identity and EL0 view match the tablet captures.
 
 The [fresh stock-Android sysfs capture](../evidence/stock-cpu-cache-20261123/result.json)
 at `2026-11-23T20:45:01.137991+00:00` repeats this observation on
@@ -77,17 +103,21 @@ What it takes from QEMU's A55 model:
 - Every other register and the instruction set. The tablet's EL0 view
   supports this: ISAR0/1, PFR0/1, MMFR0-2, DFR0, CTR_EL0 and DCZID_EL0 read
   on CPU0 match the A55 model field for field, and only AT_HWCAP differs
-  (see below).
+  (see below). The raw CPU0 read on 2026-12-16 agrees and fixes
+  `MPIDR_EL1.MT=1`; the A55 and A77 models set bit 24, while DT `reg` and
+  QOM `mp-affinity` keep the bare affinity value. The 2026-12-03 EL0
+  receipt's `0x80000000` is Linux's fixed safe value, not the raw register.
 
-Still unknown, because nothing on the tablet exposes them:
+Still unknown, or unmeasured on CPU1-7:
 
-- raw EL1 ID registers beyond Linux's sanitised view;
+- raw EL1 ID registers of CPU1-3 and both identity/feature values of CPU4-7;
 - IMPDEF system registers;
-- PMU event numbers;
+- PMU event numbers and PMCEID;
 - cache geometry.
 
-These stay as the A55 reference values. The model is an identity match plus
-an inferred A55 core, not a measured Kryo implementation.
+These stay as the A55/A77 reference values. The model is an identity match,
+an A55-derived ID-register match for CPU0 and an A77 TRM configuration for
+CPU4-7, not a complete measured Kryo implementation.
 
 ## Architectural definition
 
@@ -148,6 +178,10 @@ on the controller attached by the machine.
 - **Nine configurations passed**, with 94/95/96 guest checks each,
   **852 guest checks total**, plus two invalid cache configurations rejected.
 - Overall exit status **0**.
+
+That receipt predates the `MPIDR_EL1` check. The current probe adds one
+`MPIDR_EL1=0x81000000` check per configuration, for 861 checks across the
+nine configurations; the archived receipt remains unchanged.
 
 The receipt contains exact compiler, binary, CPU/test-source hashes,
 commands, per-check results and raw-log hashes. The guest executes at EL3
@@ -213,8 +247,8 @@ It never accesses the tablet.
 ## Remaining CPU verification
 
 Actual cache geometry and the complete raw per-core feature-register set
-remain unmeasured. Setting `REVIDR=3` reproduces identity, not every
-silicon ECO or erratum.
+remain unmeasured: only CPU0 raw EL1 ID registers were read on 2026-12-16.
+Setting `REVIDR=3` reproduces identity, not every silicon ECO or erratum.
 
 AArch32 feature registers are checked; AArch32 instruction execution and
 all exception-level transitions are not exhaustively tested here.
@@ -254,6 +288,14 @@ Two changes in this fork follow from that:
 - In linux-user, CNTVCT_EL0 reads the host's monotonic clock. Upstream reads
   the user-mode `cpu_get_clock()` stub, which is `gettimeofday()`, so the
   counter stepped backwards whenever the host's date was set.
+
+The A55, `kryo585-silver` and A77 CPU models also set `MPIDR_EL1.MT` (bit
+24). System-mode guest reads therefore return `0x81000000` on CPU0, matching
+the raw tablet value and Arm's A77 TRM. In linux-user mode (`CONFIG_USER_ONLY`)
+QEMU's `mpidr_user_cp_reginfo` exposes only fixed bit 31, so `qemu-aarch64`
+returns `0x80000000` to EL0, identical to the tablet EL0 receipt (Linux there
+also returns its fixed safe value). The raw and EL0 views therefore agree;
+only the EL0 probe cannot observe MT.
 
 [test_linux_user_el0.py](../tests/test_linux_user_el0.py) builds the probe
 and compares every field with the receipt. It allows only the differences

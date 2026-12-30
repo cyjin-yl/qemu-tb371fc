@@ -925,6 +925,68 @@ static void test_g6_narrow_exports(void)
     printf("PASS test_g6_narrow_exports\n");
 }
 
+static void test_g6_r16f(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    const uint32_t caps = ADRENO_RASTER_CAP_G6_ALL;
+    Fixture *f = make_fixture(0.5f);
+    const uint64_t fs[] = { mov_f32_imm(15, -2.0f), END };
+    pack_words(f->fs, fs, 2);
+    f->reg[0xa980] = 0x81100200;
+    f->reg[0xa98e] = 15; /* Last available scalar. */
+    f->reg[0x8822] = 0x317;
+    f->reg[0xa996] = 0x17;
+    f->reg[0x8823] = 4;
+    f->reg[0x8824] = 64;
+    set_va(f, 0x8825, MIP_DATA_VA);
+    f->region[4].writable = true;
+    memset(f->mip_data, 0x55, sizeof(f->mip_data));
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                  ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0x8822 && !r.color_bytes_written);
+    f->reg[0x8822] |= 1u << 13;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, caps, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0x8822 && !r.color_bytes_written);
+    f->reg[0x8822] = 0x317;
+    f->reg[0xa996] = 0x45;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, caps, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0xa996 && !r.color_bytes_written);
+    f->reg[0xa996] = 0x17;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, caps, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(r.fragments_completed == 16 && r.color_bytes_written == 32);
+    for (unsigned i = 0; i < 32; i += 4) {
+        CHECK(rd_u32(f->mip_data + i) == 0xc000c000); /* -2.0 */
+    }
+    CHECK(rd_u32(f->mip_data + 32) == 0x55555555);
+
+    /* Blend ONE + ONE over a half-float fast clear. Only the first
+     * 16x4 compression block of the 32x4 tile may be materialized. */
+    f->reg[0x8801] = 1u << 16;
+    f->reg[0x8905] = 1u | (1u << 11);
+    set_va(f, 0x8903, BINDLESS_VA);
+    f->region[3].writable = true;
+    f->bindless[0] = f->bindless[1] = 0xfe;
+    f->reg[0x8820] = 0x783;
+    f->reg[0x8821] = 0x01010101;
+    f->reg[0x8865] |= 1;
+    f->reg[0xa989] |= 1;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, caps, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(r.ubwc_fast_clears == 1 && r.color_bytes_written == 32);
+    CHECK(!f->bindless[0] && f->bindless[1] == 0xfe);
+    for (unsigned i = 0; i < 256; i += 4) {
+        uint32_t want = i < 32 ? 0xbc00bc00 : i < 128 ? 0x3c003c00 : 0x55555555;
+        CHECK(rd_u32(f->mip_data + i) == want);
+    }
+    free(f);
+    printf("PASS test_g6_r16f\n");
+}
+
 /* ---------- G6: a sample that is ready when the fragment shader starts ---------- */
 static void test_g6_prefetch(void)
 {
@@ -1352,6 +1414,7 @@ int main(void)
     test_g6_rgba16_unorm();
     test_g6_rgba16f();
     test_g6_narrow_exports();
+    test_g6_r16f();
     test_g6_bgra8_swap();
     test_g5_guards();
     test_cat0_kill_discard_and_late_z();

@@ -32,6 +32,7 @@
 #include "hw/display/qcom-adreno-a2d.h"
 #include "hw/display/qcom-adreno-vulkan.h"
 #include "system/address-spaces.h"
+#include "trace.h"
 
 #define GPU_REG_COUNT (QCOM_ADRENO_A650_SIZE / 4)
 #define SQE_RUN_BUDGET 4096
@@ -861,6 +862,11 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
 
     if (reg >= GPU_REG_COUNT) {
         return -1;
+    }
+    if ((reg == CP_EVENT_START && s->event_type == 2) ||
+        reg == HLSQ_DRAW_CMD || reg == PC_DRAW_CMD) {
+        trace_adreno_a650_draw_write(reg, value, s->pipeline_phase,
+                                     s->event_state_id, s->regs[0x8822]);
     }
     switch (reg) {
     case RBBM_INT_0_CMD:
@@ -1973,6 +1979,10 @@ static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
     QcomAdrenoA650State *s = opaque;
     unsigned type = value & PIPE_EVENT_TYPE_MASK;
 
+    if (reg == PIPE_EVENT_CMD && type == 2) {
+        trace_adreno_a650_draw_write(reg, value, s->pipeline_phase,
+                                     s->event_state_id, s->regs[0x8822]);
+    }
     if (reg == PIPE_EVENT_CMD && type &&
         !(value & ~(PIPE_EVENT_TYPE_MASK | PIPE_EVENT_TS_WRITE |
                     PIPE_EVENT_FLUSH_DECR | PIPE_EVENT_TS_DECR)) &&
@@ -2042,6 +2052,7 @@ static void adreno_run(void *opaque)
     QcomAdrenoA650State *s = opaque;
     qatomic_set(&s->dma_tlb_gen, s->dma_tlb_gen + 1);
     QcomAdrenoSqeResult result;
+    uint64_t raster_faults = s->raster_faults;
 
     if (!adreno_enabled(s) || !s->started || s->faulted) {
         return;
@@ -2054,6 +2065,11 @@ static void adreno_run(void *opaque)
     s->firmware_instruction = qcom_adreno_sqe_instruction(s->sqe);
     switch (result) {
     case QCOM_ADRENO_SQE_FAULT:
+        /* A rejected raster draw already raised its precise CP interrupt.
+         * The SQE stopped at PC_DRAW_CMD because the callback failed. */
+        if (s->raster_faults != raster_faults) {
+            return;
+        }
         adreno_fault(s, s->dma_faulted ? CP_INT_AHB_ERROR : CP_INT_UCODE_ERROR,
                       qcom_adreno_sqe_fault(s->sqe));
         return;

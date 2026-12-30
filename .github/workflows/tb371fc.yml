@@ -1707,10 +1707,10 @@ jobs:
           result = json.load(open(sys.argv[1]))
           assert result["passed"] is True
           assert len(result["variants"]) == 9
-          assert sum(v["passed_checks"] for v in result["variants"]) == 852
+          assert sum(v["passed_checks"] for v in result["variants"]) == 861
           assert len(result["invalid_configurations"]) == 2
           assert all(v["passed"] for v in result["invalid_configurations"])
-          print("Verified 852 real guest checks and 2 rejected CPU configurations")
+          print("Verified 861 real guest checks and 2 rejected CPU configurations")
           PY
       - name: Upload CPU evidence and the tested binary
         if: always()
@@ -1730,7 +1730,7 @@ jobs:
         if: always()
         run: |
           printf '%s\n' \
-            'The isolated A77 job requires 852 guest instruction/ID/PMU checks across nine configurations and two invalid-configuration rejections.' \
+            'The isolated A77 job requires 861 guest instruction/ID/PMU checks across nine configurations and two invalid-configuration rejections.' \
             'The virt/GICv3 gate realizes two stopped Cortex-A77 CPUs under TCG, verifies their QOM types and requires QMP quit with a reaped process; it does not execute a guest.' \
             'The full PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
             'These architectural checks do not validate silicon cache capacities, cache timing, DSU behavior or performance.' \

@@ -174,6 +174,9 @@ OBJECT_DECLARE_SIMPLE_TYPE(TB371FCMachineState, TB371FC_MACHINE)
 #define TB371FC_UFS_ICE_BASE     UINT64_C(0x01d90000)
 #define TB371FC_UFS_ICE_SIZE     UINT64_C(0x8000)
 #define TB371FC_UFS_SPI          265
+#define TB371FC_SDCC2_HC_SPI     204
+#define TB371FC_SDCC2_PWR_SPI    222
+#define TB371FC_SDCC2_CD_GPIO    14
 #define TB371FC_WATCHDOG_BASE    UINT64_C(0x17c10000)
 #define TB371FC_MMIO_TIMER_BASE  UINT64_C(0x17c20000)
 #define TB371FC_APPS_SMMU_BASE   UINT64_C(0x15000000)
@@ -185,6 +188,8 @@ OBJECT_DECLARE_SIMPLE_TYPE(TB371FCMachineState, TB371FC_MACHINE)
 #define TB371FC_GCC_QUP_M_AHB    133
 #define TB371FC_GCC_QUP_S_AHB    134
 #define TB371FC_GCC_QUP_RESET    25
+#define TB371FC_GCC_SDCC2_AHB    137
+#define TB371FC_GCC_SDCC2_APPS   138
 
 /*
  * Model capacity, not a captured GICD_TYPER value. 960 SPIs cover the SM8250
@@ -1117,12 +1122,30 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
     qemu_fdt_setprop_string(fdt, TB371FC_UART_NODE, "status", "okay");
 
     if (s->sdcc2_reference) {
+        const char irq_names[] = "hc_irq\0pwr_irq";
+        const char clock_names[] = "iface\0core\0xo";
+
         qemu_fdt_add_subnode(fdt, TB371FC_SDCC2_NODE);
         qemu_fdt_setprop_string(fdt, TB371FC_SDCC2_NODE, "compatible",
                                 "qcom,sdhci-msm-v5");
         qemu_fdt_setprop_sized_cells(fdt, TB371FC_SDCC2_NODE, "reg",
                                      2, QCOM_SM8250_SDCC2_BASE,
                                      2, QCOM_SM8250_SDCC2_SIZE);
+        qemu_fdt_setprop_cells(fdt, TB371FC_SDCC2_NODE, "interrupts",
+                               0, TB371FC_SDCC2_HC_SPI, 4,
+                               0, TB371FC_SDCC2_PWR_SPI, 4);
+        qemu_fdt_setprop(fdt, TB371FC_SDCC2_NODE, "interrupt-names",
+                         irq_names, sizeof(irq_names));
+        qemu_fdt_setprop_cells(fdt, TB371FC_SDCC2_NODE, "clocks",
+                               gcc_phandle, TB371FC_GCC_SDCC2_AHB,
+                               gcc_phandle, TB371FC_GCC_SDCC2_APPS, xo_clock);
+        qemu_fdt_setprop(fdt, TB371FC_SDCC2_NODE, "clock-names",
+                         clock_names, sizeof(clock_names));
+        qemu_fdt_setprop_cell(fdt, TB371FC_SDCC2_NODE, "bus-width", 4);
+        qemu_fdt_setprop_cells(fdt, TB371FC_SDCC2_NODE, "cd-gpios",
+                               tlmm, TB371FC_SDCC2_CD_GPIO, 0);
+        qemu_fdt_setprop(fdt, TB371FC_SDCC2_NODE, "no-mmc", NULL, 0);
+        qemu_fdt_setprop(fdt, TB371FC_SDCC2_NODE, "no-sdio", NULL, 0);
     }
 
     if (s->ufs) {
@@ -3107,11 +3130,14 @@ static void tb371fc_create_coresight_etms(TB371FCMachineState *s)
         g_autofree char *name = g_strdup_printf("etm%u", i);
         uint64_t mpidr = cpu->mp_affinity;
 
-        /* Match target/arm/helper.c:mpidr_read_val(), including M and U. */
+        /* Match target/arm/helper.c:mpidr_read_val(), including M, U and MT. */
         if (arm_feature(&cpu->env, ARM_FEATURE_V7MP)) {
             mpidr |= 1U << 31;
             if (cpu->mp_is_up) {
                 mpidr |= 1U << 30;
+            }
+            if (cpu->mpidr_mt) {
+                mpidr |= 1U << 24;
             }
         }
         object_property_add_child(OBJECT(s), name, OBJECT(dev));
@@ -4105,8 +4131,8 @@ static void tb371fc_create_sdcc2(TB371FCMachineState *s)
         const char *input, *output;
         unsigned index;
     } clocks[] = {
-        { "iface-clk", "gcc_sdcc2_ahb_clk", 137 },
-        { "core-clk", "gcc_sdcc2_apps_clk", 138 },
+        { "iface-clk", "gcc_sdcc2_ahb_clk", TB371FC_GCC_SDCC2_AHB },
+        { "core-clk", "gcc_sdcc2_apps_clk", TB371FC_GCC_SDCC2_APPS },
     };
 
     s->sdcc2_profile = s->sdcc2_reference;
@@ -4131,12 +4157,16 @@ static void tb371fc_create_sdcc2(TB371FCMachineState *s)
     qdev_connect_gpio_out_named(gcc, "reset", 29,
                                 qdev_get_gpio_in_named(dev, "reset", 0));
     qdev_connect_gpio_out_named(dev, "card-present", 0,
-                                qdev_get_gpio_in_named(s->tlmm, "gpio-in", 14));
+                                qdev_get_gpio_in_named(s->tlmm, "gpio-in",
+                                                       TB371FC_SDCC2_CD_GPIO));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x08804000);
-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x08804100);
-    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 204));
-    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_SM8250_SDCC2_BASE);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, QCOM_SM8250_SDCC2_BASE +
+                    QCOM_SM8250_SDCC2_STANDARD_SIZE);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+                       qdev_get_gpio_in(s->gic, TB371FC_SDCC2_HC_SPI));
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1,
+                       qdev_get_gpio_in(s->gic, TB371FC_SDCC2_PWR_SPI));
 
     if (s->sdcc2_drive) {
         DeviceState *card = qdev_new(TYPE_SD_CARD);

@@ -167,6 +167,8 @@ void probe_main(void)
     ID(CurrentEL, 12);
     ID(midr_el1, 0x411fd0d0);
     ID(revidr_el1, EXPECT_REVIDR);
+    /* TRM 13.94: MT=1; raw CPU0 on the tablet reads 0x81000000. */
+    ID(mpidr_el1, 0x81000000);
     ID(id_aa64isar0_el1, EXPECT_CRYPTO ? 0x0000100010211120ull :
                                        0x0000100010210000ull);
     ID(id_aa64isar1_el1, 0x100001);
