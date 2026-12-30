@@ -1785,8 +1785,10 @@ static void pci_update_irq_disabled(PCIDevice *d, int was_irq_disabled)
     if (disabled == was_irq_disabled)
         return;
     for (i = 0; i < PCI_NUM_PINS; ++i) {
-        int state = pci_irq_state(d, i);
-        pci_change_irq_level(d, i, disabled ? -state : state);
+        /* Only asserted pins change level when INTx is masked or unmasked. */
+        if (pci_irq_state(d, i)) {
+            pci_change_irq_level(d, i, disabled ? -1 : 1);
+        }
     }
 }
 
