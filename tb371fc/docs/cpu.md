@@ -24,9 +24,11 @@ The read-only capture on 2026-11-23 reports:
 The live tree identifies all cores as `qcom,kryo`, with DT `reg` values
 `0x000` through `0x700` in steps of `0x100`. Those match the board's QOM
 `mp-affinity` and PSCI target values. Raw `MPIDR_EL1` (measured as
-`0x81000000` on CPU0; A77 TRM fixes MT=1) also carries RES1 bit 31 and MT
-bit 24, so the model returns `0x81000000` through `0x87000000`; Linux masks
-bit 24 when it builds its logical map, which is why DT `reg` omits it. Both sysfs and the tree show private L1
+`0x81000000` on CPU0; A77 TRM fixes MT=1) also carries RES1 bit 31, MT bit
+24 and the bare affinity `i << 8`, so the model returns
+`0x81000000 | (i << 8)`: `0x81000000`–`0x81000300` on CPU0–3 and
+`0x81000400`–`0x81000700` on CPU4–7. Linux masks bit 24 when it builds its
+logical map, which is why DT `reg` omits it. Both sysfs and the tree show private L1
 instruction/data and L2 caches, plus shared L3. Neither source exposes
 capacities, line sizes or associativity on this tablet. The capture confirms
 presence and sharing, not cache geometry. See the
