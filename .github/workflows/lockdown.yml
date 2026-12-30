@@ -3,15 +3,19 @@
 name: 'Repo Lockdown'
 
 on:
-  pull_request_target:
+  # Public repositories can block pull_request_target before job guards run.
+  pull_request:
     types: opened
+  push:
+    paths: ['.github/workflows/lockdown.yml']
 
-permissions:
-  pull-requests: write
+permissions: {}
 
 jobs:
   action:
-    if: github.repository == 'qemu/qemu'
+    if: github.event_name == 'pull_request' && github.repository == 'qemu/qemu'
+    permissions:
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - uses: dessant/repo-lockdown@v2
@@ -29,3 +33,11 @@ jobs:
             https://www.qemu.org/contribute/
           lock-pr: true
           close-pr: true
+
+  verify-mirror-guard:
+    needs: action
+    if: always() && github.repository != 'qemu/qemu'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure the mirror did not attempt to close a PR in this fork
+        run: test "${{ needs.action.result }}" = skipped
