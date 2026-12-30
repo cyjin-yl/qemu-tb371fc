@@ -319,7 +319,8 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         REFUSE(RB_DEST_INFO, dinfo);
     }
     READ(SP_OUTPUT_INFO, v);
-    if ((v >> 3 & 0xff) != f->id || (v >> 12 & 15) != 15) {
+    /* The shader side of a 10_10_10_2 destination is RGBA16F, as in Mesa. */
+    if ((v >> 3 & 0xff) != (f->id == 55 ? 98 : f->id) || (v >> 12 & 15) != 15) {
         REFUSE(SP_OUTPUT_INFO, v);
     }
     READ(RB_DEST_BASE, lo);

@@ -632,6 +632,26 @@ static void filtered_copy(void)
     regs[0xb4c0] |= 1 << 13;
     CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE);
     CHECK(color[1024] == 188 && color[1027] == 200);
+
+    /* A copy to 10_10_10_2: the shader side of it is RGBA16F. */
+    memset(regs, 0, sizeof(regs));
+    memcpy(color, "\x01\x23\x45\x67\x89\xab\xcd\xef", 8);
+    regs[0x8c00] = regs[0x8400] = 0x00f00000 | 55 << 8 | 3 << 24;
+    regs[0xacc0] = 98 << 3 | 15 << 12;
+    regs[0x8c17] = 55;
+    regs[0x8c18] = COLOR_VA + 1024;
+    regs[0x8c1a] = 1;
+    regs[0x8406] = 1;
+    regs[0xb4c0] = 54 | 0x500000;
+    regs[0xb4c1] = 2 | 1 << 15;
+    regs[0xb4c2] = COLOR_VA;
+    regs[0xb4c4] = 1 << 9;
+    regs[0x8402] = 1 << 8;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
+    CHECK(!memcmp(color + 1024, color, 8));
+    regs[0xacc0] = 55 << 3 | 15 << 12;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE &&
+          r.fault_register == 0xacc0);
 }
 
 int main(void)
@@ -647,6 +667,6 @@ int main(void)
     bindless_a1();
     tiled_r8();
     ubwc_fill();
-    puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC, also RGBA16F, filtered 2D copy");
+    puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC, also RGBA16F, filtered 2D copy, 2D copy to RGB10A2");
     return 0;
 }
