@@ -150,6 +150,7 @@
 #define TYPE_TB371FC_MACHINE MACHINE_TYPE_NAME("tb371fc")
 OBJECT_DECLARE_SIMPLE_TYPE(TB371FCMachineState, TB371FC_MACHINE)
 
+#define TB371FC_PANEL_ID_GPIO 82
 #define TB371FC_CPUS             8
 #define TB371FC_RAM_BASE         UINT64_C(0x80000000)
 #define TB371FC_RAM_MAX          (8 * GiB)
@@ -2631,6 +2632,9 @@ static void tb371fc_realize_geni_spi(TB371FCMachineState *s)
                                     qdev_get_gpio_in_named(touch, SSI_GPIO_CS, 0));
         qdev_connect_gpio_out_named(touch, "irq", 0,
                                     qdev_get_gpio_in_named(s->tlmm, "gpio-in", 68));
+        /* A strap, not a driven line: the one tablet read so far has it high. */
+        qemu_set_irq(qdev_get_gpio_in_named(s->tlmm, "gpio-in",
+                                            TB371FC_PANEL_ID_GPIO), 1);
         qdev_connect_gpio_out_named(s->tlmm, "gpio-out", 56,
                                     qdev_get_gpio_in_named(touch, "reset-pin", 0));
         qdev_connect_gpio_out_named(s->tlmm, "gpio-oe", 56,

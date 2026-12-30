@@ -155,9 +155,9 @@ static bool spi_engine_on(QcomGeniSpiState *s)
            (s->regs[R_M_CLK] & 1) && (s->regs[R_M_CLK] >> 4);
 }
 
-static uint32_t spi_m_status(QcomGeniSpiState *s)
+static uint32_t spi_watermarks(QcomGeniSpiState *s)
 {
-    uint32_t status = s->regs[R_M_STATUS];
+    uint32_t status = 0;
 
     if (!s->regs[R_DMA_MODE]) {
         if (s->active && HAS_TX(spi_opcode(s)) &&
@@ -169,6 +169,25 @@ static uint32_t spi_m_status(QcomGeniSpiState *s)
             status |= M_RX_WM;
         }
     }
+    return status;
+}
+
+/*
+ * The engine latches a watermark: filling or draining the FIFO does not
+ * take the bit away, only a clear once the condition is gone does. Call
+ * this before an access that can end the condition. A driver that clears
+ * first and fills afterwards then sees a stale bit and overruns the FIFO,
+ * as on the board; Linux acknowledges last for this reason.
+ */
+static void spi_latch_watermarks(QcomGeniSpiState *s)
+{
+    s->regs[R_M_STATUS] |= spi_watermarks(s);
+}
+
+static uint32_t spi_m_status(QcomGeniSpiState *s)
+{
+    uint32_t status = s->regs[R_M_STATUS] | spi_watermarks(s);
+
     if (s->regs[R_S_STATUS] & s->regs[R_S_EN]) {
         status |= M_SECONDARY;
     }
@@ -492,6 +511,7 @@ static MemTxResult spi_read(void *opaque, hwaddr offset, uint64_t *value,
     case 0x610: *value = spi_m_status(s); return MEMTX_OK;
     case 0x780:
         if (s->rx_count) {
+            spi_latch_watermarks(s);
             *value = spi_fifo_pop(s->rx_fifo, &s->rx_count);
             if (!s->rx_count) {
                 s->rx_last = false;
@@ -634,6 +654,7 @@ static MemTxResult spi_write(void *opaque, hwaddr offset, uint64_t value,
         if (s->regs[R_DMA_MODE]) {
             return spi_bad(offset, true);
         }
+        spi_latch_watermarks(s);
         if (s->tx_count == QCOM_GENI_SPI_FIFO_WORDS) {
             s->regs[R_M_STATUS] |= M_TX_ERR;
         } else {
@@ -667,6 +688,9 @@ static MemTxResult spi_write(void *opaque, hwaddr offset, uint64_t value,
         }
         if (i == R_M_CLK) {
             spi_unschedule(s);
+        }
+        if (i == R_TX_WM || i == R_RX_WM) {
+            spi_latch_watermarks(s);
         }
         s->regs[i] = v;
         if (i == R_FORCE && v) {
@@ -797,7 +821,7 @@ static int spi_post_load(void *opaque, int version_id)
             goto invalid;
         }
     }
-    if (s->regs[R_M_STATUS] & (M_TX_WM | M_RX_WM | M_SECONDARY)) {
+    if (s->regs[R_M_STATUS] & M_SECONDARY) {
         goto invalid;
     }
     for (unsigned i = 0; i < QCOM_GENI_SPI_FIFO_WORDS; i++) {
