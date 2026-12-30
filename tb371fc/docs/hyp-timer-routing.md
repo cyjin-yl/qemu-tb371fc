@@ -56,6 +56,29 @@ therefore describes a different interrupt from the one the model raises.
 The new option selects a coherent model for that Linux DT without changing
 the CPU feature set or the guest DT bytes.
 
+## Linux 7.3.11 EL2 warning
+
+The generated DT follows the four interrupts in the stock inventory and
+[Lenovo Kona DT](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi).
+The [upstream SM8250 DT](https://github.com/gregkh/linux/blob/v7.3.11/arch/arm64/boot/dts/qcom/sm8250.dtsi)
+also omits the fifth interrupt (CNTHV). Neither establishes a separate
+EL2 virtual timer wire. The generic BSA CNTHV INTID 28 already carries
+CNTHP on the stock route. `hyp-timer-ppi=10` moves only CNTHP.
+
+With VHE, CNTV accesses alias CNTHV. Without its interrupt,
+[Linux `arch_timer_select_ppi()`](https://github.com/gregkh/linux/blob/v7.3.11/drivers/clocksource/arm_arch_timer.c#L1131-L1154)
+warns once and selects the fourth interrupt (`hyp-phys`). This is the
+accepted fallback for the generated DT. At `boot-el=1`, Linux uses the
+third interrupt (`virt`) without that warning. Both run at 19.20 MHz.
+
+Check paired serial logs from guarded boots of the same 7.3.11-tb371fc
+Image with `earlycon` and the generated DT, as in [#312](https://github.com/cyjin-yl/qemu-tb371fc/pull/312).
+The check requires timer selection and subsequent eight-CPU bring-up.
+
+```sh
+python3 tb371fc/tests/check_linux_timer.py --el2 /work/el2.log --el1 /work/el1.log
+```
+
 ## Regression obligations
 
 The existing `cpu-irq-realtime`, `cpu-irq-exact-icount` and
