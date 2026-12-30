@@ -7,18 +7,24 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import struct
 import subprocess
+import sys
 import time
 import traceback
 
 from test_geni_migration import wait_migration
+from test_geni_uart import connect_unix
 from test_spmi_adc5_reference import (
     adc5_configure_and_req, make_args, qom_get, rb, scale_die_temp_mdegc,
     scale_volt_uv, wb,
 )
 from test_spmi_pmic_arb import (
-    SpmiRig, CORE, CNFG, INTR, FAILURE, ACC, IRQ_STATUS, IRQ_CLEAR, DONE,
+    SpmiRig, CORE, CNFG, INTR, FAILURE, IRQ_CLEAR, DONE, STATUS, RDATA,
 )
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from model_only import validate_command  # noqa: E402
 
 if not __debug__:
     raise SystemExit("Acceptance requires assertions; do not use -O.")
@@ -44,10 +50,6 @@ PON_D_APID = 60
 GPIO6_INDEX = 5
 
 
-def rec_args(qemu: str, machine: str, extra: list[str] | None = None):
-    return make_args(qemu, machine, extra=extra)
-
-
 def record_reaped(cleanup: list[dict], fixture: str, proc: subprocess.Popen,
                   expected_exit: int) -> None:
     if proc.poll() is None:
@@ -64,6 +66,70 @@ def record_reaped(cleanup: list[dict], fixture: str, proc: subprocess.Popen,
     assert proc.returncode == expected_exit, entry
 
 
+def launch(qemu: str, flags: list[str], stderr) -> subprocess.Popen:
+    cmd = [qemu, *flags, "-accel", "tcg,thread=single", "-S", "-m", "128M",
+           "-display", "none", "-monitor", "none", "-serial", "none"]
+    validate_command(cmd)
+    return subprocess.Popen(cmd, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=stderr)
+
+
+class GuardedSpmiRig(SpmiRig):
+    """Use the SPMI wire protocol with a running, idle TCG CPU."""
+
+    def __init__(self, qemu, machine, directory, *, incoming=False):
+        self.args = make_args(qemu, machine)
+        self.ee = self.args.ee
+        self.irq, self.events, self.connections = {0: False}, [], []
+        self.log_path = directory / "qemu.stderr"
+        idle = directory / "idle.bin"
+        idle.write_bytes(struct.pack("<II", 0xd503207f, 0x17ffffff))  # wfi, b -4
+        flags = [
+            "-machine", machine, *self.args.extra_qemu_args,
+            "-device", f"loader,file={idle},addr=0x80200000,cpu-num=0,force-raw=on",
+            "-qtest", f"unix:{directory}/qtest,server=on,wait=off",
+            "-qtest-log", "/dev/null",
+            "-qmp", f"unix:{directory}/qmp,server=on,wait=off",
+        ]
+        if incoming:
+            flags.extend(["-incoming", "defer"])
+        self.log = self.log_path.open("wb")
+        try:
+            self.process = launch(qemu, flags, self.log)
+            for name in ("qtest", "qmp"):
+                self.connections.append(connect_unix(directory / name, self.process))
+            self.qfile, self.qmpfile = (s.makefile("rwb", buffering=0)
+                                       for s in self.connections)
+            assert "QMP" in json.loads(self.qmpfile.readline())
+            self.monitor("qmp_capabilities")
+            self.command(f"irq_intercept_out {self.args.qom_path} sysbus-irq")
+            if not incoming:
+                self.monitor("cont")
+        except BaseException:
+            self.close()
+            raise
+
+    def transfer(self, apid, offset, length, data=None, expected=DONE,
+                 opcode=None, ee=None):
+        # Freeze virtual time across command submission and the pending check.
+        # Only TCG advances the clock. Poll the real status after resuming.
+        self.monitor("stop")
+        bank = self.start(apid, offset, length, data, opcode, ee)
+        assert self.get(bank + STATUS) == 0, "completion must wait for virtual time"
+        self.monitor("cont")
+        self.wait_for(lambda: self.get(bank + STATUS) & DONE, "SPMI completion")
+        status = self.get(bank + STATUS)
+        assert status == expected, (hex(bank), hex(offset), length, status, expected)
+        received = struct.pack("<II", self.get(bank + RDATA), self.get(bank + RDATA + 4))
+        if data is None and expected != DONE:
+            assert received == bytes(8), "failed transaction published stale/partial data"
+        return received[:length]
+
+    def convert(self, apid, channel):
+        adc5_configure_and_req(self, apid, channel)
+        self.wait_for(lambda: rb(self, apid, 0x08) == 0x01, "ADC5 EOC")
+
+
 def close_rig(cleanup: list[dict], fixture: str, rig: SpmiRig | None,
               expected_exit: int = 0) -> None:
     if rig is None:
@@ -73,14 +139,16 @@ def close_rig(cleanup: list[dict], fixture: str, rig: SpmiRig | None,
     record_reaped(cleanup, fixture, proc, expected_exit)
 
 
-def expect_startup_rejection(qemu: str, directory: Path, cleanup: list[dict],
+def expect_startup_rejection(qemu: str, cleanup: list[dict],
                              name: str, flags: list[str],
                              expected: str) -> dict:
-    cmd = [qemu, *flags, "-m", "128M", "-display", "none",
-           "-monitor", "none", "-serial", "none", "-S"]
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    _, err = proc.communicate(timeout=15)
+    proc = launch(qemu, flags, subprocess.PIPE)
+    try:
+        _, err = proc.communicate(timeout=15)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+        raise
     text = err.decode(errors="replace")
     record_reaped(cleanup, f"startup-{name}", proc, expected_exit=1)
     assert expected in text, (name, expected, text)
@@ -121,14 +189,14 @@ def admission_and_default_off_reference(qemu: str, directory: Path,
     ]
     for name, flags, expected in cases:
         rejections.append(expect_startup_rejection(
-            qemu, directory, cleanup, name, flags, expected))
+            qemu, cleanup, name, flags, expected))
 
     # Default/reference profile stays byte-for-byte the documented assumptions.
     r = None
     try:
         default_dir = directory / "default"
         default_dir.mkdir(parents=True, exist_ok=True)
-        r = SpmiRig(rec_args(qemu, REFERENCE_MACHINE), default_dir)
+        r = GuardedSpmiRig(qemu, REFERENCE_MACHINE, default_dir)
         assert r.get(CORE) == 0x50000000
         assert qom_get(r, "/machine", "spmi-captured-slice-reference") is False
         assert qom_get(r, "/machine/spmi/adc5", "profile-id") == 0x41444335
@@ -161,7 +229,7 @@ def captured_core_map_and_identities(qemu: str, directory: Path,
     try:
         d = directory
         d.mkdir(parents=True, exist_ok=True)
-        r = SpmiRig(rec_args(qemu, CAPTURED_MACHINE), d)
+        r = GuardedSpmiRig(qemu, CAPTURED_MACHINE, d)
         assert r.get(CORE) == 0x50010000
         assert r.get(CORE + 4) == 512
         assert qom_get(r, "/machine", "spmi-captured-slice-reference") is True
@@ -241,19 +309,16 @@ def captured_core_map_and_identities(qemu: str, directory: Path,
 
         # Live EE0 measured raw codes are carried by the captured slice.
         for apid in (ADC_A_APID, ADC_B_APID, ADC_L_APID):
-            adc5_configure_and_req(r, apid, 0x06)
-            r.step(100_000)
+            r.convert(apid, 0x06)
             code = rb(r, apid, 0x50, 2)
             assert code == 0x251F, (apid, hex(code))
             assert scale_die_temp_mdegc(code) == 35_122
-            adc5_configure_and_req(r, apid, 0x83)
-            r.step(100_000)
+            r.convert(apid, 0x83)
             code = rb(r, apid, 0x50, 2)
             assert code == 0x5018, (apid, hex(code))
             assert scale_volt_uv(code, 1, 3) == 3_990_828
         # Unmeasured ADC5 channels keep the explicit synthetic reference code.
-        adc5_configure_and_req(r, ADC_B_APID, 0x09)
-        r.step(100_000)
+        r.convert(ADC_B_APID, 0x09)
         assert rb(r, ADC_B_APID, 0x50, 2) == 0x53B1
 
         # Captured IRQ ownership: GPIO6 -> APID 25.
@@ -266,8 +331,7 @@ def captured_core_map_and_identities(qemu: str, directory: Path,
 
         # Captured ADC5 EOC -> APID 15 (PM8150 SID 0).
         r.configure_irq(irq_type=1, high=1, low=0, apid=ADC_A_APID)
-        adc5_configure_and_req(r, ADC_A_APID, 0x06)
-        r.step(100_000)
+        r.convert(ADC_A_APID, 0x06)
         assert r.get(INTR) == 1 << ADC_A_APID
         r.ack(apid=ADC_A_APID)
         assert r.get(INTR) == 0
@@ -277,7 +341,7 @@ def captured_core_map_and_identities(qemu: str, directory: Path,
         wb(r, PON_APID, 0x71, 0x00)
         r.configure_irq(irq_type=3, high=3, low=0, mask=3, apid=PON_APID)
         pin(r, "pon-in", 0, 1)
-        r.step(100_000)
+        r.wait_for(lambda: r.get(INTR) & (1 << PON_APID), "PON key IRQ")
         assert r.get(INTR) == 1 << PON_APID
         assert (rb(r, PON_APID, 0x10) & 0x07) == 0x05
         r.ack(mask=1, apid=PON_APID)
@@ -309,7 +373,7 @@ def migration_profile_isolation(qemu: str, directory: Path,
         rd = directory / "mig-reject"
         for p in (sd, dd, rd):
             p.mkdir()
-        src = SpmiRig(rec_args(qemu, CAPTURED_MACHINE), sd)
+        src = GuardedSpmiRig(qemu, CAPTURED_MACHINE, sd)
         wb(src, PON_APID, 0x8F, 0x04)
         pin(src, "gpio-in", GPIO6_INDEX, 0)
         src.monitor("stop")
@@ -320,7 +384,7 @@ def migration_profile_isolation(qemu: str, directory: Path,
         src = None
         stream_sha = hashlib.sha256(stream.read_bytes()).hexdigest()
 
-        dst = SpmiRig(rec_args(qemu, CAPTURED_MACHINE), dd, incoming=True)
+        dst = GuardedSpmiRig(qemu, CAPTURED_MACHINE, dd, incoming=True)
         dst.monitor("migrate-incoming", {"uri": f"file:{stream}"})
         tm = wait_migration(dst)
         assert tm["status"] == "completed"
@@ -337,7 +401,7 @@ def migration_profile_isolation(qemu: str, directory: Path,
 
         # Same source stream into the reference layout must be rejected by
         # the arbiter profile key, board config and child profile ids.
-        reject = SpmiRig(rec_args(qemu, REFERENCE_MACHINE), rd, incoming=True)
+        reject = GuardedSpmiRig(qemu, REFERENCE_MACHINE, rd, incoming=True)
         reject.monitor("migrate-incoming", {"uri": f"file:{stream}"})
         reject.wait_for(lambda: reject.process.poll() is not None,
                         "reference destination rejects captured stream",
