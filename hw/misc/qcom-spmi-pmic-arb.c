@@ -28,6 +28,7 @@
 #define ARB_EES                8
 #define ARB_OBSERVERS           (ARB_APIDS * ARB_EES)
 #define ARB_VERSION            0x50000000u
+#define ARB_CAPTURED_VERSION   0x50010000u
 /* Static identity-map revision 1; old partial identities cannot migrate. */
 #define ARB_REFERENCE_PROFILE  0x50010000u
 #define ARB_MAP_BASE           0x900
@@ -130,6 +131,55 @@ static const SpmiReferenceEntry spmi_reference[] = {
     { 0x275, 0, 0, true, { 0 } },   /* SMB5 MISC PBS pulse-skip status */
 };
 
+/*
+ * Measured clean-room handoff slice (tb371fc-real-silicon-handoff-deltas.md
+ * section 2): real PMIC Arb v5.1 APIDs/PPIDs for PON, GPIO6 and the three
+ * ADC5 vadc endpoints. Owners are all EE0 and every endpoint is IRQ-owning.
+ * The reference table above remains the default; captured-slice overlays
+ * these entries and hides colliding/moved reference entries.
+ */
+typedef enum SpmiCapturedKind {
+    ARB_CAPTURED_IO,
+    ARB_CAPTURED_ADC5,
+} SpmiCapturedKind;
+
+typedef struct SpmiCapturedRef {
+    uint16_t apid;
+    uint16_t ppid;
+    uint8_t owner;
+    uint8_t subtype;
+    bool irq_owner;
+    SpmiCapturedKind kind;
+    uint8_t child_index;
+} SpmiCapturedRef;
+
+#define ARB_CAPTURED_COUNT 5
+#define ARB_CAPTURED_MAX_APID 76
+
+static const SpmiCapturedRef spmi_captured_refs[ARB_CAPTURED_COUNT] = {
+    { 13, 0x008, 0, 0x04, true, ARB_CAPTURED_IO,
+      QCOM_PM8150_IO_PON_A_INDEX },                       /* PM8150 PON */
+    { 25, 0x0c5, 0, 0x11, true, ARB_CAPTURED_IO,
+      QCOM_PM8150_IO_GPIO6_INDEX },                       /* PM8150 GPIO6 */
+    { 15, 0x031, 0, 0x30, true, ARB_CAPTURED_ADC5,
+      QCOM_SPMI_ADC5_PM8150_INDEX },                      /* PM8150 ADC5 */
+    { 44, 0x231, 0, 0x28, true, ARB_CAPTURED_ADC5,
+      QCOM_SPMI_ADC5_PM8150B_INDEX },                     /* PM8150B ADC5 */
+    { 76, 0x431, 0, 0x30, true, ARB_CAPTURED_ADC5,
+      QCOM_SPMI_ADC5_PM8150L_INDEX },                     /* PM8150L ADC5 */
+};
+
+/*
+ * Reference APIDs for the measured PPIDs above are absent in the captured
+ * profile, so the same peripheral is never exposed twice. Reference entries
+ * at colliding APIDs 13/15/25/44 are replaced by the measured owner instead.
+ */
+static bool spmi_captured_hidden_apid(unsigned apid)
+{
+    return apid == 16 || apid == 18 || apid == 19 ||
+           apid == 26 || apid == 59;
+}
+
 struct QcomSpmiPmicArbState {
     SysBusDevice parent_obj;
     MemoryRegion regions[QCOM_SPMI_PMIC_ARB_NUM_REGIONS];
@@ -153,13 +203,64 @@ struct QcomSpmiPmicArbState {
     bool io_reference;
     bool pon_pshold_reference;
     bool volume_up_handoff_reference;
+    bool captured_slice_reference;
     QcomPM8150IOState *io;
     SpmiReferenceEntry io_entries[QCOM_PM8150_IO_PERIPHERALS];
+    SpmiReferenceEntry captured_entries[ARB_CAPTURED_COUNT];
 };
+
+static const SpmiCapturedRef *spmi_captured_ref(QcomSpmiPmicArbState *s,
+                                                unsigned apid)
+{
+    if (!s->captured_slice_reference) {
+        return NULL;
+    }
+    for (unsigned i = 0; i < ARB_CAPTURED_COUNT; i++) {
+        if (spmi_captured_refs[i].apid == apid) {
+            return &spmi_captured_refs[i];
+        }
+    }
+    return NULL;
+}
+
+static bool spmi_captured_route(QcomSpmiPmicArbState *s, unsigned apid,
+                                SpmiCapturedKind *kind, unsigned *index)
+{
+    const SpmiCapturedRef *ref = spmi_captured_ref(s, apid);
+
+    if (!ref) {
+        return false;
+    }
+    *kind = ref->kind;
+    *index = ref->child_index;
+    return true;
+}
+
+static int spmi_captured_apid_for_child(SpmiCapturedKind kind,
+                                        unsigned child_index)
+{
+    for (unsigned i = 0; i < ARB_CAPTURED_COUNT; i++) {
+        if (spmi_captured_refs[i].kind == kind &&
+            spmi_captured_refs[i].child_index == child_index) {
+            return spmi_captured_refs[i].apid;
+        }
+    }
+    return -1;
+}
 
 static const SpmiReferenceEntry *spmi_entry(QcomSpmiPmicArbState *s,
                                            unsigned apid)
 {
+    if (s->captured_slice_reference) {
+        const SpmiCapturedRef *ref = spmi_captured_ref(s, apid);
+
+        if (ref) {
+            return &s->captured_entries[ref - spmi_captured_refs];
+        }
+        if (spmi_captured_hidden_apid(apid)) {
+            return NULL;
+        }
+    }
     if (apid >= ARB_IO_FIRST && apid < ARB_REFERENCE_ENTRIES) {
         return s->io_reference ? &s->io_entries[apid - ARB_IO_FIRST] : NULL;
     }
@@ -184,6 +285,22 @@ static uint8_t spmi_level_active(const SpmiPeripheralIrq *p)
 
 static uint8_t spmi_visible_irq(QcomSpmiPmicArbState *s, unsigned apid)
 {
+    SpmiCapturedKind kind;
+    unsigned index;
+
+    if (spmi_captured_route(s, apid, &kind, &index)) {
+        uint8_t enabled = 0;
+
+        if (!s->access_enable[apid]) {
+            return 0;
+        }
+        if (kind == ARB_CAPTURED_IO) {
+            qcom_pm8150_io_read(s->io, index, 0x15, &enabled);
+        } else {
+            qcom_spmi_adc5_read(s->adc5, index, 0x15, &enabled);
+        }
+        return s->irq_pending[apid] & enabled;
+    }
     if (s->io_reference && apid >= ARB_IO_FIRST &&
         apid < ARB_REFERENCE_ENTRIES && s->access_enable[apid]) {
         uint8_t enabled = 0;
@@ -213,9 +330,10 @@ static uint8_t spmi_visible_irq(QcomSpmiPmicArbState *s, unsigned apid)
 static void spmi_update_output(QcomSpmiPmicArbState *s)
 {
     bool active = false;
+    unsigned last = s->captured_slice_reference ?
+                    ARB_CAPTURED_MAX_APID + 1 : ARB_REFERENCE_ENTRIES;
 
-    for (unsigned apid = ARB_TEST_FIRST;
-         apid < ARB_REFERENCE_ENTRIES; apid++) {
+    for (unsigned apid = ARB_TEST_FIRST; apid < last; apid++) {
         const SpmiReferenceEntry *entry = spmi_entry(s, apid);
 
         active |= entry && entry->irq_owner &&
@@ -225,11 +343,44 @@ static void spmi_update_output(QcomSpmiPmicArbState *s)
     qemu_set_irq(s->irq, active);
 }
 
+static int spmi_adc5_apid_from_index(QcomSpmiPmicArbState *s, unsigned index)
+{
+    if (s->captured_slice_reference) {
+        int apid = spmi_captured_apid_for_child(ARB_CAPTURED_ADC5, index);
+
+        if (apid >= 0) {
+            return apid;
+        }
+        /* CAL_B remains at reference APID 17 and has no IRQ source. */
+        return index == QCOM_SPMI_ADC5_CAL_B_INDEX ?
+               ARB_ADC5_FIRST + index : -1;
+    }
+    return ARB_ADC5_FIRST + index;
+}
+
+static int spmi_io_apid_from_index(QcomSpmiPmicArbState *s, unsigned index)
+{
+    if (s->captured_slice_reference) {
+        int apid = spmi_captured_apid_for_child(ARB_CAPTURED_IO, index);
+
+        if (apid >= 0) {
+            return apid;
+        }
+        apid = ARB_IO_FIRST + index;
+        /* Old reference owners of a colliding APID have no route. */
+        return spmi_captured_ref(s, apid) ? -1 : apid;
+    }
+    return ARB_IO_FIRST + index;
+}
+
 static void spmi_adc5_irq(void *opaque, int line, int level)
 {
     QcomSpmiPmicArbState *s = opaque;
-    unsigned apid = ARB_ADC5_FIRST + line / 8;
+    int apid = spmi_adc5_apid_from_index(s, line / 8);
 
+    if (apid < 0) {
+        return;
+    }
     if (level) {
         s->irq_pending[apid] |= 1u << (line % 8);
     }
@@ -244,6 +395,11 @@ static void spmi_usb_irq(void *opaque, int line, int level)
     if (s->adc5_reference && apid >= ARB_ADC5_FIRST && apid < ARB_ADC5_END) {
         return;
     }
+    if (s->captured_slice_reference &&
+        (spmi_captured_ref(s, apid) || spmi_captured_hidden_apid(apid))) {
+        /* USB member superseded or hidden by the captured slice. */
+        return;
+    }
     if (level) {
         s->irq_pending[apid] |= 1u << (line % 8);
     }
@@ -253,8 +409,11 @@ static void spmi_usb_irq(void *opaque, int line, int level)
 static void spmi_io_irq(void *opaque, int line, int level)
 {
     QcomSpmiPmicArbState *s = opaque;
-    unsigned apid = ARB_IO_FIRST + line / 8;
+    int apid = spmi_io_apid_from_index(s, line / 8);
 
+    if (apid < 0) {
+        return;
+    }
     if (level) {
         s->irq_pending[apid] |= 1u << (line % 8);
     }
@@ -296,6 +455,8 @@ static bool spmi_read_byte(QcomSpmiPmicArbState *s, unsigned apid,
                            unsigned offset, uint8_t *value)
 {
     const SpmiReferenceEntry *entry = spmi_entry(s, apid);
+    SpmiCapturedKind kind;
+    unsigned child_index;
     static const uint8_t test_rom[8] = {
         'T', 'B', '3', '7', '1', 'F', 'C', 1,
     };
@@ -303,6 +464,12 @@ static bool spmi_read_byte(QcomSpmiPmicArbState *s, unsigned apid,
 
     if (!entry) {
         return false;
+    }
+    if (spmi_captured_route(s, apid, &kind, &child_index)) {
+        if (kind == ARB_CAPTURED_IO) {
+            return qcom_pm8150_io_read(s->io, child_index, offset, value);
+        }
+        return qcom_spmi_adc5_read(s->adc5, child_index, offset, value);
     }
     if (apid < ARB_TEST_FIRST) {
         if (offset == 4) {
@@ -404,6 +571,8 @@ static uint32_t spmi_execute(QcomSpmiPmicArbState *s, SpmiChannel *c,
                              unsigned apid, bool observer, unsigned ee)
 {
     const SpmiReferenceEntry *entry = spmi_entry(s, apid);
+    SpmiCapturedKind captured_kind;
+    unsigned captured_index;
     unsigned opcode = c->command >> 27;
     unsigned offset = (c->command >> 4) & 0xff;
     unsigned length = (c->command & 7) + 1;
@@ -430,6 +599,24 @@ static uint32_t spmi_execute(QcomSpmiPmicArbState *s, SpmiChannel *c,
         /* No partial mutation on a cross-register or read-only failure. */
         stl_le_p(data, c->pending_data[0]);
         stl_le_p(data + 4, c->pending_data[1]);
+        if (spmi_captured_route(s, apid, &captured_kind, &captured_index)) {
+            if (captured_kind == ARB_CAPTURED_IO) {
+                if (!qcom_pm8150_io_can_write(s->io, captured_index,
+                                              offset, data, length)) {
+                    return ARB_DONE | ARB_FAILURE;
+                }
+                qcom_pm8150_io_write(s->io, captured_index,
+                                     offset, data, length);
+            } else {
+                if (!qcom_spmi_adc5_can_write(s->adc5, captured_index,
+                                              offset, data, length)) {
+                    return ARB_DONE | ARB_FAILURE;
+                }
+                qcom_spmi_adc5_write(s->adc5, captured_index,
+                                     offset, data, length);
+            }
+            return ARB_DONE;
+        }
         if (apid >= ARB_IO_FIRST) {
             if (!qcom_pm8150_io_can_write(s->io, apid - ARB_IO_FIRST,
                                           offset, data, length)) {
@@ -606,7 +793,8 @@ static MemTxResult spmi_read(void *opaque, hwaddr offset, uint64_t *value,
     switch (w->index) {
     case QCOM_SPMI_PMIC_ARB_CORE:
         if (offset == 0) {
-            *value = ARB_VERSION;
+            *value = s->captured_slice_reference ? ARB_CAPTURED_VERSION :
+                                                 ARB_VERSION;
         } else if (offset == 4) {
             *value = ARB_APIDS;
         } else if (offset >= ARB_MAP_BASE &&
@@ -881,6 +1069,8 @@ static const Property spmi_properties[] = {
                      pon_pshold_reference, false),
     DEFINE_PROP_BOOL("volume-up-handoff-reference", QcomSpmiPmicArbState,
                      volume_up_handoff_reference, false),
+    DEFINE_PROP_BOOL("captured-slice-reference", QcomSpmiPmicArbState,
+                     captured_slice_reference, false),
     DEFINE_PROP_UINT32("execution-environment", QcomSpmiPmicArbState,
                        execution_environment, 0),
     DEFINE_PROP_UINT64("transaction-delay-ns", QcomSpmiPmicArbState,
@@ -911,18 +1101,33 @@ static void spmi_realize(DeviceState *dev, Error **errp)
                     " require io-reference=on");
         return;
     }
+    if (s->captured_slice_reference &&
+        (!s->io_reference || !s->adc5_reference)) {
+        error_setg(errp, TYPE_QCOM_SPMI_PMIC_ARB
+                    " captured-slice-reference requires io-reference=on"
+                    " and adc5-reference=on");
+        return;
+    }
     s->profile_key = ARB_REFERENCE_PROFILE | s->execution_environment |
                      ((uint32_t)s->test_peripheral << 8) |
                      ((uint32_t)s->usb_reference << 9) |
                      ((uint32_t)s->io_reference << 10) |
                      ((uint32_t)s->pon_pshold_reference << 11) |
                      ((uint32_t)s->volume_up_handoff_reference << 12) |
-                     ((uint32_t)s->adc5_reference << 13);
+                     ((uint32_t)s->adc5_reference << 13) |
+                     ((uint32_t)s->captured_slice_reference << 14);
     QEMU_BUILD_BUG_ON(ARRAY_SIZE(spmi_reference) != ARB_IO_FIRST);
     QEMU_BUILD_BUG_ON(ARB_ADC5_END > ARB_USB_END);
     g_assert(spmi_reference[ARB_ADC5_FIRST].ppid == 0x231 &&
              spmi_reference[ARB_ADC5_END - 1].ppid == 0x431);
     QEMU_BUILD_BUG_ON(ARB_REFERENCE_ENTRIES > ARB_APIDS);
+    QEMU_BUILD_BUG_ON(ARB_CAPTURED_MAX_APID >= ARB_APIDS);
+    for (unsigned i = 0; i < ARB_CAPTURED_COUNT; i++) {
+        s->captured_entries[i].ppid = spmi_captured_refs[i].ppid;
+        s->captured_entries[i].owner = spmi_captured_refs[i].owner;
+        s->captured_entries[i].subtype = spmi_captured_refs[i].subtype;
+        s->captured_entries[i].irq_owner = spmi_captured_refs[i].irq_owner;
+    }
     if (s->io_reference) {
         DeviceState *io = qdev_new(TYPE_QCOM_PM8150_IO);
 
@@ -934,6 +1139,8 @@ static void spmi_realize(DeviceState *dev, Error **errp)
         qdev_prop_set_bit(io, "pon-pshold-reference", s->pon_pshold_reference);
         qdev_prop_set_bit(io, "volume-up-handoff-reference",
                           s->volume_up_handoff_reference);
+        qdev_prop_set_bit(io, "captured-slice-reference",
+                          s->captured_slice_reference);
         object_property_add_child(OBJECT(s), "io", OBJECT(io));
         s->io = QCOM_PM8150_IO(io);
         if (!qdev_realize(io, NULL, errp)) {
@@ -978,6 +1185,8 @@ static void spmi_realize(DeviceState *dev, Error **errp)
     if (s->adc5_reference) {
         DeviceState *adc5 = qdev_new(TYPE_QCOM_SPMI_ADC5);
 
+        qdev_prop_set_bit(adc5, "captured-slice-reference",
+                          s->captured_slice_reference);
         object_property_add_child(OBJECT(s), "adc5", OBJECT(adc5));
         s->adc5 = QCOM_SPMI_ADC5(adc5);
         if (!qdev_realize(adc5, NULL, errp)) {
