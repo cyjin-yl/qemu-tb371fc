@@ -208,6 +208,23 @@ def main():
     finally:
         finish(proc, q, stderr)
 
+    proc, q, stderr = session("release-all", options(
+        extra={"secure-release-all": "on"}), elf)
+    try:
+        for reset in (False, True):
+            if reset:
+                q.call("system_reset")
+            for i in range(8):
+                assert not q.get(f"/machine/cpu{i}", "start-powered-off")
+            text = q.call("human-monitor-command",
+                          {"command-line": "info registers -a"})
+            pcs = [int(v, 16) for v in re.findall(r"\bPC=([0-9a-f]+)", text)]
+            entry = struct.unpack_from("<Q", image, 24)[0]
+            assert pcs == [entry] * 8, pcs
+        checks.append("secure-release-all starts eight CPUs at the entry")
+    finally:
+        finish(proc, q, stderr)
+
     def reject(name, text, *, data=None, extra=None, omit=(), sha=None,
                region=RAM_MAP, tail=()):
         path = elf
@@ -236,6 +253,10 @@ def main():
     filesize0 = struct.unpack_from("<Q", image, p0 + 32)[0]
 
     reject("pin-mismatch", "SHA-256 pin mismatch", sha="0" * 64)
+    alone = subprocess.run(argv("tb371fc,secure-release-all=on"),
+                           capture_output=True, text=True, timeout=8)
+    assert alone.returncode and "require secure-el3=on" in alone.stderr, alone
+    checks.append("reject release-all-alone")
     reject("missing-x0", "must both be explicit", omit=("secure-reset-x0",))
     reject("negative-x1", "must both be explicit",
            extra={"secure-reset-x1": "-1"})

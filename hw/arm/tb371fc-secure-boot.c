@@ -79,7 +79,8 @@ bool tb371fc_secure_prepare(TB371FCSecureBoot *s, Object *owner,
                             Error **errp)
 {
     if (!s->enabled) {
-        if (s->regions || s->sha256 || s->reset_x0 || s->reset_x1) {
+        if (s->regions || s->sha256 || s->reset_x0 || s->reset_x1 ||
+            s->release_all) {
             error_setg(errp, "secure boot inputs require secure-el3=on");
             return false;
         }

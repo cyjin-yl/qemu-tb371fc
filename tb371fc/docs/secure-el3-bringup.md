@@ -4,10 +4,10 @@
 
 The optional `secure-el3=on` machine path enables the architectural secure
 execution state on the existing A55/A77 CPU models. CPU0 starts at the validated
-ELF entry in EL3; the seven secondary CPUs remain powered off. SMC instructions
-take the architectural exception path into guest firmware. The QEMU PSCI
-conduit is disabled and the board does not connect its EUD/UFS SMCCC providers.
-The GIC exposes its architectural security extensions.
+ELF entry in EL3; the seven secondary CPUs remain powered off by default. SMC
+instructions take the architectural exception path into guest firmware. The QEMU
+PSCI conduit is disabled and the board does not connect its EUD/UFS SMCCC
+providers. The GIC exposes its architectural security extensions.
 
 This is an explicit firmware bring-up facility. It does not supply Qualcomm
 PBL state, authenticate a vendor image, emulate an XPU permission map, implement
@@ -22,6 +22,14 @@ Required inputs are:
   secure-only RAM extents. They are a caller-declared diagnostic memory map.
 * `secure-reset-x0=VALUE,secure-reset-x1=VALUE`: explicit initial register
   values. The emulator does not infer what those values mean.
+
+Optional:
+
+* `secure-release-all=on`: all eight CPUs start at the ELF entry instead of
+  CPU0 alone. The board has no model of the controller with which secure
+  firmware powers up a CPU, so without this option guest firmware cannot
+  answer PSCI `CPU_ON`. The firmware tells the CPUs apart by MPIDR_EL1
+  (affinity level 1) and parks the secondaries itself. Only CPU0 gets x0/x1.
 
 The region list is limited to 16 regions, 64 MiB in total, below 4 GiB. Regions
 must not overlap one another or **any** ordinary board RAM, ROM or MMIO mapping.
