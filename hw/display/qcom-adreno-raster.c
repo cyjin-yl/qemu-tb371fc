@@ -1124,6 +1124,20 @@ static bool configure(RasterRun *run)
              (target->array_pitch & 4095u))) {
             return state_fault(run, rb + 3, target->pitch >> 6);
         }
+        if ((c->caps & ADRENO_RASTER_CAP_UBWC) && !target->ubwc_enabled) {
+            /*
+             * On A6xx FLAG_MRTS is what switches UBWC on for a target. A flag
+             * buffer without it is a driver error: the tablet's A650 then
+             * leaves the flags as they are, and the texture unit reads the new
+             * pixels by the old flags (wrong 16x4 blocks).
+             */
+            uint32_t flag_lo, flag_hi;
+            READ(0x8903 + i * 3, flag_lo);
+            READ(0x8904 + i * 3, flag_hi);
+            if (flag_lo | flag_hi) {
+                return state_fault(run, 0x8801, rb_flag_mrts << 16);
+            }
+        }
         if (target->ubwc_enabled) {
             uint32_t fb_reg = 0x8903 + i * 3;
             uint32_t fp;
