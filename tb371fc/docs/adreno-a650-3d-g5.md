@@ -16,9 +16,17 @@ the native Adreno 650 IR3 + rasterizer core:
      (`raster-fragments-killed++`).
 2. **`SP_FS_OUTPUT_CNTL0` (`0xa98c`) `DEPTH_REGID` (`gl_FragDepth`)**:
    - `a6xx.xml`: bits `15:8` select a full GPR (`0..191`; `0xfc` = disabled).
+     When `RB_FS_OUTPUT_CNTL0.FRAG_WRITES_Z` (`0x880b` bit 1) is set, the
+     SP source is required and a disabled `0xfc` source is rejected at
+     `0xa98c` before any fragment executes.
    - Feeds the finite fragment-exported depth directly into the late-Z
      `Z16_UNORM` / `Z24_UNORM_S8_UINT` / `Z32_FLOAT` depth test & write
      (`raster-depth-exports++`).
+   - `SP_OUTPUT_INFO` (`0xacc0`) is the 2D blit destination format and does
+     not select the 3D FS export format. The 3D output format is `SP_FS_OUTPUT`
+     (`0xa996+i`), checked against `RB_MRT[i].BUF_INFO` format and integer
+     adjustment at draw configure time. A stale `0xacc0` value has no effect
+     on 3D target selection or validation.
 3. **2D Mipmapped Textures (`MIPLVLS`, `PITCHALIGN`, `SAML` filters & LOD)**:
    - `fdl_pitch()` minifies the base pitch and then aligns to
      `64 << PITCHALIGN`; it does not recompute pitch from the minified width.
@@ -73,7 +81,8 @@ write still raises a microcode error without starting rasterization.
 - Verified by `tb371fc/tests/test_adreno_3d_g5.c` (UBSan standalone core suite,
   including non-power-of-two pitch, TILE6_3 linear mip fallback, distinct
   `XY_MAG`/`XY_MIN`, LOD bias/clamp, and small-budget all-KILL/all-depth-reject
-  cases) and `tb371fc/tests/test_adreno_a650_3d_g5.py` (12-gate full-QEMU AFUC +
+  cases, plus depth and blend register contract checks for `0x880b`, `0xa98c`,
+  `0x8820` and `0xa996` with stale `0xacc0`) and `tb371fc/tests/test_adreno_a650_3d_g5.py` (12-gate full-QEMU AFUC +
   SMMU CB2 test covering exact default-off KILL rejection, combined KILL +
   bindless trilinear mipmap + `gl_FragDepth`, G5 mismatch rejection, and the
   complete G2/G3 matching/mismatching migration matrix).
