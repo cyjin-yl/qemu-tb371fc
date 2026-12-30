@@ -1172,12 +1172,16 @@ static void tb371fc_create_wcd938x_reference(TB371FCMachineState *s)
         TB371FC_WCD938X_REFERENCE(obj)->endpoint = e;
         object_property_add_child(OBJECT(s), name, obj);
     }
+}
 
-    /*
-     * The guest's DTB travels in RAM while these QOM objects do not. A
-     * destination without the placeholder must refuse the stream.
-     */
-    s->wcd938x_profile = 1;
+/*
+ * The guest's DTB travels in RAM while the QOM objects do not. Register the
+ * profile in both configurations: a destination with a different setting
+ * must refuse the stream instead of silently restoring the source DTB.
+ */
+static void tb371fc_register_wcd938x_config(TB371FCMachineState *s)
+{
+    s->wcd938x_profile = s->wcd938x_reference ? 1 : 0;
     vmstate_register(NULL, 0, &vmstate_tb371fc_wcd938x_config, s);
 }
 
@@ -4767,6 +4771,7 @@ static void tb371fc_init(MachineState *ms)
     if (s->wcd938x_reference) {
         tb371fc_create_wcd938x_reference(s);
     }
+    tb371fc_register_wcd938x_config(s);
 
     if (s->secure.enabled) {
         if (!tb371fc_secure_load(&s->secure, OBJECT(s), sysmem, ms->firmware,
@@ -6473,7 +6478,6 @@ static void tb371fc_instance_init(Object *obj)
     s->ps5169_stock_seq = false;
     s->tfa9894_reference = false;
     s->wcd938x_reference = false;
-    s->wcd938x_profile = 0;
     s->kbd_hid_reference = false;
     s->nb7vpq904m_reference = false;
     s->ctn730_reference = false;

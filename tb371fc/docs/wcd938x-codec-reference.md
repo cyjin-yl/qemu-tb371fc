@@ -40,7 +40,7 @@
 ## 模型现状
 
 - `hw/arm/lenovo-tb371fc.c` 在本次改动之前不含 WCD、SoundWire、LPASS、bolero 的任何实现；仓库没有 `hw/soundwire` 目录。
-- 实机音频地址都没有映射：`0x17300000`、`0x03200000`–`0x03250000`、`0x03370000`、`0x033c0000` 在来宾访问时同步外部中止（qtest 实测，见"测试与实际结果"）。
+- 实机音频地址都没有映射：`0x17300000`、`0x03200000`–`0x03250000`、`0x03370000`、`0x033c0000` 在来宾访问时同步外部中止（由 `test_every_audio_address_aborts` 验证）。
 - 唯一音频相关模型是 `tfa9894-reference`（见 `tb371fc/docs/tfa9894-reference.md`），对应 I2C15 上的 `tfa98xx@34..37`，与 WCD938x 无关。
 
 ## 完整枚举链缺口：真枚举还需要什么
@@ -104,15 +104,16 @@ QOM 对象三个，类型 `tb371fc-wcd938x-reference`，属性只读：
 
 - 不创建 MemoryRegion，不映射 MMIO，不分配 IRQ，不连接 GIC。
 - 上述音频地址的读写在 `on` 和 `off` 下都同步外部中止。
-- 迁移：配置段 `tb371fc/wcd938x-reference-config`。`on`→`off` 的目标拒绝加载，`on`→`on` 可以迁移。
+- 迁移：配置段 `tb371fc/wcd938x-reference-config` 在 `on` 和 `off` 下都注册（profile 1 / 0）。`on`↔`off` 互迁时目标拒绝加载；`on`→`on`、`off`→`off` 可以迁移。
 
-## 测试与实际结果
+## 可复现测试
 
-命令：
+在云端或 CI 中执行，输出目录位于源码仓库外。
 
 ```
-JOBS=4 BUILD_DIR=<build> tb371fc/scripts/build.sh
-python3 tb371fc/tests/test_wcd938x_reference.py --qemu <build>/qemu-system-aarch64 --out <dir>
+out=$(mktemp -d /tmp/wcd938x.XXXXXX)
+JOBS=4 BUILD_DIR="$out/build" tb371fc/scripts/build.sh
+python3 tb371fc/tests/test_wcd938x_reference.py --qemu "$out/build/qemu-system-aarch64" --out "$out/test"
 ```
 
 需要 `aarch64-linux-gnu-gcc`，与 `test_scm_mem_assign.py` 相同。
@@ -125,11 +126,9 @@ python3 tb371fc/tests/test_wcd938x_reference.py --qemu <build>/qemu-system-aarch
 | `test_placeholder_declares_exactly_the_captured_nodes` | `on`−`off` 的节点集恰为 10 个；公共节点属性不变；逐属性对照实机采集；没有 `status` |
 | `test_placeholder_qom_objects` | 三个 QOM 对象的六个属性对照实机采集 |
 | `test_every_audio_address_aborts` | 9 个地址 × 读/写 × `on`/`off` 共 36 次访问全部同步外部中止（EC 0x25、DFSC 0x10、FAR 等于访问地址、WnR 与读写一致） |
-| `test_migration_requires_the_same_placeholder` | `on`→`off` 目标进程非零退出；`on`→`on` 迁移完成 |
+| `test_migration_requires_the_same_placeholder` | `on`↔`off` 互迁时目标进程非零退出；`on`→`on`、`off`→`off` 迁移完成 |
 
-实际结果（2026-12-30，Crater CPU devbox，专用构建加 TCG）：构建成功，`hw/arm/lenovo-tb371fc.c` 无告警；五个测试全部通过（`Ran 5 tests — OK`）。运行主机与收据不留在仓库里。
-
-预期值全部取自实机采集 JSON，不取自 C 常量。首次运行靠这一点查出 C 常量里的从机 ID 写错（`0x01170074` / `0x01170073`），已按采集值改为 `0x01170224` / `0x01170223`。
+设备身份和 DT 属性的预期值取自实机采集 JSON，不取自 C 常量。
 
 没有做的事：
 

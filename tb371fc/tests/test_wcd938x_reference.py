@@ -269,20 +269,28 @@ class Wcd938xReference(unittest.TestCase):
                         self.assertEqual(far, address)
 
     def test_migration_requires_the_same_placeholder(self):
-        state = scm.OUT / 'state'
-        with Guest('source', self.elf, placeholder=True) as guest:
-            guest.finished()
-            guest.qmp('migrate', uri=f'file:{state}')
-            guest.wait('query-migrate', 'status', 'completed')
-        with Guest('target-off', self.elf, placeholder=False,
-                   incoming=True) as guest:
-            guest.qmp('migrate-incoming', uri=f'file:{state}')
-            self.assertNotEqual(guest.process.wait(30), 0)
-        with Guest('target-on', self.elf, placeholder=True,
-                   incoming=True) as guest:
-            guest.qmp('migrate-incoming', uri=f'file:{state}')
-            guest.wait('query-migrate', 'status', 'completed')
-            self.assertIsNone(guest.process.poll())
+        """Both configurations send the profile; a mismatch is refused."""
+        for source in (False, True):
+            with self.subTest(source=source):
+                tag = 'on' if source else 'off'
+                state = scm.OUT / f'state-{tag}'
+                with Guest(f'source-{tag}', self.elf,
+                           placeholder=source) as guest:
+                    guest.finished()
+                    guest.qmp('migrate', uri=f'file:{state}')
+                    guest.wait('query-migrate', 'status', 'completed')
+                for target in (False, True):
+                    name = f'target-{"on" if target else "off"}-from-{tag}'
+                    with self.subTest(target=target), Guest(
+                            name, self.elf, placeholder=target,
+                            incoming=True) as guest:
+                        guest.qmp('migrate-incoming', uri=f'file:{state}')
+                        if source == target:
+                            guest.wait('query-migrate', 'status', 'completed')
+                            self.assertIsNone(guest.process.poll())
+                        else:
+                            # A signal is a crash, not a clean refusal.
+                            self.assertGreater(guest.process.wait(30), 0)
 
 
 if __name__ == '__main__':
