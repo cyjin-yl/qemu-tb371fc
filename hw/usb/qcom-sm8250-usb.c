@@ -139,6 +139,11 @@ struct QcomSM8250USBState {
     bool test_host;
     uint8_t last_packet[4096];
     uint32_t last_packet_size;
+    /* Plugged model of a computer, which has no migration support. */
+    QcomSM8250USBNotify *notify;
+    void *notify_opaque;
+    /* What the boot loader left on, until the guest takes it over. */
+    bool boot_phy, boot_power;
 };
 
 static void usb_schedule(QcomSM8250USBState *s);
@@ -169,8 +174,8 @@ static uint32_t ss_auto(QcomSM8250USBState *s)
 
 static bool usb_core_ready(QcomSM8250USBState *s)
 {
-    return s->powered && !(s->reset_inputs & 1) &&
-           clock_get(s->core_clk) != 0;
+    return !(s->reset_inputs & 1) &&
+           (s->boot_power || (s->powered && clock_get(s->core_clk) != 0));
 }
 
 static bool usb_device_mode(QcomSM8250USBState *s)
@@ -321,12 +326,20 @@ static void usb_host_irq(void *opaque, int line, int level)
     usb_update_irq(s);
 }
 
+static void usb_notify(QcomSM8250USBState *s)
+{
+    if (s->notify) {
+        s->notify(s->notify_opaque);
+    }
+}
+
 static bool usb_hs_ready(QcomSM8250USBState *s)
 {
-    return !(s->reset_inputs & 2) &&
+    return s->boot_phy ||
+           (!(s->reset_inputs & 2) &&
            !(s->hs[0x50 / 4] & 2) &&
            (s->hs[0x3c / 4] & 1) &&
-           clock_get_hz(s->ref_clk) == 19200000;
+           clock_get_hz(s->ref_clk) == 19200000);
 }
 
 static void usb_update_link(QcomSM8250USBState *s)
@@ -334,7 +347,8 @@ static void usb_update_link(QcomSM8250USBState *s)
     usb_host_invalidate(s);
     bool run = (C(s, DCTL) & DCTL_RUN) && usb_core_ready(s) &&
                s->reset_deadline < 0 && usb_device_mode(s);
-    bool link = run && (s->pins & 3) == 3 && (usb_hs_ready(s) || s->phy_ready);
+    bool plugged = s->notify || (s->pins & 3) == 3;
+    bool link = run && plugged && (usb_hs_ready(s) || s->phy_ready);
     bool old = s->connected;
     uint32_t speed = s->phy_ready && ((C(s, DCFG) & 7) == 4) ? 4 : 0;
     C(s, DSTS) = (run ? 0 : DSTS_HALT) | DSTS_IDLE | (1u << 17) |
@@ -345,6 +359,9 @@ static void usb_update_link(QcomSM8250USBState *s)
         usb_device_event(s, 0, 0);
     } else if (!old && link) {
         usb_device_event(s, 2, 0);
+    }
+    if (old != link) {
+        usb_notify(s);
     }
     if (s->xhci_mr) {
         memory_region_set_enabled(s->xhci_mr,
@@ -613,6 +630,9 @@ static void usb_finish_ep_command(QcomSM8250USBState *s, unsigned n)
     }
     if (p->command & CMD_IOC) {
         usb_ep_event(s, n, 7, status, (cmd << 8) | p->resource);
+    }
+    if (!status && (cmd == 4 || cmd == 6)) {
+        usb_notify(s);
     }
 }
 
@@ -906,6 +926,7 @@ static MemTxResult usb_write(void *opaque, hwaddr address, uint64_t value,
             return usb_bad(w, address, size, true);
         }
         s->hs[reg / 4] = val;
+        s->boot_phy = false;
         usb_update_link(s);
         return MEMTX_OK;
     case QCOM_USB_SS_PHY:
@@ -1064,6 +1085,10 @@ static const MemoryRegionOps usb_ops = {
 static void usb_power(void *opaque, int line, int level)
 {
     QcomSM8250USBState *s = opaque;
+    if (s->boot_power && !level) {
+        return;     /* the clock controller's idle level, not a change */
+    }
+    s->boot_power = false;
     s->powered = level;
     if (!level) {
         dwc3_device_reset(s);
@@ -1089,6 +1114,7 @@ static void usb_reset_input(void *opaque, int line, int level)
         } else if (line == 1) {
             memset(s->hs, 0, sizeof(s->hs));
             s->hs[0x50 / 4] = 2;
+            s->boot_phy = false;
         } else {
             memset(s->ss, 0, sizeof(s->ss));
             memset(s->ss_written, 0, sizeof(s->ss_written));
@@ -1101,26 +1127,98 @@ static void usb_reset_input(void *opaque, int line, int level)
     usb_phy_recompute(s);
 }
 
+void qcom_sm8250_usb_bus_reset(QcomSM8250USBState *s)
+{
+    if (!s->connected) {
+        return;
+    }
+    C(s, DCFG) &= ~(0x7fu << 3);
+    /*
+     * Endpoint 0 keeps the transfer that waits for the next SETUP packet:
+     * drivers start it once and do not start it again after a reset.
+     */
+    s->ep[0].stalled = s->ep[1].stalled = false;
+    for (unsigned i = 2; i < USB_ENDPOINTS; i++) {
+        s->ep[i].active = false;
+        s->ep[i].offset = 0;
+        s->ep[i].stalled = false;
+    }
+    usb_device_event(s, 1, 0);
+    usb_device_event(s, 2, 0);
+}
+
 static void usb_pin(void *opaque, int line, int level)
 {
     QcomSM8250USBState *s = opaque;
     uint8_t old = s->pins;
     s->pins = level ? s->pins | (1u << line) :
                       s->pins & ~(1u << line);
-    if (line == 2 && level && !(old & 4) && s->connected) {
-        C(s, DCFG) &= ~(0x7fu << 3);
-        for (unsigned i = 0; i < USB_ENDPOINTS; i++) {
-            s->ep[i].active = false;
-            s->ep[i].offset = 0;
-            s->ep[i].stalled = false;
-        }
-        usb_device_event(s, 1, 0);
-        usb_device_event(s, 2, 0);
+    if (line == 2 && level && !(old & 4)) {
+        qcom_sm8250_usb_bus_reset(s);
     }
     if ((old ^ s->pins) & 1) {
         C(s, OEVT) |= (1u << 8) | ((s->pins & 1) ? 1u << 9 : 0);
     }
     usb_update_link(s);
+}
+
+/*
+ * One packet of the host, to or from the endpoint's transfer. The caller
+ * checked that the endpoint accepts it and read its TRB. False: errp says why.
+ */
+static bool usb_packet(QcomSM8250USBState *s, unsigned ep, uint32_t trb[4],
+                       uint8_t *payload, uint32_t requested, Error **errp)
+{
+    DWC3Endpoint *p = &s->ep[ep];
+    bool in = ep & 1;
+    uint64_t address = ((uint64_t)trb[1] << 32) | trb[0];
+    uint32_t length = trb[2] & 0xffffff;
+
+    if (p->offset > length || requested > length - p->offset) {
+        error_setg(errp, "host packet exceeds the owned TRB buffer");
+        return false;
+    }
+    if (p->offset > UINT64_MAX - address) {
+        usb_bus_error(s, address);
+        error_setg(errp, "host packet address wraps");
+        return false;
+    }
+    if (!usb_dma(s, address + p->offset, payload, requested, !in)) {
+        error_setg(errp, "host packet DMA failed");
+        return false;
+    }
+    p->offset += requested;
+    unsigned maxpacket = (p->config[0] >> 3) & 0x7ff;
+    bool complete = p->offset == length || (!in && requested < maxpacket);
+    if (complete) {
+        uint8_t encoded[16];
+        trb[2] = (length - p->offset) & 0xffffff;
+        trb[3] &= ~TRB_HWO;
+        for (unsigned i = 0; i < 4; i++) {
+            stl_le_p(encoded + i * 4, trb[i]);
+        }
+        if (!usb_dma(s, p->trb, encoded, 16, true)) {
+            error_setg(errp, "TRB completion write failed");
+            return false;
+        }
+        p->offset = 0;
+        if ((trb[3] & TRB_LAST) || !(trb[3] & TRB_CHAIN)) {
+            p->active = false;
+            usb_ep_event(s, ep, 1, trb[2] ? 2 : 0, p->resource);
+        } else {
+            if (p->trb > UINT64_MAX - 16) {
+                usb_bus_error(s, p->trb);
+                p->active = false;
+                error_setg(errp, "next TRB address wraps");
+                return false;
+            }
+            p->trb += 16;
+            if (trb[3] & TRB_IOC) {
+                usb_ep_event(s, ep, 2, 0, p->resource);
+            }
+        }
+    }
+    return true;
 }
 
 /* Explicit test-host transactions. Reads/writes real guest TRBs and buffers;
@@ -1194,53 +1292,89 @@ static void usb_set_packet(Object *obj, const char *value, Error **errp)
         error_setg(errp, "TRB is inaccessible, unowned or unsupported");
         return;
     }
-    uint64_t address = ((uint64_t)trb[1] << 32) | trb[0];
-    uint32_t length = trb[2] & 0xffffff;
-    if (p->offset > length || requested > length - p->offset) {
-        error_setg(errp, "host packet exceeds the owned TRB buffer");
-        return;
+    if (usb_packet(s, ep, trb, payload, requested, errp)) {
+        s->last_packet_size = requested;
+        memcpy(s->last_packet, payload, requested);
     }
-    if (p->offset > UINT64_MAX - address) {
-        usb_bus_error(s, address);
-        error_setg(errp, "host packet address wraps");
-        return;
+}
+
+static bool usb_ep_open(QcomSM8250USBState *s, unsigned ep, uint32_t trb[4])
+{
+    DWC3Endpoint *p = &s->ep[ep];
+
+    return s->connected && usb_core_ready(s) && p->active && !p->stalled &&
+           (C(s, DALEPENA) & (1u << ep)) && usb_read_trb(s, ep, trb);
+}
+
+void qcom_sm8250_usb_plug(QcomSM8250USBState *s, QcomSM8250USBNotify *notify,
+                          void *opaque)
+{
+    s->notify = notify;
+    s->notify_opaque = opaque;
+    s->boot_phy = s->boot_power = true;
+}
+
+bool qcom_sm8250_usb_connected(QcomSM8250USBState *s)
+{
+    return s->connected;
+}
+
+unsigned qcom_sm8250_usb_max_packet(QcomSM8250USBState *s, unsigned ep)
+{
+    return MIN((s->ep[ep].config[0] >> 3) & 0x7ff, 1024);
+}
+
+bool qcom_sm8250_usb_stalled(QcomSM8250USBState *s, unsigned ep)
+{
+    return s->ep[ep].stalled;
+}
+
+int qcom_sm8250_usb_send(QcomSM8250USBState *s, unsigned ep, const void *data,
+                         unsigned size)
+{
+    uint8_t payload[1024];
+    uint32_t trb[4];
+
+    if (s->ep[ep].stalled) {
+        return QCOM_USB_STALL;
     }
-    if (!usb_dma(s, address + p->offset, payload, requested, !in)) {
-        error_setg(errp, "host packet DMA failed");
-        return;
+    if (size > qcom_sm8250_usb_max_packet(s, ep) || !usb_ep_open(s, ep, trb)) {
+        return QCOM_USB_NAK;
     }
-    s->last_packet_size = requested;
-    memcpy(s->last_packet, payload, requested);
-    p->offset += requested;
-    unsigned maxpacket = (p->config[0] >> 3) & 0x7ff;
-    bool complete = p->offset == length || (!in && requested < maxpacket);
-    if (complete) {
-        uint8_t encoded[16];
-        trb[2] = (length - p->offset) & 0xffffff;
-        trb[3] &= ~TRB_HWO;
-        for (unsigned i = 0; i < 4; i++) {
-            stl_le_p(encoded + i * 4, trb[i]);
-        }
-        if (!usb_dma(s, p->trb, encoded, 16, true)) {
-            error_setg(errp, "TRB completion write failed");
-            return;
-        }
-        p->offset = 0;
-        if ((trb[3] & TRB_LAST) || !(trb[3] & TRB_CHAIN)) {
-            p->active = false;
-            usb_ep_event(s, ep, 1, trb[2] ? 2 : 0, p->resource);
-        } else {
-            if (p->trb > UINT64_MAX - 16) {
-                usb_bus_error(s, p->trb);
-                p->active = false;
-                error_setg(errp, "next TRB address wraps");
-                return;
-            }
-            p->trb += 16;
-            if (trb[3] & TRB_IOC) {
-                usb_ep_event(s, ep, 2, 0, p->resource);
-            }
-        }
+    memcpy(payload, data, size);
+    return usb_packet(s, ep, trb, payload, size, NULL) ? size : QCOM_USB_NAK;
+}
+
+int qcom_sm8250_usb_receive(QcomSM8250USBState *s, unsigned ep, void *data)
+{
+    uint32_t trb[4], size;
+
+    if (s->ep[ep].stalled) {
+        return QCOM_USB_STALL;
+    }
+    if (!usb_ep_open(s, ep, trb)) {
+        return QCOM_USB_NAK;
+    }
+    size = MIN((trb[2] & 0xffffff) - s->ep[ep].offset,
+               qcom_sm8250_usb_max_packet(s, ep));
+    return usb_packet(s, ep, trb, data, size, NULL) ? size : QCOM_USB_NAK;
+}
+
+int qcom_sm8250_usb_setup(QcomSM8250USBState *s, const uint8_t setup[8])
+{
+    uint32_t trb[4];
+
+    s->ep[0].stalled = s->ep[1].stalled = false;
+    if (!usb_ep_open(s, 0, trb) || ((trb[3] >> 4) & 0x3f) != 2) {
+        return QCOM_USB_NAK;
+    }
+    return qcom_sm8250_usb_send(s, 0, setup, 8);
+}
+
+void qcom_sm8250_usb_status_stage(QcomSM8250USBState *s, unsigned ep)
+{
+    if (s->connected && !s->ep[ep].active) {
+        usb_ep_event(s, ep, 3, 2, 0);
     }
 }
 
@@ -1259,6 +1393,7 @@ static void usb_reset(Object *obj, ResetType type)
     s->eud = 0;
     s->host_irq = false;
     s->phy_ready = false;
+    s->boot_phy = s->boot_power = s->notify != NULL;
     s->phy_deadline = -1;
     s->hs[0x50 / 4] = 2;
     s->ss[ss_reset(s) / 4] = 1;

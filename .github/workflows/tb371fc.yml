@@ -1270,6 +1270,10 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/usb-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-reference.log"
+          python3 tb371fc/tests/test_usb_computer.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/usb-computer" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-computer.log"
           python3 -B tb371fc/tests/test_usb_hid.py \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-hid.log"
