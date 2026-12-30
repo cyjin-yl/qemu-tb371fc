@@ -21,6 +21,7 @@ typedef struct TB371FCSecureRegion {
 
 typedef struct TB371FCSecureBoot {
     bool enabled;
+    bool release_all;
     char *regions;
     char *sha256;
     char *reset_x0;

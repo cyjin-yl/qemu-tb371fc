@@ -1548,7 +1548,8 @@ static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
         object_property_set_bool(obj, "has_el2", true, &error_abort);
         object_property_set_bool(obj, "tb371fc-boot-el1", s->boot_el == 1,
                                  &error_abort);
-        object_property_set_bool(obj, "start-powered-off", i != 0,
+        object_property_set_bool(obj, "start-powered-off",
+                                 i != 0 && !s->secure.release_all,
                                  &error_abort);
         object_property_set_int(obj, "psci-conduit", s->secure.enabled ?
                                 QEMU_PSCI_CONDUIT_DISABLED :
@@ -4482,10 +4483,16 @@ static void tb371fc_secure_reset(void *opaque)
     for (unsigned i = 0; i < TB371FC_CPUS; i++) {
         cpu_reset(CPU(s->cpu[i]));
     }
-    /* Architectural reset selects EL3. Only CPU0 starts powered on. */
+    /*
+     * Architectural reset selects EL3. Only CPU0 starts powered on, unless
+     * the firmware asked for all of them: the board has no model of the
+     * controller with which secure firmware powers up a processor.
+     */
     s->cpu[0]->env.xregs[0] = s->secure.x0;
     s->cpu[0]->env.xregs[1] = s->secure.x1;
-    cpu_set_pc(CPU(s->cpu[0]), s->secure.entry);
+    for (unsigned i = 0; i < (s->secure.release_all ? TB371FC_CPUS : 1); i++) {
+        cpu_set_pc(CPU(s->cpu[i]), s->secure.entry);
+    }
 }
 
 static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
@@ -6532,6 +6539,23 @@ static void tb371fc_set_secure_el3(Object *obj, bool value, Error **errp)
     s->secure.enabled = value;
 }
 
+static bool tb371fc_get_secure_release_all(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->secure.release_all;
+}
+
+static void tb371fc_set_secure_release_all(Object *obj, bool value,
+                                           Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-release-all is fixed after creation");
+        return;
+    }
+    s->secure.release_all = value;
+}
+
 static char *tb371fc_get_secure_regions(Object *obj, Error **errp)
 {
     return g_strdup(TB371FC_MACHINE(obj)->secure.regions ?: "");
@@ -6736,6 +6760,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "secure-el3",
         "Explicit EL3 firmware bring-up; native SMC routing, no QEMU PSCI "
         "or SCM provider; requires pinned -bios ELF and explicit RAM/x0/x1");
+    object_class_property_add_bool(oc, "secure-release-all",
+        tb371fc_get_secure_release_all, tb371fc_set_secure_release_all);
+    object_class_property_set_description(oc, "secure-release-all",
+        "Start all eight processors at the secure firmware's entry, so that "
+        "it can answer PSCI CPU_ON; only CPU0 gets x0/x1. Default off");
     object_class_property_add_str(oc, "secure-ram-regions",
         tb371fc_get_secure_regions, tb371fc_set_secure_regions);
     object_class_property_add_str(oc, "secure-firmware-sha256",
