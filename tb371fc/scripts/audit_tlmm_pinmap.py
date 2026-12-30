@@ -35,6 +35,11 @@ I3C_RE = re.compile(r"#define\s+(QUP_I3C_\d+_MODE_OFFSET)\s+(0x[0-9a-fA-F]+)")
 PDC_MAP_RE = re.compile(r"sm8250_pdc_map\[\]\s*=\s*\{(.*?)\};", re.S)
 PDC_ENTRY_RE = re.compile(r"\{\s*(\d+)\s*,\s*(\d+)\s*\}")
 NGPIOS_RE = re.compile(r"\.ngpios\s*=\s*(\d+)")
+UINT = r"(0[xX][0-9a-fA-F]{1,8}|0|[1-9][0-9]{0,9})[uU]?"
+MODEL_DEFINES = ("UFS_CTL", "UFS_IO", "UFS_CTL_MASK", "SDC2_CTL",
+                 "SDC2_CTL_MASK", "CTL_MASK", "CTL_OE", "CTL_MUX_MASK",
+                 "IRQ_MASK", "IRQ_ENABLE", "IRQ_POLARITY", "IRQ_RAW_ENABLE",
+                 "IRQ_TARGET_KPSS")
 
 
 def sha256(path):
@@ -42,9 +47,44 @@ def sha256(path):
 
 
 def c_int(expr):
-    """Evaluate the small integer expressions used by the model defines."""
-    return int(eval(re.sub(r"(0x[0-9a-fA-F]+|\d+)[uUlL]+", r"\1", expr),
-                    {"__builtins__": {}}, {}))
+    """Accept only the model's 32-bit literals and parenthesized shifts."""
+    expr = expr.strip()
+    literal = re.fullmatch(UINT, expr)
+    if literal:
+        value = int(literal[1], 0)
+    else:
+        shift = re.fullmatch(rf"\(\s*{UINT}\s*<<\s*{UINT}\s*\)", expr)
+        if not shift or int(shift[2], 0) >= 32:
+            raise ValueError("unsupported C integer expression: %r" % expr)
+        value = int(shift[1], 0) << int(shift[2], 0)
+    if value > 0xffffffff:
+        raise ValueError("C integer exceeds 32 bits: %r" % expr)
+    return value
+
+
+def irq_fields(source, defines):
+    """Require the two cfg extracts in their actual detection/routing uses."""
+    fields = {"intr_target_kpss_val": defines["IRQ_TARGET_KPSS"]}
+    for field, name in (("enable", "IRQ_ENABLE"), ("polarity", "IRQ_POLARITY"),
+                        ("raw_status", "IRQ_RAW_ENABLE")):
+        mask = defines[name]
+        if not mask or mask & (mask - 1):
+            raise ValueError("%s must select a single bit" % name)
+        fields["intr_%s_bit" % field] = mask.bit_length() - 1
+
+    extract = rf"extract32\(\s*cfg\s*,\s*{UINT}\s*,\s*{UINT}\s*\)"
+    for field, pattern in (
+            ("detection", r"\bdetection\s*=\s*" + extract + r"\s*;"),
+            ("target", r"&&\s*" + extract + r"\s*==\s*IRQ_TARGET_KPSS\s*\)")):
+        matches = re.findall(pattern, source)
+        if len(matches) != 1:
+            raise ValueError("cannot verify IRQ %s extract32" % field)
+        start, width = (int(v, 0) for v in matches[0])
+        if not width or start + width > 32:
+            raise ValueError("invalid IRQ %s extract32" % field)
+        fields["intr_%s_bit" % field] = start
+        fields["intr_%s_width" % field] = width
+    return fields
 
 
 def macro_body(text, name):
@@ -63,10 +103,14 @@ def group_args(text):
             for _, pin, _, rest in GROUP_RE.findall(text)}
 
 
-def mux_names(args):
+def mux_names(args, *, wake_args=0):
     """Return the function name at each mux position, gpio mode excluded."""
-    return {pin: [a for a in rest[:9] if a not in ("_", "NA")]
-            for pin, rest in args.items()}
+    result = {}
+    for pin, rest in args.items():
+        if len(rest) != 9 + wake_args:
+            raise ValueError("pin %d must have nine alternate mux slots" % pin)
+        result[pin] = ["_" if a == "NA" else a for a in rest[:9]]
+    return result
 
 
 def function_names(text, array):
@@ -76,13 +120,13 @@ def function_names(text, array):
 
 def load_model(header, model_c, public_header):
     public = Path(public_header).read_text()
-    source = Path(model_c).read_text()
+    source = re.sub(r"/\*.*?\*/|//[^\n]*", " ", Path(model_c).read_text(), flags=re.S)
     defines = {}
-    for name, expr in re.findall(r"#define\s+(\w+)\s+([^\n]+)", source):
-        if name in ("UFS_CTL", "UFS_IO", "UFS_CTL_MASK", "SDC2_CTL",
-                    "SDC2_CTL_MASK", "CTL_MASK", "CTL_OE", "CTL_MUX_MASK",
-                    "IRQ_MASK"):
-            defines[name] = c_int(expr)
+    for name in MODEL_DEFINES:
+        values = re.findall(rf"^[ \t]*#define[ \t]+{name}[ \t]+(.+)$", source, re.M)
+        if len(values) != 1:
+            raise ValueError("expected one definition of %s" % name)
+        defines[name] = c_int(values[0])
     count = int(re.search(r"#define\s+QCOM_TB371FC_TLMM_GPIOS\s+(\d+)",
                           public).group(1))
     offsets = [int(v, 16) for v in
@@ -100,6 +144,7 @@ def load_model(header, model_c, public_header):
             r"#define\s+QCOM_TB371FC_TLMM_RESERVED_(?:FIRST|COUNT)\s+(\d+)",
             public)],
         "defines": defines,
+        "irq_fields": irq_fields(source, defines),
     }
 
 
@@ -167,7 +212,7 @@ def parse_vendor(path):
     return {
         "sha256": sha256(path),
         "groups": groups,
-        "mux_names": mux_names(group_args(text)),
+        "mux_names": mux_names(group_args(text), wake_args=2),
         "function_names": function_names(text, "kona_functions"),
         "fields": macro_fields(text, "PINGROUP"),
         "sdc_pads": dedicated(sdc, 0, True),
@@ -250,14 +295,14 @@ def audit(args):
         "pull_bit": 0,
         "mux_bit": (d["CTL_MUX_MASK"] & -d["CTL_MUX_MASK"]).bit_length() - 1,
         "drv_bit": 6, "oe_bit": d["CTL_OE"].bit_length() - 1,
-        "in_bit": 0, "out_bit": 1, "intr_enable_bit": 0,
-        "intr_polarity_bit": 1, "intr_detection_bit": 2,
-        "intr_raw_status_bit": 4, "intr_target_bit": 5,
-        "intr_target_kpss_val": 3,
+        "in_bit": 0, "out_bit": 1,
+        **model["irq_fields"],
     }
     for name, source in (("upstream", upstream), ("vendor", vendor)):
+        # pinctrl-msm defaults to GENMASK(2, 0) without an explicit width.
+        fields = {"intr_target_width": 3, **source["fields"]}
         for field, value in model_fields.items():
-            if source["fields"].get(field) != value:
+            if fields.get(field) != value:
                 problems.append("model %s differs from the %s source"
                                 % (field, name))
     if d["CTL_MASK"] != 0x3ff or d["IRQ_MASK"] != 0xff:
@@ -326,11 +371,6 @@ def audit(args):
     for pin in range(180):
         if pin not in up_mux or pin not in ve_mux:
             continue
-        if len(up_mux[pin]) != len(ve_mux[pin]):
-            problems.append("pin %d has %d upstream and %d vendor mux "
-                            "positions" % (pin, len(up_mux[pin]),
-                                           len(ve_mux[pin])))
-            continue
         for position, (up_name, ve_name) in enumerate(zip(up_mux[pin],
                                                           ve_mux[pin]), 1):
             if up_name == ve_name:
@@ -386,7 +426,8 @@ def audit(args):
         },
         "model": {"gpio_count": model["gpio_count"],
                   "window_size": model["window_size"],
-                  "reserved": model["reserved"], "defines": d},
+                  "reserved": model["reserved"], "defines": d,
+                  "irq_fields": model["irq_fields"]},
         "upstream": {
             "ordinary_offsets_match": model["offsets"] == up_offsets,
             "ngpios": upstream["ngpios"],
@@ -440,7 +481,10 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    report = audit(args)
+    try:
+        report = audit(args)
+    except ValueError as exc:
+        parser.error(str(exc))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     print(json.dumps({"problems": report["problems"],

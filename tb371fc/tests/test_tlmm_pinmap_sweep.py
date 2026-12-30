@@ -14,16 +14,20 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
+import tempfile
 import time
 import traceback
 from datetime import datetime, timezone
 
-from test_geni_uart import Rig
+from test_geni_uart import Rig, connect_unix
 
 if not __debug__:
     raise SystemExit("Acceptance checks require assertions; do not use -O.")
 
 BASE = 0x0F000000
+GUARD = Path(__file__).resolve().parents[1] / "scripts/model_only.py"
 WINDOW = 0x01000000
 PAGE = 0x1000
 PINS = 180
@@ -32,17 +36,34 @@ UNIMPLEMENTED = re.compile(r"unimplemented read offset 0x([0-9a-f]+)")
 
 
 class SweepRig(Rig):
-    """Reuse the QMP/QTest transport, selecting a named TLMM output group."""
+    """Reuse only the QMP/QTest protocols on a guarded, paused TCG board."""
 
-    def __init__(self, args, directory, group="sysbus-irq"):
-        self.output_group = group
-        super().__init__(args, str(directory))
-
-    def command(self, command):
-        original = f"irq_intercept_out {self.args.qom_path} sysbus-irq"
-        if command == original:
-            command = f"irq_intercept_out {self.args.qom_path} {self.output_group}"
-        return super().command(command)
+    def __init__(self, args, directory, sockets, group):
+        self.irq, self.events, self.connections = {}, [], []
+        command = [sys.executable, "-B", str(GUARD), args.qemu,
+                   "-machine", args.machine, "-accel", "tcg", "-S",
+                   "-m", "128M", "-smp", "8", "-display", "none",
+                   "-serial", "none", "-monitor", "none",
+                   "-global", "qcom-adreno-a650.sp-backend=cpu",
+                   "-qtest", f"unix:{sockets}/qtest,server=on,wait=off",
+                   "-qtest-log", "/dev/null",
+                   "-qmp", f"unix:{sockets}/qmp,server=on,wait=off",
+                   "-d", "unimp,guest_errors"]
+        self.log = (directory / "qemu.stderr").open("wb")
+        try:
+            self.process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
+                                            stdout=subprocess.DEVNULL, stderr=self.log)
+            for channel in ("qtest", "qmp"):
+                self.connections.append(connect_unix(sockets / channel, self.process))
+            self.qfile, self.qmpfile = (s.makefile("rwb", buffering=0)
+                                       for s in self.connections)
+            assert "QMP" in json.loads(self.qmpfile.readline())
+            self.monitor("qmp_capabilities")
+            assert not self.monitor("query-status")["running"]
+            self.command(f"irq_intercept_out /machine/tlmm {group}")
+        except BaseException:
+            self.close()
+            raise
 
     def read_at(self, addr):
         return int(self.command(f"readl {addr:#x}")[0], 0)
@@ -51,9 +72,11 @@ class SweepRig(Rig):
         self.command(f"writel {addr:#x} {value:#x}")
 
     def finish(self):
-        self.monitor("quit")
-        assert self.process.wait(timeout=10) == 0, "QEMU did not exit cleanly"
-        self.close()
+        try:
+            self.monitor("quit")
+            assert self.process.wait(timeout=10) == 0, "QEMU did not exit cleanly"
+        finally:
+            self.close()
 
 
 def hash_file(path):
@@ -168,8 +191,6 @@ def main():
         parser.error("Use a fresh output directory to preserve evidence.")
     here = Path(__file__).resolve().parent
     header = here.parents[1] / "hw/gpio/qcom-tb371fc-tlmm-map.h"
-    args.qom_path = "/machine/tlmm"
-    args.extra_qemu_args = ["-d", "unimp,guest_errors"]
     checks = []
     report = {
         "schema_version": 1, "kind": "tb371fc-tlmm-pinmap-sweep",
@@ -179,6 +200,7 @@ def main():
             "qemu": hash_file(args.qemu), "test": hash_file(__file__),
             "map_header": hash_file(header),
             "transport": hash_file(here / "test_geni_uart.py"),
+            "launcher": hash_file(GUARD),
         },
         "scope": "QTest MMIO and output-wire sweep of all 180 mapped pins, "
                  "the dedicated pads and every unmapped page of the window.",
@@ -197,17 +219,15 @@ def main():
         for group in ("sysbus-irq", "gpio-out", "gpio-oe"):
             directory = args.out / group
             directory.mkdir()
-            rig = None
-            try:
-                rig = SweepRig(args, directory, group)
-                report.setdefault("qemu_version",
-                                  rig.monitor("query-version"))
-                if group == "sysbus-irq":
-                    probes = register_sweep(rig, offsets, checks)
-                else:
-                    wire_sweep(rig, offsets, group, checks)
-            finally:
-                if rig:
+            with tempfile.TemporaryDirectory(prefix="tlmm-") as sockets:
+                rig = SweepRig(args, directory, Path(sockets), group)
+                try:
+                    if group == "sysbus-irq":
+                        report["qemu_version"] = rig.monitor("query-version")
+                        probes = register_sweep(rig, offsets, checks)
+                    else:
+                        wire_sweep(rig, offsets, group, checks)
+                finally:
                     rig.finish()
             if group == "sysbus-irq":
                 text = (directory / "qemu.stderr").read_text(errors="replace")

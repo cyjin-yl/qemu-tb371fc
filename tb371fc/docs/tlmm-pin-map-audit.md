@@ -1,6 +1,6 @@
 # TLMM pin-map audit against the real device
 
-Audit date: 2026-12-30. It covers the register map, the dedicated pads, the
+This audit covers the register map, the dedicated pads, the
 per-pin field positions, the per-pin mux positions, the generated device-tree
 node and the board wiring of `qcom-tb371fc-tlmm`, after the SDCC2 host and its
 GPIO 14 card detect were advertised in the generated FDT (#296).
@@ -30,6 +30,7 @@ python3 tb371fc/scripts/generate_tlmm_map.py \
   --header hw/gpio/qcom-tb371fc-tlmm-map.h \
   --receipt /outside/the/repo/tlmm-map-source.json --check
 python3 -m unittest discover -s tb371fc/tests -p test_tlmm_map.py -v
+python3 -m unittest discover -s tb371fc/tests -p test_audit_tlmm_pinmap.py -v
 python3 tb371fc/scripts/audit_tlmm_pinmap.py \
   --header hw/gpio/qcom-tb371fc-tlmm-map.h \
   --model-source hw/gpio/qcom-tb371fc-tlmm.c \
@@ -43,9 +44,10 @@ python3 tb371fc/tests/test_tlmm_pinmap_sweep.py \
   --qemu /path/to/qemu-system-aarch64 --out /outside/the/repo/tlmm-sweep
 ~~~
 
-`audit_tlmm_pinmap.py` fails only on a model-versus-source mismatch. Device
-tree oddities are reported as notes. The audit report and the sweep receipt are
-run evidence and stay outside the repository.
+Use a cloud or CI build from `tb371fc/scripts/build.sh` for the sweep.
+`audit_tlmm_pinmap.py --check` fails on model mismatches and rejects inputs
+it cannot parse. Device tree oddities are reported as notes. Keep the audit
+report, logs and sweep receipt outside the repository.
 
 ## Results
 
@@ -89,8 +91,8 @@ numbering (`gpio-ranges = <&tlmm 0 0 181>`, UFS `reset-gpios = <&tlmm 180 1>`).
 
 ### 4. Mux positions: identical on all 180 pins
 
-Every pin has the same number of mux positions in the same order in both
-sources, and position 0 is GPIO mode in both. Seventy-nine positions differ in
+Position 0 is GPIO mode. The comparison preserves all nine alternate slots,
+including empty slots spelled `_` or `NA`. Seventy-nine positions differ in
 name only, all of them debug or test functions that upstream collapsed:
 `qdss_gpio` versus `qdss_gpioN`, `phase_flag` versus `phase_flagN`, and
 `atest` versus `atest_usbNN` / `atest_charN`. No functional position differs.
@@ -131,9 +133,9 @@ identical.
 - Model: `hw/arm/lenovo-tb371fc.c` connects the SDCC2 `card-present` output to
   TLMM `gpio-in` 14, and the offset `0x0f90e000` is the model's NORTH-tile
   entry for GPIO 14.
-- The real SDCC2 node also has `pwr-gpios = <75 0>`. The board does not wire
-  GPIO 75, and the generated SDCC2 node (#296) declares neither `cd-gpios`
-  nor `pwr-gpios`.
+- The generated SDCC2 node declares `cd-gpios` on GPIO 14. The real node
+  also has `pwr-gpios = <75 0>`. The board leaves GPIO 75 unwired and omits
+  `pwr-gpios` from the generated node.
 
 #### GPIO consumers and board wiring
 
@@ -191,8 +193,9 @@ does not define.
 
 ### 6. Full-map runtime sweep
 
-`tb371fc/tests/test_tlmm_pinmap_sweep.py` drives the compiled model through
-QTest with the offsets parsed from the generated header. It checks, for all
+`tb371fc/tests/test_tlmm_pinmap_sweep.py` launches each board through
+`tb371fc/scripts/model_only.py` with TCG and the CPUs paused. It uses QTest
+to access offsets parsed from the generated header. It checks, for all
 180 pins, the four register offsets, unique control and interrupt patterns
 that must not alias between pins, the driven-level readback rule for GPIO
 mode, the `gpio-out` and `gpio-oe` wires one pin at a time, the dedicated pad
@@ -202,11 +205,6 @@ QTest does not report `MemTxResult`.
 
 The existing C QTest keeps its design of not including the generated header;
 the sweep is a separate Python acceptance test.
-
-Recorded run, 2026-12-30, TCG build of commit `e12448851f`: the sweep passed
-7/7 checks (3921 unmapped probes, one `LOG_UNIMP` line per offset), the C
-QTest passed 25/25, and the audit reported no problems. The receipts are kept
-outside the repository.
 
 ## Gaps
 
