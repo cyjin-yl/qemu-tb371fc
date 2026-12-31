@@ -1329,7 +1329,8 @@ typedef struct BandPage {
     uint8_t *host, *mapped;
     const uint8_t *tables[4];
     BandShadow *shadow;
-    bool read;
+    uint64_t read;                 /* 64-byte lines that the band has read */
+    struct BandPage *next_writer;  /* another band that writes this page */
 } BandPage;
 
 typedef struct BandMemory {
@@ -1373,7 +1374,6 @@ static BandPage *band_page(RasterRun *run, uint64_t va, bool write)
             memcpy(p->shadow->data, host, 4096);
         }
     }
-    p->read |= !write;
     return p;
 }
 
@@ -1429,6 +1429,10 @@ static bool data_read(void *opaque, uint64_t va, void *data, size_t bytes)
         BandPage *p = band_page(run, va - off, false);
         if (!p) {
             return false;
+        }
+        if (bytes) {
+            unsigned first = off / 64, last = (off + bytes - 1) / 64;
+            p->read |= (UINT64_MAX >> (63 - last)) & (UINT64_MAX << first);
         }
         memcpy(data, (p->shadow ? p->shadow->data : p->host) + off, bytes);
         return true;
@@ -2983,6 +2987,15 @@ static BandPage **writer_slot(BandPage **writers, const uint8_t *host)
     return &writers[slot];
 }
 
+static uint64_t written_lines(const BandPage *p)
+{
+    uint64_t lines = 0;
+    for (unsigned i = 0; i < 64; i++) {
+        lines |= (uint64_t)(p->shadow->dirty[i] != 0) << i;
+    }
+    return lines;
+}
+
 static bool bands_independent(Band *bands, unsigned count, BandPage **writers)
 {
     for (unsigned i = 0; i < count; i++) {
@@ -2995,11 +3008,12 @@ static bool bands_independent(Band *bands, unsigned count, BandPage **writers)
             if (!p->host) {
                 return false;
             }
-            BandPage **slot = writer_slot(writers, p->host);
-            if (*slot && (p->read || (p->shadow && (*slot)->va != p->va))) {
-                return false;
-            }
             if (p->shadow) {
+                BandPage **slot = writer_slot(writers, p->host);
+                if (*slot && (*slot)->va != p->va) {
+                    return false;
+                }
+                p->next_writer = *slot;
                 *slot = p;
             }
         }
@@ -3008,9 +3022,16 @@ static bool bands_independent(Band *bands, unsigned count, BandPage **writers)
         BandMemory *m = &bands[i].memory;
         for (unsigned j = 0; j < m->count; j++) {
             BandPage *p = &m->pages[j];
-            BandPage *writer = *writer_slot(writers, p->host);
-            if (p->read && writer && writer != p) {
-                return false;
+            /*
+             * Two bands of a linear target often share the page between them.
+             * They depend on each other only where one reads what the other
+             * writes, for example by blending.
+             */
+            for (BandPage *w = p->read ? *writer_slot(writers, p->host) : NULL;
+                 w; w = w->next_writer) {
+                if (w != p && (p->read & written_lines(w))) {
+                    return false;
+                }
             }
             for (unsigned k = 0; k < 4; k++) {
                 if (p->tables[k] && *writer_slot(writers, p->tables[k])) {
