@@ -216,9 +216,21 @@ static bool ubwc_block(const AdrenoSPOps *ops, void *opaque, Surface *s,
         !(checked & ADRENO_SP_CHECKED_READ)) {
         return false;
     }
-    /* Real compression is not modelled: nothing here writes such a flag. */
-    if (s->flag && !adreno_ubwc_fast_clear(s->clear, f->id, s->flag)) {
+    /*
+     * Real compression is not modelled: nothing here writes such a flag. A
+     * destination has one in memory that no one initialized: its pixels are
+     * undefined, and stay the bytes that lie there.
+     */
+    bool known = !s->flag || adreno_ubwc_fast_clear(s->clear, f->id, s->flag);
+    if (!known && !write) {
         return false;
+    }
+    if (write && !known) {
+        if (!ops->write_gpu(opaque, s->flag_base + at, &zero, 1,
+                            ADRENO_SP_DATA_WRITE, &checked, &done)) {
+            return false;
+        }
+        s->flag = 0;
     }
     if (write && s->flag) {
         for (unsigned i = 0; i < sizeof(data); i += cpp) {

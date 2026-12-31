@@ -2687,7 +2687,12 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                 run->r->fault_write = false;
                 return fail(run, ADRENO_RASTER_MEMORY_FAULT);
             }
-            if (flag == 0xffu || flag == 0xfeu) {
+            /*
+             * The model never writes the flags of real compression, so any
+             * other value is memory that no one initialized. The block's
+             * pixels are undefined then: the bytes that lie there.
+             */
+            if (flag) {
                 /* Materialize fast-clear UBWC block before partial pixel update. */
                 uint8_t fill_px[16] = { 0 };
                 uint8_t block_buf[256];
@@ -2695,13 +2700,15 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                  * 32x4 storage tile. Only expand the selected half. */
                 unsigned bytes = bw * bh * target->pixel_bytes;
                 block_off += (offset - block_off) / bytes * bytes;
-                adreno_ubwc_fast_clear(fill_px, target->format, flag);
+                bool clear = adreno_ubwc_fast_clear(fill_px, target->format,
+                                                    flag);
                 for (unsigned p = 0; p < bytes; p += target->pixel_bytes) {
                     memcpy(block_buf + p, fill_px, target->pixel_bytes);
                 }
                 size_t done = 0;
-                if (!data_write(run, target->base + block_off, block_buf, bytes, &done) ||
-                    done != bytes) {
+                if (clear &&
+                    (!data_write(run, target->base + block_off, block_buf,
+                                 bytes, &done) || done != bytes)) {
                     run->r->fault_address = target->base + block_off + done;
                     run->r->fault_write = true;
                     run->r->fault_bytes_completed = done;
@@ -2715,9 +2722,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     run->r->fault_bytes_completed = done;
                     return fail(run, ADRENO_RASTER_MEMORY_FAULT);
                 }
-                run->r->ubwc_fast_clears++;
-            } else if (flag != 0x00u) {
-                return state_fault(run, 0x8903 + target_index * 3, flag);
+                run->r->ubwc_fast_clears += clear;
             }
             run->r->ubwc_blocks_written++;
         }

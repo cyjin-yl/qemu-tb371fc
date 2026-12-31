@@ -578,8 +578,9 @@ static void ubwc_fill(void)
     CHECK(!memcmp(color + 7 * 256, "\0\xb8\0\x34\0\x3c\0\x3c", 8));
     CHECK(color[256] == 0xaa && color[8 * 256] == 0xaa);
     flags[0] = 0x05;
-    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_MEMORY_FAULT);
-    CHECK(!r.pixels && !r.bytes_written && flags[0] == 0x05);
+    /* Never initialized: the pixels beside the drawn one stay undefined. */
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE);
+    CHECK(r.pixels == 2 && flags[0] == 0 && color[256] == 0xaa);
     regs[0x8c17] |= 1 << 10;
     CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE);
 
