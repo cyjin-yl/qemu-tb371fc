@@ -149,12 +149,15 @@ static bool read_gpu_cb(void *opaque, uint64_t va, void *data, size_t bytes,
     return false;
 }
 
+static unsigned ordered_writes;
+
 static bool write_gpu_cb(void *opaque, uint64_t va, const void *data, size_t bytes,
                          AdrenoSPAccessIntent intent, uint32_t *checked,
                          size_t *completed)
 {
     Fixture *f = opaque;
     (void)intent;
+    ordered_writes++;
     *checked = ADRENO_SP_CHECKED_WRITE;
     *completed = 0;
     for (unsigned i = 0; i < 7; i++) {
@@ -1590,8 +1593,8 @@ static void test_parallel_bands(void)
         .instruction_budget = 1000000,
     };
     const size_t fb_bytes = 64u * 256u;
-    uint8_t *ref_fb = calloc(1, fb_bytes);
-    uint8_t *par_fb = calloc(1, fb_bytes);
+    uint8_t *ref_fb = calloc(1, fb_bytes + 4096);
+    uint8_t *par_fb = calloc(1, fb_bytes + 4096);
     CHECK(ref_fb && par_fb);
 
     Fixture *f = make_fixture(0.5f);
@@ -1636,6 +1639,32 @@ static void test_parallel_bands(void)
     CHECK(r_par.fragments_completed == r_seq.fragments_completed);
     CHECK(r_par.instructions == r_seq.instructions);
     CHECK(r_par.color_bytes_written == r_seq.color_bytes_written);
+
+    /* Blend with the bands' borders inside pages: neighbours read and write
+     * different lines of a page, which must not send the draw to the ordered
+     * path. Only that path calls write_gpu. */
+    set_va(f, 0x8825, COLOR_VA + 2048);
+    f->reg[0x8820] = 0x783;
+    f->reg[0x8821] = 0x01010101; /* ONE + ONE */
+    f->reg[0x8865] |= 1;
+    f->reg[0xa989] |= 1;
+    for (unsigned pass = 0; pass < 2; pass++) {
+        uint8_t *fb = pass ? par_fb : ref_fb;
+        memset(fb, 0x21, fb_bytes + 4096);
+        f->region[5] = (Region){ COLOR_VA, fb, fb_bytes + 4096, true, true };
+        ordered_writes = 0;
+        CHECK(adreno_raster_draw_caps(pass ? &par_ops : &g5_ops, f, &big_limits,
+                                      ADRENO_RASTER_CAP_G6_ALL,
+                                      pass ? &r_par : &r_seq) ==
+              ADRENO_RASTER_COMPLETE);
+        CHECK((ordered_writes == 0) == (pass == 1));
+    }
+    CHECK(!memcmp(&r_seq, &r_par, sizeof(r_seq)));
+    CHECK(!memcmp(ref_fb, par_fb, fb_bytes + 4096));
+    set_va(f, 0x8825, COLOR_VA);
+    f->reg[0x8820] = 0x780;
+    f->reg[0x8865] &= ~1u;
+    f->reg[0xa989] &= ~1u;
 
     /* Neither a tight draw limit nor a hole may commit a later band. */
     for (unsigned i = 0; i < 5; i++) {
