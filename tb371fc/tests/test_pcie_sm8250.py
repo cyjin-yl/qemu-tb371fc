@@ -395,6 +395,16 @@ def main():
         r.w(IATU, 4)
         r.w(IATU + 4, 1 << 31)
 
+        # Linux 7.3 also writes the bases of DBI and iATU and the stream table.
+        linux = {0x350: DBI, 0x354: 0, 0x35C: 0x80000000, 0x634: IATU, 0x638: 0,
+                 0x2C00: 0, 0x2054: 0x01000100}
+        check("stream-table-bypassed-after-reset", r.r(PARF + 0x2C00) == 1)
+        for offset, value in linux.items():
+            r.w(PARF + offset, value)
+        r.w(PARF + 0x634, DBI)
+        check("linux-bases-and-stream-table-retained-and-wrong-base-rejected",
+              {o: r.r(PARF + o) for o in linux} == linux)
+
         before = {a: r.r(a) for a in (PARF + 0x1000, PHY + 0x840,
                                       DBI + 0x8BC, IATU + 8)}
         for address, value in ((PARF + 0x1000, 7), (PARF + 0x350, 0x1000),

@@ -4162,6 +4162,8 @@ static void tb371fc_realize_pcie_reference(TB371FCMachineState *s)
     }
     sysbus_connect_irq(SYS_BUS_DEVICE(pcie), 0,
                         qdev_get_gpio_in(s->gic, 140));
+    sysbus_connect_irq(SYS_BUS_DEVICE(pcie), 1,
+                        qdev_get_gpio_in(s->gic, 141)); /* "msi" of pcie@1c00000 */
 }
 
 static void tb371fc_realize_pcie(TB371FCMachineState *s)

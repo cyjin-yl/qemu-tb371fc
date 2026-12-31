@@ -19,11 +19,13 @@
 #include "hw/core/resettable.h"
 #include "migration/vmstate.h"
 #include "hw/core/qdev-properties.h"
+#include "hw/pci/msi.h"
 #include "hw/pci/pci.h"
 #include "hw/pci/pci_device.h"
 #include "hw/pci/pci_host.h"
 #include "migration/blocker.h"
 #include "qapi/error.h"
+#include "qemu/cutils.h"
 #include "qemu/log.h"
 #include "system/qtest.h"
 #include "qemu/module.h"
@@ -47,6 +49,9 @@
 #define CFG0_TEST_ID 0x8250
 #define DBI_BUS_NUMBERS 0x018
 #define DBI_BUS_NUMBERS_MASK UINT32_C(0x00ffffff)
+/* DesignWare's MSI receiver: address pair; enable, mask and W1C status of vectors 0-31. */
+#define DBI_MSI 0x820
+enum { MSI_LOW, MSI_HIGH, MSI_ENABLE, MSI_MASK, MSI_STATUS, MSI_WORDS };
 #define IRQ_MASK UINT32_C(0x7ffffffe)
 
 typedef struct PciePhyRegister {
@@ -102,6 +107,27 @@ static const PcieRegister dbi_registers[] = {
     { 0x8bc, BIT(0), 0 },            /* DBI RO write enable */
 };
 
+/*
+ * What Linux writes and Android's driver leaves alone: the bases of DBI and
+ * iATU, which have to be where they are, and the table that gives a bus
+ * number its stream of the SMMU. The model's endpoint has no SMMU behind it,
+ * so the table is only kept. A second array keeps the migration format.
+ */
+#define PARF_DBI_BASE        0x350
+#define PARF_SID_CONFIG      0x2c00
+#define PARF_SID_TABLE       0x2000
+#define PARF_SID_WORDS       256
+static const struct {
+    uint16_t offset;
+    uint32_t value, reset;         /* the only value other than 0 */
+} parf_bases[] = {
+    { 0x354, 0, 0 },                  /* DBI_BASE_ADDR_HI */
+    { 0x35c, 0x80000000, 0 },         /* SLV_ADDR_SPACE_SIZE_HI */
+    { 0x634, 0x60001000, 0 },         /* ATU_BASE_ADDR */
+    { 0x638, 0, 0 },                  /* ATU_BASE_ADDR_HI */
+    { PARF_SID_CONFIG, 1, 1 },        /* BDF_TO_SID_CFG: bypass */
+};
+
 enum { PARF, PHY, DBI, ELBI, IATU, CONF, ECAM, PCIE_BANKS };
 
 typedef struct PcieBank {
@@ -115,17 +141,20 @@ struct QcomSm8250PcieState {
     PcieBank bank[PCIE_BANKS];
     Clock *clocks[QCOM_PCIE_CLOCKS];
     Clock *pipe_out;
-    qemu_irq irq;
+    qemu_irq irq, msi_irq;
     QEMUTimer *timer;
     uint32_t profile;
     uint32_t parf[ARRAY_SIZE(parf_registers)];
     uint32_t dbi[ARRAY_SIZE(dbi_registers)];
+    uint32_t parf_base[ARRAY_SIZE(parf_bases)];
+    uint32_t sid_table[PARF_SID_WORDS];
     uint32_t iatu[IATU_WINDOWS * IATU_WORDS];
     uint32_t bus_numbers;
+    uint32_t msi[MSI_WORDS];
     bool cfg0_test;
     bool qca6390;
     uint32_t mem_window;
-    MemoryRegion outbound;
+    MemoryRegion outbound, outbound_window;
     PCIDevice *cfg0_endpoint;
     MemoryRegion cfg0_mem, cfg0_io;
     Error *cfg0_migration_blocker;
@@ -162,6 +191,48 @@ static int phy_index(hwaddr off)
         }
     }
     return -1;
+}
+
+static uint32_t *parf_extra(QcomSm8250PcieState *s, hwaddr off)
+{
+    if (off >= PARF_SID_TABLE && off < PARF_SID_TABLE + PARF_SID_WORDS * 4 &&
+        !(off & 3)) {
+        return &s->sid_table[(off - PARF_SID_TABLE) / 4];
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        if (parf_bases[i].offset == off) {
+            return &s->parf_base[i];
+        }
+    }
+    return NULL;
+}
+
+static bool parf_extra_valid(hwaddr off, uint32_t v)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        if (parf_bases[i].offset == off) {
+            return v == 0 || v == parf_bases[i].value;
+        }
+    }
+    return true;
+}
+
+static bool parf_extra_is_reset(QcomSm8250PcieState *s)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        if (s->parf_base[i] != parf_bases[i].reset) {
+            return false;
+        }
+    }
+    return buffer_is_zero(s->sid_table, sizeof(s->sid_table));
+}
+
+static void clear_parf_extra(QcomSm8250PcieState *s)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        s->parf_base[i] = parf_bases[i].reset;
+    }
+    memset(s->sid_table, 0, sizeof(s->sid_table));
 }
 
 static uint32_t parf_value(QcomSm8250PcieState *s, hwaddr off)
@@ -207,7 +278,8 @@ static bool phy_eligible(QcomSm8250PcieState *s)
         return false;
     }
     for (size_t i = 0; i < ARRAY_SIZE(s->seen); i++) {
-        if (!s->seen[i]) {
+        /* Android's sequence has it, Linux 7.3's has not and links as well. */
+        if (!s->seen[i] && pcie_phy_registers[i].offset != 0x574) {
             return false;
         }
     }
@@ -232,27 +304,87 @@ static unsigned ltssm(QcomSm8250PcieState *s)
            LTSSM_DISABLED;
 }
 
-/* Only the fixed, identity-mapped RC0 MEM aperture is implemented. */
-static bool outbound_enabled(QcomSm8250PcieState *s)
+static uint32_t dbi_value(QcomSm8250PcieState *s, hwaddr off)
 {
-    uint32_t cmd = s->dbi[register_index(dbi_registers,
-                                        ARRAY_SIZE(dbi_registers), 4)];
+    return s->dbi[register_index(dbi_registers, ARRAY_SIZE(dbi_registers), off)];
+}
+
+/* The part of the RC0 MEM aperture that the bridge and one iATU window pass on.
+ * Only identity mappings are implemented. */
+static bool outbound_range(QcomSm8250PcieState *s, uint32_t *first, uint32_t *last)
+{
     uint32_t base = (s->mem_window & 0xfff0) << 16;
     uint32_t limit = (s->mem_window & 0xfff00000) | 0xfffff;
 
-    if (ltssm(s) != LTSSM_L0 || !(cmd & PCI_COMMAND_MEMORY) ||
-        base > QCOM_SM8250_PCIE_MEM_BASE ||
-        limit < QCOM_SM8250_PCIE_MEM_BASE + QCOM_SM8250_PCIE_MEM_SIZE - 1) {
+    if (ltssm(s) != LTSSM_L0 || !(dbi_value(s, 4) & PCI_COMMAND_MEMORY)) {
         return false;
     }
     for (unsigned i = 0; i < IATU_WINDOWS; i++) {
         const uint32_t *v = &s->iatu[i * IATU_WORDS];
 
         if ((v[1] & BIT(31)) && v[0] == 0) {
-            return true;
+            *first = MAX(base, v[2]);
+            *last = MIN(limit, v[4]);
+            return *first < *last;
         }
     }
     return false;
+}
+
+static void update_outbound(QcomSm8250PcieState *s)
+{
+    uint32_t first = 0, last = 0;
+    bool on = outbound_range(s, &first, &last);
+
+    memory_region_transaction_begin();
+    memory_region_set_enabled(&s->outbound_window, on);
+    if (on) {
+        memory_region_set_size(&s->outbound_window, last - first + 1);
+        memory_region_set_alias_offset(&s->outbound_window, first);
+        memory_region_set_address(&s->outbound_window,
+                                  first - QCOM_SM8250_PCIE_MEM_BASE);
+    }
+    memory_region_transaction_commit();
+}
+
+static void clear_msi(QcomSm8250PcieState *s)
+{
+    memset(s->msi, 0, sizeof(s->msi));
+    s->msi[MSI_MASK] = UINT32_MAX;
+}
+
+static bool msi_is_reset(QcomSm8250PcieState *s)
+{
+    return !s->msi[MSI_LOW] && !s->msi[MSI_HIGH] && !s->msi[MSI_ENABLE] &&
+           s->msi[MSI_MASK] == UINT32_MAX && !s->msi[MSI_STATUS];
+}
+
+static void update_msi(QcomSm8250PcieState *s)
+{
+    qemu_set_irq(s->msi_irq, !!(s->msi[MSI_STATUS] & s->msi[MSI_ENABLE] &
+                                ~s->msi[MSI_MASK]));
+}
+
+/* The receiver takes the endpoint's writes to one address; they reach no memory. */
+static void receive_msi(PCIDevice *dev, MSIMessage msg)
+{
+    Object *host = OBJECT(qdev_get_parent_bus(DEVICE(dev))->parent);
+    QcomSm8250PcieState *s = QCOM_SM8250_PCIE(host->parent);
+    uint64_t address = s->msi[MSI_LOW] | (uint64_t)s->msi[MSI_HIGH] << 32;
+
+    /* An MSI is a write by the endpoint, which must be allowed to write. */
+    if (!(pci_get_word(dev->config + PCI_COMMAND) & PCI_COMMAND_MASTER)) {
+        return;
+    }
+    if (address && msg.address == address && msg.data < 32) {
+        if (s->msi[MSI_ENABLE] & BIT(msg.data)) {
+            s->msi[MSI_STATUS] |= BIT(msg.data);
+            update_msi(s);
+        }
+        return;
+    }
+    qemu_log_mask(LOG_UNIMP, TYPE_QCOM_SM8250_PCIE
+                  ": MSI to 0x%" PRIx64 " is not for the root complex\n", msg.address);
 }
 
 static void pcie_update_once(QcomSm8250PcieState *s)
@@ -279,10 +411,11 @@ static void pcie_update_once(QcomSm8250PcieState *s)
         timer_del(s->timer);
     }
     if (s->qca6390 && s->cfg0_endpoint) {
-        memory_region_set_enabled(&s->outbound, outbound_enabled(s));
+        update_outbound(s);
     }
-    /* No interrupt sources implemented. */
+    /* No interrupt sources of the core itself are implemented. */
     qemu_set_irq(s->irq, 0);
+    update_msi(s);
 }
 
 static void pcie_update(QcomSm8250PcieState *s)
@@ -338,6 +471,8 @@ static void pcie_clock(void *opaque, ClockEvent event)
 static void clear_core(QcomSm8250PcieState *s, bool reset_endpoint)
 {
     s->bus_numbers = 0;
+    clear_msi(s);
+    clear_parf_extra(s);
     s->mem_window = 0;
     if (reset_endpoint && s->cfg0_endpoint) {
         pci_device_reset(s->cfg0_endpoint);
@@ -363,7 +498,7 @@ static void clear_phy(QcomSm8250PcieState *s)
 
 static bool core_is_reset(QcomSm8250PcieState *s)
 {
-    if (s->bus_numbers) {
+    if (s->bus_numbers || !msi_is_reset(s) || !parf_extra_is_reset(s)) {
         return false;
     }
     for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
@@ -481,8 +616,9 @@ static bool iatu_valid(QcomSm8250PcieState *s, const uint32_t *v)
         return true; /* explicit staging, not an active address translation */
     }
     if (s->qca6390 && v[0] == 0) {
-        return v[2] == QCOM_SM8250_PCIE_MEM_BASE && !v[3] &&
-               v[4] == v[2] + QCOM_SM8250_PCIE_MEM_SIZE - 1 &&
+        return v[2] >= QCOM_SM8250_PCIE_MEM_BASE && !v[3] &&
+               v[4] < QCOM_SM8250_PCIE_MEM_BASE + QCOM_SM8250_PCIE_MEM_SIZE &&
+               v[4] > v[2] && !(v[2] & 0xfff) && (v[4] & 0xfff) == 0xfff &&
                v[5] == v[2] && !v[6];
     }
     return (v[0] == 4 || v[0] == 5) && v[3] == 0 &&
@@ -559,6 +695,10 @@ static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
         v = UINT32_MAX;
         break;
     case PARF:
+        if (parf_extra(s, off)) {
+            v = *parf_extra(s, off);
+            break;
+        }
         i = register_index(parf_registers, ARRAY_SIZE(parf_registers), off);
         if (i < 0) {
             return invalid_access(b, off, false);
@@ -588,6 +728,10 @@ static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
     case DBI:
         if (s->qca6390 && word == PCI_MEMORY_BASE) {
             v = s->mem_window;
+            break;
+        }
+        if (word >= DBI_MSI && word < DBI_MSI + sizeof(s->msi) && b->index != ECAM) {
+            v = s->msi[(word - DBI_MSI) / 4];
             break;
         }
         if (word == DBI_BUS_NUMBERS) {
@@ -663,6 +807,13 @@ static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
     case -1:
         break;
     case PARF:
+        if (parf_extra(s, off)) {
+            if (!parf_extra_valid(off, v)) {
+                return invalid_access(b, off, true);
+            }
+            *parf_extra(s, off) = v;
+            break;
+        }
         i = register_index(parf_registers, ARRAY_SIZE(parf_registers), off);
         if (i < 0 || !parf_registers[i].writable) {
             return invalid_access(b, off, true);
@@ -679,7 +830,7 @@ static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
         }
         if ((v & ~parf_registers[i].writable) ||
             (off == 0x1000 && v != 0 && v != 4) ||
-            (off == 0x350 && v != 0) ||
+            (off == PARF_DBI_BASE && v != 0 && v != 0x60000000) ||
             (off == 0x358 && v != 0 && v != 0x4000000)) {
             return invalid_access(b, off, true);
         }
@@ -704,6 +855,16 @@ static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
         if (s->qca6390 && word == PCI_MEMORY_BASE) {
             mask &= 0xfff0fff0;
             s->mem_window = (s->mem_window & ~mask) | (supplied & mask);
+            break;
+        }
+        if (word >= DBI_MSI && word < DBI_MSI + sizeof(s->msi) && b->index != ECAM) {
+            unsigned reg = (word - DBI_MSI) / 4;
+
+            if (reg == MSI_STATUS) {
+                s->msi[reg] &= ~(supplied & mask);
+            } else {
+                s->msi[reg] = (s->msi[reg] & ~mask) | (supplied & mask);
+            }
             break;
         }
         if (word == DBI_BUS_NUMBERS) {
@@ -816,7 +977,9 @@ static int pcie_pre_load(void *opaque)
     QcomSm8250PcieState *s = opaque;
 
     s->loading = true;
-    s->bus_numbers = 0; /* Legacy streams do not carry the extension. */
+    s->bus_numbers = 0; /* Legacy streams do not carry the extensions. */
+    clear_msi(s);
+    clear_parf_extra(s);
     timer_del(s->timer);
     return 0;
 }
@@ -837,7 +1000,13 @@ static int pcie_post_load(void *opaque, int version_id)
             return -EINVAL;
         }
     }
-    if (parf_value(s, 0x350) ||
+    for (size_t i = 0; i < ARRAY_SIZE(parf_bases); i++) {
+        if (!parf_extra_valid(parf_bases[i].offset, s->parf_base[i])) {
+            return -EINVAL;
+        }
+    }
+    if ((parf_value(s, PARF_DBI_BASE) &&
+         parf_value(s, PARF_DBI_BASE) != 0x60000000) ||
         (parf_value(s, 0x358) && parf_value(s, 0x358) != 0x4000000) ||
         (parf_value(s, 0x1000) && parf_value(s, 0x1000) != 4) ||
         parf_value(s, 0x228)) {
@@ -876,6 +1045,7 @@ static int pcie_post_load(void *opaque, int version_id)
         timer_mod(s->timer, s->deadline);
     }
     qemu_set_irq(s->irq, 0);
+    update_msi(s);
     s->loading = false;
     return 0;
 }
@@ -895,6 +1065,40 @@ static const VMStateDescription vmstate_pcie_bus_numbers = {
     .needed = pcie_bus_numbers_needed,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32(bus_numbers, QcomSm8250PcieState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool pcie_msi_needed(void *opaque)
+{
+    return !msi_is_reset(opaque);
+}
+
+static const VMStateDescription vmstate_pcie_msi = {
+    .name = TYPE_QCOM_SM8250_PCIE "/msi",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = pcie_msi_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_ARRAY(msi, QcomSm8250PcieState, MSI_WORDS),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool pcie_parf_extra_needed(void *opaque)
+{
+    return !parf_extra_is_reset(opaque);
+}
+
+static const VMStateDescription vmstate_pcie_parf_extra = {
+    .name = TYPE_QCOM_SM8250_PCIE "/parf-bases",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = pcie_parf_extra_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_ARRAY(parf_base, QcomSm8250PcieState,
+                             ARRAY_SIZE(parf_bases)),
+        VMSTATE_UINT32_ARRAY(sid_table, QcomSm8250PcieState, PARF_SID_WORDS),
         VMSTATE_END_OF_LIST()
     },
 };
@@ -930,6 +1134,8 @@ static const VMStateDescription vmstate_pcie = {
     },
     .subsections = (const VMStateDescription * const []) {
         &vmstate_pcie_bus_numbers,
+        &vmstate_pcie_msi,
+        &vmstate_pcie_parf_extra,
         NULL,
     },
 };
@@ -962,6 +1168,7 @@ static void pcie_init(Object *obj)
         sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->bank[i].memory);
     }
     sysbus_init_irq(SYS_BUS_DEVICE(s), &s->irq);
+    sysbus_init_irq(SYS_BUS_DEVICE(s), &s->msi_irq);
     for (unsigned i = 0; i < QCOM_PCIE_CLOCKS; i++) {
         s->clocks[i] = qdev_init_clock_in(dev, clock_names[i], pcie_clock,
                                          s, ClockUpdate);
@@ -1036,6 +1243,7 @@ static void pcie_realize(DeviceState *dev, Error **errp)
         migrate_del_blocker(&s->cfg0_migration_blocker);
         return;
     }
+    msi_nonbroken = true; /* receive_msi() is the interrupt controller */
     ep = pci_new(PCI_DEVFN(0, 0), s->qca6390 ? TYPE_QCOM_QCA6390 : CFG0_TEST_TYPE);
     if (!pci_realize_and_unref(ep, host->bus, errp)) {
         migrate_del_blocker(&s->cfg0_migration_blocker);
@@ -1049,10 +1257,14 @@ static void pcie_realize(DeviceState *dev, Error **errp)
         memory_region_init_io(&b->memory, OBJECT(dev), &pcie_ops, b,
                               "rc0-ecam", QCOM_SM8250_PCIE_ECAM_SIZE);
         sysbus_init_mmio(SYS_BUS_DEVICE(dev), &b->memory);
-        memory_region_init_alias(&s->outbound, OBJECT(dev), "rc0-mem",
+        ep->msi_trigger = receive_msi;
+        memory_region_init(&s->outbound, OBJECT(dev), "rc0-mem",
+                           QCOM_SM8250_PCIE_MEM_SIZE);
+        memory_region_init_alias(&s->outbound_window, OBJECT(dev), "rc0-mem-window",
                                  &s->cfg0_mem, QCOM_SM8250_PCIE_MEM_BASE,
                                  QCOM_SM8250_PCIE_MEM_SIZE);
-        memory_region_set_enabled(&s->outbound, false);
+        memory_region_set_enabled(&s->outbound_window, false);
+        memory_region_add_subregion(&s->outbound, 0, &s->outbound_window);
         sysbus_init_mmio(SYS_BUS_DEVICE(dev), &s->outbound);
     }
     s->cfg0_endpoint = ep;
