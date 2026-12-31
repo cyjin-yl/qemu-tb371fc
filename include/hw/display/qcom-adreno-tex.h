@@ -308,6 +308,10 @@ static inline AdrenoIR3Status adreno_tex_fetch_texel(const AdrenoTexReader *r,
             goto decode;
         }
         if (flag != 0x00u) {
+            /* Compressed, or never written: the address tells which block. */
+            if (r->fault_address) {
+                *r->fault_address = flag_va;
+            }
             return ADRENO_IR3_UNSUPPORTED;
         }
     }
