@@ -18,6 +18,7 @@
 #include "qemu/atomic.h"
 #include "qemu/error-report.h"
 #include "qemu/log.h"
+#include "qemu/main-loop.h"
 #include "qemu/module.h"
 #include "qemu/timer.h"
 #include "migration/vmstate.h"
@@ -32,6 +33,8 @@
 #include "hw/display/qcom-adreno-a2d.h"
 #include "hw/display/qcom-adreno-vulkan.h"
 #include "system/address-spaces.h"
+#include "system/qtest.h"
+#include "system/runstate.h"
 #include "trace.h"
 
 #define GPU_REG_COUNT (QCOM_ADRENO_A650_SIZE / 4)
@@ -184,6 +187,15 @@ struct QcomAdrenoA650State {
     AddressSpace *dma_as;
     QcomAdrenoSqe *sqe;
     QEMUTimer *run_timer;
+    /*
+     * The command processor's own thread. It holds the BQL except while a
+     * draw, a dispatch or a blit runs (executing), so that processors, timers
+     * and the watchdog go on meanwhile as they do beside a real GPU.
+     */
+    QemuThread cp_thread;
+    QemuCond cp_work_cond, cp_idle_cond; /* with the BQL */
+    VMChangeStateEntry *cp_vm_state;
+    bool cp_started, cp_shutdown, cp_pending, cp_running, executing;
     qemu_irq irq;
     qemu_irq busy_irq;
     uint32_t regs[GPU_REG_COUNT];
@@ -306,6 +318,27 @@ struct QcomAdrenoA650State {
     void (*pool_fn)(void *ctx, unsigned index);
     void *pool_ctx;
 };
+
+static void adreno_execute_begin(QcomAdrenoA650State *s)
+{
+    s->executing = true;
+    bql_unlock();
+}
+
+static void adreno_execute_end(QcomAdrenoA650State *s)
+{
+    bql_lock();
+    s->executing = false;
+    qemu_cond_broadcast(&s->cp_idle_cond);
+}
+
+/* For whoever changes state that a running draw reads. The BQL is held. */
+static void adreno_wait_executed(QcomAdrenoA650State *s)
+{
+    while (s->executing) {
+        qemu_cond_wait_bql(&s->cp_idle_cond);
+    }
+}
 
 static uint64_t adreno_pair(QcomAdrenoA650State *s, unsigned reg)
 {
@@ -1827,7 +1860,9 @@ static int adreno_sp_dispatch(QcomAdrenoA650State *s)
         ops.execute_workgroup = adreno_vulkan_group;
     }
     adreno_busy(s, true);
+    adreno_execute_begin(s);
     status = adreno_sp_compute_dispatch(&ops, s, limits, &s->sp_result);
+    adreno_execute_end(s);
     s->sp_instructions += s->sp_result.instructions;
     s->sp_global_bytes_read += s->sp_result.global_bytes_read;
     s->sp_global_bytes_written += s->sp_result.global_bytes_written;
@@ -1873,9 +1908,11 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
         limits.instruction_budget = UINT64_C(8192) * 1024 * 1024;
     }
     adreno_busy(s, true);
+    adreno_execute_begin(s);
     status = adreno_raster_draw_caps(&adreno_sp_ops, s, &limits,
                                      adreno_raster_caps(s),
                                      &s->raster_result);
+    adreno_execute_end(s);
     s->raster_instructions += s->raster_result.instructions;
     s->raster_color_bytes += s->raster_result.color_bytes_written;
     s->raster_triangles_culled += s->raster_result.triangles_culled;
@@ -1936,7 +1973,9 @@ static int adreno_a2d_dispatch(QcomAdrenoA650State *s)
     if (s->faulted || s->dma_faulted) {
         return -1;
     }
+    adreno_execute_begin(s);
     status = adreno_a2d_blit(&adreno_sp_ops, s, &r);
+    adreno_execute_end(s);
     s->a2d_pixels += r.pixels;
     if (status != ADRENO_A2D_COMPLETE) {
         s->a2d_faults++;
@@ -2057,9 +2096,8 @@ static const QcomAdrenoSqeOps adreno_sqe_ops = {
     .secure_mode = adreno_secure_mode,
 };
 
-static void adreno_run(void *opaque)
+static void adreno_run(QcomAdrenoA650State *s)
 {
-    QcomAdrenoA650State *s = opaque;
     qatomic_set(&s->dma_tlb_gen, s->dma_tlb_gen + 1);
     QcomAdrenoSqeResult result;
     uint64_t raster_faults = s->raster_faults;
@@ -2100,6 +2138,60 @@ static void adreno_run(void *opaque)
     }
 }
 
+static void *adreno_cp_thread(void *opaque)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    rcu_register_thread();
+    bql_lock();
+    while (!s->cp_shutdown) {
+        if (!s->cp_pending || !runstate_is_running()) {
+            qemu_cond_wait_bql(&s->cp_work_cond);
+            continue;
+        }
+        s->cp_pending = false;
+        s->cp_running = true;
+        adreno_run(s);
+        s->cp_running = false;
+        qemu_cond_broadcast(&s->cp_idle_cond);
+    }
+    bql_unlock();
+    rcu_unregister_thread();
+    return NULL;
+}
+
+static void adreno_run_timer(void *opaque)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (qtest_enabled()) {
+        /* clock_step answers when the work of that time is done. */
+        adreno_run(s);
+        return;
+    }
+    s->cp_pending = true;
+    if (!s->cp_started) {
+        s->cp_started = true;
+        qemu_thread_create(&s->cp_thread, "adreno-cp", adreno_cp_thread, s,
+                           QEMU_THREAD_JOINABLE);
+    }
+    qemu_cond_signal(&s->cp_work_cond);
+}
+
+/* A stopped machine must not change: let the command processor finish. */
+static void adreno_vm_state_change(void *opaque, bool running, RunState state)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (running) {
+        qemu_cond_signal(&s->cp_work_cond);
+        return;
+    }
+    while (s->cp_running) {
+        qemu_cond_wait_bql(&s->cp_idle_cond);
+    }
+}
+
 static MemTxResult adreno_mmio_read(void *opaque, hwaddr offset,
                                    uint64_t *value, unsigned size,
                                    MemTxAttrs attrs)
@@ -2115,6 +2207,11 @@ static MemTxResult adreno_mmio_write(void *opaque, hwaddr offset,
                                     uint64_t value, unsigned size,
                                     MemTxAttrs attrs)
 {
+    /* A draw reads none of these three; everything else waits for its end. */
+    if (offset / 4 != CP_RB_WPTR && offset / 4 != RBBM_INT_CLEAR_CMD &&
+        offset / 4 != RBBM_INT_0_MASK) {
+        adreno_wait_executed(opaque);
+    }
     return adreno_register_write(opaque, offset / 4, value) ?
            MEMTX_ERROR : MEMTX_OK;
 }
@@ -2131,7 +2228,9 @@ static void adreno_reset(DeviceState *dev)
 {
     QcomAdrenoA650State *s = QCOM_ADRENO_A650(dev);
 
+    adreno_wait_executed(s);
     timer_del(s->run_timer);
+    s->cp_pending = false;
     if (s->sqe) {
         qcom_adreno_sqe_reset(s->sqe);
     }
@@ -2547,7 +2646,9 @@ static void adreno_realize(DeviceState *dev, Error **errp)
     s->sqe = qcom_adreno_sqe_new(&ops, s);
     if (!s->sqe) {
         error_setg(errp, "cannot allocate A650 SQE state");
+        return;
     }
+    s->cp_vm_state = qemu_add_vm_change_state_handler(adreno_vm_state_change, s);
 }
 
 static void adreno_init(Object *obj)
@@ -2562,7 +2663,9 @@ static void adreno_init(Object *obj)
     sysbus_init_mmio(sbd, &s->mmio);
     sysbus_init_irq(sbd, &s->irq);
     qdev_init_gpio_out_named(DEVICE(obj), &s->busy_irq, "busy", 1);
-    s->run_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, adreno_run, s);
+    s->run_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, adreno_run_timer, s);
+    qemu_cond_init(&s->cp_work_cond);
+    qemu_cond_init(&s->cp_idle_cond);
     qemu_mutex_init(&s->pool_lock);
     qemu_cond_init(&s->pool_work_cond);
     qemu_cond_init(&s->pool_done_cond);
@@ -2707,6 +2810,18 @@ static void adreno_finalize(Object *obj)
 {
     QcomAdrenoA650State *s = QCOM_ADRENO_A650(obj);
 
+    if (s->cp_vm_state) {
+        qemu_del_vm_change_state_handler(s->cp_vm_state);
+    }
+    if (s->cp_started) {
+        s->cp_shutdown = true;
+        qemu_cond_signal(&s->cp_work_cond);
+        bql_unlock();
+        qemu_thread_join(&s->cp_thread);
+        bql_lock();
+    }
+    qemu_cond_destroy(&s->cp_work_cond);
+    qemu_cond_destroy(&s->cp_idle_cond);
     if (s->pool_threads) {
         qemu_mutex_lock(&s->pool_lock);
         s->pool_shutdown = true;
