@@ -88,6 +88,12 @@ static bool narrows(unsigned from, unsigned to)
     return from == 98 && to == 48;
 }
 
+/* RGBA32F to RGBA16F, with or without tiles and flags; unscaled only. */
+static bool halves(unsigned from, unsigned to)
+{
+    return from == 130 && to == 98;
+}
+
 static unsigned format_bytes(const Format *f)
 {
     return f->bits == 10 ? 4 : f->components * f->bits / 8;
@@ -104,6 +110,34 @@ static double half_to_double(uint32_t h)
     double v = e == 31 ? (m ? NAN : INFINITY) :
                e ? ldexp(1024 + m, e - 25) : ldexp(m, -24);
     return h & 0x8000 ? -v : v;
+}
+
+/* To the nearest, ties to even: how the 2D engine rounds is not measured. */
+static uint16_t float_to_half(const uint8_t *le)
+{
+    uint32_t v = le[0] | le[1] << 8 | le[2] << 16 | (uint32_t)le[3] << 24;
+    uint32_t sign = v >> 16 & 0x8000, m = v & 0x7fffff, shift = 13, half, rest;
+    int e = (int)(v >> 23 & 255) - 112;
+
+    if (e == 255 - 112) {
+        return sign | 0x7c00 | (m ? 0x200 | m >> 13 : 0);
+    }
+    if (e >= 31) {
+        return sign | 0x7c00;
+    }
+    if (e <= 0) {
+        if (e < -10) {
+            return sign;
+        }
+        m |= 0x800000;
+        shift = 14 - e;
+        e = 0;
+    }
+    half = (uint32_t)e << 10 | m >> shift;
+    rest = m & ((UINT32_C(1) << shift) - 1);
+    half += rest > (UINT32_C(1) << (shift - 1)) ||
+            (rest == (UINT32_C(1) << (shift - 1)) && (half & 1));
+    return sign | half;
 }
 
 /* One texel of the clear color, false when the conversion is not modelled. */
@@ -334,12 +368,12 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
     d.base = lo | (uint64_t)hi << 32;
     READ(RB_DEST_PITCH, v);
     d.pitch = (v & 0xffff) << 6;
-#define READ_FLAGS(surface, info_reg, info, first) do { \
+#define READ_FLAGS(surface, fmt, info_reg, info, first) do { \
         if ((info) & FLAGS) { \
             /* Fast-clear texels are known for these formats without swap. */ \
             if ((surface).tile != 3 || ((info) >> 10 & 3) || \
-                (f->id != 48 && f->id != 55 && f->id != 69 && f->id != 98 && \
-                 f->id != 130 && f->id != 131)) { \
+                ((fmt)->id != 48 && (fmt)->id != 55 && (fmt)->id != 69 && \
+                 (fmt)->id != 98 && (fmt)->id != 130 && (fmt)->id != 131)) { \
                 REFUSE((info_reg), (info)); \
             } \
             READ((first), lo); \
@@ -351,7 +385,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
             (surface).flags = true; \
         } \
     } while (0)
-    READ_FLAGS(d, RB_DEST_INFO, dinfo, RB_DEST_FLAG_BASE);
+    READ_FLAGS(d, f, RB_DEST_INFO, dinfo, RB_DEST_FLAG_BASE);
     READ(GRAS_DEST_TL, tl);
     READ(GRAS_DEST_TL + 1, br);
     uint32_t x0 = tl & 0x3fff, y0 = tl >> 16 & 0x3fff;
@@ -370,6 +404,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         bottom = bottom < (br >> 16 & 0x3fff) ? bottom : br >> 16 & 0x3fff;
     }
     d.array_pitch = UINT64_MAX - d.base;
+    const Format *sf = f; /* How the source's texels lie in memory. */
 
     if (blt & SOLID) {
         for (unsigned i = 0; i < 4; i++) {
@@ -385,6 +420,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         if ((sinfo & ~UINT32_C(0x13fff)) != 0x00500000 ||
             (s.tile && (s.tile != 3 || cpp == 2)) ||
             (!same_texel(sinfo & 0xff, f->id) &&
+             (!halves(sinfo & 0xff, f->id) || (sinfo & (FILTER | SRGB))) &&
              (!narrows(sinfo & 0xff, f->id) || s.tile || d.tile ||
               (sinfo & (FILTER | FLAGS | SRGB)))) ||
             (sinfo & 0x2000) != (dinfo & 0x2000)) {
@@ -408,7 +444,10 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         s.array_pitch = UINT64_MAX - s.base;
         READ(TP_SRC_PITCH, v);
         s.pitch = (v >> 9 & 0x7fff) << 6;
-        READ_FLAGS(s, TP_SRC_INFO, sinfo, TP_SRC_FLAG_BASE);
+        if (halves(sinfo & 0xff, f->id)) {
+            sf = find_format(sinfo & 0xff);
+        }
+        READ_FLAGS(s, sf, TP_SRC_INFO, sinfo, TP_SRC_FLAG_BASE);
         for (unsigned i = 0; i < 4; i++) {
             READ(GRAS_SRC_XMIN + i, src[i]);
             if (src[i] & 0xfe0000ff) { /* whole, non-negative texels */
@@ -435,7 +474,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
     bool filter = !(blt & SOLID) && (sinfo & FILTER);
     bool linear = !d.tile && !s.tile && !filter;
     bool narrow = !(blt & SOLID) && narrows(sinfo & 0xff, f->id);
-    unsigned scpp = narrow ? 8 : cpp;
+    unsigned scpp = narrow ? 8 : format_bytes(sf);
     unsigned chunk = linear ? sizeof(row) / scpp : 1;
     for (uint32_t y = top; y <= bottom; y++) {
         for (uint32_t x = left; x <= right;) {
@@ -465,18 +504,24 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
                         scpp, x - x0 + src[0], y - y0 + src[2], &off, NULL)) {
                     REFUSE(TP_SRC_PITCH, s.pitch);
                 }
-                if (s.flags && !ubwc_block(ops, opaque, &s, f, cpp, x - x0 + src[0],
+                if (s.flags && !ubwc_block(ops, opaque, &s, sf, scpp, x - x0 + src[0],
                                            y - y0 + src[2], false,
                                            &r->fault_address)) {
                     return ADRENO_A2D_MEMORY_FAULT;
                 }
                 if (s.flags && s.flag) {
-                    memcpy(row, s.clear, cpp);
+                    memcpy(row, s.clear, scpp);
                 } else if (!ops->read_gpu(opaque, s.base + off, row, n * scpp,
                                           ADRENO_SP_DATA_READ, &checked) ||
                            !(checked & ADRENO_SP_CHECKED_READ)) {
                     r->fault_address = s.base + off;
                     return ADRENO_A2D_MEMORY_FAULT;
+                }
+                for (unsigned i = 0; sf != f && i < n * 4; i++) {
+                    uint16_t h = float_to_half(row + i * 4);
+
+                    row[i * 2] = h;
+                    row[i * 2 + 1] = h >> 8;
                 }
                 for (unsigned i = 0; narrow && i < n * 4; i++) {
                     double h = half_to_double(row[i * 2] | row[i * 2 + 1] << 8);
