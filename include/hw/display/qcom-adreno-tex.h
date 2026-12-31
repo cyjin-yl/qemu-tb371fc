@@ -668,6 +668,8 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
             out_rgba[0] = width >> coord0 ? width >> coord0 : 1u;
             out_rgba[1] = height >> coord0 ? height >> coord0 : 1u;
             out_rgba[2] = depth >> coord0 ? depth >> coord0 : 1u;
+            /* DEPTH itself, of every level (emit_tex_txs(), for arrays). */
+            out_rgba[3] = depth;
         } else {
             out_rgba[2] = miplvls; /* the shader adds one (emit_tex_info()) */
         }
