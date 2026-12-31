@@ -249,6 +249,7 @@ typedef struct Shader {
     uint64_t va;
     size_t bytes;
     uint8_t *code;
+    AdrenoIR3Program *program; /* of this draw, or NULL */
     const uint32_t *constants;
     const uint8_t *constant_valid;
     size_t constant_dwords;
@@ -1709,6 +1710,7 @@ static bool shader_init(RasterRun *run, AdrenoIR3State *s,
     s->float_ftz = run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE;
     s->preamble.resolve_ubo = raster_resolve_ubo;
     s->preamble.opaque = run;
+    s->program = shader->program;
     if (run->config.caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
         s->uniform_shared = true;
         s->ibo_ops = &raster_ibo_ops;
@@ -3592,6 +3594,14 @@ AdrenoRasterStatus adreno_raster_draw_caps(const AdrenoSPOps *ops, void *opaque,
         !shader_preamble(&run, ADRENO_RASTER_FRAGMENT)) {
         goto out;
     }
+    for (unsigned i = 0; i < 2; i++) {
+        AdrenoIR3State s;
+        if (!shader_init(&run, &s, i)) {
+            goto out;
+        }
+        run.config.shader[i].program = adreno_ir3_decode(&s,
+            run.config.shader[i].code, run.config.shader[i].bytes);
+    }
     for (uint32_t inst = 0; inst < run.config.instances; inst++) {
         for (uint32_t i = 0; i < run.config.count; i++) {
             if (restarts && restarts[i]) {
@@ -3618,6 +3628,7 @@ AdrenoRasterStatus adreno_raster_draw_caps(const AdrenoSPOps *ops, void *opaque,
 out:
     for (unsigned i = 0; i < 2; i++) {
         free(run.config.shader[i].code);
+        adreno_ir3_program_free(run.config.shader[i].program);
         free(run.config.shader[i].preamble_constants);
         free(run.config.shader[i].preamble_valid);
     }

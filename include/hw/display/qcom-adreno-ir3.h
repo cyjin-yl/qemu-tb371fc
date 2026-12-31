@@ -151,10 +151,14 @@ typedef enum AdrenoIR3HalfConstants {
 /* Old values of the registers that the instruction in progress has written. */
 typedef struct AdrenoIR3Undo AdrenoIR3Undo;
 
+typedef struct AdrenoIR3Program AdrenoIR3Program;
+
 typedef struct AdrenoIR3State {
     uint32_t r[ADRENO_IR3_GPRS];
     uint16_t h[ADRENO_IR3_GPRS]; /* Used only with merged_regs == false. */
     AdrenoIR3Undo *undo; /* Set only while adreno_ir3_step() runs. */
+    /* The decoded form of the code that runs, or NULL. */
+    const AdrenoIR3Program *program;
     uint16_t address[2];
     uint8_t predicate[4];
     /* PREDT and PREDF: 0 none, 1 run where the mask is set, 2 where it is not. */
@@ -317,6 +321,15 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
                                size_t instruction_count);
 /* Both the preamble and the main program still start at PC zero. */
 bool adreno_ir3_has_preamble(const uint8_t *code_le, size_t code_bytes);
+/*
+ * Decode CODE once for many fibers that are configured as S is; each may then
+ * have it as its program. The results are the same, only faster. It refers to
+ * CODE, and holds the values that the constants of S have now. NULL when S is
+ * not of a kind that this is for.
+ */
+AdrenoIR3Program *adreno_ir3_decode(const AdrenoIR3State *s,
+                                    const uint8_t *code_le, size_t code_bytes);
+void adreno_ir3_program_free(AdrenoIR3Program *program);
 AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
                               size_t code_bytes, uint64_t instruction_budget);
 /*
