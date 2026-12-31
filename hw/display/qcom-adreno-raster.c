@@ -203,9 +203,13 @@ static uint32_t driver_unused_bits(uint32_t reg, uint32_t value)
     case 0x9104: case 0x9314: /* No shading rate output, as for the others. */
         return ((value >> 16) & 0xff) == 0xff ? 0x00ff0000 : 0;
     case 0x8005:
-        return 0x4c8; /* Also the GRAS copy of FACENESS emitted by Turnip. */
+        /*
+         * IJ_LINEAR_PIXEL and COORD_MASK of x and y, see configure(). Bit 10
+         * is FACENESS on the A7xx only; NativeMetal sets it here as well.
+         */
+        return 0x4c8;
     case 0x8809:
-        return 0xc8; /* IJ_LINEAR_PIXEL and COORD_MASK of x and y, see configure() */
+        return 0xc8;
     case 0xb984:
         return 0xff00;
     case 0xb985:
@@ -1759,6 +1763,7 @@ typedef struct Fragment {
     const Vertex *vertices;
     int64_t area;
     uint32_t x, y;
+    bool front;
     AdrenoIR3Varying varying[RASTER_VARYINGS];
 } Fragment;
 
@@ -2391,13 +2396,6 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
     }
     s->enable_quad = c->caps & ADRENO_RASTER_CAP_DRIVER_STATE;
     s->helper = helper;
-    /* IR3 load_front_face compares a half scalar against zero. Helpers
-     * belong to the same primitive, even outside its coverage. */
-    if (c->face_reg != 252 &&
-        !adreno_ir3_reg_write(s, c->face_reg, true,
-                              front_facing(c, area) ? 0 : UINT16_MAX)) {
-        return register_fault(run);
-    }
     if (c->varying_count) {
         /* Perspective correction belongs here, once. BARY.F then uses the
          * resulting normalized I/J and the actual linked VS values. */
@@ -2468,6 +2466,11 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
          !adreno_ir3_reg_write(s, c->xy_reg + 1, false, y * 16 + 8))) {
         return register_fault(run);
     }
+    /* 0 for the front and -1 for the back (ir3_compiler_nir.c, frag_face). */
+    if (c->face_reg != 252 &&
+        !adreno_ir3_reg_write(s, c->face_reg, true, f->front ? 0 : 0xffff)) {
+        return register_fault(run);
+    }
     return true;
 }
 
@@ -2505,6 +2508,7 @@ static bool quad_step(RasterRun *run, AdrenoIR3State *s, const Fragment *f,
         if (!quad->ready) {
             p->vertices = f->vertices;
             p->area = f->area;
+            p->front = f->front;
             p->x = f->x ^ ((i + 1) & 1);
             p->y = f->y ^ ((i + 1) >> 1);
             if (!fragment_inputs(run, h, p, true)) {
@@ -2561,7 +2565,8 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
 {
     RasterConfig *c = &run->config;
     AdrenoIR3State own, *s = NULL;
-    Fragment pixel_in = { .vertices = vertices, .area = area, .x = x, .y = y };
+    Fragment pixel_in = { .vertices = vertices, .area = area, .x = x, .y = y,
+                          .front = is_front };
     uint8_t pixel[16];
     bool ds_passed = true;
     run->r->fault_x = x;
