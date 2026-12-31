@@ -484,16 +484,18 @@ static void physical_unorm8_conversion(void)
         CHECK(f->writes == 4);
         free(f);
     }
-    /* The finite conversion extension must keep non-finite values fail-closed. */
-    const uint32_t nonfinite[] = { 0x7f800000, 0xff800000, 0x7fc00001 };
-    for (unsigned i = 0; i < sizeof(nonfinite) / sizeof(nonfinite[0]); i++) {
-        Fixture *f = fixture();
-        AdrenoRasterResult r;
-        u32(f->palette + 4, nonfinite[i]);
-        draw(f, ADRENO_RASTER_COLOR_CONVERSION_FAULT, &r);
-        CHECK(!f->writes && !r.color_bytes_written);
-        free(f);
+    /* A division by zero in a shader is no fault of the GPU: infinities are clamped and NaN is 0 in a normalized format. */
+    static const uint32_t nonfinite[] = { 0x7f800000, 0xff800000, 0x7fc00001, 0x3f800000 };
+    static const uint8_t expected[] = { 255, 0, 0, 255 };
+    Fixture *f = fixture();
+    AdrenoRasterResult r;
+    for (unsigned i = 0; i < 4; i++) {
+        u32(f->palette + i * 4, nonfinite[i]);
     }
+    draw(f, ADRENO_RASTER_COMPLETE, &r);
+    check_pixels(f, 0, expected);
+    CHECK(r.fragments_completed == 4 && r.color_bytes_written == 16);
+    free(f);
     passed++;
 }
 
