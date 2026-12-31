@@ -32,6 +32,18 @@ struct TCGCPUOps {
      *   - memory ordering primitives (barriers)
      */
     bool mttcg_supported;
+#ifndef CONFIG_USER_ONLY
+    /**
+     * tlb_flush_ends_at_barrier: whether the flushes of
+     * tlb_flush_*_all_cpus_synced may still be under way when they return
+     *
+     * NULL: the functions run them as "safe" work, with all CPUs stopped.
+     * Else they only wait until every CPU has flushed: at once when this
+     * returns false, and when it returns true in the target's own barrier,
+     * which must call tlb_flush_wait_all_cpus().
+     */
+    bool (*tlb_flush_ends_at_barrier)(CPUState *cpu);
+#endif
 
     /**
      * @precise_smc: Stores which modify code within the current TB force

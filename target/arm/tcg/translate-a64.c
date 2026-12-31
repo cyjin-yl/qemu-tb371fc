@@ -2359,9 +2359,8 @@ static bool trans_CLREX(DisasContext *s, arg_CLREX *a)
     return true;
 }
 
-static bool trans_DSB_DMB(DisasContext *s, arg_DSB_DMB *a)
+static void gen_barrier(DisasContext *s, arg_barrier *a)
 {
-    /* We handle DSB and DMB the same way */
     TCGBar bar;
 
     switch (a->types) {
@@ -2376,6 +2375,18 @@ static bool trans_DSB_DMB(DisasContext *s, arg_DSB_DMB *a)
         break;
     }
     tcg_gen_mb(bar);
+}
+
+static bool trans_DSB(DisasContext *s, arg_barrier *a)
+{
+    gen_barrier(s, a);
+    gen_helper_dsb(tcg_env);
+    return true;
+}
+
+static bool trans_DMB(DisasContext *s, arg_barrier *a)
+{
+    gen_barrier(s, a);
     return true;
 }
 
@@ -2385,6 +2396,7 @@ static bool trans_DSB_nXS(DisasContext *s, arg_DSB_nXS *a)
         return false;
     }
     tcg_gen_mb(TCG_BAR_SC | TCG_MO_ALL);
+    gen_helper_dsb(tcg_env);
     return true;
 }
 

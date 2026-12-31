@@ -93,6 +93,28 @@ QEMU_BUILD_BUG_ON(sizeof(vaddr) > sizeof(run_on_cpu_data));
 
 #define ALL_MMUIDX_BITS ((1 << NB_MMU_MODES) - 1)
 
+/*
+ * Guests with 16 KiB pages would have nothing but "large" pages in our 4 KiB
+ * TLB, and each flush of a page would flush it all.  Pages up to this size
+ * are flushed one target page after the other instead.
+ */
+#define TLB_SPLIT_PAGE_BITS 14
+
+/* Flushes that other CPUs wait for.  The CPU does them itself. */
+#define TLB_FLUSH_QUEUE_LEN 32
+typedef struct CPUTLBFlushQueue {
+    QemuSpin lock;
+    /* Requests so far, and how many of them are done. */
+    uint32_t asked, done;
+    MMUIdxMap full, nonglobal;
+    unsigned count;
+    struct TLBFlushRequest {
+        vaddr addr, len;
+        MMUIdxMap idxmap;
+        unsigned bits;
+    } request[TLB_FLUSH_QUEUE_LEN];
+} CPUTLBFlushQueue;
+
 static inline size_t tlb_n_entries(CPUTLBDescFast *fast)
 {
     return (fast->mask >> CPU_TLB_ENTRY_BITS) + 1;
@@ -282,6 +304,8 @@ static void tlb_mmu_flush_locked(CPUTLBDesc *desc, CPUTLBDescFast *fast)
     desc->n_used_entries = 0;
     desc->large_page_addr = -1;
     desc->large_page_mask = -1;
+    desc->split_page_bits = TARGET_PAGE_BITS;
+    desc->has_global = false;
     desc->vindex = 0;
     memset(fast->table, -1, sizeof_tlb(fast));
     memset(desc->vtable, -1, sizeof(desc->vtable));
@@ -325,6 +349,8 @@ void tlb_init(CPUState *cpu)
     int i;
 
     qemu_spin_init(&cpu->neg.tlb.c.lock);
+    cpu->tlb_flush_queue = g_new0(CPUTLBFlushQueue, 1);
+    qemu_spin_init(&cpu->tlb_flush_queue->lock);
 
     /* All tlbs are initialized flushed. */
     cpu->neg.tlb.c.dirty = 0;
@@ -339,6 +365,9 @@ void tlb_destroy(CPUState *cpu)
     int i;
 
     qemu_spin_destroy(&cpu->neg.tlb.c.lock);
+    qemu_spin_destroy(&cpu->tlb_flush_queue->lock);
+    g_free(cpu->tlb_flush_queue);
+    cpu->tlb_flush_queue = NULL;
     for (i = 0; i < NB_MMU_MODES; i++) {
         CPUTLBDesc *desc = &cpu->neg.tlb.d[i];
         CPUTLBDescFast *fast = cpu_tlb_fast(cpu, i);
@@ -367,6 +396,136 @@ static void flush_all_helper(CPUState *src, run_on_cpu_func fn,
     }
 }
 
+/*
+ * Do what other CPUs asked this one for.  On its own thread, while it is
+ * "running" and between two guest memory accesses.
+ */
+bool tlb_flush_queue_run(CPUState *cpu)
+{
+    CPUTLBFlushQueue *q = cpu->tlb_flush_queue;
+    struct TLBFlushRequest request[TLB_FLUSH_QUEUE_LEN];
+    MMUIdxMap full, nonglobal;
+    unsigned count;
+    uint32_t asked;
+
+    if (likely(qatomic_read(&q->asked) == q->done)) {
+        return false;
+    }
+    qemu_spin_lock(&q->lock);
+    asked = q->asked;
+    full = q->full;
+    nonglobal = q->nonglobal & ~full;
+    count = q->count;
+    memcpy(request, q->request, count * sizeof(*request));
+    q->full = 0;
+    q->nonglobal = 0;
+    q->count = 0;
+    qemu_spin_unlock(&q->lock);
+
+    if (full) {
+        tlb_flush_by_mmuidx(cpu, full);
+    }
+    if (nonglobal) {
+        tlb_flush_nonglobal_by_mmuidx(cpu, nonglobal);
+    }
+    for (unsigned i = 0; i < count; i++) {
+        if (request[i].idxmap & ~full) {
+            tlb_flush_range_by_mmuidx(cpu, request[i].addr, request[i].len,
+                                      request[i].idxmap & ~full,
+                                      request[i].bits);
+        }
+    }
+    qatomic_store_release(&q->done, asked);
+    return true;
+}
+
+/* Wait until every CPU has done the flushes that this one asked for. */
+void tlb_flush_wait_all_cpus(CPUState *src)
+{
+    CPUState *cpu;
+
+    if (likely(!src->tlb_flush_unfinished)) {
+        return;
+    }
+    src->tlb_flush_unfinished = false;
+
+    /* Write the requests before reading cpu->running; see cpu_exec_start(). */
+    smp_mb();
+    CPU_FOREACH(cpu) {
+        CPUTLBFlushQueue *q = cpu->tlb_flush_queue;
+        uint32_t asked;
+        unsigned spins = 0;
+
+        if (cpu == src || !q) {
+            continue;
+        }
+        asked = qatomic_read(&q->asked);
+        /* A CPU that does not run does them before it runs again. */
+        while (qatomic_read(&cpu->running) &&
+               (int32_t)(qatomic_load_acquire(&q->done) - asked) < 0) {
+            /* The other one may wait for this one in the same way. */
+            if (tlb_flush_queue_run(src)) {
+                /* The next TB must not be entered by a direct jump. */
+                qatomic_set(&src->neg.icount_decr.u16.high, -1);
+            }
+            if (++spins < 64) {
+                cpu_relax();
+            } else {
+                g_thread_yield();
+            }
+        }
+    }
+}
+
+/*
+ * Ask all other CPUs for a flush, without stopping them; len 0 is the whole
+ * TLB, or all of it that is not global if bits is 1.
+ * Returns false if the target does not do it this way.
+ */
+static bool tlb_flush_queue_all(CPUState *src, vaddr addr, vaddr len,
+                                MMUIdxMap idxmap, unsigned bits)
+{
+    const TCGCPUOps *ops = src->cc->tcg_ops;
+    CPUState *cpu;
+
+    if (!ops->tlb_flush_ends_at_barrier) {
+        return false;
+    }
+    CPU_FOREACH(cpu) {
+        CPUTLBFlushQueue *q = cpu->tlb_flush_queue;
+
+        if (cpu == src || !q) {
+            continue;
+        }
+        qemu_spin_lock(&q->lock);
+        if (!len && bits) {
+            q->nonglobal |= idxmap;
+        } else if (!len || q->count == TLB_FLUSH_QUEUE_LEN) {
+            q->full |= idxmap;
+        } else {
+            q->request[q->count++] = (struct TLBFlushRequest) {
+                addr, len, idxmap, bits
+            };
+        }
+        qatomic_set(&q->asked, q->asked + 1);
+        qemu_spin_unlock(&q->lock);
+        /* cpu_handle_interrupt() takes it from here; see there. */
+        qatomic_store_release(&cpu->neg.icount_decr.u16.high, -1);
+    }
+    if (len) {
+        tlb_flush_range_by_mmuidx(src, addr, len, idxmap, bits);
+    } else if (bits) {
+        tlb_flush_nonglobal_by_mmuidx(src, idxmap);
+    } else {
+        tlb_flush_by_mmuidx(src, idxmap);
+    }
+    src->tlb_flush_unfinished = true;
+    if (!ops->tlb_flush_ends_at_barrier(src)) {
+        tlb_flush_wait_all_cpus(src);
+    }
+    return true;
+}
+
 static void tlb_flush_by_mmuidx_async_work(CPUState *cpu, run_on_cpu_data data)
 {
     MMUIdxMap asked = data.host_int;
@@ -383,6 +542,7 @@ static void tlb_flush_by_mmuidx_async_work(CPUState *cpu, run_on_cpu_data data)
     to_clean = asked & all_dirty;
     all_dirty &= ~to_clean;
     cpu->neg.tlb.c.dirty = all_dirty;
+    cpu->neg.tlb.c.dirty_nonglobal &= ~to_clean;
 
     for (work = to_clean; work != 0; work &= work - 1) {
         int mmu_idx = ctz32(work);
@@ -427,8 +587,97 @@ void tlb_flush_by_mmuidx_all_cpus_synced(CPUState *src_cpu, MMUIdxMap idxmap)
 
     tlb_debug("mmu_idx: 0x%"PRIx16"\n", idxmap);
 
+    if (tlb_flush_queue_all(src_cpu, 0, 0, idxmap, 0)) {
+        return;
+    }
     flush_all_helper(src_cpu, fn, RUN_ON_CPU_HOST_INT(idxmap));
     async_safe_run_on_cpu(src_cpu, fn, RUN_ON_CPU_HOST_INT(idxmap));
+}
+
+/**
+ * tlb_entry_is_empty - return true if the entry is not in use
+ * @te: pointer to CPUTLBEntry
+ */
+static inline bool tlb_entry_is_empty(const CPUTLBEntry *te)
+{
+    return te->addr_read == -1 && te->addr_write == -1 && te->addr_code == -1;
+}
+
+static void tlb_flush_nonglobal_one_locked(CPUState *cpu, int mmu_idx,
+                                           int64_t now)
+{
+    CPUTLBDesc *desc = &cpu->neg.tlb.d[mmu_idx];
+    CPUTLBDescFast *fast = cpu_tlb_fast(cpu, mmu_idx);
+    size_t n = tlb_n_entries(fast);
+
+    /* Only a full flush can make a table bigger that has become too small. */
+    if (!desc->has_global ||
+        (desc->n_used_entries * 100 / n > 70 &&
+         n < 1 << CPU_TLB_DYN_MAX_BITS)) {
+        tlb_flush_one_mmuidx_locked(cpu, mmu_idx, now);
+        cpu->neg.tlb.c.dirty &= ~(1 << mmu_idx);
+        return;
+    }
+    for (size_t i = 0; i < n; i++) {
+        if (!tlb_entry_is_empty(&fast->table[i]) &&
+            !desc->fulltlb[i].global) {
+            memset(&fast->table[i], -1, sizeof(fast->table[i]));
+            tlb_n_used_entries_dec(cpu, mmu_idx);
+        }
+    }
+    for (size_t i = 0; i < CPU_VTLB_SIZE; i++) {
+        if (!desc->vfulltlb[i].global) {
+            memset(&desc->vtable[i], -1, sizeof(desc->vtable[i]));
+        }
+    }
+}
+
+void tlb_flush_nonglobal_by_mmuidx(CPUState *cpu, MMUIdxMap idxmap)
+{
+    CPUJumpCache *jc = cpu->tb_jmp_cache;
+    MMUIdxMap work;
+    int64_t now = get_clock_realtime();
+    unsigned top_bit;
+    bool high;
+
+    assert_cpu_is_self(cpu);
+
+    qemu_spin_lock(&cpu->neg.tlb.c.lock);
+    high = cpu->neg.tlb.c.nonglobal_high;
+    work = idxmap & cpu->neg.tlb.c.dirty_nonglobal;
+    cpu->neg.tlb.c.dirty_nonglobal &= ~work;
+    if (!cpu->neg.tlb.c.dirty_nonglobal) {
+        cpu->neg.tlb.c.nonglobal_high = false;
+    }
+    for (; work != 0; work &= work - 1) {
+        tlb_flush_nonglobal_one_locked(cpu, ctz32(work), now);
+    }
+    qemu_spin_unlock(&cpu->neg.tlb.c.lock);
+
+    if (high || !jc) {
+        tcg_flush_jmp_cache(cpu);
+        return;
+    }
+    /* All code in the upper half was global, and is still mapped. */
+    top_bit = target_long_bits() - 1;
+    for (int i = 0; i < TB_JMP_CACHE_SIZE; i++) {
+        if (!(jc->array[i].pc >> top_bit)) {
+            qatomic_set(&jc->array[i].tb, NULL);
+        }
+    }
+}
+
+void tlb_flush_nonglobal(CPUState *cpu)
+{
+    tlb_flush_nonglobal_by_mmuidx(cpu, ALL_MMUIDX_BITS);
+}
+
+void tlb_flush_nonglobal_by_mmuidx_all_cpus_synced(CPUState *src_cpu,
+                                                   MMUIdxMap idxmap)
+{
+    if (!tlb_flush_queue_all(src_cpu, 0, 0, idxmap, 1)) {
+        tlb_flush_by_mmuidx_all_cpus_synced(src_cpu, idxmap);
+    }
 }
 
 void tlb_flush_all_cpus_synced(CPUState *src_cpu)
@@ -450,15 +699,6 @@ static bool tlb_hit_page_mask_anyprot(CPUTLBEntry *tlb_entry,
 static inline bool tlb_hit_page_anyprot(CPUTLBEntry *tlb_entry, vaddr page)
 {
     return tlb_hit_page_mask_anyprot(tlb_entry, page, -1);
-}
-
-/**
- * tlb_entry_is_empty - return true if the entry is not in use
- * @te: pointer to CPUTLBEntry
- */
-static inline bool tlb_entry_is_empty(const CPUTLBEntry *te)
-{
-    return te->addr_read == -1 && te->addr_write == -1 && te->addr_code == -1;
 }
 
 /* Called with tlb_c.lock held */
@@ -494,10 +734,15 @@ static void tlb_flush_vtlb_page_mask_locked(CPUState *cpu, int mmu_idx,
     }
 }
 
-static inline void tlb_flush_vtlb_page_locked(CPUState *cpu, int mmu_idx,
-                                              vaddr page)
+/* The largest page that a flush of one page in @idxmap can be about. */
+static vaddr tlb_split_page_size(CPUState *cpu, MMUIdxMap idxmap)
 {
-    tlb_flush_vtlb_page_mask_locked(cpu, mmu_idx, page, -1);
+    unsigned bits = TARGET_PAGE_BITS;
+
+    for (; idxmap; idxmap &= idxmap - 1) {
+        bits = MAX(bits, cpu->neg.tlb.d[ctz32(idxmap)].split_page_bits);
+    }
+    return (vaddr)1 << bits;
 }
 
 static void tlb_flush_page_locked(CPUState *cpu, int midx, vaddr page)
@@ -512,10 +757,17 @@ static void tlb_flush_page_locked(CPUState *cpu, int midx, vaddr page)
                   midx, lp_addr, lp_mask);
         tlb_flush_one_mmuidx_locked(cpu, midx, get_clock_realtime());
     } else {
-        if (tlb_flush_entry_locked(tlb_entry(cpu, midx, page), page)) {
-            tlb_n_used_entries_dec(cpu, midx);
+        vaddr size = (vaddr)1 << cpu->neg.tlb.d[midx].split_page_bits;
+
+        page &= -size;
+        for (vaddr i = 0; i < size; i += TARGET_PAGE_SIZE) {
+            if (tlb_flush_entry_locked(tlb_entry(cpu, midx, page + i),
+                                       page + i)) {
+                tlb_n_used_entries_dec(cpu, midx);
+            }
         }
-        tlb_flush_vtlb_page_locked(cpu, midx, page);
+        tlb_flush_vtlb_page_mask_locked(cpu, midx, page,
+                                        -size | TLB_INVALID_MASK);
     }
 }
 
@@ -532,6 +784,7 @@ static void tlb_flush_page_by_mmuidx_async_0(CPUState *cpu,
                                              vaddr addr,
                                              MMUIdxMap idxmap)
 {
+    vaddr size;
     int mmu_idx;
 
     assert_cpu_is_self(cpu);
@@ -539,6 +792,7 @@ static void tlb_flush_page_by_mmuidx_async_0(CPUState *cpu,
     tlb_debug("page addr: %016" VADDR_PRIx " mmu_map:0x%x\n", addr, idxmap);
 
     qemu_spin_lock(&cpu->neg.tlb.c.lock);
+    size = tlb_split_page_size(cpu, idxmap);
     for (mmu_idx = 0; mmu_idx < NB_MMU_MODES; mmu_idx++) {
         if ((idxmap >> mmu_idx) & 1) {
             tlb_flush_page_locked(cpu, mmu_idx, addr);
@@ -550,8 +804,10 @@ static void tlb_flush_page_by_mmuidx_async_0(CPUState *cpu,
      * Discard jump cache entries for any tb which might potentially
      * overlap the flushed page, which includes the previous.
      */
-    tb_jmp_cache_clear_page(cpu, addr - TARGET_PAGE_SIZE);
-    tb_jmp_cache_clear_page(cpu, addr);
+    addr = (addr & -size) - TARGET_PAGE_SIZE;
+    for (vaddr i = 0; i <= size; i += TARGET_PAGE_SIZE) {
+        tb_jmp_cache_clear_page(cpu, addr + i);
+    }
 }
 
 /**
@@ -623,6 +879,11 @@ void tlb_flush_page_by_mmuidx_all_cpus_synced(CPUState *src_cpu,
 
     /* This should already be page aligned */
     addr &= TARGET_PAGE_MASK;
+
+    if (tlb_flush_queue_all(src_cpu, addr, TARGET_PAGE_SIZE, idxmap,
+                            target_long_bits())) {
+        return;
+    }
 
     /*
      * Allocate memory to hold addr+idxmap only when needed.
@@ -721,6 +982,7 @@ typedef struct {
 static void tlb_flush_range_by_mmuidx_async_0(CPUState *cpu,
                                               TLBFlushRangeData d)
 {
+    vaddr size, last;
     int mmu_idx;
 
     assert_cpu_is_self(cpu);
@@ -729,6 +991,11 @@ static void tlb_flush_range_by_mmuidx_async_0(CPUState *cpu,
               d.addr, d.bits, d.len, d.idxmap);
 
     qemu_spin_lock(&cpu->neg.tlb.c.lock);
+    /* Whole pages of the guest. */
+    size = tlb_split_page_size(cpu, d.idxmap);
+    last = (d.addr + d.len - 1) | (size - 1);
+    d.addr &= -size;
+    d.len = last - d.addr + 1;
     for (mmu_idx = 0; mmu_idx < NB_MMU_MODES; mmu_idx++) {
         if ((d.idxmap >> mmu_idx) & 1) {
             tlb_flush_range_locked(cpu, mmu_idx, d.addr, d.len, d.bits);
@@ -829,6 +1096,10 @@ void tlb_flush_range_by_mmuidx_all_cpus_synced(CPUState *src_cpu,
     d.len = len;
     d.idxmap = idxmap;
     d.bits = bits;
+
+    if (tlb_flush_queue_all(src_cpu, d.addr, len, idxmap, bits)) {
+        return;
+    }
 
     /* Allocate a separate data block for each destination cpu.  */
     CPU_FOREACH(dst_cpu) {
@@ -1042,7 +1313,14 @@ void tlb_set_page_full(CPUState *cpu, int mmu_idx,
         sz = TARGET_PAGE_SIZE;
     } else {
         sz = (hwaddr)1 << full->lg_page_size;
-        tlb_add_large_page(cpu, mmu_idx, addr, sz);
+        if (full->lg_page_size > TLB_SPLIT_PAGE_BITS) {
+            tlb_add_large_page(cpu, mmu_idx, addr, sz);
+        } else if (full->lg_page_size >
+                   cpu->neg.tlb.d[mmu_idx].split_page_bits) {
+            qemu_spin_lock(&cpu->neg.tlb.c.lock);
+            cpu->neg.tlb.d[mmu_idx].split_page_bits = full->lg_page_size;
+            qemu_spin_unlock(&cpu->neg.tlb.c.lock);
+        }
     }
     addr_page = addr & TARGET_PAGE_MASK;
     paddr_page = full->phys_addr & TARGET_PAGE_MASK;
@@ -1120,9 +1398,15 @@ void tlb_set_page_full(CPUState *cpu, int mmu_idx,
 
     /* Note that the tlb is no longer clean.  */
     tlb->c.dirty |= 1 << mmu_idx;
+    if (full->global) {
+        desc->has_global = true;
+    } else {
+        tlb->c.dirty_nonglobal |= 1 << mmu_idx;
+        tlb->c.nonglobal_high |= addr_page >> (target_long_bits() - 1);
+    }
 
     /* Make sure there's no cached translation for the new page.  */
-    tlb_flush_vtlb_page_locked(cpu, mmu_idx, addr_page);
+    tlb_flush_vtlb_page_mask_locked(cpu, mmu_idx, addr_page, -1);
 
     /*
      * Only evict the old entry to the victim tlb if it's for a
