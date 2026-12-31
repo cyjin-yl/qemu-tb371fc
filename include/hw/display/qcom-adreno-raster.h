@@ -61,6 +61,8 @@ typedef struct AdrenoRasterResult {
     uint32_t fault_register, fault_register_value;
     uint64_t fault_address, fault_pc, fault_instruction;
     size_t fault_bytes_completed;
+    /* The texture's descriptor, when a shader's texture access is refused. */
+    uint32_t fault_descriptor[8];
     bool fault_write;
     uint32_t vertex_count, fault_vertex, fault_x, fault_y;
     uint64_t vertex_shader_va, fragment_shader_va, color_va;

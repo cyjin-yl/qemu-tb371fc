@@ -82,6 +82,8 @@ struct QcomPM8150USBState {
     uint8_t pins;
     uint8_t watchdog_stage;
     uint8_t bc12_result;
+    uint8_t charge_current;
+    uint8_t float_voltage;
     bool test_pins;
     uint32_t profile_key;
     bool pd_acknowledged;
@@ -802,6 +804,9 @@ static void pmic_reset(Object *obj, ResetType type)
     for (unsigned i = P_CHGR; i <= P_MISC; i++) {
         s->regs[i][4] = 2;
     }
+    /* The limits that a boot loader leaves; 0 unless the user names them. */
+    s->regs[P_CHGR][0x61] = s->charge_current;
+    s->regs[P_CHGR][0x70] = s->float_voltage;
     if (retain_rtc) {
         memcpy(s->regs, rtc_regs, sizeof(rtc_regs));
         s->irq[P_ALARM] = alarm_irq;
@@ -949,6 +954,24 @@ static const VMStateDescription vmstate_pmic_irq = {
     },
 };
 
+static bool pmic_limits_needed(void *opaque)
+{
+    QcomPM8150USBState *s = opaque;
+
+    return s->charge_current || s->float_voltage;
+}
+
+static const VMStateDescription vmstate_pmic_limits = {
+    .name = TYPE_QCOM_PM8150_USB "/limits",
+    .version_id = 1, .minimum_version_id = 1,
+    .needed = pmic_limits_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT8_EQUAL(charge_current, QcomPM8150USBState),
+        VMSTATE_UINT8_EQUAL(float_voltage, QcomPM8150USBState),
+        VMSTATE_END_OF_LIST()
+    }
+};
+
 static const VMStateDescription vmstate_pmic = {
     .name = TYPE_QCOM_PM8150_USB,
     .version_id = 1, .minimum_version_id = 1,
@@ -985,6 +1008,9 @@ static const VMStateDescription vmstate_pmic = {
         VMSTATE_TIMER_PTR(timer, QcomPM8150USBState),
         VMSTATE_END_OF_LIST()
     },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_pmic_limits, NULL
+    },
 };
 
 static const Property pmic_properties[] = {
@@ -996,6 +1022,8 @@ static const Property pmic_properties[] = {
     DEFINE_PROP_UINT64("adc-delay-ns", QcomPM8150USBState, adc_delay_ns, 100000),
     DEFINE_PROP_BOOL("test-pins", QcomPM8150USBState, test_pins, false),
     DEFINE_PROP_UINT8("bc12-result", QcomPM8150USBState, bc12_result, 0),
+    DEFINE_PROP_UINT8("charge-current", QcomPM8150USBState, charge_current, 0),
+    DEFINE_PROP_UINT8("float-voltage", QcomPM8150USBState, float_voltage, 0),
     DEFINE_PROP_STRING("adc-samples", QcomPM8150USBState, sample_spec),
 };
 

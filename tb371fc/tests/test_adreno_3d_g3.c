@@ -419,6 +419,20 @@ static void test_isam_getsize_and_wrmask(void)
     CHECK(rd_u32(out + 4) == 0x2222u);
     CHECK(rd_u32(out + 8) == 1u);
     CHECK(rd_u32(out + 12) == 0x4444u);
+
+    /* The size of level 1 of RGBA16F, which has no integer texels. */
+    write_tex_const(f, 0, 0x62, 9, 3, 128, TEX_DATA_VA, 0x688, false, 2, 1);
+    const uint64_t fs_size[] = {
+        UINT64_C(0x204cc00600000001), /* mov.u32 r1.z, 1 */
+        enc_cat5(ADRENO_IR3_TEX_GETSIZE, 3 /* U32 */, 0x7 /* x,y,z */, 8 /* r2.x */, 0, 0, 6, 0, true),
+        END,
+    };
+    pack_words(f->fs, fs_size, 3);
+    CHECK(adreno_raster_draw_caps(&g3_ops, f, &limits, ADRENO_RASTER_CAP_G3_ALL, &r)
+          == ADRENO_RASTER_COMPLETE);
+    CHECK(rd_u32(out + 0) == 4u);
+    CHECK(rd_u32(out + 4) == 1u);
+    CHECK(rd_u32(out + 8) == 1u);
     free(f);
     printf("PASS cat5-isam-getsize-and-wrmask\n");
 }

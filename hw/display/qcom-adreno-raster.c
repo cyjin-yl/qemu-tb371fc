@@ -1524,9 +1524,18 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
         .allow_g5_mip = (run->config.caps & ADRENO_RASTER_CAP_G5_EXT) != 0,
         .is_fragment_stage = run->r->stage == ADRENO_RASTER_FRAGMENT,
     };
-    return adreno_tex_sample_from_vas(&reader, op, desc_va, has_samp_va,
-                                      samp_va, dst_type, coord0, coord1,
-                                      lod_or_layer, offset, gradient, out_rgba);
+    AdrenoIR3Status status = adreno_tex_sample_from_vas(
+        &reader, op, desc_va, has_samp_va, samp_va, dst_type, coord0, coord1,
+        lod_or_layer, offset, gradient, out_rgba);
+    if (status == ADRENO_IR3_UNSUPPORTED) {
+        uint8_t raw[32];
+        if (data_read(run, desc_va, raw, sizeof(raw))) {
+            for (unsigned i = 0; i < 8; i++) {
+                run->r->fault_descriptor[i] = little_u32(raw + i * 4);
+            }
+        }
+    }
+    return status;
 }
 
 static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,

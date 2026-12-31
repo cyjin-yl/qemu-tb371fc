@@ -589,6 +589,15 @@ def bc12_result_requires_the_selected_fixture_and_vbus(r):
     r.irq_level(False)
 
 
+def boot_loader_limits_are_the_named_ones_and_survive_reset(r):
+    for _ in range(2):
+        assert (r.rb(CHGR, 0x61), r.rb(CHGR, 0x70)) == (0x3c, 0x50)
+        r.wb(CHGR, 0x61, 0x10)
+        assert r.rb(CHGR, 0x61) == 0x10
+        r.monitor("system_reset")
+        r.wait_for(lambda: r.rb(CHGR, 0x61) == 0x3c, "reset limits")
+
+
 def packet_inputs_require_explicit_test_profiles(r):
     r.reject_qom(PMIC, "rx-packet", "0:1234", "requires test-pins=on")
     r.reject_qom("/machine/usb0", "host-packet", "2:1234",
@@ -1025,6 +1034,7 @@ PMIC_TESTS = (
     pbs_pulse_skip_is_an_explicit_digital_input,
     pmic_reset_cancels_requests_and_preserves_external_pins,
     bc12_result_requires_the_selected_fixture_and_vbus,
+    boot_loader_limits_are_the_named_ones_and_survive_reset,
     packet_inputs_require_explicit_test_profiles,
 )
 USB_TESTS = (
@@ -1272,6 +1282,11 @@ def main():
         if test is bc12_result_requires_the_selected_fixture_and_vbus:
             options.extra_qemu_args = [*args.extra_qemu_args, "-global",
                                       "qcom-pm8150-usb.bc12-result=1"]
+        if test is boot_loader_limits_are_the_named_ones_and_survive_reset:
+            options.extra_qemu_args = [
+                *args.extra_qemu_args,
+                "-global", "qcom-pm8150-usb.charge-current=60",
+                "-global", "qcom-pm8150-usb.float-voltage=80"]
         if test is packet_inputs_require_explicit_test_profiles:
             options.extra_qemu_args = [
                 x.replace("test-pins=on", "test-pins=off").replace(
