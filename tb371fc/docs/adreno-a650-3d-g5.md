@@ -126,3 +126,16 @@ write still raises a microcode error without starting rasterization.
   difference to a pixel that is not there is 0. The APIs leave it undefined.
 - Non-claims: no derivative-based implicit LOD (`ddx`/`ddy`), no 3D/cube/array
   textures, no bindless UBO/SSBO/image stores, no host GPU acceleration.
+
+## Speed: decoded programs
+
+A window of macOS 27 has a fragment shader of 48512 instructions, of which
+about 5400 run for each pixel. `adreno_ir3_decode()` takes the program apart
+once for a draw: each common instruction of categories 0 to 3 becomes the
+function for its operation, with register indices and with constants whose
+modifiers are already applied. The arithmetic is the code that
+`adreno_ir3_step()` uses. An instruction that is not decoded, or that would
+fail, goes through `adreno_ir3_step()`, which reports the fault; so the results
+and the faults are the same. `test_adreno_3d_g6.c` compares both on 400000
+random programs. A mix of MAD, MUL, ADD and MOV takes 8 ns for an instruction
+instead of 28 (one host, GCC -O2).

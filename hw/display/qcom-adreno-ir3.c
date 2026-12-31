@@ -10,6 +10,7 @@
 #include <fenv.h>
 #include <float.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 _Static_assert(sizeof(float) == 4 && FLT_RADIX == 2 && FLT_MANT_DIG == 24,
@@ -18,6 +19,13 @@ _Static_assert(sizeof(float) == 4 && FLT_RADIX == 2 && FLT_MANT_DIG == 24,
 enum { F16, F32, U16, U32, S16, S32, U8, U8_32 };
 enum { ROUND_ZERO, ROUND_EVEN, ROUND_POS, ROUND_NEG };
 enum { MOD_FLOAT, MOD_SIGNED, MOD_BITS };
+
+/* For functions that are cheap when the compiler knows the operation. */
+#if defined(__GNUC__)
+#define ALWAYS_SPECIALIZED inline __attribute__((always_inline))
+#else
+#define ALWAYS_SPECIALIZED inline
+#endif
 
 static uint32_t field(uint64_t word, unsigned low, unsigned count)
 {
@@ -645,6 +653,13 @@ static inline uint32_t modifier(uint32_t value, unsigned flags,
     return value & mask;
 }
 
+/* 0, 1/2, 1, 2, e, pi, 1/pi, 1/log2(e), log2(e), 1/log2(10), log2(10), 4:
+ * the nearest binary32 (ir3-common.xml, #flut) */
+static const uint32_t flut[] = {
+    0, 0x3f000000, 0x3f800000, 0x40000000, 0x402df854, 0x40490fdb,
+    0x3ea2f983, 0x3f317218, 0x3fb8aa3b, 0x3e9a209b, 0x40549a78, 0x40800000,
+};
+
 static inline AdrenoIR3Status multisrc(const AdrenoIR3State *s, uint16_t encoded,
                                 bool half, unsigned increment, unsigned kind,
                                 uint32_t *value)
@@ -678,18 +693,11 @@ static inline AdrenoIR3Status multisrc(const AdrenoIR3State *s, uint16_t encoded
         break;
     case 5: {
         unsigned index = encoded & 0x3ff;
-        /* 0, 1/2, 1, 2, e, pi, 1/pi, 1/log2(e), log2(e), 1/log2(10),
-         * log2(10), 4: the nearest binary32 (ir3-common.xml, #flut) */
-        static const uint32_t table[] = {
-            0, 0x3f000000, 0x3f800000, 0x40000000, 0x402df854, 0x40490fdb,
-            0x3ea2f983, 0x3f317218, 0x3fb8aa3b, 0x3e9a209b, 0x40549a78,
-            0x40800000,
-        };
         if (kind != MOD_FLOAT || !!(encoded & 0x400) != half ||
-            index >= sizeof(table) / sizeof(table[0])) {
+            index >= sizeof(flut) / sizeof(flut[0])) {
             return ADRENO_IR3_UNSUPPORTED;
         }
-        *value = table[index];
+        *value = flut[index];
         if (half && !float_narrow(s, *value, ROUND_EVEN, value)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
@@ -1001,6 +1009,142 @@ static AdrenoIR3Status float_result(const AdrenoIR3State *s, float result,
     return ADRENO_IR3_RUNNING;
 }
 
+/* One operation on operands that were read and modified. OP is supported. */
+static ALWAYS_SPECIALIZED AdrenoIR3Status cat2_alu(const AdrenoIR3State *s,
+    unsigned op, unsigned condition, bool sat, bool half, bool dst_half,
+    uint32_t a, uint32_t b, uint32_t *value)
+{
+    uint32_t result = 0;
+
+    if (op <= 13) {
+        uint32_t fa, fb;
+        if (!float_widen(s, a, half, &fa) || !float_widen(s, b, half, &fb)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        float x = bits_float(fa), y = bits_float(fb), z;
+        switch (op) {
+        case 0: z = x + y; break;
+        case 1: z = fminf(x, y); break;
+        case 2: z = fmaxf(x, y); break;
+        case 3: z = x * y; break;
+        case 4: z = x > 0 ? 1 : x < 0 ? -1 : x; break;
+        case 5: z = 0; result = compare(x, y, condition); break;
+        case 6: z = x; break;
+        case 9: z = floorf(x); break;
+        case 10: z = ceilf(x); break;
+        case 11: z = nearbyintf(x); break;
+        case 12: z = roundf(x); break;
+        case 13: z = truncf(x); break;
+        default: return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (op != 5) {
+            if (sat) {
+                z = fminf(1, fmaxf(0, z));
+            }
+            /*
+             * Cat2 conversion follows arithmetic at source precision.
+             * In particular half -> full must round the FP16 operation
+             * before widening, as required by Mesa ir3_cf.c and
+             * ir3_output_conv_{src,dst}_type().
+             */
+            AdrenoIR3Status status = float_result(s, z, half || dst_half, &result);
+            if (status != ADRENO_IR3_RUNNING) {
+                return status;
+            }
+            if (half && !dst_half && !float_widen(s, result, true, &result)) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+        } else if (sat) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+    } else {
+        unsigned bits = half ? 16 : 32;
+        int64_t sa = signed_value(a, bits), sb = signed_value(b, bits);
+        int64_t signed_result = 0;
+        uint64_t unsigned_result = 0;
+        switch (op) {
+        case 16: unsigned_result = (uint64_t)a + b; result = unsigned_result; break;
+        case 17: signed_result = sa + sb; result = signed_result; break;
+        case 18: unsigned_result = a >= b ? a - b : 0; result = a - b; break;
+        case 19: signed_result = sa - sb; result = signed_result; break;
+        case 20: result = compare(a, b, condition); break;
+        case 21: result = compare(sa, sb, condition); break;
+        case 22: result = a < b ? a : b; break;
+        case 23: result = sa < sb ? a : b; break;
+        case 24: result = a > b ? a : b; break;
+        case 25: result = sa > sb ? a : b; break;
+        case 26: result = a; break;
+        case 28: result = a & b; break;
+        case 29: result = a | b; break;
+        case 30: result = ~a; break;
+        case 31: result = a ^ b; break;
+        case 48: result = (uint64_t)(a & 0xffffff) * (b & 0xffffff); break;
+        case 49:
+            /* Half operands are zero-extended into the 24-bit inputs.
+             * Both MUL24 variants produce a 32-bit product, even when
+             * the sources are half. See ir3_cf.c's MUL24 exception. */
+            result = signed_value(a, 24) * signed_value(b, 24);
+            break;
+        case 50: result = (uint64_t)a * b; break;
+        case 51:
+            for (unsigned j = 0; j < bits; j++) {
+                result |= ((a >> j) & 1) << (bits - j - 1);
+            }
+            break;
+        case 53:
+            /* ir3's ufind_msb lowering uses the zero result as -1. */
+            result = width_mask(half);
+            for (unsigned j = 0; j < bits; j++) {
+                if (a & (1U << (bits - j - 1))) {
+                    result = j;
+                    break;
+                }
+            }
+            break;
+        case 54: result = a << (b & (bits - 1)); break;
+        case 55: result = a >> (b & (bits - 1)); break;
+        case 56: {
+            unsigned shift = b & (bits - 1);
+            result = a >> shift;
+            if (shift && sa < 0) {
+                result |= width_mask(half) << (bits - shift);
+            }
+            break;
+        }
+        case 61:
+            for (unsigned j = 0; j < bits; j++) {
+                result += (a >> j) & 1;
+            }
+            break;
+        default: return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (sat) {
+            if (op == 17 || op == 19) {
+                int64_t low = -(INT64_C(1) << (bits - 1));
+                int64_t high = (INT64_C(1) << (bits - 1)) - 1;
+                result = signed_result < low ? low :
+                         signed_result > high ? high : signed_result;
+            } else {
+                uint64_t high = (UINT64_C(1) << bits) - 1;
+                result = unsigned_result > high ? high : unsigned_result;
+            }
+        }
+        if (half && !dst_half) {
+            /* Saturation precedes conversion too. All ordinary half
+             * results are 16-bit; only MUL24 keeps its full product.
+             * ASHR.B zero-extends the 16-bit bit pattern, unlike ADD.S. */
+            if (op == 17 || op == 19 || op == 23 || op == 25 || op == 26) {
+                result = signed_value(result, 16);
+            } else if (op != 48 && op != 49) {
+                result &= UINT16_MAX;
+            }
+        }
+        result &= width_mask(dst_half);
+    }
+    *value = result;
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
                             uint32_t *scalar_destination)
 {
@@ -1037,130 +1181,9 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word,
                 return status;
             }
         }
-        if (is_float) {
-            uint32_t fa, fb;
-            if (!float_widen(s, a, half, &fa) || !float_widen(s, b, half, &fb)) {
-                return ADRENO_IR3_NUMERIC_RANGE;
-            }
-            float x = bits_float(fa), y = bits_float(fb), z;
-            switch (op) {
-            case 0: z = x + y; break;
-            case 1: z = fminf(x, y); break;
-            case 2: z = fmaxf(x, y); break;
-            case 3: z = x * y; break;
-            case 4: z = x > 0 ? 1 : x < 0 ? -1 : x; break;
-            case 5: z = 0; result = compare(x, y, condition); break;
-            case 6: z = x; break;
-            case 9: z = floorf(x); break;
-            case 10: z = ceilf(x); break;
-            case 11: z = nearbyintf(x); break;
-            case 12: z = roundf(x); break;
-            case 13: z = truncf(x); break;
-            default: return ADRENO_IR3_UNSUPPORTED;
-            }
-            if (op != 5) {
-                if (sat) {
-                    z = fminf(1, fmaxf(0, z));
-                }
-                /*
-                 * Cat2 conversion follows arithmetic at source precision.
-                 * In particular half -> full must round the FP16 operation
-                 * before widening, as required by Mesa ir3_cf.c and
-                 * ir3_output_conv_{src,dst}_type().
-                 */
-                status = float_result(s, z, half || dst_half, &result);
-                if (status != ADRENO_IR3_RUNNING) {
-                    return status;
-                }
-                if (half && !dst_half && !float_widen(s, result, true, &result)) {
-                    return ADRENO_IR3_NUMERIC_RANGE;
-                }
-            } else if (sat) {
-                return ADRENO_IR3_UNSUPPORTED;
-            }
-        } else {
-            unsigned bits = half ? 16 : 32;
-            int64_t sa = signed_value(a, bits), sb = signed_value(b, bits);
-            int64_t signed_result = 0;
-            uint64_t unsigned_result = 0;
-            switch (op) {
-            case 16: unsigned_result = (uint64_t)a + b; result = unsigned_result; break;
-            case 17: signed_result = sa + sb; result = signed_result; break;
-            case 18: unsigned_result = a >= b ? a - b : 0; result = a - b; break;
-            case 19: signed_result = sa - sb; result = signed_result; break;
-            case 20: result = compare(a, b, condition); break;
-            case 21: result = compare(sa, sb, condition); break;
-            case 22: result = a < b ? a : b; break;
-            case 23: result = sa < sb ? a : b; break;
-            case 24: result = a > b ? a : b; break;
-            case 25: result = sa > sb ? a : b; break;
-            case 26: result = a; break;
-            case 28: result = a & b; break;
-            case 29: result = a | b; break;
-            case 30: result = ~a; break;
-            case 31: result = a ^ b; break;
-            case 48: result = (uint64_t)(a & 0xffffff) * (b & 0xffffff); break;
-            case 49:
-                /* Half operands are zero-extended into the 24-bit inputs.
-                 * Both MUL24 variants produce a 32-bit product, even when
-                 * the sources are half. See ir3_cf.c's MUL24 exception. */
-                result = signed_value(a, 24) * signed_value(b, 24);
-                break;
-            case 50: result = (uint64_t)a * b; break;
-            case 51:
-                for (unsigned j = 0; j < bits; j++) {
-                    result |= ((a >> j) & 1) << (bits - j - 1);
-                }
-                break;
-            case 53:
-                /* ir3's ufind_msb lowering uses the zero result as -1. */
-                result = width_mask(half);
-                for (unsigned j = 0; j < bits; j++) {
-                    if (a & (1U << (bits - j - 1))) {
-                        result = j;
-                        break;
-                    }
-                }
-                break;
-            case 54: result = a << (b & (bits - 1)); break;
-            case 55: result = a >> (b & (bits - 1)); break;
-            case 56: {
-                unsigned shift = b & (bits - 1);
-                result = a >> shift;
-                if (shift && sa < 0) {
-                    result |= width_mask(half) << (bits - shift);
-                }
-                break;
-            }
-            case 61:
-                for (unsigned j = 0; j < bits; j++) {
-                    result += (a >> j) & 1;
-                }
-                break;
-            default: return ADRENO_IR3_UNSUPPORTED;
-            }
-            if (sat) {
-                if (op == 17 || op == 19) {
-                    int64_t low = -(INT64_C(1) << (bits - 1));
-                    int64_t high = (INT64_C(1) << (bits - 1)) - 1;
-                    result = signed_result < low ? low :
-                             signed_result > high ? high : signed_result;
-                } else {
-                    uint64_t high = (UINT64_C(1) << bits) - 1;
-                    result = unsigned_result > high ? high : unsigned_result;
-                }
-            }
-            if (half && !dst_half) {
-                /* Saturation precedes conversion too. All ordinary half
-                 * results are 16-bit; only MUL24 keeps its full product.
-                 * ASHR.B zero-extends the 16-bit bit pattern, unlike ADD.S. */
-                if (op == 17 || op == 19 || op == 23 || op == 25 || op == 26) {
-                    result = signed_value(result, 16);
-                } else if (op != 48 && op != 49) {
-                    result &= UINT16_MAX;
-                }
-            }
-            result &= width_mask(dst_half);
+        status = cat2_alu(s, op, condition, sat, half, dst_half, a, b, &result);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
         }
         unsigned dst = field(word, 32, 8) + i;
         if (scalar_destination) {
@@ -1485,6 +1508,69 @@ static AdrenoIR3Status cat3_merge(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+static ALWAYS_SPECIALIZED AdrenoIR3Status cat3_alu(const AdrenoIR3State *s,
+    unsigned op, bool sat, bool dst_half,
+    uint32_t a, uint32_t b, uint32_t c, uint32_t *value)
+{
+    AdrenoIR3Status status;
+    uint32_t result;
+
+    if (op == 6) {
+        /* Unfused like the full form; the product rounds to 16 bits. */
+        uint32_t wide[3], product;
+        if (!float_widen(s, a, true, &wide[0]) ||
+            !float_widen(s, b, true, &wide[1]) ||
+            !float_widen(s, c, true, &wide[2]) ||
+            !float_narrow(s, float_bits(bits_float(wide[0]) *
+                                     bits_float(wide[1])),
+                          ROUND_EVEN, &product) ||
+            !float_widen(s, product, true, &product)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        float sum = bits_float(product) + bits_float(wide[2]);
+        if (sat) {
+            sum = fminf(1, fmaxf(0, sum));
+        }
+        status = float_result(s, sum, dst_half, &result);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+    } else if (op == 7) {
+        if (!supported_float(s, a, false) || !supported_float(s, b, false) ||
+            !supported_float(s, c, false)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        /* Mesa documents a6xx+ MAD as unfused. Force the first rounding. */
+        a = flush_float(s, a, false);
+        b = flush_float(s, b, false);
+        c = flush_float(s, c, false);
+        volatile float product = bits_float(a) * bits_float(b);
+        if (!supported_float(s, float_bits(product), false)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        float sum = bits_float(flush_float(s, float_bits(product), false)) +
+                    bits_float(c);
+        if (sat) {
+            sum = fminf(1, fmaxf(0, sum));
+        }
+        status = float_result(s, sum, dst_half, &result);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+    } else if (op == 3) { /* madsh.m16: one step of a 32-bit product */
+        result = ((a & 0xffff) * (b >> 16) << 16) + c;
+    } else if (op == 4) {
+        result = (uint64_t)(a & 0xffffff) * (b & 0xffffff) + c;
+    } else if (op == 5) {
+        result = signed_value(a, 24) * signed_value(b, 24) +
+                 signed_value(c, 32);
+    } else {
+        result = b ? a : c;
+    }
+    *value = result;
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
 {
     unsigned op = field(word, 55, 4), repeat = field(word, 40, 2);
@@ -1524,57 +1610,9 @@ static AdrenoIR3Status cat3(AdrenoIR3State *s, uint64_t word)
         a = modifier(a, field(word, 14, 1), half, kind);
         b = modifier(b, field(word, 30, 1), half, kind);
         c = modifier(c, field(word, 31, 1), half, kind);
-        if (op == 6) {
-            /* Unfused like the full form; the product rounds to 16 bits. */
-            uint32_t wide[3], product;
-            if (!float_widen(s, a, true, &wide[0]) ||
-                !float_widen(s, b, true, &wide[1]) ||
-                !float_widen(s, c, true, &wide[2]) ||
-                !float_narrow(s, float_bits(bits_float(wide[0]) *
-                                         bits_float(wide[1])),
-                              ROUND_EVEN, &product) ||
-                !float_widen(s, product, true, &product)) {
-                return ADRENO_IR3_NUMERIC_RANGE;
-            }
-            float sum = bits_float(product) + bits_float(wide[2]);
-            if (sat) {
-                sum = fminf(1, fmaxf(0, sum));
-            }
-            status = float_result(s, sum, dst_half, &result);
-            if (status != ADRENO_IR3_RUNNING) {
-                return status;
-            }
-        } else if (op == 7) {
-            if (!supported_float(s, a, false) || !supported_float(s, b, false) ||
-                !supported_float(s, c, false)) {
-                return ADRENO_IR3_NUMERIC_RANGE;
-            }
-            /* Mesa documents a6xx+ MAD as unfused. Force the first rounding. */
-            a = flush_float(s, a, false);
-            b = flush_float(s, b, false);
-            c = flush_float(s, c, false);
-            volatile float product = bits_float(a) * bits_float(b);
-            if (!supported_float(s, float_bits(product), false)) {
-                return ADRENO_IR3_NUMERIC_RANGE;
-            }
-            float sum = bits_float(flush_float(s, float_bits(product), false)) +
-                        bits_float(c);
-            if (sat) {
-                sum = fminf(1, fmaxf(0, sum));
-            }
-            status = float_result(s, sum, dst_half, &result);
-            if (status != ADRENO_IR3_RUNNING) {
-                return status;
-            }
-        } else if (op == 3) { /* madsh.m16: one step of a 32-bit product */
-            result = ((a & 0xffff) * (b >> 16) << 16) + c;
-        } else if (op == 4) {
-            result = (uint64_t)(a & 0xffffff) * (b & 0xffffff) + c;
-        } else if (op == 5) {
-            result = signed_value(a, 24) * signed_value(b, 24) +
-                     signed_value(c, 32);
-        } else {
-            result = b ? a : c;
+        status = cat3_alu(s, op, sat, dst_half, a, b, c, &result);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
         }
         if (!ir3_reg_write_fast(s, field(word, 32, 8) + i,
                                   dst_half, result)) {
@@ -2999,6 +3037,446 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
     return adreno_ir3_step_checked(s, instruction, instruction_count);
 }
 
+/*
+ * A decoded program. A fragment shader of thousands of instructions runs once
+ * for each pixel, and taking the same instructions apart again takes longer
+ * than what they do. So the common ones are decoded once for a draw, for
+ * states with the same constants and register limits, into the function for
+ * the operation and its operands. Such a function either does the whole instruction, with
+ * the code that adreno_ir3_step() uses, or changes nothing and returns false.
+ * Then, and for all others, adreno_ir3_step() does it and reports a fault.
+ */
+typedef struct FastSource {
+    uint32_t index; /* in half registers for a half source */
+    uint32_t keep, flip; /* absolute value, negation, complement */
+    uint8_t pool; /* a value of the program, already modified; or a register */
+    uint8_t step; /* for each repeat */
+    uint8_t integer_mods; /* signed absolute value and negation */
+} FastSource;
+
+typedef struct FastOp {
+    uint16_t function; /* 0: not decoded */
+    uint8_t dst;
+    uint8_t repeat : 2, sat : 1, condition : 3;
+    uint8_t special : 1; /* the destination is a0 or p0 */
+    uint8_t from : 3, to : 3, round : 2; /* cat1 */
+    uint32_t target; /* of a branch */
+    FastSource source[3];
+} FastOp;
+
+struct AdrenoIR3Program {
+    const uint8_t *code;
+    size_t count;
+    unsigned full_reg_count, half_reg_count;
+    const uint32_t *constants;
+    AdrenoIR3HalfConstants half_constants;
+    uint32_t *pool; /* constants and immediates */
+    size_t pooled;
+    FastOp op[];
+};
+
+static ALWAYS_SPECIALIZED uint32_t fast_read(const AdrenoIR3State *s,
+    const FastOp *op, unsigned n, unsigned repeat, bool half, unsigned kind)
+{
+    const FastSource *source = &op->source[n];
+    const uint32_t *const bank[2] = { s->r, s->program->pool };
+    unsigned index = source->index + source->step * repeat;
+    uint32_t v = half ? bank[source->pool][index / 2] >> (16 * (index & 1)) :
+                        bank[source->pool][index];
+
+    v = (v & source->keep) ^ source->flip;
+    return kind == MOD_SIGNED && source->integer_mods ?
+           modifier(v, source->integer_mods, half, kind) : v & width_mask(half);
+}
+
+static ALWAYS_SPECIALIZED bool fast_write(AdrenoIR3State *s, const FastOp *op,
+                                          unsigned repeat, bool half, uint32_t value)
+{
+    if (op->special) {
+        return ir3_reg_write_fast(s, op->dst, half, value);
+    }
+    unsigned reg = op->dst + repeat;
+    if (half) {
+        write_component(&s->r[reg / 2], reg, true, value);
+    } else {
+        s->r[reg] = value;
+    }
+    return true;
+}
+
+static ALWAYS_SPECIALIZED bool fast_cat2(AdrenoIR3State *s, const FastOp *op,
+                                         unsigned opcode, bool half, bool dst_half)
+{
+    unsigned kind = opcode <= 13 ? MOD_FLOAT :
+                    (opcode >= 28 && opcode <= 31) || opcode >= 51 ?
+                    MOD_BITS : MOD_SIGNED;
+
+    for (unsigned i = 0; i <= op->repeat; i++) {
+        uint32_t a = fast_read(s, op, 0, i, half, kind), result;
+        uint32_t b = cat2_unary(opcode) ? 0 : fast_read(s, op, 1, i, half, kind);
+        if (cat2_alu(s, opcode, op->condition, op->sat, half, dst_half, a, b,
+                     &result) != ADRENO_IR3_RUNNING ||
+            !fast_write(s, op, i, dst_half, result)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static ALWAYS_SPECIALIZED bool fast_cat3(AdrenoIR3State *s, const FastOp *op,
+                                         unsigned opcode, bool dst_half)
+{
+    bool half = opcode == 6 || opcode == 8;
+    unsigned kind = opcode == 6 || opcode == 7 ? MOD_FLOAT :
+                    opcode == 8 || opcode == 9 ? MOD_BITS : MOD_SIGNED;
+
+    for (unsigned i = 0; i <= op->repeat; i++) {
+        uint32_t a = fast_read(s, op, 0, i, half, kind), result;
+        uint32_t b = fast_read(s, op, 1, i, half, kind);
+        uint32_t c = fast_read(s, op, 2, i, half, kind);
+        if (cat3_alu(s, opcode, op->sat, dst_half, a, b, c, &result) !=
+            ADRENO_IR3_RUNNING ||
+            !fast_write(s, op, i, dst_half, result)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static ALWAYS_SPECIALIZED bool fast_cat1(AdrenoIR3State *s, const FastOp *op,
+                                         bool from_half, bool to_half, bool copy)
+{
+    for (unsigned i = 0; i <= op->repeat; i++) {
+        uint32_t value = fast_read(s, op, 0, i, from_half, MOD_BITS);
+        if ((!copy && convert(s, value, op->from, op->to, op->round, &value) !=
+                      ADRENO_IR3_RUNNING) ||
+            !fast_write(s, op, i, to_half, value)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+typedef bool (*FastFunction)(AdrenoIR3State *s, const FastOp *op);
+
+static bool fast_nop(AdrenoIR3State *s, const FastOp *op)
+{
+    (void)s;
+    (void)op;
+    return true;
+}
+
+/* The program counter goes on by one after each function. */
+static bool fast_jump(AdrenoIR3State *s, const FastOp *op)
+{
+    s->pc = (uint64_t)op->target - 1;
+    return true;
+}
+
+static bool fast_branch(AdrenoIR3State *s, const FastOp *op)
+{
+    if (s->predicate[op->source[0].index] ^ op->source[0].flip) {
+        s->pc = (uint64_t)op->target - 1;
+    }
+    return true;
+}
+
+#define FAST_CAT2(X) \
+    X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(9) X(10) X(11) X(12) X(13) \
+    X(16) X(17) X(18) X(19) X(20) X(21) X(22) X(23) X(24) X(25) X(26) \
+    X(28) X(29) X(30) X(31) X(48) X(49) X(50) X(51) X(53) X(54) X(55) X(56) X(61)
+#define FAST_CAT3(X) X(3) X(4) X(5) X(6) X(7) X(8) X(9)
+
+#define DEFINE_CAT2(o) \
+    static bool fast_2_##o##_ff(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat2(s, op, o, false, false); } \
+    static bool fast_2_##o##_fh(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat2(s, op, o, false, true); } \
+    static bool fast_2_##o##_hf(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat2(s, op, o, true, false); } \
+    static bool fast_2_##o##_hh(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat2(s, op, o, true, true); }
+#define DEFINE_CAT3(o) \
+    static bool fast_3_##o##_f(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat3(s, op, o, false); } \
+    static bool fast_3_##o##_h(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat3(s, op, o, true); }
+#define DEFINE_CAT1(name, from, to, copy) \
+    static bool fast_1_##name(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat1(s, op, from, to, copy); }
+FAST_CAT2(DEFINE_CAT2)
+FAST_CAT3(DEFINE_CAT3)
+DEFINE_CAT1(copy_f, false, false, true)
+DEFINE_CAT1(copy_h, true, true, true)
+DEFINE_CAT1(ff, false, false, false)
+DEFINE_CAT1(fh, false, true, false)
+DEFINE_CAT1(hf, true, false, false)
+DEFINE_CAT1(hh, true, true, false)
+
+enum {
+    FAST_NONE, FAST_NOP, FAST_JUMP, FAST_BRANCH, FAST_COPY, /* 2: full, half */
+    FAST_CONVERT = FAST_COPY + 2, /* 4: from half * 2 + to half */
+    FAST_3 = 16, /* 2 for each operation */
+    FAST_2 = 64, /* 4 for each operation */
+};
+
+#define ENTRY_CAT2(o) \
+    [FAST_2 + (o) * 4] = fast_2_##o##_ff, [FAST_2 + (o) * 4 + 1] = fast_2_##o##_fh, \
+    [FAST_2 + (o) * 4 + 2] = fast_2_##o##_hf, [FAST_2 + (o) * 4 + 3] = fast_2_##o##_hh,
+#define ENTRY_CAT3(o) \
+    [FAST_3 + (o) * 2] = fast_3_##o##_f, [FAST_3 + (o) * 2 + 1] = fast_3_##o##_h,
+static const FastFunction fast_functions[] = {
+    [FAST_NOP] = fast_nop, [FAST_JUMP] = fast_jump, [FAST_BRANCH] = fast_branch,
+    [FAST_COPY] = fast_1_copy_f, [FAST_COPY + 1] = fast_1_copy_h,
+    [FAST_CONVERT] = fast_1_ff, [FAST_CONVERT + 1] = fast_1_fh,
+    [FAST_CONVERT + 2] = fast_1_hf, [FAST_CONVERT + 3] = fast_1_hh,
+    FAST_CAT3(ENTRY_CAT3)
+    FAST_CAT2(ENTRY_CAT2)
+};
+
+static uint32_t *decode_value(AdrenoIR3Program *program, FastSource *source,
+                              bool half)
+{
+    source->pool = true;
+    source->keep = UINT32_MAX;
+    source->index = half ? program->pooled * 2 : program->pooled;
+    return &program->pool[program->pooled++];
+}
+
+/*
+ * A direct register or constant, with its modifiers. The constants do not
+ * change during a draw, and one that cannot be read is left to
+ * adreno_ir3_step().
+ */
+static bool decode_register(const AdrenoIR3State *s, AdrenoIR3Program *program,
+                            FastOp *op, unsigned n, unsigned index, bool constant,
+                            bool half, bool step, unsigned mods, unsigned kind)
+{
+    FastSource *source = &op->source[n];
+    uint32_t sign = half ? 0x8000 : 0x80000000;
+
+    if (constant) {
+        for (unsigned i = 0; i <= (step ? op->repeat : 0); i++) {
+            FastSource next = { 0 };
+            uint32_t value;
+            if (read_source(s, index + i, true, half, kind == MOD_FLOAT, &value) !=
+                ADRENO_IR3_RUNNING) {
+                return false;
+            }
+            *decode_value(program, i ? &next : source, half) =
+                modifier(value, mods, half, kind);
+        }
+        source->step = step ? half ? 2 : 1 : 0;
+        return true;
+    }
+    source->index = index;
+    source->step = step;
+    source->keep = kind == MOD_FLOAT && (mods & 2) ? ~sign : UINT32_MAX;
+    source->flip = !(mods & 1) ? 0 : kind == MOD_FLOAT ? sign :
+                   kind == MOD_BITS ? UINT32_MAX : 0;
+    source->integer_mods = kind == MOD_SIGNED ? mods : 0;
+    return gpr_available(s, index + (step ? op->repeat : 0), half);
+}
+
+static bool decode_multisrc(const AdrenoIR3State *s, AdrenoIR3Program *program,
+                            FastOp *op, unsigned n, uint16_t encoded, bool half,
+                            bool step, unsigned kind)
+{
+    unsigned mode = (encoded >> 11) & 7, mods = encoded >> 14;
+    uint32_t value;
+
+    if (kind == MOD_BITS && (mods & 2)) {
+        return false;
+    }
+    switch (mode) {
+    case 0:
+        return !(encoded & 0x300) &&
+               decode_register(s, program, op, n, encoded & 255, false, half,
+                               step, mods, kind);
+    case 2:
+    case 6:
+        return decode_register(s, program, op, n, encoded & 0x7ff, true, half,
+                               step, mods, kind);
+    case 4:
+    case 5: /* the same for each repeat */
+        if (multisrc(s, encoded, half, 0, kind, &value) != ADRENO_IR3_RUNNING) {
+            return false;
+        }
+        *decode_value(program, &op->source[n], half) = value;
+        return true;
+    default:
+        return false;
+    }
+}
+
+static bool decode_destination(const AdrenoIR3State *s, FastOp *op, uint64_t word,
+                               bool half)
+{
+    op->dst = field(word, 32, 8);
+    op->special = op->dst == 244 || op->dst == 245 || (op->dst >= 248 && op->dst < 252);
+    return op->special ? !op->repeat : gpr_available(s, op->dst + op->repeat, half);
+}
+
+static unsigned decode_cat1(const AdrenoIR3State *s, AdrenoIR3Program *program,
+                            FastOp *op, uint64_t word)
+{
+    unsigned from = field(word, 50, 3), to = field(word, 46, 3);
+    unsigned form = field(word, 53, 2);
+    uint32_t source = word;
+
+    if (field(word, 57, 2) || field(word, 42, 1) || field(word, 49, 1) ||
+        form == 3 || from > S32 || to > S32) {
+        return FAST_NONE;
+    }
+    op->from = from;
+    op->to = to;
+    op->round = field(word, 55, 2);
+    if (form == 2) {
+        *decode_value(program, &op->source[0], type_half(from)) = source;
+    } else if (source > (form ? 0x7ffU : 255U) ||
+               !decode_register(s, program, op, 0, source, form, type_half(from),
+                                field(word, 43, 1), 0,
+                                from <= F32 ? MOD_FLOAT : MOD_BITS)) {
+        return FAST_NONE;
+    }
+    if (!decode_destination(s, op, word, type_half(to))) {
+        return FAST_NONE;
+    }
+    if (from == to) {
+        return FAST_COPY + type_half(from);
+    }
+    /* These can fail on a value. */
+    if (op->repeat && from <= F32 && (to > F32 || op->round != ROUND_EVEN)) {
+        return FAST_NONE;
+    }
+    if (op->repeat && to == F16 && op->round != ROUND_EVEN) {
+        return FAST_NONE;
+    }
+    return FAST_CONVERT + type_half(from) * 2 + type_half(to);
+}
+
+static unsigned decode_cat2(const AdrenoIR3State *s, AdrenoIR3Program *program,
+                            FastOp *op, uint64_t word)
+{
+    unsigned opcode = field(word, 53, 6);
+    bool half = !field(word, 52, 1), dst_half = half ^ field(word, 46, 1);
+    unsigned kind = opcode <= 13 ? MOD_FLOAT :
+                    (opcode >= 28 && opcode <= 31) || opcode >= 51 ?
+                    MOD_BITS : MOD_SIGNED;
+
+    op->sat = field(word, 42, 1);
+    op->condition = field(word, 48, 3);
+    if (!cat2_supported(opcode) || field(word, 47, 1) ||
+        ((opcode == 5 || opcode == 20 || opcode == 21) && op->condition > 5) ||
+        (op->sat && (opcode == 5 || opcode > 19 ||
+                     (opcode > 13 && opcode < 16))) ||
+        !decode_multisrc(s, program, op, 0, word, half, field(word, 43, 1), kind) ||
+        (!cat2_unary(opcode) &&
+         !decode_multisrc(s, program, op, 1, word >> 16, half,
+                          field(word, 51, 1), kind)) ||
+        !decode_destination(s, op, word, dst_half)) {
+        return FAST_NONE;
+    }
+    return FAST_2 + opcode * 4 + half * 2 + dst_half;
+}
+
+static unsigned decode_cat3(const AdrenoIR3State *s, AdrenoIR3Program *program,
+                            FastOp *op, uint64_t word)
+{
+    unsigned opcode = field(word, 55, 4);
+    unsigned a = field(word, 0, 13), c = field(word, 16, 13);
+    bool half = opcode == 6 || opcode == 8;
+    bool dst_half = half ^ field(word, 46, 1);
+    unsigned kind = opcode == 6 || opcode == 7 ? MOD_FLOAT :
+                    opcode == 8 || opcode == 9 ? MOD_BITS : MOD_SIGNED;
+
+    op->sat = field(word, 42, 1);
+    if (field(word, 13, 1) || opcode < 3 || opcode > 9 ||
+        (op->sat && opcode != 6 && opcode != 7) ||
+        (a >> 11 == 0 ? a & 0x300 : a >> 11 != 2) ||
+        (c >> 11 == 0 ? c & 0x300 : c >> 11 != 2) ||
+        !decode_register(s, program, op, 0, a & (a >> 11 ? 0x7ff : 255), a >> 11,
+                         half, field(word, 43, 1), field(word, 14, 1), kind) ||
+        !decode_register(s, program, op, 1, field(word, 47, 8), false,
+                         half, field(word, 15, 1), field(word, 30, 1), kind) ||
+        !decode_register(s, program, op, 2, c & (c >> 11 ? 0x7ff : 255), c >> 11,
+                         half, field(word, 29, 1), field(word, 31, 1), kind) ||
+        !decode_destination(s, op, word, dst_half)) {
+        return FAST_NONE;
+    }
+    return FAST_3 + opcode * 2 + dst_half;
+}
+
+static unsigned decode_cat0(FastOp *op, uint64_t word, size_t pc, size_t count)
+{
+    unsigned opcode = field(word, 55, 4) | (field(word, 49, 1) << 4);
+
+    if (!opcode) {
+        return field(word, 37, 3) || field(word, 45, 3) || field(word, 52, 3) ?
+               FAST_NONE : FAST_NOP;
+    }
+    int64_t target = (int64_t)pc + signed_value(word, 32);
+    if (field(word, 48, 1) || field(word, 40, 3) || target < 0 ||
+        target >= (int64_t)count || (opcode == 1 && field(word, 37, 3))) {
+        return FAST_NONE;
+    }
+    op->target = target;
+    op->source[0].index = field(word, 53, 2);
+    op->source[0].flip = field(word, 52, 1);
+    return opcode == 1 ? FAST_BRANCH : opcode == 2 ? FAST_JUMP : FAST_NONE;
+}
+
+AdrenoIR3Program *adreno_ir3_decode(const AdrenoIR3State *s,
+                                    const uint8_t *code_le, size_t code_bytes)
+{
+    size_t count = code_bytes / 8;
+    AdrenoIR3Program *program;
+
+    if (!s->float_ftz || !s->merged_regs || !s->constants || !count ||
+        count > UINT32_MAX / 2 || (code_bytes & 7)) {
+        return NULL;
+    }
+    program = calloc(1, sizeof(*program) + count * sizeof(program->op[0]));
+    if (!program) {
+        return NULL;
+    }
+    /* Three sources of up to four parts: more than any instruction needs. */
+    program->pool = calloc(count, 12 * sizeof(uint32_t));
+    if (!program->pool) {
+        free(program);
+        return NULL;
+    }
+    program->code = code_le;
+    program->count = count;
+    program->constants = s->constants;
+    program->half_constants = s->half_constants;
+    program->full_reg_count = s->full_reg_count;
+    program->half_reg_count = s->half_reg_count;
+    for (size_t i = 0; i < count; i++) {
+        uint64_t word = read_le64(code_le + i * 8);
+        FastOp op = { .repeat = field(word, 40, 2) };
+        unsigned function = FAST_NONE;
+
+        switch (word >> 61) {
+        case 0: function = decode_cat0(&op, word, i, count); break;
+        case 1: function = decode_cat1(s, program, &op, word); break;
+        case 2: function = decode_cat2(s, program, &op, word); break;
+        case 3: function = decode_cat3(s, program, &op, word); break;
+        }
+        op.function = function;
+        program->op[i] = op;
+    }
+    return program;
+}
+
+void adreno_ir3_program_free(AdrenoIR3Program *program)
+{
+    if (program) {
+        free(program->pool);
+    }
+    free(program);
+}
+
 AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
                               size_t code_bytes, uint64_t instruction_budget)
 {
@@ -3015,7 +3493,31 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
         s->fault_instruction = read_le64(code_le + s->pc * 8);
         return s->status;
     }
+    const AdrenoIR3Program *program = s->program;
+    if (program && (program->code != code_le || program->count != count ||
+                    !s->float_ftz || !s->merged_regs ||
+                    program->constants != s->constants ||
+                    program->half_constants != s->half_constants ||
+                    program->full_reg_count != s->full_reg_count ||
+                    program->half_reg_count != s->half_reg_count)) {
+        program = NULL;
+    }
+    s->undo = NULL;
     for (uint64_t i = 0; i < instruction_budget; i++) {
+        if (program && !s->predication) {
+            while (i < instruction_budget && s->pc < count) {
+                const FastOp *op = &program->op[s->pc];
+                if (!op->function || !fast_functions[op->function](s, op)) {
+                    break;
+                }
+                s->pc++;
+                s->executed++;
+                i++;
+            }
+            if (i == instruction_budget) {
+                break;
+            }
+        }
         if (s->pc >= count) {
             s->status = ADRENO_IR3_BAD_BRANCH;
             return s->status;
