@@ -2698,6 +2698,14 @@ static vaddr aprofile_pointer_wrap(CPUState *cs, int mmu_idx,
 }
 #endif /* !CONFIG_USER_ONLY */
 
+#ifndef CONFIG_USER_ONLY
+/* A64 waits in DSB (HELPER(dsb)); AArch32 at once, it has two kinds of DSB. */
+static bool arm_tlb_flush_ends_at_barrier(CPUState *cs)
+{
+    return is_a64(cpu_env(cs));
+}
+#endif
+
 static const TCGCPUOps arm_tcg_ops = {
     .mttcg_supported = true,
     /* ARM processors have a weak memory model */
@@ -2716,6 +2724,7 @@ static const TCGCPUOps arm_tcg_ops = {
     .record_sigbus = arm_cpu_record_sigbus,
     .untagged_addr = aarch64_untagged_addr,
 #else
+    .tlb_flush_ends_at_barrier = arm_tlb_flush_ends_at_barrier,
     .tlb_fill_align = arm_cpu_tlb_fill_align,
     .pointer_wrap = aprofile_pointer_wrap,
     .cpu_exec_interrupt = arm_cpu_exec_interrupt,

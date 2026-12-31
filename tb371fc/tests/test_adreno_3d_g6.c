@@ -402,6 +402,25 @@ static void derivatives(void)
         }
         CHECK(d[0] == (i < 2 ? 2 : 4) && d[1] == (i & 1 ? 12 : 10));
     }
+
+    /* The last pixel went another way: its neighbours have no difference. */
+    for (unsigned i = 0; i < 3; i++) {
+        uint32_t bits;
+        memcpy(&bits, &value[i], 4);
+        adreno_ir3_init(&s[i], NULL, 0, true);
+        s[i].enable_quad = true;
+        CHECK(adreno_ir3_reg_write(&s[i], 0, false, bits));
+        CHECK(run(&s[i], code, N(code)) == ADRENO_IR3_WAIT_QUAD);
+    }
+    lane[3] = NULL;
+    CHECK(adreno_ir3_release_quad(lane) == ADRENO_IR3_RUNNING);
+    for (unsigned i = 0; i < 3; i++) {
+        uint32_t bits;
+        float d;
+        CHECK(adreno_ir3_reg_read(&s[i], 1, false, &bits));
+        memcpy(&d, &bits, 4);
+        CHECK(d == (i < 2 ? 2 : 0));
+    }
 }
 
 static uint32_t regs[0x10000];

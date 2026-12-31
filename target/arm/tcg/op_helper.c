@@ -19,6 +19,7 @@
 #include "qemu/osdep.h"
 #include "qemu/main-loop.h"
 #include "cpu.h"
+#include "exec/cputlb.h"
 #include "exec/target_page.h"
 #include "helper.h"
 #include "internals.h"
@@ -1263,6 +1264,12 @@ void HELPER(tidcp_el0)(CPUARMState *env, uint32_t syndrome)
     }
 }
 
+/* A DSB ends when the TLBIs before it have reached all CPUs. */
+void HELPER(dsb)(CPUARMState *env)
+{
+    tlb_flush_wait_all_cpus(env_cpu(env));
+}
+
 void HELPER(set_cp_reg)(CPUARMState *env, const void *rip, uint32_t value)
 {
     const ARMCPRegInfo *ri = rip;
@@ -1281,7 +1288,7 @@ uint32_t HELPER(get_cp_reg)(CPUARMState *env, const void *rip)
     const ARMCPRegInfo *ri = rip;
     uint32_t res;
 
-    if (ri->type & ARM_CP_IO) {
+    if ((ri->type & (ARM_CP_IO | ARM_CP_READ_UNLOCKED)) == ARM_CP_IO) {
         bql_lock();
         res = ri->readfn(env, ri);
         bql_unlock();
@@ -1310,7 +1317,7 @@ uint64_t HELPER(get_cp_reg64)(CPUARMState *env, const void *rip)
     const ARMCPRegInfo *ri = rip;
     uint64_t res;
 
-    if (ri->type & ARM_CP_IO) {
+    if ((ri->type & (ARM_CP_IO | ARM_CP_READ_UNLOCKED)) == ARM_CP_IO) {
         bql_lock();
         res = ri->readfn(env, ri);
         bql_unlock();

@@ -259,7 +259,9 @@ bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
 /*
  * The four fibers of a 2x2 quad wait at the same DSXPP.1 or DSYPP.1. lane[i]
  * is the pixel whose x is odd for bit 0 of i, and whose y is for bit 1. Each
- * gets the difference along its own row or column, and goes on.
+ * gets the difference along its own row or column, and goes on. NULL is a
+ * pixel that went another way: its neighbour gets 0. The hardware's result
+ * for that is not established, and the graphics APIs leave it undefined.
  */
 AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4]);
 /* The waiting instruction is SAM or SAMB, which needs a gradient for its LOD. */
