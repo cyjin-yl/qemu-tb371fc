@@ -2070,14 +2070,15 @@ static uint8_t stencil_op(unsigned op, uint8_t cur, uint8_t ref)
     }
 }
 
+/* A value for a normalized format. NaN becomes 0, as Direct3D has it. */
 static double clamp01(double v)
 {
-    return v < 0.0 ? 0.0 : v > 1.0 ? 1.0 : v;
+    return !(v > 0.0) ? 0.0 : v > 1.0 ? 1.0 : v;
 }
 
 static uint8_t f32_to_unorm8(double value)
 {
-    if (value <= 0.0) {
+    if (!(value > 0.0)) {
         return 0;
     }
     if (value >= 1.0) {
@@ -2649,11 +2650,6 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             }
             if (target->format != 0x83) {
                 src_f[i] = bits_float(raw_bits[i]);
-                if (!isfinite(src_f[i]) &&
-                    (target->format == 0x30 || target->format == 0x03 ||
-                     target->format == 0x37 || target->blend_enable)) {
-                    return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
-                }
             }
         }
         if (target->write_mask == 0) {
