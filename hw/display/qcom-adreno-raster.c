@@ -328,6 +328,7 @@ typedef struct RasterConfig {
     unsigned fetch_count, attribute_count, varying_count, bary_reg, linear_reg, xy_reg;
     unsigned face_reg;
     unsigned prefetch_count;
+    bool prefetch_linear;
     uint32_t prefetch[4], prefetch_index[4];
     VertexFetch fetch[32];
     VertexAttribute attribute[32];
@@ -951,14 +952,17 @@ static bool configure(RasterRun *run)
          * SP_PS_INITIAL_TEX_LOAD: samples that are ready when the fragment
          * shader starts. ENDOFQUAD ends helper invocations, which the model
          * does not have. IJ_WRITE_DISABLE is for a shader without an I/J
-         * input; the coordinates are then the perspective ones.
+         * input; the coordinates are then the perspective ones. Else they are
+         * the pair in r0.x (tu_shader.cc), perspective or linear.
          */
         READ(0xa99e, value);
         c->prefetch_count = value & 7;
+        c->prefetch_linear = !c->linear_reg;
         if (c->prefetch_count &&
             (c->prefetch_count > 4 || (value & 0x20) || !c->varying_count ||
-             !!(value & 8) != (c->bary_reg == 252) ||
-             (c->bary_reg && c->bary_reg != 252))) {
+             (c->prefetch_linear ? !c->bary_reg || (value & 8) :
+              !!(value & 8) != (c->bary_reg == 252) ||
+              (c->bary_reg && c->bary_reg != 252)))) {
             return state_fault(run, 0xa99e, value);
         }
         for (unsigned i = 0; i < c->prefetch_count; i++) {
@@ -2346,8 +2350,9 @@ static bool depth_stencil_test(RasterRun *run, uint32_t x, uint32_t y,
 }
 
 /* The registers and varyings a fragment shader starts with. */
-/* Perspective-correct I and J at the centre of a pixel. */
-static bool perspective_ij(const Fragment *f, uint32_t x, uint32_t y, double ij[2])
+/* I and J at the centre of a pixel, perspective-correct unless linear. */
+static bool pixel_ij(const Fragment *f, uint32_t x, uint32_t y, bool linear,
+                     double ij[2])
 {
     double weight[3], norm = 0;
 
@@ -2356,7 +2361,7 @@ static bool perspective_ij(const Fragment *f, uint32_t x, uint32_t y, double ij[
                                  &f->vertices[(i + 2) % 3],
                                  (int64_t)x * 256 + 128,
                                  (int64_t)y * 256 + 128) / f->area /
-                    f->vertices[i].clip_w;
+                    (linear ? 1 : f->vertices[i].clip_w);
         norm += weight[i];
     }
     ij[0] = weight[1] / norm;
@@ -2397,7 +2402,7 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
         }
         for (unsigned m = 0; m < 2; m++) {
             double weight[3], norm = 0;
-            if (ij[m].reg == 252 && (m || !c->prefetch_count)) {
+            if (ij[m].reg == 252 && (m != c->prefetch_linear || !c->prefetch_count)) {
                 continue;
             }
             for (unsigned i = 0; i < 3; i++) {
@@ -2414,7 +2419,7 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
                     (!s->helper && (normalized < 0 || normalized > 1))) {
                     return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
                 }
-                if (!m) {
+                if (m == c->prefetch_linear) {
                     fetch_ij[0][i] = normalized;
                 }
                 float value = normalized;
@@ -2432,7 +2437,8 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
         }
         if (c->prefetch_count) {
             for (unsigned i = 0; i < 3; i++) {
-                if (!perspective_ij(f, (x & ~1u) + (i == 1), (y & ~1u) + (i == 2),
+                if (!pixel_ij(f, (x & ~1u) + (i == 1), (y & ~1u) + (i == 2),
+                              c->prefetch_linear,
                                     fetch_ij[i + 1])) {
                     return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
                 }
