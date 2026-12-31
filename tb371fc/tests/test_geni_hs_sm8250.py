@@ -248,6 +248,8 @@ def exact_original_cold_probe_and_dma_masks(r):
     assert r.read(FW_SECONDARY) & 255 == 1
     version = r.read_absolute(WRAPPER)
     assert (version >> 28, (version >> 16) & 0xfff, version & 0xffff) == (2,5,0)
+    r.write(0xe30, r.read(0xe30) | 0xf)  # geni_se_io_init(): the DMA block's clock gates
+    assert r.read(0xe30) == 0xf
     r.write(M_EN, DONE); r.write(S_EN, OVERRUN)
     r.write(M_EN, r.read(M_EN) | M_COLD)
     r.write(S_EN, r.read(S_EN) | S_COLD)
