@@ -1065,7 +1065,11 @@ static bool configure(RasterRun *run)
     READ(0xa98d, sp_count);
     READ(0x880d, rb_components);
     READ(0xa98b, sp_components);
-    if (!c->color_count || c->color_count > 8) {
+    /* Drivers also draw without a color output: for the depth and stencil
+     * buffers alone. Then the count or, as NativeMetal does it, the mask of
+     * the outputs is 0. */
+    bool colorless = c->caps & ADRENO_RASTER_CAP_DRIVER_STATE;
+    if ((!c->color_count && !colorless) || c->color_count > 8) {
         return state_fault(run, 0x880c, c->color_count);
     }
     if (sp_count != c->color_count) {
@@ -1076,10 +1080,13 @@ static bool configure(RasterRun *run)
     }
     uint32_t component_mask = c->color_count == 8 ? UINT32_MAX :
                               (UINT32_C(1) << (c->color_count * 4)) - 1;
-    if (!rb_components || (rb_components & ~component_mask)) {
+    if ((!rb_components && !colorless) || (rb_components & ~component_mask)) {
         return state_fault(run, 0x880d, rb_components);
     }
     bool first_color = true;
+    /* Without a color target only the scissors bound the draw. */
+    c->xmin = c->ymin = 0;
+    c->xmax = c->ymax = 16383;
     for (unsigned i = 0; i < c->color_count; i++) {
         ColorTarget *target = &c->color[i];
         unsigned components = (rb_components >> (i * 4)) & 15;

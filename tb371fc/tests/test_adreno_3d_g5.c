@@ -1023,6 +1023,39 @@ static void test_g6_rgba16f(void)
     printf("PASS test_g6_rgba16f\n");
 }
 
+/* A draw without a color output changes the depth buffer and nothing else. */
+static void test_g6_no_color_output(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    for (unsigned count = 0; count < 2; count++) {
+        Fixture *f = make_fixture(0.25f);
+        const uint64_t fs[] = { END };
+        pack_words(f->fs, fs, 1);
+        f->reg[0x8871] = 0x07; /* LESS + test + write */
+        f->reg[0x8114] = 1;
+        f->reg[0x880d] = f->reg[0xa98b] = 0;
+        f->reg[0x880c] = f->reg[0xa98d] = count;
+        memset(f->color, 0x33, sizeof(f->color));
+        for (unsigned i = 0; i < 16; i++) {
+            u32_le(f->depth + i / 4 * 64 + i % 4 * 4, f32_bits(0.5f));
+        }
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G5_ALL, &r) ==
+              ADRENO_RASTER_UNSUPPORTED_STATE);
+        CHECK(r.fault_register == (count ? 0x880d : 0x880c));
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G6_ALL, &r) ==
+              ADRENO_RASTER_COMPLETE);
+        CHECK(r.fragments_completed == 16 && !r.color_bytes_written);
+        for (unsigned i = 0; i < 16; i++) {
+            CHECK(rd_u32(f->depth + i / 4 * 64 + i % 4 * 4) == f32_bits(0.25f));
+            CHECK(rd_u32(f->color + i / 4 * 64 + i % 4 * 4) == 0x33333333);
+        }
+        free(f);
+    }
+}
+
 static void test_g6_narrow_exports(void)
 {
     AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
@@ -1780,6 +1813,7 @@ int main(void)
     test_g6_rgba16f();
     test_g6_rgb10a2();
     test_g6_narrow_exports();
+    test_g6_no_color_output();
     test_g6_r16f();
     test_g6_r16f_sample();
     test_g6_bgra8_swap();
