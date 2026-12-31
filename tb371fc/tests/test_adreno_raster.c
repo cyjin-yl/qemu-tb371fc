@@ -499,6 +499,63 @@ static void physical_unorm8_conversion(void)
     passed++;
 }
 
+/* One pixel wide lines and points of two: each pixel once, never culled. */
+static void lines_and_points(void)
+{
+    static const struct {
+        float from[2], to[2]; /* in pixels */
+        uint32_t primitive, cull;
+        unsigned x, y, width, height;
+    } line[] = {
+        { { 2, 2.5f }, { 6, 2.5f }, 2, 0, 2, 2, 4, 1 },
+        { { 3.5f, 7 }, { 3.5f, 1 }, 2, 3, 3, 1, 1, 6 },
+        /* z and w are not in memory: 0 and 1. */
+        { { 3, 5 }, { 0 }, 9, 3, 2, 4, 2, 2 },
+    };
+    const AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    const uint8_t orange[] = { 255, 64, 0, 255 };
+
+    for (unsigned i = 0; i < 3; i++) {
+        Fixture *f = fixture();
+        AdrenoRasterResult r;
+        const float v[8] = {
+            line[i].from[0] / 4 - 1, line[i].from[1] / 4 - 1, 0, 1,
+            line[i].to[0] / 4 - 1, line[i].to[1] / 4 - 1, 0, 1,
+        };
+
+        for (unsigned k = 0; k < 8; k++) {
+            u32(f->vertices + k * 4, f32(v[k]));
+        }
+        f->reg[0x9e0b] = 0x4080 | line[i].primitive;
+        f->reg[0x9e0d] = 2;
+        if (line[i].primitive == 9) {
+            f->reg[0x9e0d] = 1;
+            f->reg[0x8091] = 64 << 20 | 16;
+            f->reg[0x8092] = 2 * 16;
+            f->reg[0xa090] = 0xc6700000; /* 32_32_FLOAT */
+            u32(f->vertices + 8, f32(7));
+            u32(f->vertices + 12, f32(9));
+        }
+        f->reg[0x8090] = 2 << 3 | line[i].cull;
+        CHECK(adreno_raster_draw_caps(&ops, f, &limits,
+                                      ADRENO_RASTER_CAP_DRIVER_STATE |
+                                      ADRENO_RASTER_CAP_FACE_CULL, &r) ==
+              ADRENO_RASTER_COMPLETE);
+        CHECK(r.fragments_completed == line[i].width * line[i].height);
+        for (unsigned y = 0; y < 8; y++) {
+            for (unsigned x = 0; x < 16; x++) {
+                bool covered = x - line[i].x < line[i].width &&
+                               y - line[i].y < line[i].height;
+
+                CHECK(!memcmp(f->colors + y * 64 + x * 4,
+                              covered ? orange : (const uint8_t *)"\xa5\xa5\xa5\xa5", 4));
+            }
+        }
+        free(f);
+    }
+    passed++;
+}
+
 int main(void)
 {
     native_pixels_and_program_changes();
@@ -508,6 +565,7 @@ int main(void)
     strict_geometry_and_limits();
     physical_boundary_coverage();
     physical_unorm8_conversion();
+    lines_and_points();
     printf("A650 native raster: %u groups passed; guest float4 vertices, VS/FS IR3, "
            "actual RGBA8 DMA pixels and partial faults; bounded subset, no display claim\n", passed);
     return 0;

@@ -317,6 +317,20 @@ static void test_sam_nearest_and_bilinear(void)
     CHECK(memcmp(px(f, 1, 6), t01, 4) == 0); /* Blue */
     CHECK(memcmp(px(f, 6, 6), t11, 4) == 0); /* White */
 
+    /* UNNORM_COORDS: (0..2, 0..2) counts the texels of the same picture. */
+    u32_le(f->tex_samp + 4, 1u << 5);
+    for (unsigned i = 0; i < 4; i++) {
+        u32_le(f->vertices + i * 24 + 16, f32_bits(i & 1 ? 2.0f : 0.0f));
+        u32_le(f->vertices + i * 24 + 20, f32_bits(i & 2 ? 2.0f : 0.0f));
+    }
+    memset(f->colors, 0, sizeof(f->colors));
+    CHECK(adreno_raster_draw_caps(&g3_ops, f, &limits, ADRENO_RASTER_CAP_G3_ALL, &r)
+          == ADRENO_RASTER_COMPLETE);
+    CHECK(memcmp(px(f, 1, 1), t00, 4) == 0);
+    CHECK(memcmp(px(f, 6, 1), t10, 4) == 0);
+    CHECK(memcmp(px(f, 1, 6), t01, 4) == 0);
+    CHECK(memcmp(px(f, 6, 6), t11, 4) == 0);
+
     /* LINEAR 2x2 bilinear using sampler s#1: sample exact midpoint u=0.5, v=0.25 -> 50% Red + 50% Green */
     const uint64_t fs_lin[] = {
         UINT64_C(0x2044400400000000) | f32_bits(0.5f),  /* r1.x = 0.5 */
