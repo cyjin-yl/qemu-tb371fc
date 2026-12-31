@@ -575,13 +575,50 @@ static void wave_shuffle_xor(void)
     passed++;
 }
 
+/* The scalar ALU also takes the floating-point opcodes of cat2. */
+static void scalar_float(void)
+{
+    AdrenoIR3State s[2];
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS] = { 0 };
+
+    for (unsigned i = 0; i < 2; i++) {
+        init(&s[i]);
+        s[i].workgroup = s;
+        s[i].workgroup_fibers = 2;
+        s[i].shared_registers = shared;
+        s[i].shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+        adreno_ir3_set_scalar_alu(&s[i], true);
+    }
+    constants[37] = 0x3fc00000; /* c9.y = 1.5 */
+    const struct {
+        uint64_t word;
+        unsigned reg;
+        uint32_t bits;
+    } step[] = {
+        { UINT64_C(0x40d000c400005025), 4, 0xbfc00000 }, /* absneg.f r49.x, (neg)c9.y */
+        { UINT64_C(0x401000c5102500c4), 5, 0x00000000 }, /* add.f r49.y, r49.x, c9.y */
+        { UINT64_C(0x407000c6102500c4), 6, 0xc0100000 }, /* mul.f r49.z, r49.x, c9.y */
+        { UINT64_C(0x40b340d200c41025), 9, 0x00000001 }, /* cmps.f.ge hr52.z, c9.y, r49.x */
+        { UINT64_C(0x46c040c7200100d2), 7, 0x00000002 }, /* shl.b r49.w, hr52.z, 1 */
+        { UINT64_C(0x401000c6280200c6), 6, 0xbfa00000 }, /* add.f r49.z, r49.z, (1.0) */
+    };
+    for (unsigned n = 0; n < sizeof(step) / sizeof(step[0]); n++) {
+        for (unsigned i = 0; i < 2; i++) {
+            CHECK(adreno_ir3_step(&s[i], step[n].word, 8) == ADRENO_IR3_WAIT_SCALAR);
+        }
+        CHECK(adreno_ir3_release_scalar(s, 2, shared, ADRENO_IR3_SHARED_DWORDS) ==
+              ADRENO_IR3_RUNNING);
+        CHECK(shared[step[n].reg] == step[n].bits && s[1].pc == n + 1);
+    }
+    passed++;
+}
+
 static void scalar_fault_atomicity(void)
 {
     AdrenoIR3State s;
     uint32_t shared[ADRENO_IR3_SHARED_DWORDS];
     const uint64_t denied[] = {
         UINT64_C(0x46d000c020060000), /* Shared destination, per-lane r0.x source. */
-        UINT64_C(0x46c040c0200600c0), /* Unsupported scalar destination conversion. */
         UINT64_C(0x46d001df200600c0), /* Repeat crosses r55.w. */
         UINT64_C(0x200cc9c0000000df), /* MOV source repeat crosses r55.w. */
         UINT64_C(0x200880c0000000f4), /* Address register. */
@@ -1095,6 +1132,7 @@ int main(void)
     a6xx_shared_limit();
     scalar_wave_rendezvous();
     wave_shuffle_xor();
+    scalar_float();
     scalar_fault_atomicity();
     global_native_vectors();
     global_64bit_and_signed_offsets();

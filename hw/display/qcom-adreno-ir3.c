@@ -1216,6 +1216,7 @@ static bool scalar_source(uint16_t encoded, unsigned increment)
     case 2:
     case 6: /* Constant validity and range are checked by multisrc(). */
     case 4: /* Signed immediate. */
+    case 5: /* Float constant of the table; multisrc() wants a float opcode. */
         return true;
     default: /* No per-lane GPR, address, predicate or relative source. */
         return false;
@@ -1380,7 +1381,9 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         return status;
     }
     bool mov = word >> 61 == 1;
-    bool half = mov ? type_half(field(word, 46, 3)) : !field(word, 52, 1);
+    /* Of the destination: bit 46 of cat2 converts from the sources' size. */
+    bool half = mov ? type_half(field(word, 46, 3)) :
+                      !field(word, 52, 1) ^ field(word, 46, 1);
     unsigned last = dst - ADRENO_IR3_SHARED_BASE + repeat;
     if (!shared_destination(word) || last >= ADRENO_IR3_SHARED_DWORDS ||
         (half ? last / 2 : last) >= shared_dwords) {
@@ -1414,7 +1417,7 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         }
         return status;
     }
-    if (field(word, 46, 1) || op < 16 || op == 57) {
+    if (op == 57) {
         return ADRENO_IR3_UNSUPPORTED;
     }
     for (unsigned i = 0; i <= repeat; i++) {

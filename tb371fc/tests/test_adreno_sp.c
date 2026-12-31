@@ -1478,6 +1478,44 @@ static void compute_typed_2d_image_store_load_and_resinfo(void)
     CHECK(f->fibers[0].r[18] == 0 && f->fibers[0].r[19] == ext_f32_bits(1.0f));
     ext_program(f, code, sizeof(code) / sizeof(code[0]));
 
+    /*
+     * A tiled, compressed RGBA16F image whose flag nobody initialized (0x05):
+     * a store makes the block a plain one, a load of it fails.
+     */
+    const uint64_t ubwc_code[] = {
+        enc_mov_u32_imm(4, 1), enc_mov_u32_imm(5, 0),
+        enc_mov_f32_imm(8, -0.5f), enc_mov_f32_imm(9, 0.25f),
+        enc_mov_f32_imm(10, 1.0f), enc_mov_f32_imm(11, 0.5f),
+        enc_cat6_ibo_sp(0x1d, 0, 2, true, 4, 4, 8, 0, 1),
+        enc_cat6_ibo_sp(0x06, 0, 2, true, 4, 4, 16, 0, 1), END,
+    };
+    uint8_t *flag = f->mem + 512 + 256;
+    ext_u32(f->mem, 3u | (0x62u << 22) | (0x688u << 4));
+    ext_u32(f->mem + 8, (1u << 29) | (512u << 7) | 3u);
+    ext_u32(f->mem + 12, 1u << 28);
+    ext_u32(f->mem + 28, (uint32_t)((img_va + 256u) & ~UINT64_C(0x1f)));
+    ext_u32(f->mem + 32, (uint32_t)(((img_va + 256u) >> 32) & 0x1ffffu));
+    ext_u32(f->mem + 40, 1u);
+    memset(f->mem + 512, 0xa5, 256);
+    *flag = 0x05;
+    ext_program(f, ubwc_code, sizeof(ubwc_code) / sizeof(ubwc_code[0]));
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_COMPLETE);
+    CHECK(!*flag && r.global_bytes_written == 9);
+    CHECK(!memcmp(f->mem + 512 + 8, "\0\xb8\0\x34\0\x3c\0\x38", 8));
+    CHECK(f->mem[512] == 0xa5 && f->fibers[0].r[18] == ext_f32_bits(1.0f));
+    *flag = 0x05;
+    ext_program(f, (const uint64_t[]) {
+        enc_mov_u32_imm(4, 1), enc_mov_u32_imm(5, 0),
+        enc_cat6_ibo_sp(0x06, 0, 2, true, 4, 4, 16, 0, 1), END }, 4);
+    CHECK(adreno_sp_compute_dispatch(&ext_ops, f, &limits, &r) == ADRENO_SP_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED && *flag == 0x05);
+    memset(f->mem, 0, 64);
+    ext_u32(f->mem + 4, 4u | (2u << 15));
+    ext_u32(f->mem + 8, (1u << 29) | (64u << 7));
+    ext_u32(f->mem + 16, (uint32_t)(img_va & ~UINT64_C(0x1f)));
+    ext_u32(f->mem + 20, (uint32_t)((img_va >> 32) & 0x1ffffu) | (1u << 17));
+    ext_program(f, code, sizeof(code) / sizeof(code[0]));
+
     /* A float store into an integer image must leave memory untouched. */
     ext_u32(f->mem, (0x83u << 22) | (0x688u << 4));
     memset(f->mem + 512u, 0xa5, 64);
