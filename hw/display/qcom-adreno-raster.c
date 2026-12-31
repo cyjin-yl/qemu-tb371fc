@@ -202,8 +202,18 @@ static uint32_t driver_unused_bits(uint32_t reg, uint32_t value)
         return 0x07000000; /* LRZ feedback: GRAS_LRZ_CNTL turns LRZ off. */
     case 0x9104: case 0x9314: /* No shading rate output, as for the others. */
         return ((value >> 16) & 0xff) == 0xff ? 0x00ff0000 : 0;
-    case 0x8005: case 0x8809:
-        return 0xc8; /* IJ_LINEAR_PIXEL and COORD_MASK of x and y, see configure() */
+    case 0x8005:
+        /*
+         * IJ_LINEAR_PIXEL and COORD_MASK of x and y, see configure(). Bit 10
+         * is FACENESS on the A7xx only; NativeMetal sets it here as well.
+         */
+        return 0x4c8;
+    case 0x8809:
+        return 0xc8;
+    case 0x880a:
+        return 4; /* FACENESS */
+    case 0xb983:
+        return 0xff;
     case 0xb984:
         return 0xff00;
     case 0xb985:
@@ -316,6 +326,7 @@ typedef struct RasterConfig {
     uint32_t color_count;
     uint32_t index_offset, instance_offset;
     unsigned fetch_count, attribute_count, varying_count, bary_reg, linear_reg, xy_reg;
+    unsigned face_reg;
     unsigned prefetch_count;
     uint32_t prefetch[4], prefetch_index[4];
     VertexFetch fetch[32];
@@ -899,9 +910,23 @@ static bool configure(RasterRun *run)
     } else if (interp_cntl & 0xc0) {
         return state_fault(run, 0x8005, interp_cntl);
     }
+    /* RB_PS_INPUT_CNTL.FACENESS and its half register. */
+    uint32_t inputs;
+    READ(0x880a, inputs);
+    READ(0xb983, value);
+    c->face_reg = value & 255;
+    if (inputs & 4 ? c->face_reg >= ADRENO_IR3_GPRS : c->face_reg != 252) {
+        return state_fault(run, 0xb983, value);
+    }
+    if ((interp_cntl & 0x400) && !(inputs & 4)) {
+        return state_fault(run, 0x8005, interp_cntl);
+    }
+    interp_cntl &= ~0x400U;
     /* Turnip also sets the linear one for the size, when the shader reads the
-     * position (tu_pipeline.cc, need_size). No register gets an I/J then. */
-    bool size_only = (interp_cntl & 0xc8) == 0xc8 &&
+     * position or the side (tu_pipeline.cc, need_size). No register gets an
+     * I/J then. */
+    bool size_only = (interp_cntl & 8) &&
+                     ((interp_cntl & 0xc0) == 0xc0 || (inputs & 4)) &&
                      (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE);
     if (c->varying_count ? !(interp_cntl & 9) :
                            interp_cntl & (size_only ? 1 : 9)) {
@@ -1724,6 +1749,7 @@ typedef struct Fragment {
     const Vertex *vertices;
     int64_t area;
     uint32_t x, y;
+    bool front;
     AdrenoIR3Varying varying[RASTER_VARYINGS];
 } Fragment;
 
@@ -2421,6 +2447,11 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
          !adreno_ir3_reg_write(s, c->xy_reg + 1, false, y * 16 + 8))) {
         return register_fault(run);
     }
+    /* 0 for the front and -1 for the back (ir3_compiler_nir.c, frag_face). */
+    if (c->face_reg != 252 &&
+        !adreno_ir3_reg_write(s, c->face_reg, true, f->front ? 0 : 0xffff)) {
+        return register_fault(run);
+    }
     return true;
 }
 
@@ -2458,6 +2489,7 @@ static bool quad_step(RasterRun *run, AdrenoIR3State *s, const Fragment *f,
         if (!quad->ready) {
             p->vertices = f->vertices;
             p->area = f->area;
+            p->front = f->front;
             p->x = f->x ^ ((i + 1) & 1);
             p->y = f->y ^ ((i + 1) >> 1);
             if (!fragment_inputs(run, h, p, true)) {
@@ -2514,7 +2546,8 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
 {
     RasterConfig *c = &run->config;
     AdrenoIR3State own, *s = NULL;
-    Fragment pixel_in = { .vertices = vertices, .area = area, .x = x, .y = y };
+    Fragment pixel_in = { .vertices = vertices, .area = area, .x = x, .y = y,
+                          .front = is_front };
     uint8_t pixel[16];
     bool ds_passed = true;
     run->r->fault_x = x;

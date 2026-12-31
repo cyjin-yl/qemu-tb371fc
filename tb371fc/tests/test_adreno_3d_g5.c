@@ -1408,6 +1408,7 @@ static void test_g6_rgba16_unorm(void)
 /* Colour (du/dx, u, v, 1): the four pixels of a quad share one run of it. */
 static void test_g6_quads(void)
 {
+    uint8_t seen[2];
     AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
     AdrenoRasterResult r;
     Fixture *f = make_fixture(0.5f);
@@ -1431,6 +1432,29 @@ static void test_g6_quads(void)
                   abs(c[2] - (int)(64 * y + 32)) <= 1 && c[3] == 255);
         }
     }
+
+    /* The side of the triangle, a half register: cov.u16f32 r2.y, hr6.x */
+    const uint64_t side[] = {
+        BARY_UV, mov_f32_imm(8, 0), UINT64_C(0x2008400900000018),
+        mov_f32_imm(10, 0), mov_f32_imm(11, 1.0f), END,
+    };
+    pack_words(f->fs, side, 6);
+    f->reg[0x8005] |= 0x408;
+    f->reg[0x8809] |= 8;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                  ADRENO_RASTER_CAP_G6_ALL,
+                                  &r) == ADRENO_RASTER_UNSUPPORTED_STATE);
+    f->reg[0x880a] = 4;
+    f->reg[0xb983] = 0xfcfcfc18;
+    for (unsigned i = 0; i < 2; i++) {
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                      ADRENO_RASTER_CAP_G6_ALL,
+                                      &r) == ADRENO_RASTER_COMPLETE);
+        seen[i] = f->color[1];
+        CHECK(!f->color[0] && f->color[3] == 255);
+        f->reg[0x8090] ^= 4; /* FRONT_CW */
+    }
+    CHECK(seen[0] + seen[1] == 255 && (!seen[0] || !seen[1]));
     free(f);
     printf("PASS test_g6_quads\n");
 }
