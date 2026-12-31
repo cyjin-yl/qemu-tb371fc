@@ -226,7 +226,39 @@ void tlb_flush_range_by_mmuidx_all_cpus_synced(CPUState *cpu,
                                                vaddr len,
                                                MMUIdxMap idxmap,
                                                unsigned bits);
+
+/**
+ * tlb_flush_nonglobal - flush the pages of one address space
+ * @cpu: CPU whose TLB should be flushed
+ *
+ * Flush all pages but those with CPUTLBEntryFull.global, for the change of
+ * an address space identifier.
+ */
+void tlb_flush_nonglobal(CPUState *cpu);
+
+/**
+ * tlb_flush_nonglobal_by_mmuidx: likewise, for the mmu indexes @idxmap
+ */
+void tlb_flush_nonglobal_by_mmuidx(CPUState *cpu, MMUIdxMap idxmap);
+/* Similarly, with broadcast and syncing. */
+void tlb_flush_nonglobal_by_mmuidx_all_cpus_synced(CPUState *cpu,
+                                                   MMUIdxMap idxmap);
+
+/**
+ * tlb_flush_wait_all_cpus - wait for the end of broadcast flushes
+ * @cpu: the current CPU
+ *
+ * For the barriers of targets with TCGCPUOps.tlb_flush_ends_at_barrier:
+ * return when all CPUs have done the tlb_flush_*_all_cpus_synced of @cpu.
+ */
+void tlb_flush_wait_all_cpus(CPUState *cpu);
 #else
+static inline void tlb_flush_nonglobal(CPUState *cpu)
+{
+}
+static inline void tlb_flush_wait_all_cpus(CPUState *cpu)
+{
+}
 static inline void tlb_flush_page(CPUState *cpu, vaddr addr)
 {
 }

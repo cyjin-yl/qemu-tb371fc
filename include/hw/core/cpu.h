@@ -242,6 +242,9 @@ struct CPUTLBEntryFull {
     /* Additional tlb flags requested by tlb_fill. */
     uint8_t tlb_fill_flags;
 
+    /* The page belongs to all address spaces: tlb_flush_nonglobal keeps it. */
+    bool global;
+
     /*
      * Additional tlb flags for use by the slow path. If non-zero,
      * the corresponding CPUTLBEntry comparator must have TLB_FORCE_SLOW.
@@ -283,6 +286,14 @@ typedef struct CPUTLBDesc {
      */
     vaddr large_page_addr;
     vaddr large_page_mask;
+    /*
+     * Pages up to 1 << TLB_SPLIT_PAGE_BITS bytes are not in that region:
+     * a flush looks at each target page of theirs.  This is the largest
+     * such size since the last full flush, as a number of bits.
+     */
+    unsigned split_page_bits;
+    /* There may be global pages, for tlb_flush_nonglobal. */
+    bool has_global;
     /* host time (in ns) at the beginning of the time window */
     int64_t window_begin_ns;
     /* maximum number of entries observed in the window */
@@ -308,6 +319,10 @@ typedef struct CPUTLBCommon {
      * Protected by tlb_c.lock.
      */
     MMUIdxMap dirty;
+    /* Likewise for pages that are not global; see tlb_flush_nonglobal. */
+    MMUIdxMap dirty_nonglobal;
+    /* One of these pages was in the upper half of the address space. */
+    bool nonglobal_high;
     /*
      * Statistics.  These are not lock protected, but are read and
      * written atomically.  This allows the monitor to print a snapshot
@@ -519,6 +534,10 @@ struct CPUState {
     MemoryRegion *memory;
 
     struct CPUJumpCache *tb_jmp_cache;
+    /* TLB flushes that other CPUs asked for; see accel/tcg/cputlb.c */
+    struct CPUTLBFlushQueue *tlb_flush_queue;
+    /* This CPU asked for flushes and has not waited for them yet. */
+    bool tlb_flush_unfinished;
 
     GArray *gdb_regs;
     int gdb_num_regs;

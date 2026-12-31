@@ -2428,6 +2428,13 @@ static bool get_phys_addr_lpae(CPUARMState *env, S1Translate *ptw,
                               xn, pxn, ptw->in_space, out_space);
         }
         result->f.prot = prot;
+        /*
+         * nG, bit 11.  A page of another security space than the regime's
+         * counts as not global, and FNG0/FNG1 make all pages so.
+         */
+        result->f.global = !extract64(attrs, 11, 1) &&
+                           out_space == ptw->in_space &&
+                           !(env->cp15.tcr2_el[el] & (TCR2_FNG0 | TCR2_FNG1));
 
         /* Index into MAIR registers for cache attributes */
         attrindx = extract32(attrs, 2, 3);

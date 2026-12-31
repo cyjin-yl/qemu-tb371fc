@@ -154,6 +154,11 @@ enum {
      * ARM pseudocode function CheckFPMREnabled().
      */
     ARM_CP_FPMR                  = 1 << 23,
+    /*
+     * Flag: with ARM_CP_IO, a read needs no BQL.  For the counters, which
+     * guests read all the time.
+     */
+    ARM_CP_READ_UNLOCKED         = 1 << 24,
 };
 
 /*

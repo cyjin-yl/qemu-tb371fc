@@ -66,6 +66,16 @@ void tlb_init(CPUState *cpu);
  */
 void tlb_destroy(CPUState *cpu);
 
+#ifndef CONFIG_USER_ONLY
+/**
+ * tlb_flush_queue_run - do the TLB flushes that other CPUs asked for
+ * @cpu: the current CPU
+ *
+ * Returns true if there were any.
+ */
+bool tlb_flush_queue_run(CPUState *cpu);
+#endif
+
 bool tcg_exec_realizefn(CPUState *cpu, Error **errp);
 void tcg_exec_unrealizefn(CPUState *cpu);
 
