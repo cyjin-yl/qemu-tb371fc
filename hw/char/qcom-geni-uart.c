@@ -400,6 +400,7 @@ static bool geni_hs_write_mask(hwaddr offset, uint32_t *mask)
         *mask = 0x3f;
         return true;
     case GENI_IRQ_EN:
+    case 0xe30: /* DMA_GENERAL_CFG: clock gates, geni_se_io_init() */
         *mask = 0xf;
         return true;
     case GENI_DMA_TX_EN:
