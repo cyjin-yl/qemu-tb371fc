@@ -704,6 +704,43 @@ static void io_realize(DeviceState *dev, Error **errp)
     s->migrated_profile_id = io_expected_profile_id(s);
 }
 
+/*
+ * The tablet's keys as wires that a person at the monitor can move, for example
+ * qom-set /machine/spmi/io power-key true. Same path as the input lines.
+ */
+static bool io_get_power_key(Object *obj, Error **errp)
+{
+    return QCOM_PM8150_IO(obj)->pon_input[0] & 1;
+}
+
+static void io_set_power_key(Object *obj, bool value, Error **errp)
+{
+    io_pon_input(QCOM_PM8150_IO(obj), 0, value);
+}
+
+static bool io_get_volume_down_key(Object *obj, Error **errp)
+{
+    return QCOM_PM8150_IO(obj)->pon_input[0] & 2;
+}
+
+static void io_set_volume_down_key(Object *obj, bool value, Error **errp)
+{
+    io_pon_input(QCOM_PM8150_IO(obj), 1, value);
+}
+
+static bool io_get_volume_up_key(Object *obj, Error **errp)
+{
+    QcomPM8150IOState *s = QCOM_PM8150_IO(obj);
+
+    return s->input_connected[QCOM_PM8150_IO_GPIO6_INDEX] &&
+           !s->input[QCOM_PM8150_IO_GPIO6_INDEX];
+}
+
+static void io_set_volume_up_key(Object *obj, bool value, Error **errp)
+{
+    io_gpio_input(QCOM_PM8150_IO(obj), QCOM_PM8150_IO_GPIO6_INDEX, !value);
+}
+
 static void io_init(Object *obj)
 {
     QcomPM8150IOState *s = QCOM_PM8150_IO(obj);
@@ -762,6 +799,13 @@ static void io_class_init(ObjectClass *klass, const void *data)
     object_class_property_add(klass, "pshold-rejected-count", "uint32",
                               io_uint32_get, NULL, NULL,
                               GUINT_TO_POINTER(IO_PROP_PSHOLD_REJECTED_COUNT));
+    object_class_property_add_bool(klass, "power-key", io_get_power_key,
+                                   io_set_power_key);
+    object_class_property_add_bool(klass, "volume-down-key",
+                                   io_get_volume_down_key,
+                                   io_set_volume_down_key);
+    object_class_property_add_bool(klass, "volume-up-key",
+                                   io_get_volume_up_key, io_set_volume_up_key);
     object_class_property_add(klass, "pon-a-soft-rb-spare", "uint32",
                               io_uint32_get, NULL, NULL,
                               GUINT_TO_POINTER(IO_PROP_PON_A_SOFT_RB_SPARE));

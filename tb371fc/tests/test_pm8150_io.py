@@ -182,6 +182,20 @@ def linux_pon_configuration_and_real_debounce(r):
     r.irq_level(True)
 
 
+def keys_are_properties_with_the_same_debounce(r):
+    keys = (("power-key", PON, 1, True), ("volume-down-key", PON, 2, True),
+            ("volume-up-key", IO_FIRST + 5, 1, False))
+    put(r, IO_FIRST + 5, 0x46, 0x80)
+    put(r, IO_FIRST + 5, 0x42, 0)
+    for name, apid, bit, high in keys:
+        key = {"path": "/machine/spmi/io", "property": name}
+        for down in (True, False):
+            r.monitor("qom-set", {**key, "value": down})
+            assert r.monitor("qom-get", key) is down
+            r.step(20000000)
+            assert bool(get(r, apid, 0x10) & bit) == (down == high)
+
+
 def thermal_alarm_has_external_state_and_no_adc_fabrication(r):
     for apid in range(TEMP, TEMP + 3):
         assert [get(r, apid, reg) for reg in (4, 5, 1, 0)] == [9, 9, 1, 0]
@@ -402,6 +416,7 @@ def main():
              gpio_irq_masks_edge_level_and_second_owner_word,
              sparse_and_invalid_configuration_is_atomic,
              linux_pon_configuration_and_real_debounce,
+             keys_are_properties_with_the_same_debounce,
              thermal_alarm_has_external_state_and_no_adc_fabrication,
              reset_cancels_debounce_and_reapplies_io_gates,
              profile_off_and_foreign_owner,

@@ -1268,6 +1268,21 @@ static void test_g6_prefetch(void)
         CHECK(r.bindless_samples == 16);
         memcpy(shown[prefetch], f->color, 512);
         if (prefetch) {
+            /* The linear pair in r0.x, the perspective one behind it. */
+            f->reg[0x8005] |= 8;
+            f->reg[0x8809] |= 8;
+            f->reg[0xb984] = 0xfcfc0002;
+            memset(f->color, 0, 512);
+            CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                          ADRENO_RASTER_CAP_G6_ALL, &r) ==
+                  ADRENO_RASTER_COMPLETE);
+            CHECK(!memcmp(shown[prefetch], f->color, 512));
+            f->reg[0xb984] = 0xfcfc0402; /* neither is there */
+            CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
+                                          ADRENO_RASTER_CAP_G6_ALL, &r) ==
+                  ADRENO_RASTER_UNSUPPORTED_STATE);
+            CHECK(r.fault_register == 0xa99e);
+            f->reg[0xb984] = 0xfcfc0002;
             f->reg[0xa99f] |= 1u << 27;
             CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits,
                                           ADRENO_RASTER_CAP_G6_ALL, &r) ==

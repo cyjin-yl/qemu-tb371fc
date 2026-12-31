@@ -578,8 +578,9 @@ static void ubwc_fill(void)
     CHECK(!memcmp(color + 7 * 256, "\0\xb8\0\x34\0\x3c\0\x3c", 8));
     CHECK(color[256] == 0xaa && color[8 * 256] == 0xaa);
     flags[0] = 0x05;
-    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_MEMORY_FAULT);
-    CHECK(!r.pixels && !r.bytes_written && flags[0] == 0x05);
+    /* Never initialized: the pixels beside the drawn one stay undefined. */
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE);
+    CHECK(r.pixels == 2 && flags[0] == 0 && color[256] == 0xaa);
     regs[0x8c17] |= 1 << 10;
     CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE);
 
@@ -663,6 +664,38 @@ static void filtered_copy(void)
     regs[0xacc0] = 55 << 3 | 15 << 12;
     CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE &&
           r.fault_register == 0xacc0);
+
+    /* RGBA32F to RGBA16F, both with flags: one texel, then a cleared block. */
+    static const float in[4] = { 1.0f, -0.5f, 65536.0f, 1.0f / 3 };
+    memset(regs, 0, sizeof(regs));
+    memset(color, 0, sizeof(color));
+    memset(flags, 0xff, sizeof(flags));
+    memcpy(color, in, 16);
+    flags[128] = 0;     /* the source's first block has data ... */
+    flags[129] = 0xfe;  /* ... and the next one is 1.0 */
+    regs[0x8c00] = regs[0x8400] = 0x00f00000 | 98 << 8 | 3 << 24;
+    regs[0xacc0] = 98 << 3 | 15 << 12;
+    regs[0x8c17] = 98 | 3 << 8 | 1 << 12;
+    regs[0x8c18] = COLOR_VA + 1024;
+    regs[0x8c1a] = 512 >> 6;
+    regs[0x8c20] = FLAG_VA;
+    regs[0x8c22] = 1;
+    regs[0x8406] = 4;                       /* x 0..4, y 0 */
+    regs[0xb4c0] = 130 | 3 << 8 | 1 << 12 | 0x500000;
+    regs[0xb4c1] = 8 | 1 << 15;
+    regs[0xb4c2] = COLOR_VA;
+    regs[0xb4c4] = (512 >> 6) << 9;
+    regs[0xb4ca] = FLAG_VA + 128;
+    regs[0xb4cc] = 1;
+    regs[0x8402] = 4 << 8;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 5);
+    CHECK(!memcmp(color + 1024, "\x00\x3c\x00\xb8\x00\x7c\x55\x35", 8));
+    uint64_t off;
+    CHECK(adreno_surface_pixel_offset(3, 512, UINT64_MAX, 8, 4, 0, &off, NULL));
+    CHECK(!memcmp(color + 1024 + off, "\0\x3c\0\x3c\0\x3c\0\x3c", 8));
+    CHECK(!flags[0] && flags[128] == 0 && flags[129] == 0xfe);
+    regs[0xb4c0] |= 1 << 16;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE);
 }
 
 int main(void)
@@ -678,6 +711,6 @@ int main(void)
     bindless_a1();
     tiled_r8();
     ubwc_fill();
-    puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC, also RGBA16F, filtered 2D copy, 2D copy to RGB10A2");
+    puts("PASS: preamble, float controls, a1.x bindless, 2D fill of UBWC, also RGBA16F, filtered 2D copy, 2D copy to RGB10A2, RGBA32F to RGBA16F");
     return 0;
 }
