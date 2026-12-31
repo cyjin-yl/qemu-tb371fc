@@ -24,6 +24,7 @@
 #include "qemu/bitops.h"
 #include "qemu/error-report.h"
 #include "qemu/log.h"
+#include "qemu/main-loop.h"
 #include "qemu/module.h"
 #include "qemu/thread.h"
 #include "system/address-spaces.h"
@@ -110,6 +111,7 @@ struct ArmSMMUv2State {
     uint32_t gr1[WORDS];
     uint32_t cb[MAX_CB][WORDS];
     qemu_irq global_irq[2];
+    QEMUBH *irq_bh;
     qemu_irq context_irq[MAX_CB];
 };
 
@@ -142,6 +144,14 @@ static void smmuv2_update_irqs(ArmSMMUv2State *s)
     uint32_t cr0 = s->gr0[CR0 / 4];
     unsigned i;
 
+    /*
+     * A device's own thread translates without the BQL, which the interrupt
+     * lines need. s->lock is held here, so it cannot be taken now.
+     */
+    if (!bql_locked()) {
+        qemu_bh_schedule(s->irq_bh);
+        return;
+    }
     qemu_set_irq(s->global_irq[0],
                  (fault & ~GFSR_CAF) && (cr0 & CR0_GFIE));
     qemu_set_irq(s->global_irq[1],
@@ -151,6 +161,15 @@ static void smmuv2_update_irqs(ArmSMMUv2State *s)
                      (s->cb[i][FSR / 4] & FSR_MASK) &&
                      (s->cb[i][SCTLR / 4] & SCTLR_CFIE));
     }
+}
+
+static void smmuv2_irq_bh(void *opaque)
+{
+    ArmSMMUv2State *s = opaque;
+
+    qemu_mutex_lock(&s->lock);
+    smmuv2_update_irqs(s);
+    qemu_mutex_unlock(&s->lock);
 }
 
 static void smmuv2_global_fault(ArmSMMUv2State *s, uint32_t fault,
@@ -1213,6 +1232,7 @@ static void smmuv2_init(Object *obj)
 
     qemu_mutex_init(&s->lock);
     s->streams = g_ptr_array_new();
+    s->irq_bh = qemu_bh_new(smmuv2_irq_bh, s);
 }
 
 static void smmuv2_finalize(Object *obj)
@@ -1231,6 +1251,7 @@ static void smmuv2_finalize(Object *obj)
     if (s->memory_as.root) {
         address_space_destroy(&s->memory_as);
     }
+    qemu_bh_delete(s->irq_bh);
     qemu_mutex_destroy(&s->lock);
 }
 

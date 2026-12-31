@@ -206,6 +206,14 @@ struct SDState {
     uint8_t dat_lines;
     bool cmd_line;
     char *preset_auth_key;
+
+    /*
+     * What CMD18 has read beyond its current block. It is dropped with every
+     * command and with every migration, so it never outlives the transfer.
+     */
+    uint8_t *ahead;
+    uint64_t ahead_start;
+    uint32_t ahead_len;
 };
 
 static void sd_realize(DeviceState *dev, Error **errp);
@@ -1137,8 +1145,36 @@ static void sd_blk_read(SDState *sd, uint64_t addr, uint32_t len)
     }
 }
 
+#define SD_AHEAD_BYTES (64 * KiB)
+
+/* One block of CMD18. The host reads 64 KiB at a time instead of single blocks. */
+static void sd_blk_read_multiple(SDState *sd, uint64_t addr, uint32_t len)
+{
+    if (addr < sd->ahead_start ||
+        addr + len > sd->ahead_start + sd->ahead_len) {
+        uint64_t end = sd_part_offset(sd) + sd->size;
+        uint64_t host = sd_part_offset(sd) + addr;
+        uint32_t bytes = MIN(SD_AHEAD_BYTES, end > host ? end - host : 0);
+
+        sd->ahead_len = 0;
+        if (!sd->ahead) {
+            sd->ahead = g_malloc(SD_AHEAD_BYTES);
+        }
+        if (bytes < len || !sd->blk ||
+            blk_pread(sd->blk, host, bytes, sd->ahead, 0) < 0) {
+            sd_blk_read(sd, addr, len);     /* reports the error */
+            return;
+        }
+        sd->ahead_start = addr;
+        sd->ahead_len = bytes;
+    }
+    trace_sdcard_read_block(addr, len);
+    memcpy(sd->data, sd->ahead + (addr - sd->ahead_start), len);
+}
+
 static void sd_blk_write(SDState *sd, uint64_t addr, uint32_t len)
 {
+    sd->ahead_len = 0;
     /* Also cover an in-flight write restored onto protected media. */
     if (sd->wp_switch) {
         sd->card_status |= WP_VIOLATION;
@@ -2524,6 +2560,7 @@ static size_t sd_do_command(SDState *sd, SDRequest *req,
     sd_rsp_type_t rtype;
     int rsplen;
 
+    sd->ahead_len = 0;
     if (!sd->blk || !blk_is_inserted(sd->blk)) {
         return 0;
     }
@@ -2883,10 +2920,10 @@ static size_t sd_read_data(SDState *sd, void *buf, size_t length)
 
     case 18:  /* CMD18:  READ_MULTIPLE_BLOCK */
         /*
-         * We will only read one byte at a time. We will be called again with
+         * No further than the end of the block. We will be called again with
          * the remaining buffer.
          */
-        length = 1;
+        length = MIN(length, io_len - sd->data_offset);
 
         if (sd->data_offset == 0) {
             if (!address_in_range(sd, "READ_MULTIPLE_BLOCK",
@@ -2899,10 +2936,11 @@ static size_t sd_read_data(SDState *sd, void *buf, size_t length)
             if (partition_access == EXT_CSD_PART_CONFIG_ACC_RPMB) {
                 emmc_rpmb_blk_read(sd, sd->data_start, io_len);
             } else {
-                sd_blk_read(sd, sd->data_start, io_len);
+                sd_blk_read_multiple(sd, sd->data_start, io_len);
             }
         }
-        *value = sd->data[sd->data_offset++];
+        memcpy(buf, &sd->data[sd->data_offset], length);
+        sd->data_offset += length;
 
         if (sd->data_offset >= io_len) {
             sd->data_start += io_len;
@@ -3104,6 +3142,7 @@ static void sd_instance_finalize(Object *obj)
     SDState *sd = SDMMC_COMMON(obj);
 
     timer_free(sd->ocr_power_timer);
+    g_free(sd->ahead);
 }
 
 static void sd_blk_size_error(SDState *sd, int64_t blk_size,
