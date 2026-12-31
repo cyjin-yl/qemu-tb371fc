@@ -1229,6 +1229,7 @@ static inline AdrenoIR3Status adreno_tex_image_access(
             }
             return ADRENO_IR3_GLOBAL_FAULT;
         }
+        size_t filled = 0;
         if (flag == 0xffu || flag == 0xfeu) {
             uint8_t fill_px[16] = { 0 }, block[256];
             adreno_tex_ubwc_fast_clear(fill_px, ts.fmt, flag);
@@ -1246,20 +1247,26 @@ static inline AdrenoIR3Status adreno_tex_image_access(
                 }
                 return ADRENO_IR3_GLOBAL_FAULT;
             }
+            filled = sizeof(block);
+        }
+        /*
+         * Any other flag was not written by this model: nobody initialized it,
+         * and the block's texels are undefined until they are stored. A load
+         * of them still fails. The renderer treats its targets the same way.
+         */
+        if (flag) {
             uint8_t zero_flag = 0;
-            done = 0;
+            size_t done = 0;
             if (!w->write_gpu(w->opaque, flag_va, &zero_flag, 1, &done) ||
                 done != 1) {
-                *bytes_completed = sizeof(block) + done;
+                *bytes_completed = filled + done;
                 *fault_write = true;
                 if (r->fault_address) {
                     *r->fault_address = flag_va;
                 }
                 return ADRENO_IR3_GLOBAL_FAULT;
             }
-            *bytes_transferred = sizeof(block) + 1;
-        } else if (flag != 0x00u) {
-            return ADRENO_IR3_UNSUPPORTED;
+            *bytes_transferred = filled + 1;
         }
     }
 
