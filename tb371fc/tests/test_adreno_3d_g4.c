@@ -332,14 +332,15 @@ static void test_g4_guards(void)
           ADRENO_RASTER_UNSUPPORTED_STATE);
     CHECK(r.fault_register == 0x8903);
 
-    /* Unknown compressed flag byte (0x05) rejected on RB write */
+    /* A flag that no one initialized (0x05): the block's pixels are undefined,
+     * the ones that are drawn are not. */
     set_va(f, 0x8903, UBWC_FLAG_VA);
     f->reg[0x9e0b] = 0x4086;
     f->reg[0x9e0d] = 4;
     memset(f->ubwc_flag, 0x05, sizeof(f->ubwc_flag));
     CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
-          ADRENO_RASTER_UNSUPPORTED_STATE);
-    CHECK(r.fault_register == 0x8903 && r.fault_register_value == 0x05);
+          ADRENO_RASTER_COMPLETE);
+    CHECK(f->ubwc_flag[0] == 0 && r.ubwc_fast_clears == 0);
 
     free(f);
     printf("PASS test_g4_guards\n");
