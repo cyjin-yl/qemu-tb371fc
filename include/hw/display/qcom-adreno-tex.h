@@ -782,13 +782,18 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
     unsigned xy_min = (sdw0 >> 3) & 3u;
     unsigned wrap_s = (sdw0 >> 5) & 7u;
     unsigned wrap_t = (sdw0 >> 8) & 7u;
+    /* UNNORM_COORDS: the coordinates count texels, and there is no LOD. */
+    bool texels = (sdw1 >> 5) & 1u;
+    if (texels && op == ADRENO_IR3_TEX_SAM_3D) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
     /*
      * The LOD of SAM and SAMB in a fragment shader comes from the gradient, and
      * so does the choice between the two filters. An anisotropic filter needs
      * it too. Where nothing depends on it, do not make the quad wait.
      */
     bool implicit = (op == ADRENO_IR3_TEX_SAM || op == ADRENO_IR3_TEX_SAMB) &&
-                    r->is_fragment_stage && r->allow_driver_state &&
+                    r->is_fragment_stage && r->allow_driver_state && !texels &&
                     (miplvls || xy_mag != xy_min || xy_min == 2);
     unsigned max_ratio = xy_min == 2 || xy_mag == 2 ?
                          1u << ((sdw0 >> 14) & 7) : 1;
@@ -812,6 +817,10 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
     if (!isfinite(u) || !isfinite(v)) {
         return ADRENO_IR3_NUMERIC_RANGE;
     }
+    if (texels) {
+        u /= width;
+        v /= height;
+    }
     double result[4] = { 0, 0, 0, 0 };
     const AdrenoTexLevels levels = {
         .miplvls = miplvls, .pitchalign = pitchalign,
@@ -819,7 +828,7 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
     };
     /* SAM outside a fragment starts at LOD zero. Apply sampler and texture
      * clamps without requiring derivatives or waiting for a quad. */
-    bool default_lod = op == ADRENO_IR3_TEX_SAM && !r->is_fragment_stage &&
+    bool default_lod = op == ADRENO_IR3_TEX_SAM && !r->is_fragment_stage && !texels &&
                        r->allow_g5_mip && (miplvls || xy_mag != xy_min);
     if (implicit || default_lod ||
         (op == ADRENO_IR3_TEX_SAML && miplvls > 0 && r->allow_g5_mip)) {

@@ -336,6 +336,8 @@ typedef struct RasterConfig {
     uint8_t varying_valid[RASTER_VARYINGS];
     bool varying_flat[RASTER_VARYINGS], flat, provoking_last;
     uint32_t count, instances, prim_type, clip_control, add_offset, su_cntl;
+    uint32_t line_half_width; /* in quarters of a pixel */
+    bool line_rectangular;
     bool indexed, primitive_restart, d3d_vertex_ordering;
     unsigned index_bytes;
     uint64_t index_base;
@@ -453,6 +455,9 @@ static bool configure(RasterRun *run)
     } else if ((c->caps & ADRENO_RASTER_CAP_PRIMITIVES) &&
                (prim_type == 5 || prim_type == 6)) {
         c->prim_type = prim_type;
+    } else if ((c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
+               (prim_type == 2 || prim_type == 3)) {
+        c->prim_type = prim_type;
     } else {
         return state_fault(run, 0x9e0b, init);
     }
@@ -484,7 +489,7 @@ static bool configure(RasterRun *run)
         return state_fault(run, 0x9e0c, instances);
     }
     c->instances = instances;
-    if (!c->count || c->count < 3) {
+    if (c->count < (c->prim_type == 2 || c->prim_type == 3 ? 2 : 3)) {
         return state_fault(run, 0x9e0d, c->count);
     }
     run->r->vertex_count = c->count;
@@ -502,6 +507,8 @@ static bool configure(RasterRun *run)
         if (rule->reg == 0x8090 && (c->caps & ADRENO_RASTER_CAP_FACE_CULL)) {
             mask = ~UINT32_C(0x27ff);
             c->su_cntl = value & 7u;
+            c->line_half_width = (value >> 3) & 0xffu;
+            c->line_rectangular = (value >> 13) & 1u;
         } else if (rule->reg == 0x8801 && (c->caps & ADRENO_RASTER_CAP_UBWC)) {
             /* Allow FLAG_MRTS(16..23) in RB_RENDER_CNTL; depth UBWC stays rejected */
             mask = ~UINT32_C(0x00ff0078);
@@ -3329,9 +3336,61 @@ static bool emit_triangle(RasterRun *run, const Vertex v[3], unsigned first,
     return clipped_triangle(run, flat);
 }
 
+/*
+ * A line covers the pixels of a parallelogram: from end to end, and as wide as
+ * the line in the direction of its minor axis (LINE_MODE Bresenham), or at a
+ * right angle to it (rectangular). Lines have no back and are not culled.
+ */
+static bool emit_line(RasterRun *run, const Vertex v[2])
+{
+    const RasterConfig *c = &run->config;
+    double dx = v[1].x - v[0].x, dy = v[1].y - v[0].y;
+    double half = c->line_half_width * 64.0, length = hypot(dx, dy);
+    int32_t ox = 0, oy = 0;
+    Vertex quad[4];
+
+    if (!length || !half) {
+        return true;
+    }
+    if (c->line_rectangular) {
+        ox = (int32_t)lrint(-dy / length * half);
+        oy = (int32_t)lrint(dx / length * half);
+    } else if (fabs(dx) >= fabs(dy)) {
+        oy = (int32_t)half;
+    } else {
+        ox = (int32_t)half;
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        bool end = i == 1 || i == 2, side = i >= 2;
+
+        quad[i] = v[end];
+        for (unsigned k = 0; c->flat && k < c->varying_count; k++) {
+            if (c->varying_flat[k]) {
+                quad[i].varying[k] = v[c->provoking_last].varying[k];
+            }
+        }
+        quad[i].x += side ? ox : -ox;
+        quad[i].y += side ? oy : -oy;
+    }
+    /* Both halves in the order that counts as the front. */
+    bool turned = (edge(&quad[0], &quad[1], quad[2].x, quad[2].y) < 0) !=
+                  ((c->su_cntl & 4u) != 0);
+    Vertex a[3] = { quad[0], quad[turned ? 2 : 1], quad[turned ? 1 : 2] };
+    Vertex b[3] = { quad[0], quad[turned ? 3 : 2], quad[turned ? 2 : 3] };
+    return triangle(run, a) && triangle(run, b);
+}
+
 static bool emit_primitive_run(RasterRun *run, const Vertex *v, uint32_t len)
 {
     const RasterConfig *c = &run->config;
+    if (c->prim_type == 2 || c->prim_type == 3) { /* DI_PT_LINELIST, _LINESTRIP */
+        for (uint32_t i = 0; i + 1 < len; i += c->prim_type == 2 ? 2 : 1) {
+            if (!emit_line(run, v + i)) {
+                return false;
+            }
+        }
+        return true;
+    }
     if (len < 3) {
         return true;
     }

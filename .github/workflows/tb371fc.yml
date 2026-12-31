@@ -772,6 +772,16 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); names={"registers","r32-two-workgroups","r16-two-workgroups","descriptor-unmapped","output-readonly","sqe-neighbour-before","sqe-neighbour-after"}; assert r["schema"] == "adreno-nativemetal-device/v1" and r["passed"] and r["qemu_device_execution"] and r["qemu"]["unchanged"] and r["qemu"]["before"]["sha256"] == sys.argv[2] and len(r["cases"]) == len(names) and {c["name"] for c in r["cases"]} == names and all(c["passed"] and c["qemu_device_execution"] and c["qemu_exit_code"] == 0 for c in r["cases"]) and not r["oem_firmware_boot_tested"] and not r["pm4_handler_tested"] and not r["physical_gpu_tested"]' "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device/result.json" "$TB371FC_N2_SHA"
+      - name: Check native triangles, coverage and lines
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined \
+            -fno-sanitize-recover=all -Iinclude \
+            hw/display/qcom-adreno-ir3.c hw/display/qcom-adreno-raster.c \
+            tb371fc/tests/test_adreno_raster.c -lm \
+            -o "$RUNNER_TEMP/adreno-native-raster"
+          "$RUNNER_TEMP/adreno-native-raster" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-native-raster.log"
       - name: Check opt-in Adreno 650 3D pipeline Slice G1 (IR3 cat4 SFU, culling, strips/fans, indexed/instanced)
         run: |
           set -euo pipefail

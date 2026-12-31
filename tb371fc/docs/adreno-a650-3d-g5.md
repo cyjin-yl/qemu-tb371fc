@@ -35,6 +35,8 @@ the native Adreno 650 IR3 + rasterizer core:
      unsigned fixed-point values with radix 8 (raw value divided by 256).
    - `MIPFILTER_LINEAR_NEAR=0` selects the nearest mip; `=1` interpolates
      between `floor(lod)` and `ceil(lod)`.
+   - `UNNORM_COORDS` of the sampler makes the coordinates count texels of
+     level 0; no LOD is computed. It is refused for 3D textures.
 4. **A6xx Bindless Descriptor Sets (`SP_BINDLESS_BASE[0..4]` `0xab10..0xab19`)**:
    - `a6xx.xml`: 5 descriptor-set base pointers with `DESC_SIZE` (`1=16B`,
      `3=64B`; `2` rejected) and `SP_{VS,FS}_CONFIG` `BINDLESS_TEX` (bit 0) /
@@ -111,5 +113,9 @@ write still raises a microcode error without starting rasterization.
   SMMU CB2 test covering exact default-off KILL rejection, combined KILL +
   bindless trilinear mipmap + `gl_FragDepth`, G5 mismatch rejection, and the
   complete G2/G3 matching/mismatching migration matrix).
+- `LINELIST` and `LINESTRIP` are drawn for the driver-state subset, as
+  parallelograms from `LINEHALFWIDTH` and `LINE_MODE`, and never culled
+  (`lines()` in `tb371fc/tests/test_adreno_raster.c`). Which pixel a slanted
+  line's ends own has not been compared with hardware. Points are refused.
 - Non-claims: no derivative-based implicit LOD (`ddx`/`ddy`), no 3D/cube/array
   textures, no bindless UBO/SSBO/image stores, no host GPU acceleration.
