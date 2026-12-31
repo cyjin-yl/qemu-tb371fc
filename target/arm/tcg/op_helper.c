@@ -610,6 +610,35 @@ static int64_t gt_calc_next_event_stream(CPUARMState *env)
 }
 #endif
 
+#ifndef CONFIG_USER_ONLY
+/*
+ * A guest waits in WFE for the one that holds a lock. When the host has fewer
+ * processors than threads, the holder may not run just because the waiters
+ * do. So give the processor away, and sleep when the word that is waited for
+ * stays the same for longer than a short critical section takes.
+ */
+static void wfe_exclusive_pause(CPUARMState *env)
+{
+    static __thread uint64_t last_addr, last_val;
+    static __thread unsigned count;
+
+    if (env->exclusive_addr != last_addr || env->exclusive_val != last_val) {
+        last_addr = env->exclusive_addr;
+        last_val = env->exclusive_val;
+        count = 0;
+    }
+    if (qatomic_read(&env_cpu(env)->exit_request)) {
+        return;
+    }
+    if (count < 128) {
+        count++;
+        sched_yield();
+    } else {
+        g_usleep(20);
+    }
+}
+#endif
+
 void HELPER(wfe)(CPUARMState *env, uint32_t insn_len)
 {
 #ifdef CONFIG_USER_ONLY
@@ -655,9 +684,10 @@ void HELPER(wfe)(CPUARMState *env, uint32_t insn_len)
      * deadlocks in WFE enabled locking code. However as WFE is a hint
      * instruction the architecture allows for the PE to leave
      * low-power state for any reason. QEMU chooses to treat being in
-     * an exclusive region as such and return directly.
+     * an exclusive region as such and return after a short pause.
      */
     if (env->exclusive_addr != -1) {
+        wfe_exclusive_pause(env);
         return;
     }
 

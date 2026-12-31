@@ -2,7 +2,8 @@
 /*
  * TLB maintenance between CPUs: after TLBI ...IS and DSB no CPU may use the
  * old translation any more, for reads, writes and code.  Pages have 16 KiB,
- * which is larger than QEMU's own TLB pages.
+ * which is larger than QEMU's own TLB pages.  And a lock that the CPUs wait
+ * for in WFE.
  */
 #include <stdint.h>
 
@@ -10,6 +11,7 @@
 #define PAGES       48
 #define CPUS        4
 #define ROUNDS      6000
+#define TURNS       50000
 #define POISON      0xdeaddeadull
 #define HIGH        0xfffffff000000000ull   /* first address of TTBR1 */
 #define AREA        0x200000000ull          /* the test pages, in both halves */
@@ -121,6 +123,42 @@ static volatile uint64_t *test_page(int high, int i, int q, int word)
 {
     return (volatile uint64_t *)((high ? HIGH : 0) + AREA +
                                  i * PAGE + q * 4096) + word;
+}
+
+/* All CPUs take turns through a ticket lock, and wait for it in WFE. */
+static void take_turns(void)
+{
+    static uint32_t next, serving;
+    static uint64_t counter, together;
+
+    __atomic_fetch_add(&together, 1, __ATOMIC_SEQ_CST);
+    while (__atomic_load_n(&together, __ATOMIC_ACQUIRE) < CPUS) {
+    }
+    for (int n = 0; n < TURNS; n++) {
+        uint32_t ticket = __atomic_fetch_add(&next, 1, __ATOMIC_ACQ_REL), now;
+
+        for (;;) {
+            asm volatile("ldaxr %w0, %1" : "=r"(now) : "Q"(serving) : "memory");
+            if (now == ticket) {
+                asm volatile("clrex");
+                break;
+            }
+            asm volatile("wfe");
+        }
+        uint64_t old = *(volatile uint64_t *)&counter;
+        for (int i = n & 63; i; i--) {
+            asm volatile("nop");
+        }
+        *(volatile uint64_t *)&counter = old + 1;
+        /* The store takes the exclusive monitors, which wakes the others. */
+        __atomic_store_n(&serving, ticket + 1, __ATOMIC_RELEASE);
+    }
+    __atomic_fetch_add(&together, 1, __ATOMIC_SEQ_CST);
+    while (__atomic_load_n(&together, __ATOMIC_ACQUIRE) < 2 * CPUS) {
+    }
+    if (counter != (uint64_t)CPUS * TURNS) {
+        finish("FAIL: two CPUs had the lock");
+    }
 }
 
 /* The other CPUs use all pages without a pause. */
@@ -274,6 +312,7 @@ static void move_pages(void)
 void probe_main(int cpu)
 {
     if (cpu) {
+        take_turns();
         observe(cpu);
         return;
     }
@@ -283,6 +322,7 @@ void probe_main(int cpu)
             finish("FAIL: CPU_ON");
         }
     }
+    take_turns();
     while (started != CPUS - 1) {
     }
     move_pages();
