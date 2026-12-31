@@ -198,6 +198,9 @@ a state change does not pulse the interrupt again.
 
 APSD produces a result only when an explicit bc12-result fixture is enabled
 with test-pins. AICL without an analog input reports its defined failure event.
+The charge current and float voltage registers of the charger start at 0. The
+`charge-current` and `float-voltage` properties give them the raw values that a
+boot loader leaves; the tablet's own reads 0x50 (4.40 V) for the voltage.
 The watchdog uses virtual-time snarl/bark/bite deadlines and its enable controls.
 
 PD transmit snapshots bytes and control fields. There is no default partner:
