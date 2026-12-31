@@ -651,6 +651,29 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
         return ADRENO_IR3_RUNNING;
     }
 
+    /* The size and the number of levels are in the descriptor; no texel and
+     * no sampler is read, so the format and the layout do not matter. */
+    if (op == ADRENO_IR3_TEX_GETSIZE || op == ADRENO_IR3_TEX_GETINFO) {
+        bool level_size = op == ADRENO_IR3_TEX_GETSIZE;
+
+        if (tex_type != 1 || !width || !height ||
+            (level_size && coord0 > miplvls)) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (r->texture_samples) {
+            (*r->texture_samples)++;
+        }
+        if (level_size) {
+            /* coord0 is the level (ir3_compiler_nir.c, emit_tex_txs()). */
+            out_rgba[0] = width >> coord0 ? width >> coord0 : 1u;
+            out_rgba[1] = height >> coord0 ? height >> coord0 : 1u;
+            out_rgba[2] = depth >> coord0 ? depth >> coord0 : 1u;
+        } else {
+            out_rgba[2] = miplvls; /* the shader adds one (emit_tex_info()) */
+        }
+        return ADRENO_IR3_RUNNING;
+    }
+
     /* G6 byte textures have no UBWC flags or tiled mip chain here. */
     bool byte_tile = bpp == 1 && r->allow_driver_state && !ubwc && !srgb &&
                      tex_type == 1 && !miplvls && pitch >= width &&
@@ -675,8 +698,7 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
                   flag_pitch < ((uint64_t)width + ubwc_bw - 1) / ubwc_bw)) ||
         ((r16f || fmt == 0x45) &&
          (!r->allow_driver_state || srgb || pitch < width * bpp ||
-          (dst_type >= 2 && op != ADRENO_IR3_TEX_GETSIZE &&
-           op != ADRENO_IR3_TEX_GETINFO))) ||
+          dst_type >= 2)) ||
         (fmt != 0x30 && fmt != 0x82 && fmt != 0x83 && fmt != 0x03 && fmt != 0x0f &&
          !r16f && fmt != 0x45 &&
          /* FMT6_A8_UNORM, FMT6_10_10_10_2_UNORM, FMT6_16_16_16_16_UNORM and
@@ -702,19 +724,6 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
     if (r->texture_samples) {
         (*r->texture_samples)++;
     }
-    if (op == ADRENO_IR3_TEX_GETSIZE) {
-        out_rgba[0] = width;
-        out_rgba[1] = height;
-        out_rgba[2] = depth ? depth : 1u;
-        out_rgba[3] = miplvls + 1u;
-        return ADRENO_IR3_RUNNING;
-    }
-
-    if (op == ADRENO_IR3_TEX_GETINFO) {
-        out_rgba[2] = miplvls; /* the shader adds one (emit_tex_info()) */
-        return ADRENO_IR3_RUNNING;
-    }
-
     bool is_int = (dst_type >= 2); /* U16, U32, S16, S32 */
     if (op == ADRENO_IR3_TEX_ISAML) {
         /* Outside of the levels there are only zeros, as robust access. */

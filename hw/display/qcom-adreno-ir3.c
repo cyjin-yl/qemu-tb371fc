@@ -2508,8 +2508,13 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
     if (op != ADRENO_IR3_TEX_ISAM && op != ADRENO_IR3_TEX_SAM &&
         op != ADRENO_IR3_TEX_SAMB && op != ADRENO_IR3_TEX_SAML &&
         op != ADRENO_IR3_TEX_GETSIZE && op != ADRENO_IR3_TEX_ISAML &&
+        op != ADRENO_IR3_TEX_GETINFO) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    /* .w, the layers of an array, is not measured. */
+    if ((op == ADRENO_IR3_TEX_GETSIZE && (wrmask & 8)) ||
         /* .w, the samples, and what .x and .y are: not established. */
-        (op != ADRENO_IR3_TEX_GETINFO || wrmask != 4 || type != U32)) {
+        (op == ADRENO_IR3_TEX_GETINFO && (wrmask != 4 || type != U32))) {
         return ADRENO_IR3_UNSUPPORTED;
     }
 
