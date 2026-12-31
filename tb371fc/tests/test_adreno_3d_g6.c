@@ -5,6 +5,7 @@
  */
 #include "hw/display/qcom-adreno-a2d.h"
 #include "hw/display/qcom-adreno-ir3.h"
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -423,6 +424,102 @@ static void derivatives(void)
     }
 }
 
+/* The decoded program does what the single steps do, and fails as they do. */
+static void decoded_program(void)
+{
+    static uint32_t constants[64];
+    static uint8_t valid[64];
+    uint64_t seed = 1, kept[4] = { 0 }, failed = 0;
+
+#define NEXT() (seed ^= seed << 13, seed ^= seed >> 7, seed ^= seed << 17)
+    for (unsigned i = 0; i < 64; i++) {
+        constants[i] = i & 1 ? NEXT() : 0x3f000000 + i * 0x31234;
+        valid[i] = i != 13;
+    }
+    for (unsigned n = 0; n < 400000; n++) {
+        AdrenoIR3State a, b;
+        uint64_t code[4];
+        uint8_t bytes[sizeof(code)];
+
+        for (unsigned i = 0; i < 4; i++) {
+            uint64_t w = NEXT();
+            unsigned category = i == 1 ? n & 3 : i == 3 ? 0 : (n >> 2) & 3;
+            w = (w & ~(UINT64_C(7) << 61)) | (uint64_t)category << 61;
+            /* Mostly things that exist: low registers and constants. */
+            if (NEXT() >> 40 & 15) {
+                static const uint16_t mode[] = { 0, 0, 0, 0x1000, 0x1000, 0x2000, 0x2800, 0x800 };
+                uint32_t low = 0;
+
+                for (unsigned k = 0; k < 2; k++) {
+                    uint32_t v = NEXT() >> 20;
+                    uint32_t m = mode[v >> 20 & 7];
+                    low |= ((v & 0xc007) | (v >> 4 & (m ? 0x38 : 0x18)) | m) << (16 * k);
+                }
+                w &= ~(UINT64_C(0xe0) << 32);
+                if (category == 1) {
+                    w &= ~(UINT64_C(3) << 57 | UINT64_C(1) << 42 | UINT64_C(1) << 49 |
+                           UINT64_C(4) << 46 | UINT64_C(4) << 50);
+                    w = w >> 53 & 2 ? w : (w & ~UINT64_C(0xffffffff)) | (low & 0x3f);
+                } else if (category == 2) {
+                    w = (w & ~(UINT64_C(0xffffffff) | UINT64_C(1) << 47)) | low;
+                    w &= ~((NEXT() >> 40 & 3 ? UINT64_C(1) : 0) << 42);
+                } else if (category == 3) {
+                    w = (w & ~(UINT64_C(0xffffffff) | UINT64_C(0x60) << 47)) |
+                        (low & 0xd7ffd7ff) | (w & 0x20008000);
+                    w &= ~((NEXT() >> 40 & 3 ? UINT64_C(1) : 0) << 42);
+                }
+            }
+            if (!category) {
+                w = i == 3 ? W(03000000, 00000000) :
+                    W(00800000, 00000000) | (w & (UINT64_C(7) << 52)) |
+                    (NEXT() >> 40 & 1);
+            }
+            code[i] = w;
+        }
+        for (unsigned i = 0; i < sizeof(code); i++) {
+            bytes[i] = code[i / 8] >> (i % 8 * 8);
+        }
+        adreno_ir3_init(&a, constants, 60, true);
+        a.float_ftz = true;
+        a.uniform_shared = true;
+        a.constant_valid = valid;
+        a.half_constants = n & 1 ? ADRENO_IR3_HALF_CONST_PACKED :
+                                   ADRENO_IR3_HALF_CONST_DEMOTED;
+        CHECK(adreno_ir3_configure_registers(&a, 12, 0));
+        for (unsigned i = 0; i < 48; i++) {
+            uint32_t v = NEXT() >> 20;
+            a.r[i] = i & 1 ? v : 0x3f800000 + (v & 0x80ffffff);
+        }
+        a.predicate[0] = n >> 1 & 1;
+        b = a;
+        b.program = adreno_ir3_decode(&b, bytes, sizeof(bytes));
+        CHECK(b.program);
+        for (unsigned i = 0; i < 9 && a.status == ADRENO_IR3_RUNNING; i++) {
+            if (a.pc >= 4) {
+                break;
+            }
+            adreno_ir3_step(&a, code[a.pc], 4);
+        }
+        CHECK(adreno_ir3_run(&b, bytes, sizeof(bytes), a.executed +
+                             (a.status != ADRENO_IR3_RUNNING)) ==
+              (a.status == ADRENO_IR3_RUNNING ? ADRENO_IR3_BUDGET : a.status));
+        adreno_ir3_program_free((AdrenoIR3Program *)b.program);
+        b.program = NULL;
+        kept[n & 3] += a.status == ADRENO_IR3_END;
+        failed += a.status > ADRENO_IR3_END;
+        b.status = a.status;
+        if (memcmp(&a, &b, sizeof(a))) {
+            fprintf(stderr, "%u: %" PRIx64 " %" PRIx64 " %" PRIx64 "\n", n,
+                    code[0], code[1], code[2]);
+        }
+        CHECK(!memcmp(&a, &b, sizeof(a)));
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        CHECK(kept[i] > 3000);
+    }
+    CHECK(failed > 5000);
+}
+
 static uint32_t regs[0x10000];
 static uint8_t color[4096 * 4], flags[4096];
 
@@ -724,6 +821,7 @@ int main(void)
     single_operations();
     predication();
     derivatives();
+    decoded_program();
     preamble();
     ldc_ubo_bounds();
     float_controls();
