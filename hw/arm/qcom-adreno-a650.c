@@ -1897,13 +1897,23 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
     if (status != ADRENO_RASTER_COMPLETE) {
         s->raster_faults++;
         message = g_strdup_printf("raster %s: stage=%u reg=0x%x value=0x%x "
-                                  "va=0x%" PRIx64 " pc=0x%" PRIx64,
+                                  "va=0x%" PRIx64 " pc=0x%" PRIx64
+                                  " op=0x%" PRIx64 " ir3=%u "
+                                  "tex=%08x:%08x:%08x:%08x:%08x:%08x",
                                   adreno_raster_status_name(status),
                                   (unsigned)s->raster_result.stage,
                                   s->raster_result.fault_register,
                                   s->raster_result.fault_register_value,
                                   s->raster_result.fault_address,
-                                  s->raster_result.fault_pc);
+                                  s->raster_result.fault_pc,
+                                  s->raster_result.fault_instruction,
+                                  (unsigned)s->raster_result.ir3_status,
+                                  s->raster_result.fault_descriptor[0],
+                                  s->raster_result.fault_descriptor[1],
+                                  s->raster_result.fault_descriptor[2],
+                                  s->raster_result.fault_descriptor[3],
+                                  s->raster_result.fault_descriptor[4],
+                                  s->raster_result.fault_descriptor[5]);
         adreno_fault(s, s->dma_faulted ? CP_INT_AHB_ERROR : CP_INT_HW_FAULT,
                       message);
         return -1;
