@@ -2649,13 +2649,24 @@ static AdrenoIR3Status cat7(AdrenoIR3State *s, uint64_t word)
 
 AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4])
 {
+    const AdrenoIR3State *first = NULL;
     uint32_t bits[4], result[4];
-    uint64_t word = lane[0]->scalar_instruction;
+
+    for (unsigned i = 0; !first && i < 4; i++) {
+        first = lane[i];
+    }
+    if (!first) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    uint64_t word = first->scalar_instruction, pc = first->pc;
     unsigned axis = field(word, 54, 1) ? 2 : 1;
 
     for (unsigned i = 0; i < 4; i++) {
+        if (!lane[i]) {
+            continue;
+        }
         if (lane[i]->status != ADRENO_IR3_WAIT_QUAD ||
-            lane[i]->pc != lane[0]->pc || lane[i]->scalar_instruction != word) {
+            lane[i]->pc != pc || lane[i]->scalar_instruction != word) {
             return ADRENO_IR3_UNSUPPORTED;
         }
         if (!ir3_reg_read_fast(lane[i], field(word, 1, 8), false, &bits[i])) {
@@ -2664,8 +2675,12 @@ AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4])
         bits[i] = flush_float(lane[i], bits[i], false);
     }
     for (unsigned i = 0; i < 4; i++) {
+        if (!lane[i]) {
+            continue;
+        }
         AdrenoIR3Status status = float_result(lane[i],
-            bits_float(bits[i | axis]) - bits_float(bits[i & ~axis]), false,
+            lane[i ^ axis] ? bits_float(bits[i | axis]) -
+                             bits_float(bits[i & ~axis]) : 0, false,
             &result[i]);
         if (status != ADRENO_IR3_RUNNING) {
             return status;
@@ -2675,6 +2690,9 @@ AdrenoIR3Status adreno_ir3_release_quad(AdrenoIR3State *const lane[4])
         }
     }
     for (unsigned i = 0; i < 4; i++) {
+        if (!lane[i]) {
+            continue;
+        }
         if (!ir3_reg_write_fast(lane[i], field(word, 32, 8), false, result[i])) {
             return ADRENO_IR3_BAD_REGISTER;
         }

@@ -270,6 +270,7 @@ typedef struct VertexFetch {
 
 typedef struct VertexAttribute {
     unsigned fetch, components, reg, offset;
+    unsigned written; /* components of the register, from the format or not */
     bool instanced, half; /* half: binary16 in memory */
     uint32_t step_rate;
 } VertexAttribute;
@@ -338,6 +339,11 @@ typedef struct RasterConfig {
     uint32_t count, instances, prim_type, clip_control, add_offset, su_cntl;
     uint32_t line_half_width; /* in quarters of a pixel */
     bool line_rectangular;
+    /* The size of a point: of all of them, and a register of the vertex shader
+     * (252: none). Limits and size in pixels. */
+    double point_size, point_min, point_max;
+    unsigned psize_reg;
+    uint8_t varying_point[RASTER_VARYINGS]; /* 1: S, 2: T of the point */
     bool indexed, primitive_restart, d3d_vertex_ordering;
     unsigned index_bytes;
     uint64_t index_base;
@@ -364,6 +370,7 @@ typedef struct Vertex {
     int32_t x, y;
     double clip_x, clip_y, clip_z, clip_w;
     uint32_t varying[RASTER_VARYINGS];
+    float point_size;
 } Vertex;
 
 static bool fail(RasterRun *run, AdrenoRasterStatus status)
@@ -456,7 +463,7 @@ static bool configure(RasterRun *run)
                (prim_type == 5 || prim_type == 6)) {
         c->prim_type = prim_type;
     } else if ((c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) &&
-               (prim_type == 2 || prim_type == 3)) {
+               (prim_type == 2 || prim_type == 3 || prim_type == 9)) {
         c->prim_type = prim_type;
     } else {
         return state_fault(run, 0x9e0b, init);
@@ -489,7 +496,7 @@ static bool configure(RasterRun *run)
         return state_fault(run, 0x9e0c, instances);
     }
     c->instances = instances;
-    if (c->count < (c->prim_type == 2 || c->prim_type == 3 ? 2 : 3)) {
+    if (c->count < (c->prim_type == 9 ? 1 : c->prim_type <= 3 ? 2 : 3)) {
         return state_fault(run, 0x9e0d, c->count);
     }
     run->r->vertex_count = c->count;
@@ -815,11 +822,17 @@ static bool configure(RasterRun *run)
         }
         READ(0xa0d0 + i, dest);
         attr->reg = (dest >> 4) & 255;
-        if ((dest & ~UINT32_C(0xff0)) != (1U << attr->components) - 1 ||
-            attr->reg + attr->components > ADRENO_IR3_GPRS) {
+        /* What the format lacks is 0, 0, 0, 1. */
+        attr->written = attr->components;
+        if (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE) {
+            unsigned mask = dest & 15;
+            attr->written = mask == 1 ? 1 : mask == 3 ? 2 : mask == 7 ? 3 : 4;
+        }
+        if ((dest & ~UINT32_C(0xff0)) != (1U << attr->written) - 1 ||
+            attr->reg + attr->written > ADRENO_IR3_GPRS) {
             return state_fault(run, 0xa0d0 + i, dest);
         }
-        for (unsigned k = 0; k < attr->components; k++) {
+        for (unsigned k = 0; k < attr->written; k++) {
             if (input_used[attr->reg + k]) {
                 return state_fault(run, 0xa0d0 + i, dest);
             }
@@ -870,6 +883,7 @@ static bool configure(RasterRun *run)
         return state_fault(run, 0xa802, output);
     }
     bool mapped[RASTER_VARYINGS] = { false }, position_found = false;
+    c->psize_reg = 252;
     for (unsigned i = 0; i < output; i++) {
         uint32_t descriptor;
         READ(0xa803 + i / 2, descriptor);
@@ -889,14 +903,24 @@ static bool configure(RasterRun *run)
             }
             mapped[loc + k] = true;
             c->varying_source[loc + k] = reg + k;
+            if (loc + k == psize_loc) {
+                c->psize_reg = reg + k;
+            }
         }
         if (loc == position_loc && components == 4) {
             c->position_reg = reg;
             position_found = true;
         }
     }
-    if (!position_found) {
+    if (!position_found || (psize_loc != 255 && !mapped[psize_loc])) {
         return state_fault(run, 0x9301, pack);
+    }
+    if (c->prim_type == 9) {
+        READ(0x8092, value);
+        c->point_size = (value & 0xffff) / 16.0;
+        READ(0x8091, value);
+        c->point_min = (value & 0xffff) / 16.0;
+        c->point_max = (value >> 16) / 16.0;
     }
     READ(0x9304, value);
     c->varying_count = value & 255;
@@ -1003,6 +1027,13 @@ static bool configure(RasterRun *run)
             (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
             /* A point coordinate. Vulkan leaves it undefined for triangles,
              * and what the hardware delivers is not established: 0 here. */
+            unsigned mode = (replacement >> (i % 16 * 2)) & 3;
+            if (c->prim_type == 9) {
+                if (mode == 3) { /* one minus T */
+                    return state_fault(run, 0x9208 + i / 16, replacement);
+                }
+                c->varying_point[i] = mode;
+            }
             c->varying_source[i] = 252;
             c->varying_valid[i] = 1;
             continue;
@@ -1962,8 +1993,9 @@ static bool vertex(RasterRun *run, uint32_t index, uint32_t instance,
             run->r->fault_address = va;
             return fail(run, ADRENO_RASTER_VERTEX_FETCH_FAULT);
         }
-        for (unsigned i = 0; i < attr->components; i++) {
-            uint32_t bits = attr->half ?
+        for (unsigned i = 0; i < attr->written; i++) {
+            uint32_t bits = i >= attr->components ?
+                            (i == 3 ? UINT32_C(0x3f800000) : 0) : attr->half ?
                             half_widen(input[i * 2] | input[i * 2 + 1] << 8) :
                             little_u32(input + i * 4);
             if (!adreno_ir3_reg_write(&s, attr->reg + i, false, bits)) {
@@ -2007,6 +2039,14 @@ static bool vertex(RasterRun *run, uint32_t index, uint32_t instance,
     }
     out->clip_z = p[2] / p[3];
     out->clip_w = p[3];
+    out->point_size = 0;
+    if (c->prim_type == 9 && c->psize_reg != 252) {
+        uint32_t bits;
+        if (!adreno_ir3_reg_read(&s, c->psize_reg, false, &bits)) {
+            return register_fault(run);
+        }
+        out->point_size = bits_float(bits);
+    }
     for (unsigned i = 0; i < c->varying_count; i++) {
         if (c->varying_valid[i] && c->varying_source[i] == 252) {
             out->varying[i] = 0;
@@ -2521,14 +2561,15 @@ static bool quad_step(RasterRun *run, AdrenoIR3State *s, const Fragment *f,
         for (;;) {
             status = h->executed >= budget ? ADRENO_IR3_BUDGET :
                 adreno_ir3_run(h, shader->code, shader->bytes, budget - h->executed);
-            if (status != ADRENO_IR3_WAIT_QUAD || h->pc >= s->pc ||
-                !adreno_ir3_waits_for_texture(h)) {
+            if (status != ADRENO_IR3_WAIT_QUAD || h->pc >= s->pc) {
                 break;
             }
-            /* It is at a texture that S went around. */
+            /* It is at a derivative or texture that S went around. */
             AdrenoIR3State *const alone[4] = { h };
             quad->split = true;
-            status = adreno_ir3_release_texture(alone);
+            status = adreno_ir3_waits_for_texture(h) ?
+                     adreno_ir3_release_texture(alone) :
+                     adreno_ir3_release_quad(alone);
             if (status != ADRENO_IR3_RUNNING) {
                 goto fault;
             }
@@ -2537,10 +2578,12 @@ static bool quad_step(RasterRun *run, AdrenoIR3State *s, const Fragment *f,
         if (status == ADRENO_IR3_WAIT_QUAD && h->pc == s->pc) {
             continue;
         }
-        if (!adreno_ir3_waits_for_texture(s) || status == ADRENO_IR3_BUDGET) {
+        if (status == ADRENO_IR3_BUDGET ||
+            (status != ADRENO_IR3_WAIT_QUAD && status != ADRENO_IR3_END &&
+             !adreno_ir3_waits_for_texture(s))) {
             goto fault;
         }
-        /* It goes around the texture where S is. */
+        /* It goes around the place where S is. */
         lane[place ^ (i + 1)] = NULL;
         quad->split = true;
     }
@@ -2551,7 +2594,6 @@ static bool quad_step(RasterRun *run, AdrenoIR3State *s, const Fragment *f,
         return true;
     }
 fault:
-    /* Also a quad whose pixels took different ways: that has no derivative. */
     run->r->ir3_status = status == ADRENO_IR3_END ? ADRENO_IR3_UNSUPPORTED : status;
     run->r->fault_pc = s->pc;
     run->r->fault_instruction = s->scalar_instruction;
@@ -3336,6 +3378,16 @@ static bool emit_triangle(RasterRun *run, const Vertex v[3], unsigned first,
     return clipped_triangle(run, flat);
 }
 
+/* Both halves of QUAD in the order that counts as the front. */
+static bool emit_square(RasterRun *run, const Vertex quad[4])
+{
+    bool turned = (edge(&quad[0], &quad[1], quad[2].x, quad[2].y) < 0) !=
+                  ((run->config.su_cntl & 4u) != 0);
+    Vertex a[3] = { quad[0], quad[turned ? 2 : 1], quad[turned ? 1 : 2] };
+    Vertex b[3] = { quad[0], quad[turned ? 3 : 2], quad[turned ? 2 : 3] };
+    return triangle(run, a) && triangle(run, b);
+}
+
 /*
  * A line covers the pixels of a parallelogram: from end to end, and as wide as
  * the line in the direction of its minor axis (LINE_MODE Bresenham), or at a
@@ -3372,12 +3424,36 @@ static bool emit_line(RasterRun *run, const Vertex v[2])
         quad[i].x += side ? ox : -ox;
         quad[i].y += side ? oy : -oy;
     }
-    /* Both halves in the order that counts as the front. */
-    bool turned = (edge(&quad[0], &quad[1], quad[2].x, quad[2].y) < 0) !=
-                  ((c->su_cntl & 4u) != 0);
-    Vertex a[3] = { quad[0], quad[turned ? 2 : 1], quad[turned ? 1 : 2] };
-    Vertex b[3] = { quad[0], quad[turned ? 3 : 2], quad[turned ? 2 : 3] };
-    return triangle(run, a) && triangle(run, b);
+    return emit_square(run, quad);
+}
+
+/* A square around the vertex. Points have no back and are not culled. */
+static bool emit_point(RasterRun *run, const Vertex *v)
+{
+    const RasterConfig *c = &run->config;
+    double size = c->psize_reg != 252 ? v->point_size : c->point_size;
+    Vertex quad[4];
+
+    size = size >= c->point_min ? size : c->point_min; /* also for a NaN */
+    size = size <= c->point_max ? size : c->point_max;
+    int32_t half = (int32_t)lrint(size * 128);
+    if (!half) {
+        return true;
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        bool right = i == 1 || i == 2, low = i >= 2;
+
+        quad[i] = *v;
+        quad[i].x += right ? half : -half;
+        quad[i].y += low ? half : -half;
+        for (unsigned k = 0; k < c->varying_count; k++) {
+            if (c->varying_point[k]) {
+                quad[i].varying[k] = (c->varying_point[k] == 1 ? right : low) ?
+                                     UINT32_C(0x3f800000) : 0;
+            }
+        }
+    }
+    return emit_square(run, quad);
 }
 
 static bool emit_primitive_run(RasterRun *run, const Vertex *v, uint32_t len)
@@ -3386,6 +3462,14 @@ static bool emit_primitive_run(RasterRun *run, const Vertex *v, uint32_t len)
     if (c->prim_type == 2 || c->prim_type == 3) { /* DI_PT_LINELIST, _LINESTRIP */
         for (uint32_t i = 0; i + 1 < len; i += c->prim_type == 2 ? 2 : 1) {
             if (!emit_line(run, v + i)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    if (c->prim_type == 9) { /* DI_PT_POINTLIST */
+        for (uint32_t i = 0; i < len; i++) {
+            if (!emit_point(run, v + i)) {
                 return false;
             }
         }

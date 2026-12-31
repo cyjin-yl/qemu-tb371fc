@@ -113,9 +113,16 @@ write still raises a microcode error without starting rasterization.
   SMMU CB2 test covering exact default-off KILL rejection, combined KILL +
   bindless trilinear mipmap + `gl_FragDepth`, G5 mismatch rejection, and the
   complete G2/G3 matching/mismatching migration matrix).
-- `LINELIST` and `LINESTRIP` are drawn for the driver-state subset, as
-  parallelograms from `LINEHALFWIDTH` and `LINE_MODE`, and never culled
-  (`lines()` in `tb371fc/tests/test_adreno_raster.c`). Which pixel a slanted
-  line's ends own has not been compared with hardware. Points are refused.
+- `LINELIST`, `LINESTRIP` and `POINTLIST` are drawn for the driver-state
+  subset: lines as parallelograms from `LINEHALFWIDTH` and `LINE_MODE`, points
+  as squares from the size that the vertex shader writes or
+  `GRAS_SU_POINT_SIZE`, within `GRAS_SU_POINT_MINMAX`, with their S and T.
+  Neither is culled (`lines_and_points()` in
+  `tb371fc/tests/test_adreno_raster.c`). Which pixel a slanted line's ends own
+  has not been compared with hardware.
+- A vertex format with fewer components than the register mask gives 0, 0, 0, 1
+  for the rest.
+- `DSXPP.1`/`DSYPP.1` where the pixels of a quad took different ways: the
+  difference to a pixel that is not there is 0. The APIs leave it undefined.
 - Non-claims: no derivative-based implicit LOD (`ddx`/`ddy`), no 3D/cube/array
   textures, no bindless UBO/SSBO/image stores, no host GPU acceleration.
