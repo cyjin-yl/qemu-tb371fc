@@ -1658,6 +1658,40 @@ static void test_parallel_bands(void)
                                   &r_seq) == ADRENO_RASTER_COMPLETE);
     CHECK(r_seq.fragments_completed == 64 * 64);
 
+    /* Without the quads of CAP_DRIVER_STATE each pixel runs by itself. Pixels
+     * of one batch take both ways of a branch here, and a part of them ends. */
+    AdrenoSPOps with_constants = g5_ops;
+    with_constants.shader_constants = band_constants; /* or nothing is decoded */
+    f->reg[0xbb10] = 0x101;
+    const uint64_t ways[] = {
+        BARY_UV, mov_f32_imm(7, 1.0f),
+        UINT64_C(0x40b000f828010004), /* cmps.f.lt p0.x, r1.x, 0.5 */
+        UINT64_C(0x0080000000000003), /* br p0.x, +3 */
+        mov_f32_imm(6, 0.25f),
+        UINT64_C(0x0100000000000002), /* jump +2 */
+        mov_f32_imm(6, 0.75f),
+        UINT64_C(0x40b000f828010005), /* the same of r1.y */
+        enc_cat0_kill(0, false),
+        mov_f32_imm(4, 0.5f), END,
+    };
+    pack_words(f->fs, ways, sizeof(ways) / sizeof(ways[0]));
+    memset(ref_fb, 0x21, fb_bytes);
+    CHECK(adreno_raster_draw_caps(&with_constants, f, &big_limits, ADRENO_RASTER_CAP_G5_ALL,
+                                  &r_par) == ADRENO_RASTER_COMPLETE);
+    CHECK(r_par.fragments_killed > 1000 && r_par.fragments_completed > 1000);
+    f->region[5] = (Region){ COLOR_VA, par_fb, fb_bytes, true, true };
+    memset(par_fb, 0x21, fb_bytes);
+    AdrenoRasterResult r_ways;
+    CHECK(adreno_raster_draw_caps(&with_constants, f, &big_limits, ADRENO_RASTER_CAP_G6_ALL,
+                                  &r_ways) == ADRENO_RASTER_COMPLETE);
+    CHECK(!memcmp(&r_ways, &r_par, sizeof(r_par)));
+    CHECK(!memcmp(ref_fb, par_fb, fb_bytes));
+    f->reg[0xbb10] = 0x100;
+    pack_words(f->fs, fs_uv, 4);
+    f->region[5] = (Region){ COLOR_VA, ref_fb, fb_bytes, true, true };
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &big_limits, ADRENO_RASTER_CAP_G6_ALL,
+                                  &r_ways) == ADRENO_RASTER_COMPLETE);
+
     parallel_for_calls = 0;
     parallel_for_last_count = 0;
     f->region[5] = (Region){ COLOR_VA, par_fb, fb_bytes, true, true };

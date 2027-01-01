@@ -575,13 +575,50 @@ static void wave_shuffle_xor(void)
     passed++;
 }
 
+/* The scalar ALU also takes the floating-point opcodes of cat2. */
+static void scalar_float(void)
+{
+    AdrenoIR3State s[2];
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS] = { 0 };
+
+    for (unsigned i = 0; i < 2; i++) {
+        init(&s[i]);
+        s[i].workgroup = s;
+        s[i].workgroup_fibers = 2;
+        s[i].shared_registers = shared;
+        s[i].shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+        adreno_ir3_set_scalar_alu(&s[i], true);
+    }
+    constants[37] = 0x3fc00000; /* c9.y = 1.5 */
+    const struct {
+        uint64_t word;
+        unsigned reg;
+        uint32_t bits;
+    } step[] = {
+        { UINT64_C(0x40d000c400005025), 4, 0xbfc00000 }, /* absneg.f r49.x, (neg)c9.y */
+        { UINT64_C(0x401000c5102500c4), 5, 0x00000000 }, /* add.f r49.y, r49.x, c9.y */
+        { UINT64_C(0x407000c6102500c4), 6, 0xc0100000 }, /* mul.f r49.z, r49.x, c9.y */
+        { UINT64_C(0x40b340d200c41025), 9, 0x00000001 }, /* cmps.f.ge hr52.z, c9.y, r49.x */
+        { UINT64_C(0x46c040c7200100d2), 7, 0x00000002 }, /* shl.b r49.w, hr52.z, 1 */
+        { UINT64_C(0x401000c6280200c6), 6, 0xbfa00000 }, /* add.f r49.z, r49.z, (1.0) */
+    };
+    for (unsigned n = 0; n < sizeof(step) / sizeof(step[0]); n++) {
+        for (unsigned i = 0; i < 2; i++) {
+            CHECK(adreno_ir3_step(&s[i], step[n].word, 8) == ADRENO_IR3_WAIT_SCALAR);
+        }
+        CHECK(adreno_ir3_release_scalar(s, 2, shared, ADRENO_IR3_SHARED_DWORDS) ==
+              ADRENO_IR3_RUNNING);
+        CHECK(shared[step[n].reg] == step[n].bits && s[1].pc == n + 1);
+    }
+    passed++;
+}
+
 static void scalar_fault_atomicity(void)
 {
     AdrenoIR3State s;
     uint32_t shared[ADRENO_IR3_SHARED_DWORDS];
     const uint64_t denied[] = {
         UINT64_C(0x46d000c020060000), /* Shared destination, per-lane r0.x source. */
-        UINT64_C(0x46c040c0200600c0), /* Unsupported scalar destination conversion. */
         UINT64_C(0x46d001df200600c0), /* Repeat crosses r55.w. */
         UINT64_C(0x200cc9c0000000df), /* MOV source repeat crosses r55.w. */
         UINT64_C(0x200880c0000000f4), /* Address register. */
@@ -1078,6 +1115,202 @@ static void bindless_stib_form_matrix(void)
     passed++;
 }
 
+/*
+ * The decoded form of a program must do what the undecoded instructions do.
+ * Random instructions of categories 1 to 4, with the fiber's own shared
+ * registers and parts under PREDT and PREDF, run in both forms.
+ */
+static uint64_t random_word(uint64_t *seed)
+{
+    *seed = *seed * UINT64_C(6364136223846793005) + UINT64_C(1442695040888963407);
+    return *seed ^ *seed >> 29;
+}
+
+static uint64_t random_source(uint64_t *seed)
+{
+    uint64_t r = random_word(seed);
+    return r & 3 ? (r & 12 ? r >> 8 & 31 : 192 + (r >> 8 & 15)) :
+           r & 12 ? 2 << 11 | (r >> 8 & 31) : 4 << 11 | (r >> 8 & 0x7ff);
+}
+
+static uint64_t random_instruction(uint64_t *seed)
+{
+    static const uint8_t cat2[] = { 0, 1, 2, 3, 4, 5, 6, 9, 13, 16, 17, 18, 19,
+        20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 48, 49, 50, 54, 55, 56 };
+    static const uint8_t cat4[] = { 0, 1, 2, 3, 6, 9, 10, 11 };
+    uint64_t r = random_word(seed), a = random_source(seed), b = random_source(seed);
+    uint64_t c = random_source(seed);
+    uint64_t dst = r & 3 ? r >> 8 & 31 : r & 12 ? 192 + (r >> 8 & 15) : 248;
+    uint64_t word = dst << 32 | (r >> 13 & 1) << 46;
+    /* Repeats, and the operand going on with them. */
+    uint64_t repeat = r >> 14 & 3 ? 0 : (r >> 16 & 3) << 40 | (r >> 18 & 1) << 43;
+
+    switch (r >> 20 & 7) {
+    case 0:
+        return word | repeat | UINT64_C(1) << 61 | (r >> 21 & 1) << 50 |
+               (a & 0x2000 ? 0 : a >> 12 & 1) << 53 | (a & (a >> 12 & 1 ? 0x7ff : 255));
+    case 1:
+        return word | repeat | UINT64_C(4) << 61 |
+               (uint64_t)cat4[r >> 24 & 7] << 53 | (r >> 27 & 1) << 52 | a;
+    case 2:
+    case 3: {
+        uint64_t op = 3 + (r >> 24 & 15) % 7;
+        b = b > 255 ? b & 31 : b;
+        a = a >> 13 & 1 ? a & 31 : a;
+        c = c >> 13 & 1 ? c & 31 : c;
+        return word | repeat | UINT64_C(3) << 61 | op << 55 | b << 47 | a | c << 16 |
+               (op == 6 || op == 7 ? r >> 28 & 1 : 0) << 42;
+    }
+    default: {
+        uint64_t op = cat2[(r >> 24) % sizeof(cat2)];
+        return word | repeat | UINT64_C(2) << 61 | op << 53 | (r >> 32 & 1) << 52 |
+               (r >> 33) % 6 << 48 | b << 16 | a | (op < 4 ? r >> 36 & 1 : 0) << 42;
+    }
+    }
+}
+
+static void decoded_program(void)
+{
+    const uint64_t predt = UINT64_C(13) << 55 | UINT64_C(1) << 49;
+    uint64_t seed = 1;
+    uint32_t constants[32];
+    unsigned ended = 0;
+
+    for (unsigned run = 0; run < 20000; run++) {
+        uint64_t code[24];
+        uint8_t le[sizeof(code)];
+        AdrenoIR3State start, step, fast;
+
+        for (unsigned i = 0; i < 32; i++) {
+            constants[i] = i & 1 ? 0x3c003800 + i * 0x7001 : 0x3f000000 + i * 0x54321;
+        }
+        for (unsigned i = 0; i < 23; i++) {
+            code[i] = random_instruction(&seed);
+        }
+        if (run & 1) {
+            code[4] = predt | (uint64_t)(run >> 1 & 1) << 55;
+            code[9] = predt | (uint64_t)(run >> 2 & 1) << 55;
+            code[14] = predt | UINT64_C(2) << 55;
+        }
+        code[23] = UINT64_C(6) << 55;
+        for (unsigned i = 0; i < sizeof(le); i++) {
+            le[i] = code[i / 8] >> (i % 8 * 8);
+        }
+        adreno_ir3_init(&start, constants, 32, true);
+        adreno_ir3_set_cat4_sfu(&start, run & 2);
+        start.float_ftz = true;
+        start.half_constants = ADRENO_IR3_HALF_CONST_PACKED;
+        start.uniform_shared = true;
+        CHECK(adreno_ir3_configure_registers(&start, 8, 0));
+        for (unsigned i = 0; i < 32; i++) {
+            start.r[i] = random_word(&seed);
+            start.preamble.shared[i] = random_word(&seed);
+        }
+        start.predicate[0] = run >> 3 & 1;
+        step = fast = start;
+        AdrenoIR3Program *program = adreno_ir3_decode(&fast, le, sizeof(le));
+        CHECK(program);
+        fast.program = program;
+        adreno_ir3_run(&step, le, sizeof(le), 100);
+        adreno_ir3_run(&fast, le, sizeof(le), 100);
+        ended += step.status == ADRENO_IR3_END;
+        fast.program = NULL;
+        CHECK(!memcmp(&step, &fast, sizeof(step)));
+        adreno_ir3_program_free(program);
+    }
+    CHECK(ended > 1000);
+    passed++;
+}
+
+/* The same for the lanes of an AdrenoIR3Wide, which also take branches. */
+static void wide_program(void)
+{
+    const uint64_t predt = UINT64_C(13) << 55 | UINT64_C(1) << 49;
+    AdrenoIR3Wide *w = aligned_alloc(64, sizeof(*w));
+    AdrenoIR3State *alone = calloc(ADRENO_IR3_WIDE, sizeof(*alone));
+    uint64_t seed = 2;
+    uint32_t constants[32];
+    unsigned together = 0;
+
+    CHECK(w && alone);
+    for (unsigned run = 0; run < 20000; run++) {
+        uint64_t code[24];
+        uint8_t le[sizeof(code)];
+        AdrenoIR3State start;
+        unsigned count = run & 16 ? ADRENO_IR3_WIDE : 1 + run % 13;
+        bool ended = true;
+
+        for (unsigned i = 0; i < 32; i++) {
+            constants[i] = i & 1 ? 0x3c003800 + i * 0x7001 : 0x3f000000 + i * 0x54321;
+        }
+        for (unsigned i = 0; i < 23; i++) {
+            do {
+                code[i] = random_instruction(&seed);
+            } while (run & 1 && i < 14 && (code[i] >> 32 & 0xff) == 248);
+        }
+        if (run & 1) {
+            code[4] = predt | (uint64_t)(run >> 1 & 1) << 55;
+            code[9] = predt | (uint64_t)(run >> 2 & 1) << 55;
+            code[14] = predt | UINT64_C(2) << 55;
+        }
+        if (run & 2) {
+            code[16] = UINT64_C(1) << 55 | (run >> 2 & 1) << 20 | (2 + (run >> 3 & 3));
+            code[18] = UINT64_C(2) << 55 | 3;
+        }
+        code[23] = UINT64_C(6) << 55;
+        for (unsigned i = 0; i < sizeof(le); i++) {
+            le[i] = code[i / 8] >> (i % 8 * 8);
+        }
+        adreno_ir3_init(&start, constants, 32, true);
+        adreno_ir3_set_cat4_sfu(&start, run & 4);
+        start.float_ftz = true;
+        start.half_constants = ADRENO_IR3_HALF_CONST_PACKED;
+        start.uniform_shared = true;
+        CHECK(adreno_ir3_configure_registers(&start, 8, 0));
+        AdrenoIR3Program *program = adreno_ir3_decode(&start, le, sizeof(le));
+        CHECK(program);
+        for (unsigned l = 0; l < count; l++) {
+            alone[l] = start;
+            for (unsigned i = 0; i < 32; i++) {
+                alone[l].r[i] = random_word(&seed);
+                alone[l].preamble.shared[i] = random_word(&seed);
+            }
+            alone[l].predicate[0] = random_word(&seed) >> 9 & 1;
+            w->lane[l] = alone[l];
+            w->lane[l].program = program;
+            adreno_ir3_run(&alone[l], le, sizeof(le), 100);
+            ended &= alone[l].status == ADRENO_IR3_END;
+        }
+        bool ok = adreno_ir3_run_wide(w, count, false, UINT32_MAX, le, sizeof(le), 1000);
+        if (!ok) {
+            /* Only for a lane that has a fault, where vectors are at all. */
+            CHECK(!ended || !together);
+            adreno_ir3_program_free(program);
+            continue;
+        }
+        CHECK(ended);
+        together++;
+        for (unsigned l = 0; l < count; l++) {
+            const AdrenoIR3State *s = &w->lane[l];
+            CHECK(s->pc == alone[l].pc && s->executed == alone[l].executed);
+            CHECK(!memcmp(s->predicate, alone[l].predicate, 4));
+            CHECK(!memcmp(s->address, alone[l].address, 4));
+            for (unsigned i = 0; i < 32; i++) {
+                uint32_t value;
+                CHECK(adreno_ir3_reg_read(s, i, false, &value));
+                CHECK(value == alone[l].r[i]);
+                CHECK(adreno_ir3_reg_read(s, 192 + i, false, &value));
+                CHECK(value == alone[l].preamble.shared[i]);
+            }
+        }
+        adreno_ir3_program_free(program);
+    }
+    printf("wide: %u programs\n", together);
+    free(w);
+    free(alone);
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -1095,6 +1328,9 @@ int main(void)
     a6xx_shared_limit();
     scalar_wave_rendezvous();
     wave_shuffle_xor();
+    scalar_float();
+    decoded_program();
+    wide_program();
     scalar_fault_atomicity();
     global_native_vectors();
     global_64bit_and_signed_offsets();

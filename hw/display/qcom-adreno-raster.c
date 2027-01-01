@@ -246,6 +246,7 @@ typedef struct Shader {
     size_t bytes;
     uint8_t *code;
     AdrenoIR3Program *program; /* of this draw, or NULL */
+    bool stores; /* It may write to memory, see shader_can_batch(). */
     const uint32_t *constants;
     const uint8_t *constant_valid;
     size_t constant_dwords;
@@ -1819,6 +1820,7 @@ typedef struct Fragment {
     int64_t area;
     uint32_t x, y;
     bool front;
+    const AdrenoIR3Varying *triangle; /* The varyings, or NULL to fill in: */
     AdrenoIR3Varying varying[RASTER_VARYINGS];
 } Fragment;
 
@@ -2468,13 +2470,14 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
         const struct { unsigned reg; bool perspective; } ij[] = {
             { c->bary_reg, true }, { c->linear_reg, false },
         };
+        const AdrenoIR3Varying *varying = f->triangle ? f->triangle : f->varying;
         double cover[3], fetch_ij[4][2] = { { 0 } };
         for (unsigned i = 0; i < 3; i++) {
             cover[i] = (double)edge(&vertices[(i + 1) % 3],
                                     &vertices[(i + 2) % 3],
                                     (int64_t)x * 256 + 128,
                                     (int64_t)y * 256 + 128) / area;
-            for (unsigned k = 0; k < c->varying_count; k++) {
+            for (unsigned k = 0; !f->triangle && k < c->varying_count; k++) {
                 if (c->varying_valid[k]) {
                     f->varying[k].vertex[i] = vertices[i].varying[k];
                 }
@@ -2511,7 +2514,7 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
                 }
             }
         }
-        if (!adreno_ir3_bind_varyings(s, f->varying, c->varying_valid,
+        if (!adreno_ir3_bind_varyings(s, varying, c->varying_valid,
                                      c->varying_count)) {
             return register_fault(run);
         }
@@ -2523,7 +2526,7 @@ static bool fragment_inputs(RasterRun *run, AdrenoIR3State *s, Fragment *f,
                     return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
                 }
             }
-            if (!prefetch_samples(run, s, f->varying, fetch_ij)) {
+            if (!prefetch_samples(run, s, varying, fetch_ij)) {
                 return false;
             }
         }
@@ -2576,6 +2579,7 @@ static bool quad_step(RasterRun *run, AdrenoIR3State *s, const Fragment *f,
             p->vertices = f->vertices;
             p->area = f->area;
             p->front = f->front;
+            p->triangle = NULL;
             p->x = f->x ^ ((i + 1) & 1);
             p->y = f->y ^ ((i + 1) >> 1);
             if (!fragment_inputs(run, h, p, true)) {
@@ -2629,6 +2633,13 @@ fault:
                 ADRENO_RASTER_IR3_FAULT);
 }
 
+static bool depth_after_shader(const RasterConfig *c)
+{
+    return c->caps & ADRENO_RASTER_CAP_G5_EXT;
+}
+
+static bool fragment_outputs(RasterRun *run, AdrenoIR3State *s, const Fragment *f);
+
 static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                      const Vertex vertices[3], int64_t area, bool is_front)
 {
@@ -2636,11 +2647,10 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
     AdrenoIR3State own, *s = NULL;
     Fragment pixel_in = { .vertices = vertices, .area = area, .x = x, .y = y,
                           .front = is_front };
-    uint8_t pixel[16];
     bool ds_passed = true;
     run->r->fault_x = x;
     run->r->fault_y = y;
-    bool late_z = (c->caps & ADRENO_RASTER_CAP_G5_EXT) != 0;
+    bool late_z = depth_after_shader(c);
     uint64_t budget_used = late_z ? run->r->fragments_attempted :
                                     run->r->fragments_completed;
     if (budget_used >= run->limits->max_fragments) {
@@ -2681,11 +2691,24 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             return false;
         }
     }
+    return fragment_outputs(run, s, &pixel_in);
+}
+
+/* What follows the shader: depth and stencil, blending, the targets. */
+static bool fragment_outputs(RasterRun *run, AdrenoIR3State *s, const Fragment *f)
+{
+    RasterConfig *c = &run->config;
+    const Vertex *vertices = f->vertices;
+    int64_t area = f->area;
+    uint32_t x = f->x, y = f->y;
+    bool is_front = f->front, ds_passed = true;
+    uint8_t pixel[16];
+
     if (s->killed) {
         run->r->fragments_killed++;
         return true;
     }
-    if (late_z) {
+    if (depth_after_shader(c)) {
         bool has_override_z = false;
         double override_z = 0.0;
         if (c->fs_depth_export) {
@@ -2868,9 +2891,9 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
                     pixel[i * 2] = h;
                     pixel[i * 2 + 1] = h >> 8;
                 } else {
-                    float f = (float)out_f[i];
+                    float value = (float)out_f[i];
                     uint32_t fb;
-                    memcpy(&fb, &f, 4);
+                    memcpy(&fb, &value, 4);
                     for (unsigned b = 0; b < 4; b++) {
                         pixel[i * 4 + b] = fb >> (b * 8);
                     }
@@ -2956,6 +2979,125 @@ static bool shader_can_batch(const uint8_t *code, size_t bytes)
     return true;
 }
 
+/*
+ * Four quads of a triangle whose shaders run together. Only for programs that
+ * store nothing: where that does not work out, each pixel runs by itself, and
+ * only then is a fault reported.
+ */
+typedef struct Wave {
+    AdrenoIR3Wide ir3;
+    Fragment pixel[ADRENO_IR3_WIDE];
+    unsigned count;
+    uint32_t covered;
+    unsigned failures;
+} Wave;
+
+static Wave *wave_new(const RasterRun *run)
+{
+    const Shader *fs = &run->config.shader[ADRENO_RASTER_FRAGMENT];
+
+    if (!run->quad || !fs->program || fs->stores ||
+        !depth_after_shader(&run->config)) {
+        return NULL;
+    }
+    Wave *wave = aligned_alloc(_Alignof(Wave), sizeof(*wave));
+    if (wave) {
+        wave->count = wave->covered = wave->failures = 0;
+    }
+    return wave;
+}
+
+static bool wave_shaders(RasterRun *run, Wave *wave, RasterTexCtx *tex_ctx)
+{
+    Shader *fs = &run->config.shader[ADRENO_RASTER_FRAGMENT];
+
+    for (unsigned i = 0; i < wave->count; i++) {
+        AdrenoIR3State *s = &wave->ir3.lane[i];
+        bool helper = !(wave->covered >> i & 1);
+        wave->pixel[i].triangle = i ? wave->pixel[0].varying : NULL;
+        if (!fragment_inputs(run, s, &wave->pixel[i], helper)) {
+            return false;
+        }
+        s->global_ops = helper ? &helper_ops : &global_ops;
+        s->global_opaque = run;
+        if (run->config.caps & ADRENO_RASTER_CAP_TEXTURES) {
+            s->tex_ops = &raster_tex_ops;
+            s->tex_opaque = tex_ctx;
+        }
+    }
+    return adreno_ir3_run_wide(&wave->ir3, wave->count, true, wave->covered,
+                               fs->code, fs->bytes, run->budget / wave->count);
+}
+
+static bool wave_flush(RasterRun *run, Wave *wave)
+{
+    unsigned covered = __builtin_popcount(wave->covered);
+    bool ok = false;
+
+    if (!covered) {
+        return true;
+    }
+    if (wave->failures < 4 && covered > 2 &&
+        run->r->fragments_attempted + covered <= run->limits->max_fragments) {
+        AdrenoRasterResult before = *run->r;
+        RasterTexCtx tex_ctx = { run, &run->config.shader[ADRENO_RASTER_FRAGMENT] };
+        run->r->stage = ADRENO_RASTER_FRAGMENT;
+        ok = wave_shaders(run, wave, &tex_ctx);
+        if (!ok) {
+            *run->r = before;
+            wave->failures++;
+        }
+    }
+    run->quad->reusable = false;
+    for (unsigned i = 0; i < wave->count; i++) {
+        AdrenoIR3State *s = &wave->ir3.lane[i];
+        const Fragment *f = &wave->pixel[i];
+        if (!(wave->covered >> i & 1)) {
+            continue;
+        }
+        if (!ok) {
+            if (!fragment(run, f->x, f->y, f->vertices, f->area, f->front)) {
+                return false;
+            }
+            continue;
+        }
+        run->r->fault_x = f->x;
+        run->r->fault_y = f->y;
+        run->r->fragments_attempted++;
+        run->r->stage = ADRENO_RASTER_FRAGMENT;
+        run->budget -= s->executed;
+        run->r->instructions += s->executed;
+        run->r->shader_bytes_read += s->global_bytes_read;
+        if (!fragment_outputs(run, s, f)) {
+            return false;
+        }
+    }
+    wave->count = wave->covered = 0;
+    return true;
+}
+
+static bool wave_add(RasterRun *run, Wave *wave, uint32_t x, uint32_t y,
+                     const Vertex v[3], int64_t area, bool front)
+{
+    const Fragment *last = wave->count ? &wave->pixel[wave->count - 4] : NULL;
+
+    if (!last || last->x != (x & ~1u) || last->y != (y & ~1u)) {
+        if (wave->count == ADRENO_IR3_WIDE && !wave_flush(run, wave)) {
+            return false;
+        }
+        for (unsigned i = 0; i < 4; i++) {
+            Fragment *f = &wave->pixel[wave->count++];
+            f->vertices = v;
+            f->area = area;
+            f->front = front;
+            f->x = (x & ~1u) + (i & 1);
+            f->y = (y & ~1u) + (i >> 1);
+        }
+    }
+    wave->covered |= UINT32_C(1) << (wave->count - 4 + (x & 1) + (y & 1) * 2);
+    return true;
+}
+
 static bool triangle_rows(RasterRun *run, const Vertex v[3], int64_t area,
                           const bool inclusive[3], int32_t xmin, int32_t ymin,
                           int32_t xmax, int32_t ymax, int32_t row_start,
@@ -2965,7 +3107,9 @@ static bool triangle_rows(RasterRun *run, const Vertex v[3], int64_t area,
     if (run->quad) {
         run->quad->reusable = false;
     }
-    for (int32_t row = row_start; row <= row_end; row += n) {
+    Wave *wave = n == 2 && xmax - xmin > 1 ? wave_new(run) : NULL;
+    bool ok = true;
+    for (int32_t row = row_start; ok && row <= row_end; row += n) {
         for (int32_t i = (xmin & -n) * n; i < ((xmax & -n) + n) * n; i++) {
             int32_t x = n == 1 ? i : (i >> 2) * 2 + (i & 1);
             int32_t y = n == 1 ? row : row + ((i >> 1) & 1);
@@ -2974,7 +3118,9 @@ static bool triangle_rows(RasterRun *run, const Vertex v[3], int64_t area,
                 continue;
             }
             if (run->r->samples_tested >= run->limits->max_samples) {
-                return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
+                ok = (!wave || wave_flush(run, wave)) &&
+                     fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
+                break;
             }
             run->r->samples_tested++;
             bool outside = false;
@@ -2990,12 +3136,17 @@ static bool triangle_rows(RasterRun *run, const Vertex v[3], int64_t area,
             if (outside) {
                 continue;
             }
-            if (!fragment(run, x, y, v, area, front_facing(c, area))) {
-                return false;
+            bool is_front = front_facing(c, area);
+            ok = wave ? wave_add(run, wave, x, y, v, area, is_front) :
+                        fragment(run, x, y, v, area, is_front);
+            if (!ok) {
+                break;
             }
         }
     }
-    return true;
+    ok = ok && (!wave || wave_flush(run, wave));
+    free(wave);
+    return ok;
 }
 
 typedef struct Band {
@@ -3162,7 +3313,7 @@ static bool triangle_bands(RasterRun *run, const Vertex v[3], int64_t area,
         run->r->fragments_attempted >= run->limits->max_fragments ||
         samples > run->limits->max_fragments - run->r->fragments_attempted ||
         run->budget < samples ||
-        !shader_can_batch(fs->code, fs->bytes)) {
+        fs->stores) {
         goto serial;
     }
     while (work.first <= ymax) {
@@ -3622,6 +3773,8 @@ AdrenoRasterStatus adreno_raster_draw_caps(const AdrenoSPOps *ops, void *opaque,
         if (!shader_init(&run, &s, i)) {
             goto out;
         }
+        run.config.shader[i].stores = !shader_can_batch(run.config.shader[i].code,
+                                                        run.config.shader[i].bytes);
         run.config.shader[i].program = adreno_ir3_decode(&s,
             run.config.shader[i].code, run.config.shader[i].bytes);
     }

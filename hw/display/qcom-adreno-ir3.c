@@ -361,6 +361,22 @@ static bool owns_shared(const AdrenoIR3State *s)
     return s->preamble.mode == ADRENO_IR3_PREAMBLE_RUN || s->uniform_shared;
 }
 
+/* A register of the fiber: the word of r, or of preamble.shared. */
+static inline uint32_t *register_word(AdrenoIR3State *s, unsigned word, bool shared)
+{
+    if (s->wide) {
+        return s->wide + (size_t)(word + (shared ? ADRENO_IR3_GPRS : 0)) *
+                         ADRENO_IR3_WIDE;
+    }
+    return shared ? &s->preamble.shared[word] : &s->r[word];
+}
+
+static inline uint32_t register_value(const AdrenoIR3State *s, unsigned word,
+                                      bool shared)
+{
+    return *register_word((AdrenoIR3State *)s, word, shared);
+}
+
 static inline bool ir3_reg_read_fast(const AdrenoIR3State *s, unsigned reg,
                          bool half, uint32_t *value)
 {
@@ -369,9 +385,9 @@ static inline bool ir3_reg_read_fast(const AdrenoIR3State *s, unsigned reg,
             return false;
         }
         if (!half) {
-            *value = s->r[reg];
+            *value = register_value(s, reg, false);
         } else if (s->merged_regs) {
-            *value = (s->r[reg / 2] >> (16 * (reg & 1))) & 0xffff;
+            *value = (register_value(s, reg / 2, false) >> (16 * (reg & 1))) & 0xffff;
         } else {
             *value = s->h[reg];
         }
@@ -382,14 +398,16 @@ static inline bool ir3_reg_read_fast(const AdrenoIR3State *s, unsigned reg,
         /* hr48.x is the lower half of r48.x, hr48.y the upper (ir3_ra.h). */
         unsigned index = reg - ADRENO_IR3_SHARED_BASE;
         unsigned word = half ? index / 2 : index;
-        const uint32_t *bank = s->shared_registers;
+        uint32_t bits;
 
         if (owns_shared(s)) {
-            bank = s->preamble.shared;
-        } else if (!bank || word >= s->shared_register_dwords) {
+            bits = register_value(s, word, true);
+        } else if (!s->shared_registers || word >= s->shared_register_dwords) {
             return false;
+        } else {
+            bits = s->shared_registers[word];
         }
-        *value = half ? bank[word] >> (16 * (index & 1)) & 0xffff : bank[word];
+        *value = half ? bits >> (16 * (index & 1)) & 0xffff : bits;
         return true;
     }
     if (reg >= 248 && reg < 252) {
@@ -410,8 +428,8 @@ static inline bool ir3_reg_read_fast(const AdrenoIR3State *s, unsigned reg,
 struct AdrenoIR3Undo {
     unsigned count;
     struct {
-        uint16_t offset, bytes;
-        uint32_t value;
+        void *field;
+        uint32_t value, bytes;
     } entry[64];
 };
 
@@ -425,7 +443,7 @@ struct AdrenoIR3Undo {
 #define IR3_UNINITIALIZED
 #endif
 
-static bool undo_note(AdrenoIR3State *s, const void *field, unsigned bytes)
+static bool undo_note(AdrenoIR3State *s, void *field, unsigned bytes)
 {
     AdrenoIR3Undo *undo = s->undo;
 
@@ -435,17 +453,16 @@ static bool undo_note(AdrenoIR3State *s, const void *field, unsigned bytes)
     if (undo->count == sizeof(undo->entry) / sizeof(undo->entry[0])) {
         return false;
     }
-    undo->entry[undo->count].offset = (const char *)field - (const char *)s;
+    undo->entry[undo->count].field = field;
     undo->entry[undo->count].bytes = bytes;
     memcpy(&undo->entry[undo->count++].value, field, bytes);
     return true;
 }
 
-static void undo_registers(AdrenoIR3State *s, const AdrenoIR3Undo *undo)
+static void undo_registers(const AdrenoIR3Undo *undo)
 {
     for (unsigned i = undo->count; i--;) {
-        memcpy((char *)s + undo->entry[i].offset, &undo->entry[i].value,
-               undo->entry[i].bytes);
+        memcpy(undo->entry[i].field, &undo->entry[i].value, undo->entry[i].bytes);
     }
 }
 
@@ -464,25 +481,24 @@ static inline bool ir3_reg_write_fast(AdrenoIR3State *s, unsigned reg,
         if (!gpr_available(s, reg, half)) {
             return false;
         }
-        if (half && !s->merged_regs ? !undo_note(s, &s->h[reg], 2) :
-                                      !undo_note(s, &s->r[half ? reg / 2 : reg], 4)) {
+        if (half && !s->merged_regs) {
+            if (!undo_note(s, &s->h[reg], 2)) {
+                return false;
+            }
+            s->h[reg] = value;
+            return true;
+        }
+        uint32_t *word = register_word(s, half ? reg / 2 : reg, false);
+        if (!undo_note(s, word, 4)) {
             return false;
         }
-        if (!half) {
-            s->r[reg] = value;
-        } else if (s->merged_regs) {
-            unsigned shift = 16 * (reg & 1);
-            s->r[reg / 2] = (s->r[reg / 2] & ~(0xffffU << shift)) |
-                            ((value & 0xffff) << shift);
-        } else {
-            s->h[reg] = value;
-        }
+        write_component(word, reg, half, value);
         return true;
     }
     if (reg >= ADRENO_IR3_SHARED_BASE &&
         reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS && owns_shared(s)) {
         unsigned index = reg - ADRENO_IR3_SHARED_BASE;
-        uint32_t *word = &s->preamble.shared[half ? index / 2 : index];
+        uint32_t *word = register_word(s, half ? index / 2 : index, true);
 
         if (!undo_note(s, word, 4)) {
             return false;
@@ -714,6 +730,17 @@ static inline AdrenoIR3Status multisrc(const AdrenoIR3State *s, uint16_t encoded
     return ADRENO_IR3_RUNNING;
 }
 
+/* A number wins over a NaN, and the second of two equal operands, -0 and 0. */
+static inline float minimum(float a, float b)
+{
+    return a < b || isnan(b) ? a : b;
+}
+
+static inline float maximum(float a, float b)
+{
+    return a > b || isnan(b) ? a : b;
+}
+
 static bool compare(double a, double b, unsigned condition)
 {
     switch (condition) {
@@ -791,14 +818,15 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
         gpr_available(s, dst + repeat, false)) {
         if (form == 2) {
             for (unsigned i = 0; i <= repeat; i++) {
-                s->r[dst + i] = source;
+                *register_word(s, dst + i, false) = source;
             }
             return ADRENO_IR3_RUNNING;
         }
         if (!form && source < ADRENO_IR3_GPRS &&
             gpr_available(s, source + inc * repeat, false)) {
             for (unsigned i = 0; i <= repeat; i++) {
-                s->r[dst + i] = s->r[source + inc * i];
+                *register_word(s, dst + i, false) =
+                    register_value(s, source + inc * i, false);
             }
             return ADRENO_IR3_RUNNING;
         }
@@ -1024,8 +1052,8 @@ static ALWAYS_SPECIALIZED AdrenoIR3Status cat2_alu(const AdrenoIR3State *s,
         float x = bits_float(fa), y = bits_float(fb), z;
         switch (op) {
         case 0: z = x + y; break;
-        case 1: z = fminf(x, y); break;
-        case 2: z = fmaxf(x, y); break;
+        case 1: z = minimum(x, y); break;
+        case 2: z = maximum(x, y); break;
         case 3: z = x * y; break;
         case 4: z = x > 0 ? 1 : x < 0 ? -1 : x; break;
         case 5: z = 0; result = compare(x, y, condition); break;
@@ -1039,7 +1067,7 @@ static ALWAYS_SPECIALIZED AdrenoIR3Status cat2_alu(const AdrenoIR3State *s,
         }
         if (op != 5) {
             if (sat) {
-                z = fminf(1, fmaxf(0, z));
+                z = minimum(1, maximum(0, z));
             }
             /*
              * Cat2 conversion follows arithmetic at source precision.
@@ -1216,6 +1244,7 @@ static bool scalar_source(uint16_t encoded, unsigned increment)
     case 2:
     case 6: /* Constant validity and range are checked by multisrc(). */
     case 4: /* Signed immediate. */
+    case 5: /* Float constant of the table; multisrc() wants a float opcode. */
         return true;
     default: /* No per-lane GPR, address, predicate or relative source. */
         return false;
@@ -1380,7 +1409,9 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         return status;
     }
     bool mov = word >> 61 == 1;
-    bool half = mov ? type_half(field(word, 46, 3)) : !field(word, 52, 1);
+    /* Of the destination: bit 46 of cat2 converts from the sources' size. */
+    bool half = mov ? type_half(field(word, 46, 3)) :
+                      !field(word, 52, 1) ^ field(word, 46, 1);
     unsigned last = dst - ADRENO_IR3_SHARED_BASE + repeat;
     if (!shared_destination(word) || last >= ADRENO_IR3_SHARED_DWORDS ||
         (half ? last / 2 : last) >= shared_dwords) {
@@ -1414,7 +1445,7 @@ AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
         }
         return status;
     }
-    if (field(word, 46, 1) || op < 16 || op == 57) {
+    if (op == 57) {
         return ADRENO_IR3_UNSUPPORTED;
     }
     for (unsigned i = 0; i <= repeat; i++) {
@@ -1529,7 +1560,7 @@ static ALWAYS_SPECIALIZED AdrenoIR3Status cat3_alu(const AdrenoIR3State *s,
         }
         float sum = bits_float(product) + bits_float(wide[2]);
         if (sat) {
-            sum = fminf(1, fmaxf(0, sum));
+            sum = minimum(1, maximum(0, sum));
         }
         status = float_result(s, sum, dst_half, &result);
         if (status != ADRENO_IR3_RUNNING) {
@@ -1551,7 +1582,7 @@ static ALWAYS_SPECIALIZED AdrenoIR3Status cat3_alu(const AdrenoIR3State *s,
         float sum = bits_float(flush_float(s, float_bits(product), false)) +
                     bits_float(c);
         if (sat) {
-            sum = fminf(1, fmaxf(0, sum));
+            sum = minimum(1, maximum(0, sum));
         }
         status = float_result(s, sum, dst_half, &result);
         if (status != ADRENO_IR3_RUNNING) {
@@ -2343,6 +2374,78 @@ static bool vector_register(unsigned reg)
             reg < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS);
 }
 
+/* One operation on a modified operand. */
+static ALWAYS_SPECIALIZED AdrenoIR3Status cat4_alu(const AdrenoIR3State *s,
+    unsigned op, bool sat, bool half, bool dst_half, uint32_t raw, uint32_t *value)
+{
+    uint32_t wide;
+
+    if (!float_widen(s, raw, half, &wide)) {
+        return ADRENO_IR3_NUMERIC_RANGE;
+    }
+    double v = bits_float(wide);
+    double res;
+    switch (op) {
+    case 0: /* rcp */
+        if (v == 0.0 && !s->float_ftz) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        res = 1.0 / v;
+        break;
+    case 1: /* rsq */
+    case 9: /* hrsq */
+        if (v <= 0.0 && !s->float_ftz) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        res = 1.0 / sqrt(v);
+        break;
+    case 2: /* log2 */
+    case 10: /* hlog2 */
+        if (v <= 0.0 && !s->float_ftz) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        res = log2(v);
+        break;
+    case 3: /* exp2 */
+    case 11: /* hexp2 */
+        res = exp2(v);
+        break;
+    case 4: /* sin (radians) */
+        res = sin(v);
+        break;
+    case 5: /* cos (radians) */
+        res = cos(v);
+        break;
+    case 6: /* sqrt */
+        if (v < 0.0 && !s->float_ftz) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        res = sqrt(v);
+        break;
+    default:
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (sat) {
+        if (!(res >= 0.0)) { /* and a NaN */
+            res = 0.0;
+        } else if (res > 1.0) {
+            res = 1.0;
+        }
+    }
+    if (!s->float_ftz &&
+        (!isfinite(res) || res < -FLT_MAX || res > FLT_MAX)) {
+        return ADRENO_IR3_NUMERIC_RANGE;
+    }
+    AdrenoIR3Status status = float_result(s, (float)res, half || dst_half, value);
+    if (status != ADRENO_IR3_RUNNING) {
+        return status;
+    }
+    if (half && !dst_half && !float_widen(s, *value, true, value)) {
+        return ADRENO_IR3_NUMERIC_RANGE;
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 /*
  * Mesa 25.1.9 freedreno/isa/ir3-cat4.xml: SFU unary ops (rcp/rsq/log2/exp2/
  * sin/cos/sqrt and half hrsq/hlog2/hexp2). Opt-in via enable_cat4_sfu so the
@@ -2374,74 +2477,14 @@ static AdrenoIR3Status cat4(AdrenoIR3State *s, uint64_t word)
     }
 
     for (unsigned i = 0; i <= repeat; i++) {
-        uint32_t raw, wide, out_bits;
+        uint32_t raw, out_bits;
         AdrenoIR3Status status = multisrc(s, src, half, src_r ? i : 0,
                                           MOD_FLOAT, &raw);
+        if (status == ADRENO_IR3_RUNNING) {
+            status = cat4_alu(s, op, sat, half, dst_half, raw, &out_bits);
+        }
         if (status != ADRENO_IR3_RUNNING) {
             return status;
-        }
-        if (!float_widen(s, raw, half, &wide)) {
-            return ADRENO_IR3_NUMERIC_RANGE;
-        }
-        double v = bits_float(wide);
-        double res;
-        switch (op) {
-        case 0: /* rcp */
-            if (v == 0.0 && !s->float_ftz) {
-                return ADRENO_IR3_NUMERIC_RANGE;
-            }
-            res = 1.0 / v;
-            break;
-        case 1: /* rsq */
-        case 9: /* hrsq */
-            if (v <= 0.0 && !s->float_ftz) {
-                return ADRENO_IR3_NUMERIC_RANGE;
-            }
-            res = 1.0 / sqrt(v);
-            break;
-        case 2: /* log2 */
-        case 10: /* hlog2 */
-            if (v <= 0.0 && !s->float_ftz) {
-                return ADRENO_IR3_NUMERIC_RANGE;
-            }
-            res = log2(v);
-            break;
-        case 3: /* exp2 */
-        case 11: /* hexp2 */
-            res = exp2(v);
-            break;
-        case 4: /* sin (radians) */
-            res = sin(v);
-            break;
-        case 5: /* cos (radians) */
-            res = cos(v);
-            break;
-        case 6: /* sqrt */
-            if (v < 0.0 && !s->float_ftz) {
-                return ADRENO_IR3_NUMERIC_RANGE;
-            }
-            res = sqrt(v);
-            break;
-        default:
-            return ADRENO_IR3_UNSUPPORTED;
-        }
-        if (sat) {
-            if (!(res >= 0.0)) { /* and a NaN */
-                res = 0.0;
-            } else if (res > 1.0) {
-                res = 1.0;
-            }
-        }
-        if (!s->float_ftz &&
-            (!isfinite(res) || res < -FLT_MAX || res > FLT_MAX)) {
-            return ADRENO_IR3_NUMERIC_RANGE;
-        }
-        status = float_result(s, (float)res, half || dst_half, &out_bits);
-        if (status != ADRENO_IR3_RUNNING) {
-            return status;
-        }
-        if (half && !dst_half && !float_widen(s, out_bits, true, &out_bits)) {
-            return ADRENO_IR3_NUMERIC_RANGE;
         }
         if (!vector_register(dst + i) ||
             !ir3_reg_write_fast(s, dst + i, dst_half, out_bits)) {
@@ -2842,7 +2885,7 @@ typedef struct SavedState {
 static void take_back(AdrenoIR3State *s, const SavedState *saved,
                       const AdrenoIR3Undo *undo, bool memory)
 {
-    undo_registers(s, undo);
+    undo_registers(undo);
 #define RESTORE(name) s->name = saved->name;
     IR3_SAVED_STATE(RESTORE)
     if (memory) {
@@ -3046,10 +3089,12 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
  * the code that adreno_ir3_step() uses, or changes nothing and returns false.
  * Then, and for all others, adreno_ir3_step() does it and reports a fault.
  */
+enum { BANK_REGISTERS, BANK_POOL, BANK_SHARED };
+
 typedef struct FastSource {
     uint32_t index; /* in half registers for a half source */
     uint32_t keep, flip; /* absolute value, negation, complement */
-    uint8_t pool; /* a value of the program, already modified; or a register */
+    uint8_t bank; /* BANK_*: a value of the program is already modified */
     uint8_t step; /* for each repeat */
     uint8_t integer_mods; /* signed absolute value and negation */
 } FastSource;
@@ -3059,7 +3104,9 @@ typedef struct FastOp {
     uint8_t dst;
     uint8_t repeat : 2, sat : 1, condition : 3;
     uint8_t special : 1; /* the destination is a0 or p0 */
+    uint8_t shared : 1; /* the destination is r48 or above */
     uint8_t from : 3, to : 3, round : 2; /* cat1 */
+    bool skip; /* nothing but the next instruction where predication is off */
     uint32_t target; /* of a branch */
     FastSource source[3];
 } FastOp;
@@ -3070,6 +3117,7 @@ struct AdrenoIR3Program {
     unsigned full_reg_count, half_reg_count;
     const uint32_t *constants;
     AdrenoIR3HalfConstants half_constants;
+    bool owns_shared, enable_cat4_sfu;
     uint32_t *pool; /* constants and immediates */
     size_t pooled;
     FastOp op[];
@@ -3079,10 +3127,10 @@ static ALWAYS_SPECIALIZED uint32_t fast_read(const AdrenoIR3State *s,
     const FastOp *op, unsigned n, unsigned repeat, bool half, unsigned kind)
 {
     const FastSource *source = &op->source[n];
-    const uint32_t *const bank[2] = { s->r, s->program->pool };
+    const uint32_t *const bank[] = { s->r, s->program->pool, s->preamble.shared };
     unsigned index = source->index + source->step * repeat;
-    uint32_t v = half ? bank[source->pool][index / 2] >> (16 * (index & 1)) :
-                        bank[source->pool][index];
+    uint32_t v = half ? bank[source->bank][index / 2] >> (16 * (index & 1)) :
+                        bank[source->bank][index];
 
     v = (v & source->keep) ^ source->flip;
     return kind == MOD_SIGNED && source->integer_mods ?
@@ -3096,10 +3144,11 @@ static ALWAYS_SPECIALIZED bool fast_write(AdrenoIR3State *s, const FastOp *op,
         return ir3_reg_write_fast(s, op->dst, half, value);
     }
     unsigned reg = op->dst + repeat;
+    uint32_t *bank = op->shared ? s->preamble.shared : s->r;
     if (half) {
-        write_component(&s->r[reg / 2], reg, true, value);
+        write_component(&bank[reg / 2], reg, true, value);
     } else {
-        s->r[reg] = value;
+        bank[reg] = value;
     }
     return true;
 }
@@ -3157,6 +3206,20 @@ static ALWAYS_SPECIALIZED bool fast_cat1(AdrenoIR3State *s, const FastOp *op,
     return true;
 }
 
+static ALWAYS_SPECIALIZED bool fast_cat4(AdrenoIR3State *s, const FastOp *op,
+                                         unsigned opcode, bool half, bool dst_half)
+{
+    for (unsigned i = 0; i <= op->repeat; i++) {
+        uint32_t a = fast_read(s, op, 0, i, half, MOD_FLOAT), result;
+        if (cat4_alu(s, opcode, op->sat, half, dst_half, a, &result) !=
+            ADRENO_IR3_RUNNING ||
+            !fast_write(s, op, i, dst_half, result)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 typedef bool (*FastFunction)(AdrenoIR3State *s, const FastOp *op);
 
 static bool fast_nop(AdrenoIR3State *s, const FastOp *op)
@@ -3196,6 +3259,16 @@ static bool fast_branch(AdrenoIR3State *s, const FastOp *op)
     { return fast_cat2(s, op, o, true, false); } \
     static bool fast_2_##o##_hh(AdrenoIR3State *s, const FastOp *op) \
     { return fast_cat2(s, op, o, true, true); }
+#define FAST_CAT4(X) X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(9) X(10) X(11)
+#define DEFINE_CAT4(o) \
+    static bool fast_4_##o##_ff(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat4(s, op, o, false, false); } \
+    static bool fast_4_##o##_fh(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat4(s, op, o, false, true); } \
+    static bool fast_4_##o##_hf(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat4(s, op, o, true, false); } \
+    static bool fast_4_##o##_hh(AdrenoIR3State *s, const FastOp *op) \
+    { return fast_cat4(s, op, o, true, true); }
 #define DEFINE_CAT3(o) \
     static bool fast_3_##o##_f(AdrenoIR3State *s, const FastOp *op) \
     { return fast_cat3(s, op, o, false); } \
@@ -3206,6 +3279,7 @@ static bool fast_branch(AdrenoIR3State *s, const FastOp *op)
     { return fast_cat1(s, op, from, to, copy); }
 FAST_CAT2(DEFINE_CAT2)
 FAST_CAT3(DEFINE_CAT3)
+FAST_CAT4(DEFINE_CAT4)
 DEFINE_CAT1(copy_f, false, false, true)
 DEFINE_CAT1(copy_h, true, true, true)
 DEFINE_CAT1(ff, false, false, false)
@@ -3218,11 +3292,15 @@ enum {
     FAST_CONVERT = FAST_COPY + 2, /* 4: from half * 2 + to half */
     FAST_3 = 16, /* 2 for each operation */
     FAST_2 = 64, /* 4 for each operation */
+    FAST_4 = FAST_2 + 64 * 4, /* as FAST_2 */
 };
 
 #define ENTRY_CAT2(o) \
     [FAST_2 + (o) * 4] = fast_2_##o##_ff, [FAST_2 + (o) * 4 + 1] = fast_2_##o##_fh, \
     [FAST_2 + (o) * 4 + 2] = fast_2_##o##_hf, [FAST_2 + (o) * 4 + 3] = fast_2_##o##_hh,
+#define ENTRY_CAT4(o) \
+    [FAST_4 + (o) * 4] = fast_4_##o##_ff, [FAST_4 + (o) * 4 + 1] = fast_4_##o##_fh, \
+    [FAST_4 + (o) * 4 + 2] = fast_4_##o##_hf, [FAST_4 + (o) * 4 + 3] = fast_4_##o##_hh,
 #define ENTRY_CAT3(o) \
     [FAST_3 + (o) * 2] = fast_3_##o##_f, [FAST_3 + (o) * 2 + 1] = fast_3_##o##_h,
 static const FastFunction fast_functions[] = {
@@ -3232,15 +3310,23 @@ static const FastFunction fast_functions[] = {
     [FAST_CONVERT + 2] = fast_1_hf, [FAST_CONVERT + 3] = fast_1_hh,
     FAST_CAT3(ENTRY_CAT3)
     FAST_CAT2(ENTRY_CAT2)
+    FAST_CAT4(ENTRY_CAT4)
 };
 
 static uint32_t *decode_value(AdrenoIR3Program *program, FastSource *source,
                               bool half)
 {
-    source->pool = true;
+    source->bank = BANK_POOL;
     source->keep = UINT32_MAX;
     source->index = half ? program->pooled * 2 : program->pooled;
     return &program->pool[program->pooled++];
+}
+
+/* A shared register that is the fiber's own, as ir3_reg_read_fast() has it. */
+static bool shared_register(const AdrenoIR3State *s, unsigned index)
+{
+    return owns_shared(s) && index >= ADRENO_IR3_SHARED_BASE &&
+           index < ADRENO_IR3_SHARED_BASE + ADRENO_IR3_SHARED_DWORDS;
 }
 
 /*
@@ -3275,6 +3361,12 @@ static bool decode_register(const AdrenoIR3State *s, AdrenoIR3Program *program,
     source->flip = !(mods & 1) ? 0 : kind == MOD_FLOAT ? sign :
                    kind == MOD_BITS ? UINT32_MAX : 0;
     source->integer_mods = kind == MOD_SIGNED ? mods : 0;
+    if (shared_register(s, index) &&
+        shared_register(s, index + (step ? op->repeat : 0))) {
+        source->bank = BANK_SHARED;
+        source->index = index - ADRENO_IR3_SHARED_BASE;
+        return true;
+    }
     return gpr_available(s, index + (step ? op->repeat : 0), half);
 }
 
@@ -3314,6 +3406,11 @@ static bool decode_destination(const AdrenoIR3State *s, FastOp *op, uint64_t wor
 {
     op->dst = field(word, 32, 8);
     op->special = op->dst == 244 || op->dst == 245 || (op->dst >= 248 && op->dst < 252);
+    if (shared_register(s, op->dst) && shared_register(s, op->dst + op->repeat)) {
+        op->shared = true;
+        op->dst -= ADRENO_IR3_SHARED_BASE;
+        return true;
+    }
     return op->special ? !op->repeat : gpr_available(s, op->dst + op->repeat, half);
 }
 
@@ -3407,6 +3504,23 @@ static unsigned decode_cat3(const AdrenoIR3State *s, AdrenoIR3Program *program,
     return FAST_3 + opcode * 2 + dst_half;
 }
 
+static unsigned decode_cat4(const AdrenoIR3State *s, AdrenoIR3Program *program,
+                            FastOp *op, uint64_t word)
+{
+    unsigned opcode = field(word, 53, 6);
+    bool half = !field(word, 52, 1), dst_half = half ^ field(word, 46, 1);
+
+    op->sat = field(word, 42, 1);
+    if (!s->enable_cat4_sfu || field(word, 47, 5) || field(word, 16, 16) ||
+        !(opcode <= 6 || (half && opcode >= 9 && opcode <= 11)) ||
+        !decode_multisrc(s, program, op, 0, word, half, field(word, 43, 1),
+                         MOD_FLOAT) ||
+        !decode_destination(s, op, word, dst_half) || op->special) {
+        return FAST_NONE;
+    }
+    return FAST_4 + opcode * 4 + half * 2 + dst_half;
+}
+
 static unsigned decode_cat0(FastOp *op, uint64_t word, size_t pc, size_t count)
 {
     unsigned opcode = field(word, 55, 4) | (field(word, 49, 1) << 4);
@@ -3450,6 +3564,8 @@ AdrenoIR3Program *adreno_ir3_decode(const AdrenoIR3State *s,
     program->count = count;
     program->constants = s->constants;
     program->half_constants = s->half_constants;
+    program->owns_shared = owns_shared(s);
+    program->enable_cat4_sfu = s->enable_cat4_sfu;
     program->full_reg_count = s->full_reg_count;
     program->half_reg_count = s->half_reg_count;
     for (size_t i = 0; i < count; i++) {
@@ -3462,8 +3578,11 @@ AdrenoIR3Program *adreno_ir3_decode(const AdrenoIR3State *s,
         case 1: function = decode_cat1(s, program, &op, word); break;
         case 2: function = decode_cat2(s, program, &op, word); break;
         case 3: function = decode_cat3(s, program, &op, word); break;
+        case 4: function = decode_cat4(s, program, &op, word); break;
         }
         op.function = function;
+        op.skip = word >> 61 && word >> 61 != 7 &&
+                  (!shared_destination(word) || owns_shared(s));
         program->op[i] = op;
     }
     return program;
@@ -3475,6 +3594,22 @@ void adreno_ir3_program_free(AdrenoIR3Program *program)
         free(program->pool);
     }
     free(program);
+}
+
+/* The fiber's program, if it was decoded for this code and such a fiber. */
+static const AdrenoIR3Program *program_of(const AdrenoIR3State *s,
+                                          const uint8_t *code_le, size_t count)
+{
+    const AdrenoIR3Program *program = s->program;
+
+    return program && program->code == code_le && program->count == count &&
+           s->float_ftz && s->merged_regs &&
+           program->constants == s->constants &&
+           program->half_constants == s->half_constants &&
+           program->owns_shared == owns_shared(s) &&
+           program->enable_cat4_sfu == s->enable_cat4_sfu &&
+           program->full_reg_count == s->full_reg_count &&
+           program->half_reg_count == s->half_reg_count ? program : NULL;
 }
 
 AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
@@ -3493,21 +3628,22 @@ AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
         s->fault_instruction = read_le64(code_le + s->pc * 8);
         return s->status;
     }
-    const AdrenoIR3Program *program = s->program;
-    if (program && (program->code != code_le || program->count != count ||
-                    !s->float_ftz || !s->merged_regs ||
-                    program->constants != s->constants ||
-                    program->half_constants != s->half_constants ||
-                    program->full_reg_count != s->full_reg_count ||
-                    program->half_reg_count != s->half_reg_count)) {
-        program = NULL;
-    }
+    const AdrenoIR3Program *program = program_of(s, code_le, count);
     s->undo = NULL;
+    if (s->wide) {
+        program = NULL; /* Its functions are for registers in r. */
+    }
     for (uint64_t i = 0; i < instruction_budget; i++) {
-        if (program && !s->predication) {
+        if (program) {
+            /* Only an instruction that is not decoded changes the predication. */
+            bool predication = s->predication, off = predicated_off(s);
             while (i < instruction_budget && s->pc < count) {
                 const FastOp *op = &program->op[s->pc];
-                if (!op->function || !fast_functions[op->function](s, op)) {
+                if (off ? !op->skip :
+                    !op->function ||
+                    (predication && (op->function == FAST_JUMP ||
+                                     op->function == FAST_BRANCH)) ||
+                    !fast_functions[op->function](s, op)) {
                     break;
                 }
                 s->pc++;
@@ -3600,3 +3736,265 @@ AdrenoIR3Status adreno_ir3_buffer_descriptor(const uint8_t raw[64],
     }
     return ADRENO_IR3_RUNNING;
 }
+
+#if defined(__GNUC__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#define IR3_WIDE_VECTORS 1
+#endif
+
+#ifdef IR3_WIDE_VECTORS
+#define IR3_VECTOR __attribute__((vector_size(4 * ADRENO_IR3_WIDE)))
+typedef uint32_t WideU IR3_VECTOR;
+typedef int32_t WideI IR3_VECTOR;
+typedef float WideF IR3_VECTOR;
+
+typedef struct WideRun {
+    AdrenoIR3Wide *w;
+    WideU mask;      /* of the active lanes */
+    uint32_t active;
+    bool full;       /* All lanes are active, or the others do not matter. */
+} WideRun;
+
+typedef bool (*WideFunction)(WideRun *x, const FastOp *op);
+
+/*
+ * No such vector goes from one function to another that is not part of it. The
+ * compiler warns at the end of the file, so this stands until there.
+ */
+#pragma GCC diagnostic ignored "-Wpsabi"
+
+#if defined(__x86_64__) && !defined(__clang__)
+#pragma GCC push_options
+#pragma GCC target("avx2")
+#define WIDE(name) wide_avx2_##name
+#include "qcom-adreno-ir3-wide.c.inc"
+#pragma GCC pop_options
+#pragma GCC push_options
+#pragma GCC target("avx512f,avx512bw,avx512dq,avx512vl,prefer-vector-width=512")
+#define WIDE(name) wide_avx512_##name
+#include "qcom-adreno-ir3-wide.c.inc"
+#pragma GCC pop_options
+#else
+#define WIDE(name) wide_##name
+#include "qcom-adreno-ir3-wide.c.inc"
+#endif
+
+/* NULL: the host's vectors are so short that this would gain nothing. */
+static const WideFunction *wide_table(void)
+{
+#if defined(__x86_64__) && !defined(__clang__)
+    if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw") &&
+        __builtin_cpu_supports("avx512dq") && __builtin_cpu_supports("avx512vl")) {
+        return wide_avx512_functions;
+    }
+    if (__builtin_cpu_supports("avx2")) {
+        return wide_avx2_functions;
+    }
+    return NULL;
+#else
+    return wide_functions;
+#endif
+}
+
+static void wide_activate(WideRun *x, uint32_t active, uint32_t all)
+{
+    x->active = active;
+    x->full = active == all;
+    for (unsigned l = 0; l < ADRENO_IR3_WIDE; l++) {
+        x->mask[l] = active >> l & 1 ? UINT32_MAX : 0;
+    }
+}
+
+/* Of GROUP, the lanes that predication has not turned off. */
+static uint32_t wide_on(const AdrenoIR3Wide *w, uint32_t group, bool *predication)
+{
+    uint32_t on = group;
+
+    *predication = false;
+    for (uint32_t m = group; m; m &= m - 1) {
+        unsigned l = __builtin_ctz(m);
+        *predication |= w->lane[l].predication;
+        on &= ~((uint32_t)predicated_off(&w->lane[l]) << l);
+    }
+    return on;
+}
+
+/*
+ * Lanes that are at different places take turns: those go on that are
+ * furthest behind, until they have caught up with others. A program that
+ * forks comes together again at the earliest place after it.
+ */
+bool adreno_ir3_run_wide(AdrenoIR3Wide *w, unsigned count, bool quads,
+                         uint32_t wanted, const uint8_t *code_le,
+                         size_t code_bytes, uint64_t budget)
+{
+    size_t length = code_bytes / 8;
+    uint32_t all, running, killed = 0;
+    uint64_t steps = 0, executed[ADRENO_IR3_WIDE];
+    WideRun x = { .w = w };
+
+    if (!count || count > ADRENO_IR3_WIDE || (code_bytes & 7) ||
+        (quads && count % 4) || fegetround() != FE_TONEAREST) {
+        return false;
+    }
+    const AdrenoIR3Program *program = program_of(&w->lane[0], code_le, length);
+    if (!program) {
+        return false;
+    }
+    const WideFunction *table = wide_table();
+    if (!table) {
+        return false;
+    }
+    running = all = (UINT32_C(1) << count) - 1;
+    wanted &= all;
+    for (unsigned l = 0; l < count; l++) {
+        AdrenoIR3State *s = &w->lane[l];
+        if (s->status != ADRENO_IR3_RUNNING || s->program != program ||
+            program_of(s, code_le, length) != program) {
+            return false;
+        }
+        for (unsigned i = 0; i < s->full_reg_count; i++) {
+            w->r[i][l] = s->r[i];
+        }
+        for (unsigned i = 0; i < ADRENO_IR3_SHARED_DWORDS; i++) {
+            w->r[ADRENO_IR3_GPRS + i][l] = s->preamble.shared[i];
+        }
+        s->wide = &w->r[0][l];
+        s->helper = true;
+    }
+    while (running) {
+        uint64_t pc = UINT64_MAX, next = UINT64_MAX;
+        uint32_t group = 0, done = 0;
+        bool predication;
+
+        for (uint32_t m = running; m; m &= m - 1) {
+            uint64_t at = w->lane[__builtin_ctz(m)].pc;
+            if (at < pc) {
+                next = pc;
+                pc = at;
+                group = 0;
+            } else if (at > pc && at < next) {
+                next = at;
+            }
+            group |= at == pc ? m & -m : 0;
+        }
+        uint32_t on = wide_on(w, group, &predication);
+        wide_activate(&x, on, all);
+        for (;;) {
+            if (pc >= length || steps++ > budget) {
+                return false;
+            }
+            const FastOp *op = &program->op[pc];
+            if (op->function == FAST_JUMP || op->function == FAST_BRANCH) {
+                uint32_t taken = op->function == FAST_JUMP ? group : 0;
+                if (predication) {
+                    return false;
+                }
+                for (uint32_t m = taken ? 0 : group; m; m &= m - 1) {
+                    unsigned l = __builtin_ctz(m);
+                    taken |= (uint32_t)(w->lane[l].predicate[op->source[0].index] ^
+                                        op->source[0].flip) << l;
+                }
+                done++;
+                if (taken && taken != group) {
+                    for (uint32_t m = group; m; m &= m - 1) {
+                        unsigned l = __builtin_ctz(m);
+                        w->lane[l].pc = taken >> l & 1 ? op->target : pc + 1;
+                        w->lane[l].executed += done;
+                    }
+                    break;
+                }
+                pc = taken ? op->target : pc + 1;
+            } else if ((!on && op->skip) || op->function == FAST_NOP ||
+                       (op->function && table[op->function](&x, op))) {
+                done++;
+                pc++;
+            } else {
+                uint64_t word = read_le64(code_le + pc * 8);
+                uint32_t waits = 0;
+                bool together = true;
+
+                for (uint32_t m = group; m; m &= m - 1) {
+                    unsigned l = __builtin_ctz(m);
+                    AdrenoIR3State *s = &w->lane[l];
+                    s->pc = pc;
+                    s->executed += done;
+                    bool was_killed = s->killed;
+                    uint64_t before = s->executed;
+                    AdrenoIR3Status status = adreno_ir3_step_checked(s, word, length);
+                    if (status == ADRENO_IR3_WAIT_QUAD) {
+                        waits |= UINT32_C(1) << l;
+                    } else if (status == ADRENO_IR3_END) {
+                        running &= ~(UINT32_C(1) << l);
+                    } else if (status != ADRENO_IR3_RUNNING) {
+                        return false;
+                    }
+                    if (s->killed && !was_killed) {
+                        killed |= UINT32_C(1) << l;
+                        executed[l] = before + 1;
+                    }
+                }
+                done = 0;
+                if (waits && !quads) {
+                    return false;
+                }
+                for (unsigned q = 0; waits >> q; q += 4) {
+                    AdrenoIR3State *lane[4];
+                    if (!(waits >> q & 15)) {
+                        continue;
+                    }
+                    if ((waits >> q & 15) != 15) {
+                        return false;
+                    }
+                    for (unsigned i = 0; i < 4; i++) {
+                        lane[i] = &w->lane[q + i];
+                    }
+                    if ((adreno_ir3_waits_for_texture(lane[0]) ?
+                         adreno_ir3_release_texture(lane) :
+                         adreno_ir3_release_quad(lane)) != ADRENO_IR3_RUNNING) {
+                        return false;
+                    }
+                }
+                if (wanted && !(wanted & ~killed)) {
+                    running = 0;
+                }
+                group &= running;
+                if (!group) {
+                    break;
+                }
+                pc = w->lane[__builtin_ctz(group)].pc;
+                for (uint32_t m = group; m; m &= m - 1) {
+                    together &= w->lane[__builtin_ctz(m)].pc == pc;
+                }
+                if (!together) {
+                    break;
+                }
+                if (word >> 61 == 0) {
+                    on = wide_on(w, group, &predication);
+                    wide_activate(&x, on, all);
+                }
+            }
+            if (pc >= next) {
+                for (uint32_t m = group; m; m &= m - 1) {
+                    unsigned l = __builtin_ctz(m);
+                    w->lane[l].pc = pc;
+                    w->lane[l].executed += done;
+                }
+                break;
+            }
+        }
+    }
+    for (uint32_t m = killed; m; m &= m - 1) {
+        unsigned l = __builtin_ctz(m);
+        w->lane[l].executed = executed[l];
+        w->lane[l].status = ADRENO_IR3_END;
+    }
+    return true;
+}
+#else
+bool adreno_ir3_run_wide(AdrenoIR3Wide *w, unsigned count, bool quads,
+                         uint32_t wanted, const uint8_t *code_le,
+                         size_t code_bytes, uint64_t budget)
+{
+    return false;
+}
+#endif
