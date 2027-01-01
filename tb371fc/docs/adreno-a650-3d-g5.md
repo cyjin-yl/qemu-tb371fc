@@ -167,4 +167,4 @@ instead of a translation for every pixel.
 With macOS 27 in QEMU on one host with four cores: the lock screen after the
 display was off came after 46 s instead of about 90 s, the longest submission
 of that run took 19 s instead of 75 s and more, and copying a frame to the
-screen 41 ms instead of 117 ms to 168 ms.
+screen 41 ms instead of 117 ms to 175 ms.
