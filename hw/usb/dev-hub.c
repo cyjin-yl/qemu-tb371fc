@@ -170,6 +170,12 @@ static bool usb_hub_port_change(USBHubPort *port, uint16_t status)
 {
     bool notify = false;
 
+    /*
+     * USB 2.0 11.24.2.7.2.2: C_PORT_ENABLE reports only that a port error
+     * disabled the port, never the end of a reset or a disconnect.  A host
+     * that takes it for the error resets and enumerates the device again.
+     */
+    status &= ~PORT_STAT_ENABLE;
     if (status & 0x1f) {
         port->wPortChange |= status;
         notify = true;

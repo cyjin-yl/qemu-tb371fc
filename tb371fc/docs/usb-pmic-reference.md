@@ -19,7 +19,8 @@ configuration identities are checked during migration.
 
 ## Emulated USB keyboard, mouse and hub
 
-The minimal board build includes usb-kbd, usb-mouse and usb-hub. It still
+The minimal board build includes usb-kbd, usb-mouse, usb-hub and
+usb-storage. It still
 starts with no USB devices attached. Run from the repository root with
 an empty build directory and the usual board build dependencies:
 
@@ -40,6 +41,21 @@ The CPU runs a WFI loop. QTest observes MMIO and IRQs while the QMP policy
 permits only the three emulated USB models on the fixed connector for hotplug.
 No host USB forwarding, firmware or guest OS is needed.
 It does not exercise a downstream hub path or Windows driver binding.
+
+Three things were needed before macOS 27's own xHCI driver took the host
+and the devices behind the emulated hub (Linux accepts all three cases):
+
+- The host has more than one interrupter. The board's Android device tree
+  gives interrupter 2 to the audio DSP (qcom,usb-audio-intr-num). Only the
+  line of interrupter 0 is wired, because nothing is known about the others.
+- Configure Endpoint stores the hub flag, the number of ports and the TT
+  think time in the output slot context (xHCI 6.2.2.2). macOS reads the
+  flag back and refuses to address a device whose parent isn't a hub.
+- The hub no longer sets C_PORT_ENABLE when a port reset ends or a device
+  leaves. USB 2.0 11.24.2.7.2.2 reserves that bit for a port error; macOS
+  reset and enumerated the device again each time.
+
+The USB input test checks the last two.
 
 ## PR86 donor integration on the public R7 baseline
 

@@ -208,6 +208,10 @@ enum {
 #define SLOT_ADDRESSED      2
 #define SLOT_CONFIGURED     3
 
+#define SLOT_MULTI_TT       (1 << 25)
+#define SLOT_HUB            (1 << 26)
+#define SLOT_HUB_PORTS_MASK (0xffu << 24)
+#define SLOT_TT_THINK_MASK  (3 << 16)
 #define SLOT_CONTEXT_ENTRIES_MASK 0x1f
 #define SLOT_CONTEXT_ENTRIES_SHIFT 27
 
@@ -2303,6 +2307,13 @@ static TRBCCode xhci_configure_slot(XHCIState *xhci, unsigned int slotid,
     slot_ctx[0] &= ~(SLOT_CONTEXT_ENTRIES_MASK << SLOT_CONTEXT_ENTRIES_SHIFT);
     slot_ctx[0] |= islot_ctx[0] & (SLOT_CONTEXT_ENTRIES_MASK <<
                                    SLOT_CONTEXT_ENTRIES_SHIFT);
+    /* xHCI 6.2.2.2: this command is also how software declares a hub */
+    slot_ctx[0] &= ~(SLOT_HUB | SLOT_MULTI_TT);
+    slot_ctx[0] |= islot_ctx[0] & (SLOT_HUB | SLOT_MULTI_TT);
+    slot_ctx[1] &= ~SLOT_HUB_PORTS_MASK;
+    slot_ctx[1] |= islot_ctx[1] & SLOT_HUB_PORTS_MASK;
+    slot_ctx[2] &= ~SLOT_TT_THINK_MASK;
+    slot_ctx[2] |= islot_ctx[2] & SLOT_TT_THINK_MASK;
     DPRINTF("xhci: output slot context: %08x %08x %08x %08x\n",
             slot_ctx[0], slot_ctx[1], slot_ctx[2], slot_ctx[3]);
 
