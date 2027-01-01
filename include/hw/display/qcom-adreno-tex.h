@@ -160,10 +160,10 @@ static inline unsigned adreno_tex_pixel_bytes(unsigned fmt)
         return 1;
     case 0x0f: case 0x17: /* RG8, R16F */
         return 2;
-    case 0x30: case 0x45: /* RGBA8, RG16F */
+    case 0x30: case 0x45: case 0x46: /* RGBA8, RG16F, RG16UI */
     case 0x36: case 0x37: /* 10_10_10_2 as a texture and as a destination */
         return 4;
-    case 0x60: case 0x62:
+    case 0x60: case 0x62: case 0x63:
         return 8;
     case 0x82: case 0x83:
         return 16;
@@ -183,16 +183,22 @@ static inline bool adreno_tex_ubwc_fast_clear(uint8_t out[16],
         if (fmt == 0x30 || fmt == 0x36 || fmt == 0x37) {
             /* 1.0 in each channel; not measured for 10_10_10_2 */
             memset(out, 0xff, 4);
-        } else if (fmt == 0x60) {
-            memset(out, 0xff, 8);
+        } else if (fmt == 0x43 || fmt == 0x60) {
+            memset(out, 0xff, fmt == 0x43 ? 4 : 8);
+        } else if (fmt == 0x46 || fmt == 0x63) {
+            /* RG16UI and RGBA16UI: 1 in each channel, as RGBA32UI has it */
+            for (unsigned c = 0; c < (fmt == 0x46 ? 2 : 4); c++) {
+                out[c * 2] = 1;
+                out[c * 2 + 1] = 0;
+            }
         } else if (fmt == 0x17 || fmt == 0x45 || fmt == 0x62) {
             for (unsigned c = 0; c < adreno_tex_pixel_bytes(fmt) / 2; c++) { /* 1.0 */
                 out[c * 2] = 0;
                 out[c * 2 + 1] = 0x3c;
             }
-        } else if (fmt == 0x82) {
+        } else if (fmt == 0x4a || fmt == 0x82) {
             uint32_t one = 0x3f800000u;
-            for (unsigned c = 0; c < 4; c++) {
+            for (unsigned c = 0; c < (fmt == 0x4a ? 1 : 4); c++) {
                 out[c * 4 + 0] = one & 0xffu;
                 out[c * 4 + 1] = (one >> 8) & 0xffu;
                 out[c * 4 + 2] = (one >> 16) & 0xffu;
@@ -339,6 +345,12 @@ decode:
         if (ts->fmt == 0x83) {
             for (unsigned c = 0; c < 4; c++) {
                 u_out[c] = adreno_tex_little_u32(raw + c * 4);
+            }
+        } else if (ts->fmt == 0x46 || ts->fmt == 0x63) {
+            u_out[1] = u_out[2] = 0;
+            u_out[3] = 1;
+            for (unsigned c = 0; c < bpp / 2; c++) {
+                u_out[c] = raw[c * 2] | ((uint32_t)raw[c * 2 + 1] << 8);
             }
         } else if (ts->fmt == 0x30) {
             for (unsigned c = 0; c < 4; c++) {
@@ -685,7 +697,7 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
                      tex_type == 1 && !miplvls && pitch >= width &&
                      !(pitch & 127u);
     /* FMT6_16_FLOAT has one plane, unlike split tiled RG8. */
-    bool r16f = fmt == 0x17;
+    bool r16f = fmt == 0x17, uint16 = fmt == 0x46 || fmt == 0x63;
     if (r16f && (tex_type != 1 || miplvls || (tile_mode && (pitch & 255u)))) {
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -705,8 +717,12 @@ static inline AdrenoIR3Status adreno_tex_sample_from_vas(
         ((r16f || fmt == 0x45) &&
          (!r->allow_driver_state || srgb || pitch < width * bpp ||
           dst_type >= 2)) ||
+        /* RG16UI and RGBA16UI have no filter: single texels as U16 or U32. */
+        (uint16 && (!r->allow_driver_state || srgb || pitch < width * bpp ||
+                    (dst_type != 2 && dst_type != 3) ||
+                    (op != ADRENO_IR3_TEX_ISAM && op != ADRENO_IR3_TEX_ISAML))) ||
         (fmt != 0x30 && fmt != 0x82 && fmt != 0x83 && fmt != 0x03 && fmt != 0x0f &&
-         !r16f && fmt != 0x45 &&
+         !r16f && fmt != 0x45 && !uint16 &&
          /* FMT6_A8_UNORM, FMT6_10_10_10_2_UNORM, FMT6_16_16_16_16_UNORM and
           * FMT6_16_16_16_16_FLOAT */
          ((fmt != 0x60 && fmt != 0x62 && fmt != 0x02 && (fmt != 0x36 || srgb)) ||
@@ -1078,6 +1094,7 @@ static inline AdrenoIR3Status adreno_tex_image_access(
                    (r->allow_ubwc && tile_mode == 3 && bpp >= 4);
     bool bgra = swap == 1 && fmt == 0x30 && !tile_mode && r->allow_driver_state;
     if (dims != 2 || tex_type != 1 || !bpp || fmt == 0x17 || fmt == 0x36 ||
+        fmt == 0x46 || fmt == 0x63 ||
         fmt == 0x37 || !tile_ok || samples != 0 ||
         (srgb && fmt != 0x30) || pitch < width * bpp ||
         (swap != 0 && !bgra) || !width || !height || !pitch ||

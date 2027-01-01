@@ -76,6 +76,21 @@ static const Format *find_format(unsigned id)
     return NULL;
 }
 
+/* The texel of a fast-clear flag (adreno_ubwc_fast_clear) for these. */
+static bool fast_clear_known(unsigned id)
+{
+    switch (id) {
+    case 48: case 55:
+    case 67: case 69: case 70: /* RG16 */
+    case 74: case 75: /* R32 */
+    case 96: case 98: case 99: /* RGBA16 */
+    case 130: case 131: /* RGBA32 */
+        return true;
+    default:
+        return false;
+    }
+}
+
 /* 10_10_10_2 has one code for textures and one for destinations. */
 static bool same_texel(unsigned a, unsigned b)
 {
@@ -384,8 +399,7 @@ AdrenoA2DStatus adreno_a2d_blit(const AdrenoSPOps *ops, void *opaque,
         if ((info) & FLAGS) { \
             /* Fast-clear texels are known for these formats without swap. */ \
             if ((surface).tile != 3 || ((info) >> 10 & 3) || \
-                ((fmt)->id != 48 && (fmt)->id != 55 && (fmt)->id != 69 && \
-                 (fmt)->id != 98 && (fmt)->id != 130 && (fmt)->id != 131)) { \
+                !fast_clear_known((fmt)->id)) { \
                 REFUSE((info_reg), (info)); \
             } \
             READ((first), lo); \

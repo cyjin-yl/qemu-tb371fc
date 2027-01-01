@@ -700,6 +700,19 @@ static void ubwc_fill(void)
     regs[0x8c17] |= 1 << 10;
     CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_UNSUPPORTED_STATE);
 
+    /* The same two pixels as RG16UI: macOS's WindowServer copies so. One is the integer. */
+    memset(color, 0xaa, sizeof(color));
+    memset(flags, 0xfe, sizeof(flags));
+    regs[0x8c00] = regs[0x8400] = 0x06f00080 | 70 << 8;
+    regs[0xacc0] = 70 << 3 | 15 << 12;
+    regs[0x8c17] = 70 | 3 << 8 | 1 << 12;
+    regs[0x8c2c] = 0x1234;
+    regs[0x8c2d] = 7;
+    CHECK(adreno_a2d_blit(&ops, NULL, &r) == ADRENO_A2D_COMPLETE && r.pixels == 2);
+    CHECK(flags[0] == 0 && flags[1] == 0 && flags[2] == 0xfe);
+    CHECK(!memcmp(color + 53 * 4, "\x34\x12\7\0", 4));
+    CHECK(!memcmp(color + 7 * 256, "\x34\x12\7\0\1\0\1\0", 8));
+
     /* RGBA16_UNORM (0x60): 0xfe fast-clear fills 8 bytes of 0xff (1.0). */
     uint8_t unorm_fc[16];
     memset(unorm_fc, 0x55, sizeof(unorm_fc));
