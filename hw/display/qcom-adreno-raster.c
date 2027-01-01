@@ -1143,9 +1143,12 @@ static bool configure(RasterRun *run)
         bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
         bool tile_ok = (color_tile == 0) ||
                        ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
+        /* RG16UI and RGBA16UI. */
+        bool uint16 = color_fmt == 0x46 || color_fmt == 0x63;
+        bool integer = color_fmt == 0x83 || uint16;
         /* R16F, RG16F, RGBA16F, R8_UNORM and RGB10A2_UNORM. */
         if ((color_fmt == 0x17 || color_fmt == 0x45 || color_fmt == 0x62 ||
-             color_fmt == 0x03 || color_fmt == 0x37) &&
+             color_fmt == 0x03 || color_fmt == 0x37 || uint16) &&
             (c->caps & ADRENO_RASTER_CAP_DRIVER_STATE)) {
             fmt_ok = true;
         }
@@ -1165,13 +1168,13 @@ static bool configure(RasterRun *run)
         if (target->ubwc_enabled && !ubwc_capable) {
             return state_fault(run, rb + 2, value);
         }
-        if (target->blend_enable && color_fmt == 0x83) {
+        if (target->blend_enable && integer) {
             return state_fault(run, rb, value); /* Integer RT cannot blend. */
         }
         target->pixel_bytes = adreno_tex_pixel_bytes(color_fmt);
         READ(0xa996 + i, value);
         uint32_t export_format = target->format |
-                                 (target->format == 0x83 ? 0x200 : 0);
+                                 (integer ? 0x200 : 0);
         if (value != export_format) {
             return state_fault(run, 0xa996 + i, value);
         }
@@ -1185,7 +1188,7 @@ static bool configure(RasterRun *run)
          * may also consume source alpha at base + 3, even on these targets.
          * MIN and MAX ignore both source factors. */
         target->channels = color_fmt == 0x03 || color_fmt == 0x17 ? 1 :
-                           color_fmt == 0x45 ? 2 : 4;
+                           color_fmt == 0x45 || color_fmt == 0x46 ? 2 : 4;
         target->export_mask = (1u << target->channels) - 1;
         if (target->blend_enable) {
             uint32_t bc = target->blend_control;
@@ -2739,6 +2742,7 @@ static bool fragment_outputs(RasterRun *run, AdrenoIR3State *s, const Fragment *
             continue;
         }
         unsigned channels = target->channels;
+        bool uint16 = target->format == 0x46 || target->format == 0x63;
         uint32_t raw_bits[4];
         double src_f[4] = { 0 };
         for (unsigned i = 0; i < 4; i++) {
@@ -2749,10 +2753,10 @@ static bool fragment_outputs(RasterRun *run, AdrenoIR3State *s, const Fragment *
                                      &raw_bits[i])) {
                 return register_fault(run);
             }
-            if (target->half) {
+            if (target->half && !uint16) {
                 raw_bits[i] = half_widen(raw_bits[i]);
             }
-            if (target->format != 0x83) {
+            if (target->format != 0x83 && !uint16) {
                 src_f[i] = bits_float(raw_bits[i]);
             }
         }
@@ -2912,6 +2916,13 @@ static bool fragment_outputs(RasterRun *run, AdrenoIR3State *s, const Fragment *
                 uint32_t h = half_narrow(src_f[i]);
                 pixel[i * 2] = h;
                 pixel[i * 2 + 1] = h >> 8;
+            }
+        } else if (uint16) {
+            /* What a 32-bit export above 65535 becomes is not measured. */
+            for (unsigned i = 0; i < channels; i++) {
+                uint32_t v = raw_bits[i] > 0xffffu ? 0xffffu : raw_bits[i];
+                pixel[i * 2] = v;
+                pixel[i * 2 + 1] = v >> 8;
             }
         } else {
             for (unsigned i = 0; i < 4; i++) {

@@ -434,6 +434,14 @@ static void test_isam_getsize_and_wrmask(void)
     CHECK(rd_u32(out + 8) == 1u);
     CHECK(rd_u32(out + 12) == 0x4444u);
 
+    /* The same place of an RG16UI texture: blue is 0 and alpha 1. */
+    write_tex_const(f, 0, 0x46, 4, 3, 64, TEX_DATA_VA, 0x688, false, 2, 1);
+    u32_le(f->tex_data + 1 * 64 + 2 * 4, 0x8765fedcu);
+    CHECK(adreno_raster_draw_caps(&g3_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL, &r)
+          == ADRENO_RASTER_COMPLETE);
+    CHECK(rd_u32(out + 4) == 0x8765u && rd_u32(out + 12) == 1u);
+    write_tex_const(f, 0, 0x83, 4, 3, 64, TEX_DATA_VA, 0x688, false, 2, 1);
+
     /* The size of level 1 of RGBA16F, which has no integer texels. */
     write_tex_const(f, 0, 0x62, 9, 3, 128, TEX_DATA_VA, 0x688, false, 2, 1);
     const uint64_t fs_size[] = {
