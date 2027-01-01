@@ -1222,6 +1222,95 @@ static void decoded_program(void)
     passed++;
 }
 
+/* The same for the lanes of an AdrenoIR3Wide, which also take branches. */
+static void wide_program(void)
+{
+    const uint64_t predt = UINT64_C(13) << 55 | UINT64_C(1) << 49;
+    AdrenoIR3Wide *w = aligned_alloc(64, sizeof(*w));
+    AdrenoIR3State *alone = calloc(ADRENO_IR3_WIDE, sizeof(*alone));
+    uint64_t seed = 2;
+    uint32_t constants[32];
+    unsigned together = 0;
+
+    CHECK(w && alone);
+    for (unsigned run = 0; run < 20000; run++) {
+        uint64_t code[24];
+        uint8_t le[sizeof(code)];
+        AdrenoIR3State start;
+        unsigned count = run & 16 ? ADRENO_IR3_WIDE : 1 + run % 13;
+        bool ended = true;
+
+        for (unsigned i = 0; i < 32; i++) {
+            constants[i] = i & 1 ? 0x3c003800 + i * 0x7001 : 0x3f000000 + i * 0x54321;
+        }
+        for (unsigned i = 0; i < 23; i++) {
+            do {
+                code[i] = random_instruction(&seed);
+            } while (run & 1 && i < 14 && (code[i] >> 32 & 0xff) == 248);
+        }
+        if (run & 1) {
+            code[4] = predt | (uint64_t)(run >> 1 & 1) << 55;
+            code[9] = predt | (uint64_t)(run >> 2 & 1) << 55;
+            code[14] = predt | UINT64_C(2) << 55;
+        }
+        if (run & 2) {
+            code[16] = UINT64_C(1) << 55 | (run >> 2 & 1) << 20 | (2 + (run >> 3 & 3));
+            code[18] = UINT64_C(2) << 55 | 3;
+        }
+        code[23] = UINT64_C(6) << 55;
+        for (unsigned i = 0; i < sizeof(le); i++) {
+            le[i] = code[i / 8] >> (i % 8 * 8);
+        }
+        adreno_ir3_init(&start, constants, 32, true);
+        adreno_ir3_set_cat4_sfu(&start, run & 4);
+        start.float_ftz = true;
+        start.half_constants = ADRENO_IR3_HALF_CONST_PACKED;
+        start.uniform_shared = true;
+        CHECK(adreno_ir3_configure_registers(&start, 8, 0));
+        AdrenoIR3Program *program = adreno_ir3_decode(&start, le, sizeof(le));
+        CHECK(program);
+        for (unsigned l = 0; l < count; l++) {
+            alone[l] = start;
+            for (unsigned i = 0; i < 32; i++) {
+                alone[l].r[i] = random_word(&seed);
+                alone[l].preamble.shared[i] = random_word(&seed);
+            }
+            alone[l].predicate[0] = random_word(&seed) >> 9 & 1;
+            w->lane[l] = alone[l];
+            w->lane[l].program = program;
+            adreno_ir3_run(&alone[l], le, sizeof(le), 100);
+            ended &= alone[l].status == ADRENO_IR3_END;
+        }
+        bool ok = adreno_ir3_run_wide(w, count, false, UINT32_MAX, le, sizeof(le), 1000);
+        if (!ok) {
+            /* Only for a lane that has a fault, where vectors are at all. */
+            CHECK(!ended || !together);
+            adreno_ir3_program_free(program);
+            continue;
+        }
+        CHECK(ended);
+        together++;
+        for (unsigned l = 0; l < count; l++) {
+            const AdrenoIR3State *s = &w->lane[l];
+            CHECK(s->pc == alone[l].pc && s->executed == alone[l].executed);
+            CHECK(!memcmp(s->predicate, alone[l].predicate, 4));
+            CHECK(!memcmp(s->address, alone[l].address, 4));
+            for (unsigned i = 0; i < 32; i++) {
+                uint32_t value;
+                CHECK(adreno_ir3_reg_read(s, i, false, &value));
+                CHECK(value == alone[l].r[i]);
+                CHECK(adreno_ir3_reg_read(s, 192 + i, false, &value));
+                CHECK(value == alone[l].preamble.shared[i]);
+            }
+        }
+        adreno_ir3_program_free(program);
+    }
+    printf("wide: %u programs\n", together);
+    free(w);
+    free(alone);
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -1241,6 +1330,7 @@ int main(void)
     wave_shuffle_xor();
     scalar_float();
     decoded_program();
+    wide_program();
     scalar_fault_atomicity();
     global_native_vectors();
     global_64bit_and_signed_offsets();

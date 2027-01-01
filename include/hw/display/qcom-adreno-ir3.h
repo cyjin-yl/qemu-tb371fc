@@ -157,6 +157,11 @@ typedef struct AdrenoIR3State {
     uint32_t r[ADRENO_IR3_GPRS];
     uint16_t h[ADRENO_IR3_GPRS]; /* Used only with merged_regs == false. */
     AdrenoIR3Undo *undo; /* Set only while adreno_ir3_step() runs. */
+    /*
+     * A lane of an AdrenoIR3Wide: its r0.x there, and the other registers each
+     * ADRENO_IR3_WIDE further on. Then r and preamble.shared are not in use.
+     */
+    uint32_t *wide;
     /* The decoded form of the code that runs, or NULL. */
     const AdrenoIR3Program *program;
     uint16_t address[2];
@@ -234,6 +239,17 @@ typedef struct AdrenoIR3State {
     /* Per-fiber scalar limits; shared and special registers are separate. */
     unsigned full_reg_count, half_reg_count;
 } AdrenoIR3State;
+
+/*
+ * Fibers that run the same program together: an instruction is done for all
+ * of them before the next. The registers lie by register, then by lane; the
+ * shared ones follow the others.
+ */
+#define ADRENO_IR3_WIDE 16
+typedef struct AdrenoIR3Wide {
+    _Alignas(64) uint32_t r[ADRENO_IR3_GPRS + ADRENO_IR3_SHARED_DWORDS][ADRENO_IR3_WIDE];
+    AdrenoIR3State lane[ADRENO_IR3_WIDE];
+} AdrenoIR3Wide;
 
 void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
                      size_t constant_dwords, bool merged_regs);
@@ -332,6 +348,18 @@ AdrenoIR3Program *adreno_ir3_decode(const AdrenoIR3State *s,
 void adreno_ir3_program_free(AdrenoIR3Program *program);
 AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
                               size_t code_bytes, uint64_t instruction_budget);
+/*
+ * Run the first COUNT lanes, which have been set up for the same program, to
+ * the end. With QUADS each four lanes are those of adreno_ir3_release_quad().
+ * A killed lane goes on for its neighbours until all the WANTED ones are
+ * killed; its executed is what it was. False when anything stands in the way:
+ * a fault, neighbours that take different ways to a derivative, more than
+ * BUDGET instructions. Then nothing of the lanes is of use, and the caller
+ * runs the fibers by themselves. So this is for programs without stores.
+ */
+bool adreno_ir3_run_wide(AdrenoIR3Wide *w, unsigned count, bool quads,
+                         uint32_t wanted, const uint8_t *code_le,
+                         size_t code_bytes, uint64_t budget);
 /*
  * The storage buffer that a 64-byte texture descriptor describes: for
  * AdrenoIR3IboOps.resolve. ADDRESS is that of BYTE_OFFSET in it.
