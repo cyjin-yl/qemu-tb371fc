@@ -92,6 +92,12 @@ surfaces so. Flag `0xfe` stands for 1.0, or for the integer 1 in UINT formats;
 for the 16-bit UINT and the R32 formats this follows the measured RGBA32UI and
 RGBA32F cases and has not been measured itself.
 
+RG16UI (`0x46`) and RGBA16UI (`0x63`) are color targets too, linear or
+`TILE6_3`, with half or full exports and without blending, and textures for
+`ISAM` and `ISAML` with U16 or U32 results. A full export above 65535 is
+stored as 65535; what the hardware does is not measured. Storage images of
+these formats are refused.
+
 Use `-trace adreno_a650_draw_write` to inspect the phase before each draw
 write. The expected order is `PIPE_EVENT_CMD`, `CP_EVENT_START`,
 `HLSQ_DRAW_CMD`, `PC_DRAW_CMD`. A rejected raster operation at the last

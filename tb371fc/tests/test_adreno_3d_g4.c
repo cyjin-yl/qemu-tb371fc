@@ -628,6 +628,24 @@ static void test_rg16f_masked_clear(void)
     CHECK(rd_u32(f->ubwc_data + 18 * 4) == 0x3c00b800u);
     CHECK(rd_u32(f->ubwc_data + 7 * 256 + 6 * 4) == 0x3c00b800u);
     CHECK(rd_u32(f->ubwc_data) == 0x3c003c00u && f->ubwc_flag[2] == 0xfe);
+
+    /* RG16UI: integers as they are, the clear value is 1, and no blending. */
+    f->reg[0x8822] = 0x346;
+    f->reg[0xa996] = 0x46;
+    memset(f->ubwc_flag, 0xfe, sizeof(f->ubwc_flag));
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0xa996);
+    f->reg[0xa996] = 0x246;
+    f->reg[0xa98e] |= 0x100; /* hr0.x holds the low half of -0.5f: zero */
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(rd_u32(f->ubwc_data + 18 * 4) == 0x00010000u);
+    f->reg[0xa98e] &= ~0x100u;
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G6_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(rd_u32(f->ubwc_data + 18 * 4) == 0x0001ffffu);
+    CHECK(rd_u32(f->ubwc_data) == 0x00010001u && f->ubwc_flag[2] == 0xfe);
     free(f);
 }
 
