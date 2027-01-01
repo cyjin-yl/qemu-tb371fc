@@ -238,6 +238,68 @@ static void fragment_initialization_before_shps(void)
     passed++;
 }
 
+static void fragment_face(void)
+{
+    const AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    const uint32_t caps = ADRENO_RASTER_CAP_G6_ALL;
+    const uint64_t fs[] = {
+        UINT64_C(0x42a4401220000001), /* cmps.s.eq r4.z, hr0.y, 0 */
+        UINT64_C(0x2008c01100000001), /* cov.u16u32 r4.y, hr0.y */
+        UINT64_C(0x200cc01300000000), /* mov.u32u32 r4.w, r0.x */
+        UINT64_C(0x204cc01400000000), /* mov.u32u32 r5.x, 0 */
+        END,
+    };
+    Fixture *f = fixture();
+    AdrenoRasterResult r;
+
+    words(f->fs, fs, sizeof(fs) / sizeof(fs[0]));
+    f->reg[0x8005] = 0x408;
+    f->reg[0x8809] = 8; /* Size only, no varying interpolation. */
+    f->reg[0x880a] = 4;
+    f->reg[0xb983] = 0xfcfcfc01;
+    f->reg[0x8822] = 0x83; /* RGBA32UI exposes the exact scalar values. */
+    f->reg[0x8823] = 2;
+    f->reg[0xa996] = 0x283;
+    draw(f, ADRENO_RASTER_UNSUPPORTED_STATE, &r);
+    CHECK(r.fault_register == 0x8005 && !f->writes);
+
+    for (unsigned i = 0; i < 8; i++) {
+        bool reverse = i & 1, front_cw = i & 2, merged = i & 4;
+        bool front = reverse == front_cw;
+        uint8_t expected[16];
+
+        f->reg[0x8005] = merged ? 0x408 : 8;
+        f->reg[0x8090] = front_cw ? 4 : 0;
+        f->reg[0xa980] = merged ? 0x81000300 : 0x01000302;
+        u32(f->vertices + 16, f32(reverse ? -.5f : .5f));
+        u32(f->vertices + 20, f32(reverse ? 0 : -.5f));
+        u32(f->vertices + 32, f32(reverse ? .5f : -.5f));
+        u32(f->vertices + 36, f32(reverse ? -.5f : 0));
+        CHECK(adreno_raster_draw_caps(&ops, f, &limits, caps, &r) == ADRENO_RASTER_COMPLETE);
+        CHECK(r.fragments_completed == 4 && r.color_bytes_written == 64);
+        u32(expected, front ? 0 : 0xffff);
+        u32(expected + 4, front);
+        u32(expected + 8, !front && merged ? 0xffff0000 : 0);
+        u32(expected + 12, 0);
+        CHECK(!memcmp(f->colors + 2 * 128 + 2 * 16, expected, 16));
+    }
+    const uint32_t bad[][2] = {
+        { 0x8005, 0x400 }, { 0x8809, 0x408 }, { 0x880a, 0 }, { 0x880a, 5 },
+        { 0xb983, 0xfcfcfcfc }, { 0xb983, 0xfcfcfc30 }, { 0xb983, 0xfcfc0001 },
+        { 0xb984, 0xfcfc00fc },
+    };
+    for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        uint32_t reg = bad[i][0], saved = f->reg[reg];
+        f->reg[reg] = bad[i][1];
+        f->writes = 0;
+        CHECK(adreno_raster_draw_caps(&ops, f, &limits, caps, &r) == ADRENO_RASTER_UNSUPPORTED_STATE);
+        CHECK(!f->writes);
+        f->reg[reg] = saved;
+    }
+    free(f);
+    passed++;
+}
+
 static void native_pixels_and_program_changes(void)
 {
     Fixture *f = fixture();
@@ -559,6 +621,7 @@ static void lines_and_points(void)
 int main(void)
 {
     native_pixels_and_program_changes();
+    fragment_face();
     fragment_initialization_before_shps();
     real_dma_failures();
     unsupported_pipeline_and_shader();
