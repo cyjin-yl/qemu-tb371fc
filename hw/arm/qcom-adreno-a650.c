@@ -179,6 +179,8 @@ enum {
 #define PIPE_EVENT_TS_CCU_FLUSH_COLOR (5 << 8)
 #define PIPE_EVENT_TS_ALL_FIELDS 0xf
 
+#define ADRENO_WRITE_PAGES 64u
+
 struct QcomAdrenoA650State {
     SysBusDevice parent_obj;
     DeviceState *smmu;
@@ -305,6 +307,11 @@ struct QcomAdrenoA650State {
     uint64_t raster_depth_exports;
     /* Persistent host worker pool for parallel 16-row raster bands. */
     uint64_t dma_tlb_gen;
+    /* Pages of RAM that this draw or blit writes, mapped until its end. */
+    struct {
+        uint64_t va;
+        uint8_t *host;
+    } write_page[ADRENO_WRITE_PAGES];
     QemuMutex pool_lock;
     QemuCond pool_work_cond;
     QemuCond pool_done_cond;
@@ -319,6 +326,14 @@ struct QcomAdrenoA650State {
     void *pool_ctx;
 };
 
+static void adreno_write_page_release(QcomAdrenoA650State *s, unsigned slot)
+{
+    if (s->write_page[slot].host) {
+        arm_smmuv2_release_ram(s->smmu, s->write_page[slot].host, true);
+        s->write_page[slot].host = NULL;
+    }
+}
+
 static void adreno_execute_begin(QcomAdrenoA650State *s)
 {
     s->executing = true;
@@ -327,6 +342,9 @@ static void adreno_execute_begin(QcomAdrenoA650State *s)
 
 static void adreno_execute_end(QcomAdrenoA650State *s)
 {
+    for (unsigned i = 0; i < ADRENO_WRITE_PAGES; i++) {
+        adreno_write_page_release(s, i);
+    }
     bql_lock();
     s->executing = false;
     qemu_cond_broadcast(&s->cp_idle_cond);
@@ -1427,6 +1445,27 @@ static bool adreno_sp_read_gpu(void *opaque, uint64_t address, void *data,
     return true;
 }
 
+/*
+ * Like adreno_read_page(). Only for the submitting thread while it executes:
+ * adreno_execute_end() tells the rest of the machine what was written.
+ */
+static uint8_t *adreno_write_page(QcomAdrenoA650State *s, uint64_t address)
+{
+    uint64_t page = address & ~UINT64_C(4095);
+    unsigned slot = (page >> 12) % ADRENO_WRITE_PAGES;
+    const uint8_t *tables[4];
+
+    if (!s->write_page[slot].host || s->write_page[slot].va != page) {
+        adreno_write_page_release(s, slot);
+        s->write_page[slot].va = page;
+        s->write_page[slot].host = adreno_probe_ram(s, page, true, tables);
+        if (!s->write_page[slot].host) {
+            return NULL;
+        }
+    }
+    return s->write_page[slot].host + (address & 4095);
+}
+
 static bool adreno_sp_write_gpu(void *opaque, uint64_t address,
                                 const void *data, size_t bytes,
                                 AdrenoSPAccessIntent intent,
@@ -1446,7 +1485,10 @@ static bool adreno_sp_write_gpu(void *opaque, uint64_t address,
      * latched its syndrome and must never be retried byte by byte. */
     while (bytes) {
         size_t n = MIN(bytes, 4096 - (address & 4095));
-        if (address_space_write(s->dma_as, address, attrs, p, n) != MEMTX_OK) {
+        uint8_t *host = adreno_write_page(s, address);
+        if (host) {
+            memcpy(host, p, n);
+        } else if (address_space_write(s->dma_as, address, attrs, p, n) != MEMTX_OK) {
             s->dma_faults++;
             s->dma_faulted = true;
             return false;
