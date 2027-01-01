@@ -30,7 +30,10 @@ def validate_qmp(execute, args):
         for driver in ('usb-hub', 'usb-kbd', 'usb-mouse'):
             if args == {'driver': driver, 'id': 'peripheral', 'bus': 'usb-bus.0', 'port': '1'}:
                 return
-    elif execute == 'device_del' and args == {'id': 'peripheral'}:
+        # The same keyboard model behind the emulated hub's first port.
+        if args == {'driver': 'usb-kbd', 'id': 'child', 'bus': 'usb-bus.0', 'port': '1.1'}:
+            return
+    elif execute == 'device_del' and args in ({'id': 'peripheral'}, {'id': 'child'}):
         return
     elif execute in ('qmp_capabilities', 'cont', 'quit') and args is None:
         return
