@@ -432,6 +432,30 @@ static void strict_geometry_and_limits(void)
     free(f);
 
     f = fixture();
+    /*
+     * Real compiler53 draw 464 vertex 0: [2.86102318e-06, 0.0831163228, 0, 0],
+     * exactly on the w=0 plane. The clipper accepts it; the triangle has zero
+     * window area and is discarded without a fault or write, while still
+     * counting as a completed (discarded) triangle.
+     */
+    u32(f->vertices, f32(2.86102318e-06f)); /* vertex 0: x */
+    u32(f->vertices + 4, f32(0.0831163228f)); /* vertex 0: y */
+    u32(f->vertices + 8, f32(0)); /* vertex 0: z = 0 */
+    u32(f->vertices + 12, f32(0)); /* vertex 0: w = 0 */
+    draw(f, ADRENO_RASTER_COMPLETE, &r);
+    CHECK(r.vertices_completed == 3 && r.triangles_completed == 1 && !f->writes);
+    CHECK(!r.fragments_completed && !r.color_bytes_written);
+    free(f);
+
+    f = fixture();
+    /* w = 0 alone is accepted, but z beyond the near plane still faults. */
+    u32(f->vertices + 8, f32(0.5f)); /* vertex 0: z = 0.5 > w = 0 */
+    u32(f->vertices + 12, f32(0)); /* vertex 0: w = 0 */
+    draw(f, ADRENO_RASTER_UNSUPPORTED_GEOMETRY, &r);
+    CHECK(!f->writes);
+    free(f);
+
+    f = fixture();
     f->present[0xa81c] = false;
     draw(f, ADRENO_RASTER_REGISTER_FAULT, &r);
     CHECK(r.fault_register == 0xa81c && !f->fetches);
