@@ -148,8 +148,8 @@ class Host:
         data = struct.pack('<QII', DATA, 18, 0x10c01)
         status = struct.pack('<QII', 0, 0, 0x1021)
         r.memwrite(DATA, bytes(18))
-        # Clear both old SET_CONFIGURATION TRBs before restarting the ring.
-        r.memwrite(EP0, setup + data + status + bytes(32))
+        # Clear the old TRBs of a former device before restarting the ring.
+        r.memwrite(EP0, setup + data + status + bytes(256))
         r.uw(0x2004, 1)
         self.completion(TRANSFER, EP0 + 32, 1)
         desc = r.memread(DATA, 18)
@@ -193,6 +193,42 @@ class Host:
             assert actual == expected, (actual, expected)
             print('interrupt IN', actual.hex())
 
+    def control(self, index, request, value, where):
+        """One control transfer of the hub without data, or a 4-byte GET_STATUS."""
+        read = request == 0
+        trb = EP0 + index
+        parts = [struct.pack('<BBHHHII', 0xa3 if read else 0x23, request, value, where,
+                             4 if read else 0, 8, (3 << 16 if read else 0) | 0x841)]
+        if read:
+            self.r.memwrite(DATA, bytes(4))
+            parts.append(struct.pack('<QII', DATA, 4, 0x10c01))
+        parts.append(struct.pack('<QII', 0, 0, (0 if read else 1 << 16) | 0x1021))
+        self.r.memwrite(trb, b''.join(parts) + bytes(16))
+        self.r.uw(0x2004, 1)
+        size = 16 * len(parts)
+        self.completion(TRANSFER, trb + size - 16, 1)
+        return index + size, self.r.memread(DATA, 4) if read else None
+
+    def hub(self):
+        """The hub's slot context, and a port reset that isn't a port error."""
+        r = self.r
+        setup = struct.pack('<BBHHHII', 0, 9, 1, 0, 0, 8, 0x841)
+        r.memwrite(EP0 + 48, setup + struct.pack('<QII', 0, 0, 0x11021) + bytes(16))
+        r.uw(0x2004, 1)
+        self.completion(TRANSFER, EP0 + 64, 1)
+        r.memwrite(INPUT, struct.pack('<II', 0, 1))
+        r.memwrite(INPUT + 32, struct.pack('<III', 1 << 27 | 1 << 26 | 1 << 20, 8 << 24 | 2 << 16, 1 << 16))
+        self.command(CONFIGURE_EP, INPUT)
+        slot = struct.unpack('<III', r.memread(OUTPUT, 12))
+        assert slot[0] & 1 << 26 and slot[1] >> 24 == 8 and slot[2] >> 16 & 3 == 1, [hex(x) for x in slot]
+        r.monitor('device_add', {'driver': 'usb-kbd', 'id': 'child', 'bus': 'usb-bus.0', 'port': '1.1'})
+        at, _ = self.control(80, 3, 4, 1)               # SetPortFeature(PORT_RESET), port 1
+        _, answer = self.control(at, 0, 0, 1)           # GetPortStatus
+        status, change = struct.unpack('<HH', answer)
+        assert status & 3 == 3 and change & 0x13 == 0x11, (hex(status), hex(change))
+        print('hub port reset: status', hex(status), 'change', hex(change))
+        r.monitor('device_del', {'id': 'child'})
+
     def unplug(self):
         self.r.monitor('device_del', {'id': 'peripheral'})
         self.port_change(False)
@@ -210,6 +246,8 @@ def main():
             print(driver, 'enumerated')
             if driver != 'usb-hub':
                 host.reports(driver == 'usb-kbd')
+            else:
+                host.hub()
             host.unplug()
             print(driver, 'disconnected')
     assert rig.process.returncode == 0, rig.process.returncode

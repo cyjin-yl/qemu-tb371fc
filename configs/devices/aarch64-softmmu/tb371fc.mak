@@ -11,3 +11,4 @@ CONFIG_EDU=y
 # Emulated peripherals for the opt-in DWC3 host on the minimal build.
 CONFIG_USB_HID=y
 CONFIG_USB_HUB=y
+CONFIG_USB_STORAGE_CLASSIC=y

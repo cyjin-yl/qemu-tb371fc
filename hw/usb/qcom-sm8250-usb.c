@@ -1593,7 +1593,12 @@ static void usb_realize(DeviceState *dev, Error **errp)
     address_space_init(&s->dma_as, s->dma_mr, TYPE_QCOM_SM8250_USB);
     s->xhci = qdev_new(TYPE_XHCI_SYSBUS);
     object_property_add_child(OBJECT(dev), "host", OBJECT(s->xhci));
-    qdev_prop_set_uint32(s->xhci, "intrs", 1);
+    /*
+     * The board's Android device tree hands interrupter 2 to the audio DSP
+     * (qcom,usb-audio-intr-num), so there are at least three. Only the line
+     * of interrupter 0 is known to reach the GIC; the others are not wired.
+     */
+    qdev_prop_set_uint32(s->xhci, "intrs", 3);
     qdev_prop_set_uint32(s->xhci, "slots", 32);
     qdev_prop_set_uint32(s->xhci, "p2", 1);
     qdev_prop_set_uint32(s->xhci, "p3", 1);
