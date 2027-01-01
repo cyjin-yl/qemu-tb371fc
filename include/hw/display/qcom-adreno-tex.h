@@ -183,16 +183,22 @@ static inline bool adreno_tex_ubwc_fast_clear(uint8_t out[16],
         if (fmt == 0x30 || fmt == 0x36 || fmt == 0x37) {
             /* 1.0 in each channel; not measured for 10_10_10_2 */
             memset(out, 0xff, 4);
-        } else if (fmt == 0x60) {
-            memset(out, 0xff, 8);
+        } else if (fmt == 0x43 || fmt == 0x60) {
+            memset(out, 0xff, fmt == 0x43 ? 4 : 8);
+        } else if (fmt == 0x46 || fmt == 0x63) {
+            /* RG16UI and RGBA16UI: 1 in each channel, as RGBA32UI has it */
+            for (unsigned c = 0; c < (fmt == 0x46 ? 2 : 4); c++) {
+                out[c * 2] = 1;
+                out[c * 2 + 1] = 0;
+            }
         } else if (fmt == 0x17 || fmt == 0x45 || fmt == 0x62) {
             for (unsigned c = 0; c < adreno_tex_pixel_bytes(fmt) / 2; c++) { /* 1.0 */
                 out[c * 2] = 0;
                 out[c * 2 + 1] = 0x3c;
             }
-        } else if (fmt == 0x82) {
+        } else if (fmt == 0x4a || fmt == 0x82) {
             uint32_t one = 0x3f800000u;
-            for (unsigned c = 0; c < 4; c++) {
+            for (unsigned c = 0; c < (fmt == 0x4a ? 1 : 4); c++) {
                 out[c * 4 + 0] = one & 0xffu;
                 out[c * 4 + 1] = (one >> 8) & 0xffu;
                 out[c * 4 + 2] = (one >> 16) & 0xffu;

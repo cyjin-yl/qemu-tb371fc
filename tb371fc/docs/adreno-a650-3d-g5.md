@@ -84,6 +84,14 @@ UBWC flag. A fast clear expands only the selected 128 bytes. Single-level
 fast clears. The sampler supplies `(R, 0, 0, 1)` before swizzling. Split
 RG8 surfaces and R16F storage-image operations remain unsupported.
 
+2D copies and clears (`CP_BLIT`) take a UBWC source or destination in RGBA8,
+10_10_10_2 as a destination, RG16 UNORM/FLOAT/UINT, R32 FLOAT/UINT, RGBA16
+UNORM/FLOAT/UINT and RGBA32 FLOAT/UINT, in `TILE6_3` and without a component
+swap. Other formats with flags are refused. macOS's WindowServer copies RG16UI
+surfaces so. Flag `0xfe` stands for 1.0, or for the integer 1 in UINT formats;
+for the 16-bit UINT and the R32 formats this follows the measured RGBA32UI and
+RGBA32F cases and has not been measured itself.
+
 Use `-trace adreno_a650_draw_write` to inspect the phase before each draw
 write. The expected order is `PIPE_EVENT_CMD`, `CP_EVENT_START`,
 `HLSQ_DRAW_CMD`, `PC_DRAW_CMD`. A rejected raster operation at the last
