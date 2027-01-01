@@ -1115,6 +1115,113 @@ static void bindless_stib_form_matrix(void)
     passed++;
 }
 
+/*
+ * The decoded form of a program must do what the undecoded instructions do.
+ * Random instructions of categories 1 to 4, with the fiber's own shared
+ * registers and parts under PREDT and PREDF, run in both forms.
+ */
+static uint64_t random_word(uint64_t *seed)
+{
+    *seed = *seed * UINT64_C(6364136223846793005) + UINT64_C(1442695040888963407);
+    return *seed ^ *seed >> 29;
+}
+
+static uint64_t random_source(uint64_t *seed)
+{
+    uint64_t r = random_word(seed);
+    return r & 3 ? (r & 12 ? r >> 8 & 31 : 192 + (r >> 8 & 15)) :
+           r & 12 ? 2 << 11 | (r >> 8 & 31) : 4 << 11 | (r >> 8 & 0x7ff);
+}
+
+static uint64_t random_instruction(uint64_t *seed)
+{
+    static const uint8_t cat2[] = { 0, 1, 2, 3, 4, 5, 6, 9, 13, 16, 17, 18, 19,
+        20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 48, 49, 50, 54, 55, 56 };
+    static const uint8_t cat4[] = { 0, 1, 2, 3, 6, 9, 10, 11 };
+    uint64_t r = random_word(seed), a = random_source(seed), b = random_source(seed);
+    uint64_t c = random_source(seed);
+    uint64_t dst = r & 3 ? r >> 8 & 31 : r & 12 ? 192 + (r >> 8 & 15) : 248;
+    uint64_t word = dst << 32 | (r >> 13 & 1) << 46;
+    /* Repeats, and the operand going on with them. */
+    uint64_t repeat = r >> 14 & 3 ? 0 : (r >> 16 & 3) << 40 | (r >> 18 & 1) << 43;
+
+    switch (r >> 20 & 7) {
+    case 0:
+        return word | repeat | UINT64_C(1) << 61 | (r >> 21 & 1) << 50 |
+               (a & 0x2000 ? 0 : a >> 12 & 1) << 53 | (a & (a >> 12 & 1 ? 0x7ff : 255));
+    case 1:
+        return word | repeat | UINT64_C(4) << 61 |
+               (uint64_t)cat4[r >> 24 & 7] << 53 | (r >> 27 & 1) << 52 | a;
+    case 2:
+    case 3: {
+        uint64_t op = 3 + (r >> 24 & 15) % 7;
+        b = b > 255 ? b & 31 : b;
+        a = a >> 13 & 1 ? a & 31 : a;
+        c = c >> 13 & 1 ? c & 31 : c;
+        return word | repeat | UINT64_C(3) << 61 | op << 55 | b << 47 | a | c << 16 |
+               (op == 6 || op == 7 ? r >> 28 & 1 : 0) << 42;
+    }
+    default: {
+        uint64_t op = cat2[(r >> 24) % sizeof(cat2)];
+        return word | repeat | UINT64_C(2) << 61 | op << 53 | (r >> 32 & 1) << 52 |
+               (r >> 33) % 6 << 48 | b << 16 | a | (op < 4 ? r >> 36 & 1 : 0) << 42;
+    }
+    }
+}
+
+static void decoded_program(void)
+{
+    const uint64_t predt = UINT64_C(13) << 55 | UINT64_C(1) << 49;
+    uint64_t seed = 1;
+    uint32_t constants[32];
+    unsigned ended = 0;
+
+    for (unsigned run = 0; run < 20000; run++) {
+        uint64_t code[24];
+        uint8_t le[sizeof(code)];
+        AdrenoIR3State start, step, fast;
+
+        for (unsigned i = 0; i < 32; i++) {
+            constants[i] = i & 1 ? 0x3c003800 + i * 0x7001 : 0x3f000000 + i * 0x54321;
+        }
+        for (unsigned i = 0; i < 23; i++) {
+            code[i] = random_instruction(&seed);
+        }
+        if (run & 1) {
+            code[4] = predt | (uint64_t)(run >> 1 & 1) << 55;
+            code[9] = predt | (uint64_t)(run >> 2 & 1) << 55;
+            code[14] = predt | UINT64_C(2) << 55;
+        }
+        code[23] = UINT64_C(6) << 55;
+        for (unsigned i = 0; i < sizeof(le); i++) {
+            le[i] = code[i / 8] >> (i % 8 * 8);
+        }
+        adreno_ir3_init(&start, constants, 32, true);
+        adreno_ir3_set_cat4_sfu(&start, run & 2);
+        start.float_ftz = true;
+        start.half_constants = ADRENO_IR3_HALF_CONST_PACKED;
+        start.uniform_shared = true;
+        CHECK(adreno_ir3_configure_registers(&start, 8, 0));
+        for (unsigned i = 0; i < 32; i++) {
+            start.r[i] = random_word(&seed);
+            start.preamble.shared[i] = random_word(&seed);
+        }
+        start.predicate[0] = run >> 3 & 1;
+        step = fast = start;
+        AdrenoIR3Program *program = adreno_ir3_decode(&fast, le, sizeof(le));
+        CHECK(program);
+        fast.program = program;
+        adreno_ir3_run(&step, le, sizeof(le), 100);
+        adreno_ir3_run(&fast, le, sizeof(le), 100);
+        ended += step.status == ADRENO_IR3_END;
+        fast.program = NULL;
+        CHECK(!memcmp(&step, &fast, sizeof(step)));
+        adreno_ir3_program_free(program);
+    }
+    CHECK(ended > 1000);
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -1133,6 +1240,7 @@ int main(void)
     scalar_wave_rendezvous();
     wave_shuffle_xor();
     scalar_float();
+    decoded_program();
     scalar_fault_atomicity();
     global_native_vectors();
     global_64bit_and_signed_offsets();
