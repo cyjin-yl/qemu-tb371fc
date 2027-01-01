@@ -139,3 +139,32 @@ fail, goes through `adreno_ir3_step()`, which reports the fault; so the results
 and the faults are the same. `test_adreno_3d_g6.c` compares both on 400000
 random programs. A mix of MAD, MUL, ADD and MOV takes 8 ns for an instruction
 instead of 28 (one host, GCC -O2).
+
+Shared registers, category 4 and the parts between `predt`, `predf` and
+`prede` are decoded too.
+
+## Speed: 16 pixels at a time
+
+`adreno_ir3_run_wide()` runs up to 16 fibers of one decoded program together.
+Their registers lie side by side, so one instruction is one operation of the
+host's AVX2 or AVX-512 vectors; the functions are compiled for both and chosen
+at run time. Lanes that take different ways of a branch take turns until they
+are at the same place again. What is not decoded (textures, derivatives,
+`bary.f`) is done lane by lane with `adreno_ir3_step()`. Without AVX2 an x86
+host runs the pixels one by one as before.
+
+The rasterizer collects four quads of a triangle for it, in raster order, if
+the shader stores nothing and depth is tested after it. Depth, blending and the
+targets follow pixel by pixel. If anything stands in the way (a fault, pixels
+of a quad that separate before a derivative, the budget), nothing of the 16 has
+been written yet, and they run one by one: that path alone reports faults and
+counts. `test_adreno_ir3.c` compares lanes and single fibers on random programs
+with branches and predication, `test_adreno_3d_g5.c` a draw in both ways.
+
+A draw or a blit also keeps the pages that it writes mapped until its end,
+instead of a translation for every pixel.
+
+With macOS 27 in QEMU on one host with four cores: the lock screen after the
+display was off came after 46 s instead of about 90 s, the longest submission
+of that run took 19 s instead of 75 s and more, and copying a frame to the
+screen 41 ms instead of 117 ms to 168 ms.
