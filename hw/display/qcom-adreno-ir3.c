@@ -3719,6 +3719,15 @@ AdrenoIR3Status adreno_ir3_buffer_descriptor(const uint8_t raw[64],
     }
     uint64_t start = ((d[2] >> 16) & 63) * element_bytes;
     uint64_t size = (uint64_t)d[1] * element_bytes;
+    /*
+     * Word 7 keeps the buffer's real allocation size even without FLAG. A
+     * NUM_ELEMENTS view can be smaller than the allocation (the A650 desktop
+     * draw stores past the 129632-element R16 view into a 16 MiB allocation),
+     * and such accesses are legal, so bound by the larger of the two.
+     */
+    if ((uint64_t)d[7] > size) {
+        size = (uint64_t)d[7];
+    }
     uint64_t base = ((uint64_t)d[5] << 32) | d[4];
     if (start >= 64) {
         return ADRENO_IR3_UNSUPPORTED;
