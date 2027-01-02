@@ -1138,11 +1138,21 @@ static const VMStateDescription sd_vmstate = {
 
 static void sd_blk_read(SDState *sd, uint64_t addr, uint32_t len)
 {
+    BlockAcctCookie acct;
+
     trace_sdcard_read_block(addr, len);
     addr += sd_part_offset(sd);
-    if (!sd->blk || blk_pread(sd->blk, addr, len, sd->data, 0) < 0) {
+    if (!sd->blk) {
         fprintf(stderr, "sd_blk_read: read error on host side\n");
+        return;
     }
+    block_acct_start(blk_get_stats(sd->blk), &acct, len, BLOCK_ACCT_READ);
+    if (blk_pread(sd->blk, addr, len, sd->data, 0) < 0) {
+        block_acct_failed(blk_get_stats(sd->blk), &acct);
+        fprintf(stderr, "sd_blk_read: read error on host side\n");
+        return;
+    }
+    block_acct_done(blk_get_stats(sd->blk), &acct);
 }
 
 #define SD_AHEAD_BYTES (64 * KiB)
@@ -1150,6 +1160,8 @@ static void sd_blk_read(SDState *sd, uint64_t addr, uint32_t len)
 /* One block of CMD18. The host reads 64 KiB at a time instead of single blocks. */
 static void sd_blk_read_multiple(SDState *sd, uint64_t addr, uint32_t len)
 {
+    BlockAcctCookie acct;
+
     if (addr < sd->ahead_start ||
         addr + len > sd->ahead_start + sd->ahead_len) {
         uint64_t end = sd_part_offset(sd) + sd->size;
@@ -1160,11 +1172,17 @@ static void sd_blk_read_multiple(SDState *sd, uint64_t addr, uint32_t len)
         if (!sd->ahead) {
             sd->ahead = g_malloc(SD_AHEAD_BYTES);
         }
-        if (bytes < len || !sd->blk ||
-            blk_pread(sd->blk, host, bytes, sd->ahead, 0) < 0) {
+        if (bytes < len || !sd->blk) {
             sd_blk_read(sd, addr, len);     /* reports the error */
             return;
         }
+        block_acct_start(blk_get_stats(sd->blk), &acct, bytes, BLOCK_ACCT_READ);
+        if (blk_pread(sd->blk, host, bytes, sd->ahead, 0) < 0) {
+            block_acct_failed(blk_get_stats(sd->blk), &acct);
+            sd_blk_read(sd, addr, len);     /* reports the error */
+            return;
+        }
+        block_acct_done(blk_get_stats(sd->blk), &acct);
         sd->ahead_start = addr;
         sd->ahead_len = bytes;
     }
@@ -1174,6 +1192,8 @@ static void sd_blk_read_multiple(SDState *sd, uint64_t addr, uint32_t len)
 
 static void sd_blk_write(SDState *sd, uint64_t addr, uint32_t len)
 {
+    BlockAcctCookie acct;
+
     sd->ahead_len = 0;
     /* Also cover an in-flight write restored onto protected media. */
     if (sd->wp_switch) {
@@ -1183,9 +1203,17 @@ static void sd_blk_write(SDState *sd, uint64_t addr, uint32_t len)
 
     trace_sdcard_write_block(addr, len);
     addr += sd_part_offset(sd);
-    if (!sd->blk || blk_pwrite(sd->blk, addr, len, sd->data, 0) < 0) {
+    if (!sd->blk) {
         fprintf(stderr, "sd_blk_write: write error on host side\n");
+        return;
     }
+    block_acct_start(blk_get_stats(sd->blk), &acct, len, BLOCK_ACCT_WRITE);
+    if (blk_pwrite(sd->blk, addr, len, sd->data, 0) < 0) {
+        block_acct_failed(blk_get_stats(sd->blk), &acct);
+        fprintf(stderr, "sd_blk_write: write error on host side\n");
+        return;
+    }
+    block_acct_done(blk_get_stats(sd->blk), &acct);
 }
 
 static bool rpmb_calc_hmac(SDState *sd, const RPMBDataFrame *frame,
