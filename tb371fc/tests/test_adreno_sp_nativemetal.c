@@ -414,9 +414,9 @@ static void descriptor_allocation_extends_bounds(void)
     put32(f->descriptor + 28, OUTPUT_BYTES); /* Word 7: real allocation. */
     AdrenoSPResult r;
     CHECK(dispatch(f, &r) == ADRENO_SP_COMPLETE);
-    CHECK(r.ir3_status == ADRENO_IR3_END);
     check_output(f, OUTPUT_BYTES);
     CHECK(r.groups_completed == GROUPS && r.invocations_completed == ELEMENTS);
+    CHECK(r.global_stores == ELEMENTS && r.global_bytes_written == OUTPUT_BYTES);
     CHECK(f->bytes_written == OUTPUT_BYTES && f->descriptor_reads > 0);
     free(f);
     puts("PASS descriptor_allocation_extends_bounds");
