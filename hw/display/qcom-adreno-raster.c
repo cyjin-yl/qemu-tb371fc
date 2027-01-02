@@ -2057,10 +2057,26 @@ static bool vertex(RasterRun *run, uint32_t index, uint32_t instance,
             return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
         }
     }
-    /* XY clipping is performed on each triangle below. Z/W remain bounded. */
-    if (p[3] <= 0.0 || p[2] > p[3] ||
+    /*
+     * XY clipping is performed on each triangle below. Z/W remain bounded.
+     * A vertex may sit exactly on the w=0 plane (compiler53 draw 464 emits
+     * w=0 for its first vertex): it is a point at infinity for the
+     * perspective divide, and every primitive containing it is discarded
+     * without a fault or write. Only w<0 and z outside [-w, w] (or [0, w]
+     * with the near plane) remain unsupported here.
+     */
+    if (p[3] < 0.0 || p[2] > p[3] ||
         p[2] < (c->clip_control & 0x40 ? 0.0 : -p[3])) {
         return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
+    }
+    if (p[3] == 0.0) {
+        /* Point at infinity: clip_w=0 marks every primitive containing it. */
+        out->x = out->y = 0;
+        out->clip_x = out->clip_y = out->clip_z = 0;
+        out->clip_w = 0;
+        out->point_size = 0;
+        run->r->vertices_completed++;
+        return true;
     }
     if (!window_vertex(run, p[0] / p[3], p[1] / p[3], out)) {
         return false;
@@ -3378,6 +3394,13 @@ serial:
 static bool triangle(RasterRun *run, const Vertex v[3])
 {
     RasterConfig *c = &run->config;
+    for (unsigned i = 0; i < 3; i++) {
+        if (v[i].clip_w == 0) {
+            /* A w=0 vertex is a point at infinity: zero-area primitive.
+             * Points and lines reach here through emit_square unclipped. */
+            return true;
+        }
+    }
     int64_t area = edge(&v[0], &v[1], v[2].x, v[2].y);
     if (!area) {
         return true;
@@ -3431,6 +3454,16 @@ static bool clipped_triangle(RasterRun *run, const Vertex original[3])
     unsigned count = 3, current = 0;
     bool outside = false;
 
+    for (unsigned i = 0; i < 3; i++) {
+        if (original[i].clip_w == 0) {
+            /*
+             * A w=0 vertex is a point at infinity: the triangle has zero
+             * window area and is discarded before culling or clipping
+             * (compiler53 draw 464).
+             */
+            return true;
+        }
+    }
     if (run->config.su_cntl & 3u) {
         int64_t area = edge(&original[0], &original[1],
                             original[2].x, original[2].y);
@@ -3509,6 +3542,8 @@ static bool clipped_triangle(RasterRun *run, const Vertex original[3])
             return false;
         }
         vertices[i].clip_z = polygon[current][i].z;
+        /* Divided by w already; no w=0 vertex reaches this path. */
+        vertices[i].clip_w = 1;
     }
     for (unsigned i = 1; i + 1 < count; i++) {
         Vertex fan[3] = { vertices[0], vertices[i], vertices[i + 1] };
