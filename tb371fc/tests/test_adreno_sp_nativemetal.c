@@ -400,6 +400,28 @@ static void descriptor_shrunk_elements(void)
     puts("PASS descriptor_shrunk_elements_bad_memory");
 }
 
+/*
+ * A NUM_ELEMENTS view can be smaller than the buffer's real allocation,
+ * which word 7 records even without FLAG. Access anywhere inside the
+ * allocation is legal (A650 desktop draw 934 stores past a 259264-byte
+ * R16 view into a 16 MiB allocation), so the view size alone must not
+ * bound the check.
+ */
+static void descriptor_allocation_extends_bounds(void)
+{
+    Fixture *f = fixture(4);
+    put32(f->descriptor + 4, 1); /* One-element view: below the second store. */
+    put32(f->descriptor + 28, OUTPUT_BYTES); /* Word 7: real allocation. */
+    AdrenoSPResult r;
+    CHECK(dispatch(f, &r) == ADRENO_SP_COMPLETE);
+    check_output(f, OUTPUT_BYTES);
+    CHECK(r.groups_completed == GROUPS && r.invocations_completed == ELEMENTS);
+    CHECK(r.global_stores == ELEMENTS && r.global_bytes_written == OUTPUT_BYTES);
+    CHECK(f->bytes_written == OUTPUT_BYTES && f->descriptor_reads > 0);
+    free(f);
+    puts("PASS descriptor_allocation_extends_bounds");
+}
+
 /* The A6xx HLSQ copy of the base must match the SP copy, in both words. */
 static void hlsq_base_mismatch(void)
 {
@@ -484,6 +506,7 @@ int main(int argc, char **argv)
     descriptor_unchecked_read();
     descriptor_bad_format();
     descriptor_shrunk_elements();
+    descriptor_allocation_extends_bounds();
     hlsq_base_mismatch();
     output_fault(true, false, 0, "readonly_output_fault");
     output_fault(false, true, 0, "unmapped_output_fault");
