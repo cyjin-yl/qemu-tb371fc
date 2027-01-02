@@ -3447,6 +3447,11 @@ target_dirs = actual_target_dirs
 tb371fc_libtpms = not_found
 if have_tpm and config_all_devices.has_key('CONFIG_LENOVO_TB371FC')
   tb371fc_libtpms = dependency('libtpms', required: false, method: 'pkg-config')
+  if not tb371fc_libtpms.found()
+    warning('libtpms not found: TB371FC tpm-reference=on will fail at runtime. ' +
+            'Install the libtpms development package (libtpms-dev on Debian/Ubuntu, ' +
+            'libtpms-devel on Fedora/RHEL) and reconfigure, or build without TPM.')
+  endif
   config_host_data.set('CONFIG_TB371FC_LIBTPMS', tb371fc_libtpms.found())
 endif
 
